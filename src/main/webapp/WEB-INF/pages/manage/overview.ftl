@@ -710,7 +710,7 @@
         });
 
         async function checkUrlMetadata(url) {
-            const res = await fetch('/manage/urlMetadata?url=' + encodeURIComponent(url));
+            const res = await fetch('${baseURL}/manage/urlMetadata?url=' + encodeURIComponent(url));
             return await res.json();
         }
 
