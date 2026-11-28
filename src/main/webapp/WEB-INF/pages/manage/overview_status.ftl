@@ -1,7 +1,7 @@
 <#-- @ftlvariable name="" type="org.gbif.ipt.action.manage.OverviewAction" -->
 <#--
   What the resource overview shows up front, worked out once and used by the banner, the sidebar and the sections:
-  - publishBlockers: why the next version can't be published (mirrors macros/manage/publish.ftl and #publication-modal)
+  - publishBlockers: why the next version can't be published, from PublishingCheck
   - attention: everything that needs a look, worst first
   - section statuses: the dots in "On this page"
 -->
@@ -10,6 +10,8 @@
 <#assign isColDp = resource.coreType?has_content && resource.coreType == "coldp">
 <#assign isEmlBased = !isDataPackage || isDwcDp>
 <#assign isDeleted = resource.status == "DELETED">
+<#-- the metadata validation report dialog exists only for these -->
+<#assign hasValidationReport = !isDataPackage || isDwcDp || isColDp>
 <#assign isPublished = resource.lastPublished??>
 <#assign lastPublishedMs = isPublished?then(resource.lastPublished?long, 0)>
 <#assign currentVersion = isDataPackage?then((resource.metadataVersion)!"", (resource.emlVersion.toPlainString())!"")>
@@ -68,56 +70,18 @@
 <#assign hasCoreMapping = classRows?filter(r -> r.core)?has_content>
 <#assign dataPackageMappingsWithIssues = (isDataPackage)?then(resource.dataPackageMappings!?filter(m -> dataPackageMappingHasIssues(m)), [])>
 
-<#-- why the next version can't be published -->
+<#-- why the next version can't be published (PublishingCheck): the sentence, a short line, where to fix it, and the
+     fields or tables when it's about them -->
 <#assign publishBlockers = []>
-<#macro blocker key short href="" linkKey="" linkClass="" detail="">
-    <#local text><@s.text name=key/></#local>
-    <#local shortText><@s.text name=short/></#local>
-    <#local linkText><#if linkKey?has_content><@s.text name=linkKey/></#if></#local>
-    <#assign publishBlockers = publishBlockers + [{"text": text, "short": shortText, "href": href, "linkText": linkText, "linkClass": linkClass, "detail": detail}]>
-</#macro>
-<#if !isDeleted>
-    <#if missingBasicMetadata>
-        <@blocker key="manage.overview.published.missing.metadata" short="manage.overview.attention.basicMetadata"
-            href="metadata-basic.do?r=${resource.shortname}" linkKey="submenu.basic"/>
-    <#elseif !validMetadata>
-        <@blocker key="manage.overview.published.metadata.invalid" short="manage.overview.attention.invalidMetadata"
-            href="#" linkKey="manage.overview.metadata.modal.validation.report" linkClass="show-metadata-validation-result"/>
-    </#if>
-    <#if !isDataPackage && !resource.organisation?has_content>
-        <@blocker key="manage.overview.published.missing.organisation" short="manage.overview.attention.noOrganisation"
-            href="publication-settings.do?r=${resource.shortname}" linkKey="manage.overview.publication.settings"/>
-    </#if>
-    <#if isDataPackage && dataPackageMappingsMissing>
-        <@blocker key="manage.overview.published.missing.mappings" short="manage.overview.attention.noMappings"
-            href="#anchor-data" linkKey="manage.overview.go.mappings"/>
-    </#if>
-    <#if isDataPackage && !dataPackageMappingsMissing && !allRequiredFieldsMappedDataPackage>
-        <#assign requiredFieldsDetail><#list missingRequiredFieldsDataPackage as key, value><br><strong>${key}</strong>: <#list value as field><code>${field.name}</code><#sep>, </#sep></#list></#list></#assign>
-        <@blocker key="manage.overview.published.missing.requiredFields" short="manage.overview.attention.requiredFields"
-            href="#anchor-data" linkKey="manage.overview.go.mappings" detail=requiredFieldsDetail/>
-    </#if>
-    <#if isDataPackage && dataPackageMappingsWithMissingTable?has_content>
-        <#assign missingTablesDetail><#list dataPackageMappingsWithMissingTable as mappingLabel><br><code>${mappingLabel}</code></#list></#assign>
-        <@blocker key="manage.overview.published.missing.tables" short="manage.overview.attention.missingTables"
-            href="#anchor-data" linkKey="manage.overview.go.mappings" detail=missingTablesDetail/>
-    </#if>
-    <#if resource.isRegistered() && !resource.isAssignedGBIFSupportedLicense()>
-        <@blocker key="manage.overview.prevented.resource.publishing.noGBIFLicense" short="manage.overview.attention.noGbifLicense"
-            href="metadata-basic.do?r=${resource.shortname}" linkKey="submenu.basic"/>
-    </#if>
-    <#assign needsRegistrationRights = resource.identifierStatus == "PUBLIC_PENDING_PUBLICATION"
-        || (resource.identifierStatus == "PUBLIC" && resource.isAlreadyAssignedDoi())
-        || resource.status == "REGISTERED">
-    <#if needsRegistrationRights && !currentUser.hasRegistrationRights() && !resource.isManagedBy(currentUser)>
-        <@blocker key="manage.resource.status.publication.forbidden" short="manage.overview.attention.noRights"/>
-    <#elseif needsRegistrationRights && resource.isAlreadyAssignedDoi()
-        && (resource.identifierStatus == "PUBLIC_PENDING_PUBLICATION" || resource.identifierStatus == "PUBLIC")
-        && !organisationWithPrimaryDoiAccount??>
-        <@blocker key="manage.resource.status.publication.forbidden.account.missing" short="manage.overview.attention.noDoiAccount"/>
-    </#if>
-</#if>
-<#assign canPublish = !isDeleted && !publishBlockers?has_content>
+<#list publishingCheck.blockers as b>
+    <#assign text><@s.text name=b.textKey/></#assign>
+    <#assign shortText><@s.text name=b.shortKey/></#assign>
+    <#assign hasLink = b.linkKey?has_content && (b.name() != "INVALID_METADATA" || hasValidationReport)>
+    <#assign linkText><#if hasLink><@s.text name=b.linkKey/></#if></#assign>
+    <#assign detail><#if b.name() == "REQUIRED_FIELDS_NOT_MAPPED"><#list missingRequiredFieldsDataPackage as key, value><br><strong>${key}</strong>: <#list value as field><code>${field.name}</code><#sep>, </#sep></#list></#list><#elseif b.name() == "MISSING_TABLES"><#list dataPackageMappingsWithMissingTable as mappingLabel><br><code>${mappingLabel}</code></#list></#if></#assign>
+    <#assign publishBlockers = publishBlockers + [{"text": text, "short": shortText, "href": hasLink?then(b.link?replace("{r}", resource.shortname?url), ""), "linkText": linkText, "linkClass": b.linkClass, "detail": detail}]>
+</#list>
+<#assign canPublish = publishingCheck.canPublish>
 <#-- the last publication run failed: the report of a failed run stays until the next run or a restart. A cancelled run
      isn't a failure -->
 <#assign lastPublicationFailed = !isDeleted && report?? && report.completed && report.hasException()
@@ -175,7 +139,7 @@
 <#-- needs attention: [level, text] -->
 <#assign attention = []>
 <#if !isMetadataOnly && !isDeleted>
-    <#assign noData = noDataPublication()>
+    <#assign noData = action.noDataPublication>
     <#if noData?has_content>
         <#assign t><@s.text name="manage.overview.attention.${noData}"/></#assign>
         <#assign attention = attention + [["warn", t]]>

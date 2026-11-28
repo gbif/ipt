@@ -166,7 +166,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
   private List<Extension> potentialExtensions;
   @Getter
   private List<Organisation> organisations;
-  private Organisation doiAccount;
+  private final Organisation doiAccount;
   private final EmlValidator emlValidator;
   private final DataPackageMetadataValidator dataPackageMetadataValidator;
   @Getter
@@ -229,14 +229,16 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
   private String installedSchemaVersion;
   // labels of the mappings to tables not in the installed schema, preventing publication
   @Getter
-  private List<String> dataPackageMappingsWithMissingTable = new ArrayList<>();
+  private final List<String> dataPackageMappingsWithMissingTable = new ArrayList<>();
+  // worked out on first use, see getPublishingCheck()
+  private PublishingCheck publishingCheck;
   // names of the mapped fields not in the installed schema by mapping label, published without them
   @Getter
-  private Map<String, List<String>> dataPackageUnresolvedFields = new LinkedHashMap<>();
+  private final Map<String, List<String>> dataPackageUnresolvedFields = new LinkedHashMap<>();
 
   // preview
-  private GenerateDwcaFactory dwcaFactory;
-  private GenerateDataPackageFactory dataPackageFactory;
+  private final GenerateDwcaFactory dwcaFactory;
+  private final GenerateDataPackageFactory dataPackageFactory;
   @Getter
   private List<String> columns;
   @Getter
@@ -349,7 +351,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     try {
       registryManager.addResourceToNetwork(resource, id);
       saveResource();
-      addActionMessage(getAlertText("manage.overview.networks.add.success", new String[]{networkName(id)}));
+      addActionMessage(getAlertText("manage.overview.networks.add.success", networkName(id)));
     } catch (IllegalArgumentException | RegistryException e) {
       LOG.error("Failed to add resource {} to network {}", resource.getShortname(), id, e);
       addActionError(getText("manage.overview.networks.add.failed"));
@@ -367,10 +369,10 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     }
     User u = userManager.get(id);
     if (u != null && !potentialManagers.contains(u)) {
-      addActionError(getAlertText("manage.overview.manager.not.available", new String[]{id}));
+      addActionError(getAlertText("manage.overview.manager.not.available", id));
     } else if (u != null) {
       resource.addManager(u);
-      addActionMessage(getAlertText("manage.overview.user.added", new String[]{u.getName()}));
+      addActionMessage(getAlertText("manage.overview.user.added", u.getName()));
       saveResource();
       potentialManagers.remove(u);
     }
@@ -393,7 +395,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     if (cancelled) {
       // final logging
       BigDecimal version = resource.getMetadataVersion();
-      String msg = getAlertText("publishing.cancelled", new String[]{version.toPlainString(), resource.getShortname()});
+      String msg = getAlertText("publishing.cancelled", version.toPlainString(), resource.getShortname());
       LOG.warn(msg);
       addActionMessage(msg);
 
@@ -418,13 +420,13 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     }
     if (delete) {
       if (resource.getStatus().equals(PublicationStatus.DELETED)) {
-        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-            resource.getStatus().toString()}));
+        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+            resource.getStatus().toString()));
         return INPUT;
       }
       try {
         resourceManager.deleteResourceFromIpt(resource);
-        addActionMessage(getAlertText("manage.overview.resource.deleteFromIpt.successful", new String[]{resource.getShortname()}));
+        addActionMessage(getAlertText("manage.overview.resource.deleteFromIpt.successful", resource.getShortname()));
         return HOME;
       } catch (IOException e) {
         String msg = getText("manage.resource.delete.failed");
@@ -433,8 +435,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         addActionExceptionWarning(e);
       }
     } else {
-      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-          resource.getStatus().toString()}));
+      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+          resource.getStatus().toString()));
     }
     return SUCCESS;
   }
@@ -461,8 +463,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     }
     if (delete) {
       if (resource.getStatus().equals(PublicationStatus.DELETED)) {
-        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-            resource.getStatus().toString()}));
+        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+            resource.getStatus().toString()));
         return INPUT;
       }
       try {
@@ -506,7 +508,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           resource.updateCitationIdentifierForDOI(); // unset DOI as citation identifier
           saveResource();
           LOG.info("Resource {} is deleted by {}", resource.toString(), getCurrentUser().getEmail());
-          addActionMessage(getAlertText("manage.overview.resource.deleted", new String[]{resource.toString()}));
+          addActionMessage(getAlertText("manage.overview.resource.deleted", resource.toString()));
         } else {
           // de-register resource, and delete resource directory
           boolean registered = resource.isRegistered();
@@ -523,8 +525,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         addActionExceptionWarning(e);
       }
     } else {
-      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-          resource.getStatus().toString()}));
+      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+          resource.getStatus().toString()));
     }
     return SUCCESS;
   }
@@ -544,13 +546,13 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         if (doiData.getStatus().equals(DoiStatus.RESERVED)) {
           LOG.info("Deleting reserved DOI: {}...", doi);
           registrationManager.getDoiService().delete(doi);
-          String msg = getAlertText("manage.overview.publishing.doi.delete.success", new String[]{doi.toString()});
+          String msg = getAlertText("manage.overview.publishing.doi.delete.success", doi.toString());
           LOG.info(msg);
           addActionMessage(msg);
         } else if (doiData.getStatus().equals(DoiStatus.REGISTERED)) {
           LOG.info("Deactivating registered DOI: {}...", doi);
           registrationManager.getDoiService().delete(doi);
-          String msg = getAlertText("manage.overview.publishing.doi.deactivate.success", new String[]{doi.toString()});
+          String msg = getAlertText("manage.overview.publishing.doi.deactivate.success", doi.toString());
           LOG.info(msg);
           addActionMessage(msg);
         } else {
@@ -589,7 +591,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     if (undelete) {
       if (!resource.getStatus().equals(PublicationStatus.DELETED)) {
         addActionWarning(getAlertText("manage.overview.resource.invalid.operation",
-            new String[]{resource.getShortname(), resource.getStatus().toString()}));
+            resource.getShortname(), resource.getStatus().toString()));
         return INPUT;
       }
       // note: the DOI of the last published version is undeleted
@@ -678,7 +680,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
 
           saveResource();
           addActionMessage(
-              getAlertText("manage.overview.resource.undeleted", new String[]{resource.getTitleAndShortname()}));
+              getAlertText("manage.overview.resource.undeleted", resource.getTitleAndShortname()));
           return SUCCESS;
         } catch (UndeletNotAllowedException | IllegalArgumentException e) {
           String msg = getText("manage.resource.undelete.failed");
@@ -689,11 +691,11 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
 
       } else {
         addActionWarning(getAlertText("manage.overview.resource.invalid.operation",
-            new String[]{resource.getShortname(), resource.getStatus().toString()}));
+            resource.getShortname(), resource.getStatus().toString()));
       }
     } else {
       addActionWarning(getAlertText("manage.overview.resource.invalid.operation",
-          new String[]{resource.getShortname(), resource.getStatus().toString()}));
+          resource.getShortname(), resource.getStatus().toString()));
     }
     return INPUT;
   }
@@ -717,7 +719,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         LOG.info("Undeleting deleted DOI: {}...", doi);
         DataCiteMetadata dataCiteMetadata = DataCiteMetadataBuilder.createDataCiteMetadata(doi, resource);
         registrationManager.getDoiService().register(doi, target, dataCiteMetadata);
-        String msg = getAlertText("manage.overview.publishing.doi.undelete.success", new String[]{doi.toString()});
+        String msg = getAlertText("manage.overview.publishing.doi.undelete.success", doi.toString());
         LOG.info(msg);
         addActionMessage(msg);
       } else {
@@ -785,7 +787,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
             : "manage.overview.data.deleteAllSources.doneNoMappings"));
       } else {
         for (String name : notDeleted) {
-          addActionError(getAlertText("manage.source.deleted.couldnt", new String[] {name}));
+          addActionError(getAlertText("manage.source.deleted.couldnt", name));
         }
       }
     }
@@ -804,7 +806,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       registryManager.removeResourceFromNetwork(resource, id);
       saveResource();
 
-      addActionMessage(getAlertText("manage.overview.networks.delete.success", new String[]{networkName(id)}));
+      addActionMessage(getAlertText("manage.overview.networks.delete.success", networkName(id)));
     } catch (IllegalArgumentException | RegistryException e) {
       LOG.error("Failed to remove resource {} from network {}", resource.getShortname(), id, e);
       addActionError(getText("manage.overview.networks.delete.failed"));
@@ -823,10 +825,10 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     }
     User u = userManager.get(id);
     if (u == null || !resource.getManagers().contains(u)) {
-      addActionError(getAlertText("manage.overview.manager.not.available", new String[]{id}));
+      addActionError(getAlertText("manage.overview.manager.not.available", id));
     } else {
       resource.getManagers().remove(u);
-      addActionMessage(getAlertText("manage.overview.user.removed", new String[]{u.getName()}));
+      addActionMessage(getAlertText("manage.overview.user.removed", u.getName()));
       saveResource();
       potentialManagers.add(u);
     }
@@ -968,7 +970,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           resourcePublicationManager.visibilityToPrivate(resource, this);
           if (resource.getPendingStatus() != null) {
             addActionMessage(
-                getAlertText("manage.overview.changed.publication.status", new String[]{resource.getPendingStatus().toString()})
+                getAlertText("manage.overview.changed.publication.status", resource.getPendingStatus().toString())
                     + " "
                     + getText("manage.overview.changed.publication.status.republication"));
           }
@@ -976,12 +978,12 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           LOG.error("Cant unpublish resource {}", resource, e);
         }
       } else {
-        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-            resource.getStatus().toString()}));
+        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+            resource.getStatus().toString()));
       }
     } else {
       addActionWarning(getAlertText("manage.overview.resource.invalid.operation",
-          new String[]{resource.getShortname(), resource.getStatus().toString()}));
+          resource.getShortname(), resource.getStatus().toString()));
     }
     return execute();
   }
@@ -999,7 +1001,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           resource.setMakePublicDate(date);
           saveResource();
           addActionMessage(
-              getAlertText("manage.overview.changed.publication.status.become.public", new String[]{DATE_FORMAT_UI.format(date)})
+              getAlertText("manage.overview.changed.publication.status.become.public", DATE_FORMAT_UI.format(date))
                   + " "
                   + getText("manage.overview.changed.publication.status.republication"));
         } catch (Exception e) {
@@ -1010,7 +1012,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           resourcePublicationManager.visibilityToPublic(resource, this);
           if (resource.getPendingStatus() != null) {
             addActionMessage(
-                getAlertText("manage.overview.changed.publication.status", new String[]{resource.getPendingStatus().toString()})
+                getAlertText("manage.overview.changed.publication.status", resource.getPendingStatus().toString())
                     + " "
                     + getText("manage.overview.changed.publication.status.republication"));
           }
@@ -1020,7 +1022,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       }
     } else {
       addActionWarning(getAlertText("manage.overview.resource.invalid.operation",
-          new String[]{resource.getShortname(), resource.getStatus().toString()}));
+          resource.getShortname(), resource.getStatus().toString()));
     }
     return execute();
   }
@@ -1033,8 +1035,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     resource.setPendingStatus(null);
     resource.setMakePublicDate(null);
     saveResource();
-    addActionMessage(getAlertText("manage.overview.changed.publication.status", new String[]{resource.getStatus()
-        .toString()}));
+    addActionMessage(getAlertText("manage.overview.changed.publication.status", resource.getStatus()
+        .toString()));
 
     return execute();
   }
@@ -1077,18 +1079,18 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         LOG.info("Reserving {} for {}", doi, resource.getTitleAndShortname());
         try {
           doReserveDOI(doi, resource);
-          String msg = getAlertText("manage.overview.publishing.doi.reserve.success", new String[]{doi.toString()});
+          String msg = getAlertText("manage.overview.publishing.doi.reserve.success", doi.toString());
           LOG.info(msg);
           addActionMessage(msg);
         } catch (DoiExistsException e) {
           LOG.error("Failed to reserve {} because it exists already. Trying again...", doi, e);
           reserveDoi();
         } catch (InvalidMetadataException e) {
-          String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed.metadata", new String[]{doi.toString(), e.getMessage()});
+          String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed.metadata", doi.toString(), e.getMessage());
           LOG.error(errorMsg, e);
           addActionError(errorMsg);
         } catch (DoiException e) {
-          String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed", new String[]{doi.toString(), e.getMessage()});
+          String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed", doi.toString(), e.getMessage());
           LOG.error(errorMsg, e);
           addActionError(errorMsg);
         }
@@ -1110,7 +1112,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
               // the DOI is registered and should resolve to this resource's public homepage, so verify the homepage is publicly accessible
               LOG.debug("Resource {} has status={}", resource.getShortname(), resource.getStatus());
               if (!resource.isPubliclyAvailable()) {
-                String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed.notPublic", new String[]{existingDoi.toString()});
+                String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed.notPublic", existingDoi.toString());
                 LOG.error(errorMsg);
                 addActionError(errorMsg);
               } else {
@@ -1122,31 +1124,31 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
                   LOG.debug("Verified target URI of existing registered DOI is equal to public resource homepage URI");
                   doReuseDOI(existingDoi, resource);
                 } else {
-                  String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed.invalid.target", new String[]{existingDoi.toString(), homepage.toString()});
+                  String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.failed.invalid.target", existingDoi.toString(), homepage.toString());
                   LOG.error(errorMsg);
                   addActionError(errorMsg);
                 }
               }
             } else {
-              String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.reused.failed", new String[]{existingDoi.toString()});
+              String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.reused.failed", existingDoi.toString());
               LOG.error(errorMsg);
               addActionError(errorMsg);
             }
           } catch (DoiException e) {
-            String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.reused.failed.exception", new String[]{existingDoi.toString(), e.getMessage()});
+            String errorMsg = getAlertText("manage.overview.publishing.doi.reserve.reused.failed.exception", existingDoi.toString(), e.getMessage());
             LOG.error(errorMsg, e);
             addActionError(errorMsg);
           }
         } else {
-          addActionError(getAlertText("manage.overview.publishing.doi.reserve.notRreused", new String[]{existingDoi.toString(), prefixAllowed}));
+          addActionError(getAlertText("manage.overview.publishing.doi.reserve.notRreused", existingDoi.toString(), prefixAllowed));
         }
       } else {
         addActionWarning(getAlertText("manage.overview.resource.doi.invalid.operation",
-            new String[]{resource.getShortname(), resource.getIdentifierStatus().toString()}));
+            resource.getShortname(), resource.getIdentifierStatus().toString()));
       }
     } else {
       addActionWarning(getAlertText("manage.overview.resource.doi.invalid.operation",
-          new String[]{resource.getShortname(), resource.getIdentifierStatus().toString()}));
+          resource.getShortname(), resource.getIdentifierStatus().toString()));
     }
     return execute();
   }
@@ -1164,7 +1166,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     resource.updateAlternateIdentifierForDOI();
     resource.updateCitationIdentifierForDOI(); // set DOI as citation identifier
     saveResource();
-    String msg = getAlertText("manage.overview.publishing.doi.reserve.reused", new String[]{doi.toString()});
+    String msg = getAlertText("manage.overview.publishing.doi.reserve.reused", doi.toString());
     LOG.info(msg);
     addActionMessage(msg);
   }
@@ -1272,11 +1274,11 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           try {
             // delete reserved DOI, reassign previous DOI to resource, and update EML alternateIdentifier list
             doDeleteReservedDOI(reservedDoi, resource, assignedDoi);
-            String msg = getAlertText("manage.overview.publishing.doi.delete.reassign.success", new String[]{reservedDoi.toString(), assignedDoi.toString()});
+            String msg = getAlertText("manage.overview.publishing.doi.delete.reassign.success", reservedDoi.toString(), assignedDoi.toString());
             LOG.info(msg);
             addActionMessage(msg);
           } catch (DoiException e) {
-            String errorMsg = getAlertText("manage.overview.publishing.doi.delete.failed.exception", new String[]{resource.getDoi().toString(), e.getMessage()});
+            String errorMsg = getAlertText("manage.overview.publishing.doi.delete.failed.exception", resource.getDoi().toString(), e.getMessage());
             LOG.error(errorMsg, e);
             addActionError(errorMsg);
           }
@@ -1285,22 +1287,22 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           try {
             // delete reserved DOI, and update EML alternateIdentifier list
             doDeleteReservedDOI(reservedDoi, resource, null);
-            String msg = getAlertText("manage.overview.publishing.doi.delete.success", new String[]{reservedDoi.toString()});
+            String msg = getAlertText("manage.overview.publishing.doi.delete.success", reservedDoi.toString());
             LOG.info(msg);
             addActionMessage(msg);
           } catch (DoiException e) {
-            String errorMsg = getAlertText("manage.overview.publishing.doi.delete.failed.exception", new String[]{resource.getDoi().toString(), e.getMessage()});
+            String errorMsg = getAlertText("manage.overview.publishing.doi.delete.failed.exception", resource.getDoi().toString(), e.getMessage());
             LOG.error(errorMsg, e);
             addActionError(errorMsg);
           }
         }
       } else {
         addActionWarning(getAlertText("manage.overview.resource.doi.invalid.operation",
-            new String[]{resource.getShortname(), resource.getIdentifierStatus().toString()}));
+            resource.getShortname(), resource.getIdentifierStatus().toString()));
       }
     } else {
       addActionWarning(getAlertText("manage.overview.resource.doi.invalid.operation",
-          new String[]{resource.getShortname(), resource.getIdentifierStatus().toString()}));
+          resource.getShortname(), resource.getIdentifierStatus().toString()));
     }
     return execute();
   }
@@ -1371,7 +1373,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         if (coreRowType != null) {
           Extension core = extensionManager.get(coreRowType);
           if (core == null) {
-            addActionError(getAlertText("manage.overview.no.DwC.extension", new String[]{coreRowType}));
+            addActionError(getAlertText("manage.overview.no.DwC.extension", coreRowType));
           } else {
             // core always appears first in list
             potentialCores.add(core);
@@ -1513,19 +1515,19 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
             if (doiData.getStatus().compareTo(DoiStatus.RESERVED) == 0 || doiData.getStatus().compareTo(DoiStatus.REGISTERED) == 0) {
               LOG.info("Pre-publication check: successfully resolved {}", resource.getDoi().toString());
             } else {
-              String errorMsg = getAlertText("manage.overview.publishing.doi.publish.check.registered.failed", new String[]{resource.getDoi().toString(), doiData.getStatus().toString()});
+              String errorMsg = getAlertText("manage.overview.publishing.doi.publish.check.registered.failed", resource.getDoi().toString(), doiData.getStatus().toString());
               LOG.error(errorMsg);
               addActionError(errorMsg);
               return INPUT;
             }
           } else {
-            String errorMsg = getAlertText("manage.overview.publishing.doi.publish.check.existing.failed", new String[]{resource.getDoi().toString()});
+            String errorMsg = getAlertText("manage.overview.publishing.doi.publish.check.existing.failed", resource.getDoi().toString());
             LOG.error(errorMsg);
             addActionError(errorMsg);
             return INPUT;
           }
         } catch (DoiException e) {
-          String errorMsg = getAlertText("manage.overview.publishing.doi.publish.check.existing.failed.exception", new String[]{resource.getDoi().toString(), e.getMessage()});
+          String errorMsg = getAlertText("manage.overview.publishing.doi.publish.check.existing.failed.exception", resource.getDoi().toString(), e.getMessage());
           LOG.error(errorMsg, e);
           addActionError(errorMsg);
           return INPUT;
@@ -1569,11 +1571,11 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           if (e.getAdditionalParameter("source") != null) {
             LOG.error("Publication exception: {}", e.getMessage());
             addActionError(getAlertText("manage.overview.resource.source.being.processed",
-                new String[]{(String) e.getAdditionalParameter("source")}));
+                (String) e.getAdditionalParameter("source")));
           } else {
             LOG.error("Publication exception: resource {} is currently being published", resource.getShortname());
             addActionError(getAlertText("manage.overview.resource.being.published",
-                new String[]{resource.getTitleAndShortname()}));
+                resource.getTitleAndShortname()));
           }
         } else {
           LOG.error("Publication exception: resource {} publication failed. Reason: {}",
@@ -1581,7 +1583,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
               e.getMessage());
           // alert user publication failed
           addActionError(getAlertText("publishing.failed",
-              new String[]{String.valueOf(nextVersion), resource.getShortname(), e.getMessage()}));
+              String.valueOf(nextVersion), resource.getShortname(), e.getMessage()));
           // restore the previous version since publication was unsuccessful
           resourcePublicationManager.restoreVersion(resource, nextVersion, this);
           // keep track of how many failures on auto publication have happened
@@ -1651,8 +1653,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
 
     if (PublicationStatus.PUBLIC == resource.getStatus()) {
       if (unpublish) {
-        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-            resource.getStatus().toString()}));
+        addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+            resource.getStatus().toString()));
 
       } else {
         // plain managers are not allowed to register a resource
@@ -1716,8 +1718,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         }
       }
     } else {
-      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-          resource.getStatus().toString()}));
+      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+          resource.getStatus().toString()));
     }
     return execute();
   }
@@ -1859,8 +1861,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     }
 
     if (!resource.isDwcDp() || !resource.isRegistered()) {
-      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", new String[]{resource.getShortname(),
-          resource.getStatus().toString()}));
+      addActionWarning(getAlertText("manage.overview.resource.invalid.operation", resource.getShortname(),
+          resource.getStatus().toString()));
       return execute();
     }
 
@@ -2302,5 +2304,53 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
 
   public boolean hasMaxProcessFailures() {
     return resourcePublicationManager.hasMaxProcessFailures(resource, false);
+  }
+
+  /**
+   * Whether the next version can be published by hand, and the question the publish button asks. Worked out once per
+   * request, from what {@link #prepare()} found.
+   */
+  public PublishingCheck getPublishingCheck() {
+    if (publishingCheck == null) {
+      User user = getCurrentUser();
+      IdentifierStatus identifierStatus = resource.getIdentifierStatus();
+      publishingCheck = new PublishingCheck(new PublishingCheck.Facts()
+          .deleted(resource.getStatus() == PublicationStatus.DELETED)
+          .dataPackage(resource.isDataPackage())
+          .published(resource.getLastPublished() != null)
+          .status(resource.getStatus())
+          .identifierStatus(identifierStatus != null ? identifierStatus : IdentifierStatus.UNRESERVED)
+          .alreadyAssignedDoi(resource.isAlreadyAssignedDoi())
+          .missingBasicMetadata(missingBasicMetadata)
+          .validMetadata(validMetadata)
+          .hasOrganisation(resource.getOrganisation() != null)
+          .dataPackageMappingsMissing(resource.isDataPackage() && isDataPackageMappingsMissing())
+          .allRequiredFieldsMapped(!resource.isDataPackage() || allRequiredFieldsMappedDataPackage)
+          .mappingsWithMissingTable(!dataPackageMappingsWithMissingTable.isEmpty())
+          .registered(resource.isRegistered())
+          .gbifSupportedLicense(resource.isAssignedGBIFSupportedLicense())
+          .userHasRegistrationRights(user != null && user.hasRegistrationRights())
+          .userManagesResource(resource.isManagedBy(user))
+          .doiAccountActivated(getOrganisationWithPrimaryDoiAccount() != null));
+    }
+    return publishingCheck;
+  }
+
+  /**
+   * What publishing does to the data of a DwC-A resource that is meant to have data (a data type, or sources) but has
+   * nothing mapped to the core (#2742).
+   *
+   * @return "" when it has data, or is meant to be metadata only; "metadataOnly" when the next version has no data;
+   * "dataRemoved" when the current version has data that the next one doesn't
+   */
+  public String getNoDataPublication() {
+    if (resource.isDataPackage()
+        || resource.getStatus() == PublicationStatus.DELETED
+        || resource.hasAnyMappedData()
+        || Constants.DATASET_TYPE_METADATA_IDENTIFIER.equalsIgnoreCase(resource.getCoreType())
+        || (StringUtils.isBlank(resource.getCoreType()) && resource.getSources().isEmpty())) {
+      return "";
+    }
+    return resource.getRecordsPublished() > 0 ? "dataRemoved" : "metadataOnly";
   }
 }

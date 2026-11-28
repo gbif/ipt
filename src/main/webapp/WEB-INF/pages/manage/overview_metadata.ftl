@@ -16,7 +16,7 @@
     <#assign viewOrEditAction = "metadata-basic.do?r=${resource.shortname}"/>
     <#assign viewOrEditKey = "button.edit"/>
 </#if>
-<#assign hasValidationReport = !isDataPackage || isDwcDp || isColDp>
+<#-- hasValidationReport: set in overview_status.ftl -->
 
 <span class="anchor anchor-overview-page" id="anchor-metadata"></span>
 <section class="ov-card section" id="metadata">
