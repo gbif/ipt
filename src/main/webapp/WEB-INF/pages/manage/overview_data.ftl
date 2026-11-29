@@ -263,7 +263,7 @@
                 <@s.text name='manage.home.last.modified'/> ${dataModified?datetime?string.medium}.
             </#if>
             <#if allChanged><@s.text name="manage.overview.data.allChanged"><@s.param>${currentVersion}</@s.param></@s.text></#if>
-        <#elseif isPublished && !liveSources?has_content>
+        <#elseif isPublished && !liveSources?has_content && dataStatus != "bad">
             <@s.text name="manage.overview.notModified"/>.
         </#if>
         <#if isPublished>${liveSourcesNote}</#if>

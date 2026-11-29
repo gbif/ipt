@@ -170,13 +170,9 @@
 
 <#assign currentMenu = "manage"/>
 <#assign currentPage = "overview"/>
-<#if resource.isAlreadyAssignedDoi()?string == "false" && resource.status != "REGISTERED">
-    <#assign disableRegistrationRights="false"/>
-<#elseif currentUser.hasRegistrationRights()?string == "true">
-    <#assign disableRegistrationRights="false"/>
-<#else>
-    <#assign disableRegistrationRights="true"/>
-</#if>
+<#-- a resource with a DOI or registered with GBIF can be changed only by users with registration rights -->
+<#assign disableRegistrationRights = (resource.isAlreadyAssignedDoi() || resource.status == "REGISTERED")
+    && !currentUser.hasRegistrationRights()>
 <#include "/WEB-INF/pages/inc/menu.ftl">
 <#include "/WEB-INF/pages/macros/forms.ftl"/>
 <#include "/WEB-INF/pages/macros/popover.ftl"/>
@@ -214,7 +210,7 @@
         </div>
     </div>
 
-    <#-- the heading every IPT page has: centred, in a box; what it is, then what you can do with it -->
+    <#-- the heading every IPT page has: in a box; what it is, then what you can do with it -->
     <div class="container-fluid border-bottom">
         <div class="container bg-body border rounded-2 mb-4">
             <div class="container my-3 p-3 ov-head ov-head-left">
@@ -260,7 +256,7 @@
                     </#if>
 
                     <#if isDeleted>
-                        <#if disableRegistrationRights == "false">
+                        <#if !disableRegistrationRights>
                             <form action='resource-undelete.do' method='post'>
                                 <input name="r" type="hidden" value="${resource.shortname}" />
                                 <@s.submit cssClass="btn btn-sm btn-gbif-solid top-button confirmUndeletion" name="undelete" key="button.undelete"/>
@@ -299,7 +295,7 @@
                             <#if !isDeleted>
                                 <#if displayDoiFunctionality><li><hr class="dropdown-divider"></li></#if>
                                 <li>
-                                    <#if disableRegistrationRights == "false">
+                                    <#if !disableRegistrationRights>
                                         <#if resource.key?? && resource.status == "REGISTERED">
                                             <button class="dropdown-item text-gbif-danger button-show-delete-resource-modal" type="button" name="deleteFlag">
                                         <#else>
@@ -319,7 +315,7 @@
 
                     <#-- the forms the delete actions submit -->
                     <div class="d-none">
-                        <#if !isDeleted && disableRegistrationRights == "false">
+                        <#if !isDeleted && !disableRegistrationRights>
                             <#if resource.key?? && resource.status == "REGISTERED">
                                 <form action="resource-delete.do" method='post'>
                                     <input name="r" type="hidden" value="${resource.shortname}" />
@@ -352,7 +348,7 @@
                         </button>
                     </#if>
                     <#if isDeleted>
-                        <#if disableRegistrationRights == "false">
+                        <#if !disableRegistrationRights>
                             <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-undelete-resource"><@s.text name="button.undelete"/></button>
                         <#else>
                             <button type="button" class="btn btn-sm btn-gbif-solid ov-blocked button-show-delete-resource-disabled-modal"><@s.text name="button.undelete"/></button>
@@ -412,7 +408,7 @@
                                 <h2><@s.text name="manage.overview.banner.deleted.title"/></h2>
                                 <div class="ov-text"><#if resource.isAlreadyAssignedDoi()><@s.text name="manage.resource.status.intro.deleted"/><#else><@s.text name="manage.overview.banner.deleted.text"/></#if></div>
                             </div>
-                            <#if disableRegistrationRights == "false">
+                            <#if !disableRegistrationRights>
                                 <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-undelete-resource"><@s.text name="button.undelete"/></button>
                             </#if>
                         </div>

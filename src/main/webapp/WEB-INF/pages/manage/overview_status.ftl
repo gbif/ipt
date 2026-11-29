@@ -54,7 +54,7 @@
 <#assign liveSources = resource.sources?filter(src -> (src.isUrlSource() || src.isSqlSource()) && mappedSourceNames?seq_contains(src.name))>
 <#assign liveSourceNames = liveSources?map(src -> src.name)>
 <#-- names a few, counts many -->
-<#assign liveSourcesNote><#if (liveSources?size > 3)><@s.text name="manage.overview.data.liveSourcesCount"><@s.param>${liveSources?size}</@s.param></@s.text><#elseif liveSources?has_content><@s.text name="manage.overview.data.liveSources"><@s.param><#list liveSources as src>"${src.name}"<#sep>, </#sep></#list></@s.param></@s.text></#if></#assign>
+<#assign liveSourcesNote><#if (liveSources?size > 3)><@s.text name="manage.overview.data.liveSourcesCount"/><#elseif liveSources?has_content><@s.text name="manage.overview.data.liveSources"><@s.param><#list liveSources as src>"${src.name}"<#sep>, </#sep></#list></@s.param></@s.text></#if></#assign>
 
 <#-- Darwin Core mappings as rows: core first, then extensions. "mid" is the mapping's index within its row type, as mapping.do expects -->
 <#assign classRows = []>
@@ -140,7 +140,8 @@
 <#assign attention = []>
 <#if !isMetadataOnly && !isDeleted>
     <#assign noData = action.noDataPublication>
-    <#if noData?has_content>
+    <#-- with no sources at all, "metadata only" follows from the line below -->
+    <#if noData?has_content && !(noData == "metadataOnly" && !resource.sources?has_content)>
         <#assign t><@s.text name="manage.overview.attention.${noData}"/></#assign>
         <#assign attention = attention + [["warn", t]]>
     </#if>
@@ -152,7 +153,8 @@
         <#assign t><@s.text name="manage.overview.attention.unreadableSource"><@s.param>${src.name}</@s.param></@s.text></#assign>
         <#assign attention = attention + [["bad", t]]>
     </#list>
-    <#if unmappedSources?has_content>
+    <#-- a data package with no mappings at all already says so -->
+    <#if unmappedSources?has_content && !(isDataPackage && dataPackageMappingsMissing)>
         <#assign t><@s.text name="manage.overview.attention.unmappedSources"><@s.param>${unmappedSources?size}</@s.param></@s.text></#assign>
         <#assign attention = attention + [["warn", t]]>
     </#if>
