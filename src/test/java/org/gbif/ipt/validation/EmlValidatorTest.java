@@ -337,6 +337,104 @@ public class EmlValidatorTest extends IptBaseTest {
   }
 
   /**
+   * The validation report lists errors away from their field, so an email reason ("Missing domain") says it's about
+   * the email.
+   */
+  @Test
+  public void testInvalidEmailMessageNamesTheField() {
+    Agent agent = new Agent();
+    agent.setLastName("Smith");
+    agent.addEmail("not-an-email");
+    eml.addContact(agent);
+    int index = eml.getParties().size() - 1;
+
+    SectionErrorCollector ec = new SectionErrorCollector();
+    ec.setCurrentSection(MetadataSection.CONTACTS_SECTION);
+    validator.validate(resource, MetadataSection.CONTACTS_SECTION, ec, ECHO_I18N);
+
+    List<ActionValidationResult.FieldError> errors =
+        ec.getResult().get(MetadataSection.CONTACTS_SECTION.toString()).getFieldErrors();
+    ActionValidationResult.FieldError email = errors.stream()
+        .filter(e -> e.getField().equals("eml.parties[" + index + "].agent.email[0]"))
+        .findFirst()
+        .orElseThrow();
+    assertEquals("validation.email.invalid.reason(validation.email.error.domain.missingFinal)", email.getMessage());
+  }
+
+  private static final I18n ECHO_I18N = new I18n() {
+    @Override
+    public String getText(String key) {
+      return key;
+    }
+
+    @Override
+    public String getText(String key, String... args) {
+      return key + "(" + String.join(",", args) + ")";
+    }
+  };
+
+  /** The contacts' field errors of the last party added, as "field: message". */
+  private List<String> lastPartyErrors(Agent agent) {
+    eml.addContact(agent);
+    String path = "eml.parties[" + (eml.getParties().size() - 1) + "].agent.";
+    SectionErrorCollector ec = new SectionErrorCollector();
+    ec.setCurrentSection(MetadataSection.CONTACTS_SECTION);
+    validator.validate(resource, MetadataSection.CONTACTS_SECTION, ec, ECHO_I18N);
+    return ec.getResult().get(MetadataSection.CONTACTS_SECTION.toString()).getFieldErrors().stream()
+        .filter(e -> e.getField().startsWith(path))
+        .map(e -> e.getField().substring(path.length()) + ": " + e.getMessage())
+        .collect(java.util.stream.Collectors.toList());
+  }
+
+  /** Any of last name, organization and position is enough, so none of them is reported as required on its own. */
+  @Test
+  public void testNameRuleSaysOneOfThree() {
+    Agent nobody = new Agent();
+    nobody.addEmail("someone@example.org");
+    assertEquals(List.of(
+        "lastName: validation.lastname.organisation.position",
+        "organisation: validation.lastname.organisation.position",
+        "position: validation.lastname.organisation.position"), lastPartyErrors(nobody));
+  }
+
+  /** A first name already asks for the last name; the one-of-three rule isn't added on top. */
+  @Test
+  public void testNameRuleWithFirstNameAsksForLastNameOnly() {
+    Agent john = new Agent();
+    john.setFirstName("John");
+    assertEquals(List.of("lastName: validation.firstname.lastname"), lastPartyErrors(john));
+  }
+
+  /** A first name asks for the last name; it isn't also counted as someone without any name. */
+  @Test
+  public void testNameRuleWithFirstNameIsNotASectionError() {
+    Agent john = new Agent();
+    john.setFirstName("John");
+    eml.addContact(john);
+    SectionErrorCollector ec = new SectionErrorCollector();
+    ec.setCurrentSection(MetadataSection.CONTACTS_SECTION);
+    validator.validate(resource, MetadataSection.CONTACTS_SECTION, ec, ECHO_I18N);
+    assertFalse(ec.getResult().get(MetadataSection.CONTACTS_SECTION.toString()).getActionErrors()
+        .contains("validation.lastname.organisation.position"));
+  }
+
+  /** Spaces around a one-letter organization don't make it long enough. */
+  @Test
+  public void testNameRuleSpacedOrganisationIsTooShort() {
+    Agent org = new Agent();
+    org.setOrganisation(" X");
+    assertEquals(List.of("organisation: validation.short(eml.contact.organisation,2)"), lastPartyErrors(org));
+  }
+
+  /** A one-letter organization is there, just too short. */
+  @Test
+  public void testNameRuleShortOrganisationIsTooShortOnly() {
+    Agent org = new Agent();
+    org.setOrganisation("X");
+    assertEquals(List.of("organisation: validation.short(eml.contact.organisation,2)"), lastPartyErrors(org));
+  }
+
+  /**
    * The Basic section requires at least one creator. This test ensures the validation for creator is working
    * checking that each creator has a last name and if a user id has been specified, that it contains both parts:
    * directory and identifier.
@@ -918,10 +1016,11 @@ public class EmlValidatorTest extends IptBaseTest {
    */
   @Test
   public void testContactsActionErrorsReportedOnce() {
-    // two parties without a role, both also without last name, organisation and position
+    // two parties without a role, both also without any name: no last name, organisation, position or first name (a
+    // first name asks for the last name instead)
     for (int i = 0; i < 2; i++) {
       Agent agent = new Agent();
-      agent.setFirstName("Nameless " + i);
+      agent.addEmail("nameless" + i + "@example.org");
       eml.getParties().add(new Party(agent));
     }
     int firstIndex = eml.getParties().size() - 2;

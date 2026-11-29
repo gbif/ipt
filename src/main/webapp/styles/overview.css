@@ -162,6 +162,24 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-split th:first-child { width: 45%; }
 .ov-link-btn { border: 0; background: none; padding: 0; color: rgb(var(--color-gbif-primary)); font-size: 0.8rem; cursor: pointer; }
 .ov-link-btn:hover { text-decoration: underline; }
+/* a text action next to a heading in a dialog (validation report "Edit"): neutral, underlined on hover like the
+   other text actions; main.css colours every link with !important */
+.modal a.ov-dlg-act { margin-left: 6px; font-size: 0.82rem; font-weight: 500; color: rgb(78, 86, 95) !important; text-decoration: none !important; }
+.modal a.ov-dlg-act:hover, .modal a.ov-dlg-act:focus-visible { color: #212529 !important; text-decoration: underline !important; }
+/* metadata validation report: a card per section (header strip like .pub-log-head / .tr-head), then its problems
+   grouped by item; item names are a step quieter than the section title */
+.ov-vr { border: 1px solid #dee2e6; border-radius: 8px; overflow: hidden; }
+.ov-vr + .ov-vr { margin-top: 10px; }
+.ov-vr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; background: #fafafa; border-bottom: 1px solid #dee2e6; }
+.ov-vr-head h3 { margin: 0; font-size: 0.85rem; font-weight: 600; color: #212529; }
+.ov-vr-body { padding: 10px 12px; }
+.ov-vr-list { list-style: none; margin: 0; padding: 0; font-size: 0.82rem; color: #495057; }
+.ov-vr-list li { display: flex; gap: 8px; align-items: flex-start; }
+.ov-vr-list li + li { margin-top: 4px; }
+.ov-vr-list .ov-dot { margin-top: 6px; }
+.ov-vr-list + .ov-vr-item, .ov-vr-item + .ov-vr-item { margin-top: 10px; }
+.ov-vr-item h4 { margin: 0 0 4px; font-size: 0.78rem; font-weight: 600; color: #4e565f; }
+.ov-vr-count { color: #6c757d; }
 .ov-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
 .ov-tools input[type=search] { border: 1px solid #ced4da; border-radius: 4px; padding: 3px 8px; font-size: 0.8rem; width: 210px; }
 .ov-chip { border: 1px solid #dee2e6; background: #fff; border-radius: 14px; padding: 1px 9px; cursor: pointer; font-size: 0.75rem; }

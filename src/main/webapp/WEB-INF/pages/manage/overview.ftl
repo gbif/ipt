@@ -935,38 +935,44 @@
         "COLLECTIONS_SECTION": "collections"
         }/>
 
-        <@dialog id="metadata-validation-result-modal" title=dlgTitle tone=isMetadataValid?then("ok", "warn") sub=dlgSub>
+        <#-- invalid metadata blocks publishing: a red circle, as in the "Not ready to publish" banner (triangles are for
+             warnings that don't block) -->
+        <@dialog id="metadata-validation-result-modal" title=dlgTitle tone=isMetadataValid?then("ok", "danger") iconName=isMetadataValid?then("", "error") sub=dlgSub>
             <#if !isMetadataValid>
+            <#-- a card per metadata section: its own problems, then each item's (MetadataReport). Names and messages can
+                 hold what users typed: the template's HTML auto-escaping covers them -->
             <div class="modal-body">
                 <#if isColDp>
-                    <ul class="mb-0">
-                        <#list colMetadataErrors as error>
-                            <li>${error}</li>
-                        </#list>
-                    </ul>
+                    <#-- ColDP metadata comes with the data and isn't edited in the IPT: no section, no Edit -->
+                    <div class="ov-vr">
+                        <div class="ov-vr-body">
+                            <ul class="ov-vr-list">
+                                <#list colMetadataErrors as error>
+                                    <li><span class="ov-dot bad" aria-hidden="true"></span><span>${error}</span></li>
+                                </#list>
+                            </ul>
+                        </div>
+                    </div>
                 <#else>
-                    <#list errorCollector.result?keys as key>
-                        <#if errorCollector.result[key].hasErrors()>
-                            <div>
-                                <div>
-                                    <@icon name="close" class="text-gbif-danger"/>
-                                    <span class="text-gbif-danger me-2">
-                                        <b><@s.text name="submenu.${metadataSections[key]!key}"/></b>
-                                    </span>
-                                    <a class="metadata-action-link custom-link" href="${baseURL}/manage/metadata-${metadataSections[key]!key}.do?r=${resource.shortname}">
-                                        <@s.text name="button.edit"/>
-                                    </a>
-                                </div>
-                                <ul>
-                                    <#list (errorCollector.result[key].fieldErrors)! as fe>
-                                        <li>${fe}</li>
-                                    </#list>
-                                    <#list (errorCollector.result[key].actionErrors)! as ae>
-                                        <li>${ae}</li>
-                                    </#list>
-                                </ul>
+                    <#list action.metadataReport as vr>
+                        <#assign sectionSlug = metadataSections[vr.section]!vr.section>
+                        <section class="ov-vr" aria-labelledby="vr-${sectionSlug}">
+                            <div class="ov-vr-head">
+                                <h3 id="vr-${sectionSlug}"><@s.text name="submenu.${sectionSlug}"/></h3>
+                                <a class="ov-dlg-act" href="${baseURL}/manage/metadata-${sectionSlug}.do?r=${resource.shortname}">
+                                    <@icon name="edit"/> <@s.text name="button.edit"/>
+                                </a>
                             </div>
-                        </#if>
+                            <div class="ov-vr-body">
+                                <#if vr.problems?has_content><@vrProblems vr.problems/></#if>
+                                <#list vr.items as item>
+                                    <div class="ov-vr-item">
+                                        <h4><#if item.name??>${item.name}<#else><@s.text name=item.key><@s.param>${item.number?c}</@s.param></@s.text></#if></h4>
+                                        <@vrProblems item.problems/>
+                                    </div>
+                                </#list>
+                            </div>
+                        </section>
                     </#list>
                 </#if>
             </div>
@@ -976,5 +982,12 @@
             </div>
         </@dialog>
     </#if>
+
+<#-- the problems in the metadata validation report, with how many things each is about when more than one -->
+<#macro vrProblems problems>
+    <ul class="ov-vr-list">
+        <#list problems as p><li><span class="ov-dot bad" aria-hidden="true"></span><span>${p.message}<#if (p.count > 1)> <span class="ov-vr-count">(${p.count?c})</span></#if></span></li></#list>
+    </ul>
+</#macro>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">

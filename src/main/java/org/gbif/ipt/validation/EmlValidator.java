@@ -675,7 +675,7 @@ public class EmlValidator extends BaseValidator {
                       "eml.methodSteps[" + index + "]",
                       i18n.getText(
                           "validation.required",
-                          i18n.getText("validation.field.required")));
+                          i18n.getText("eml.methodSteps")));
                 }
               }
               index++;
@@ -752,7 +752,7 @@ public class EmlValidator extends BaseValidator {
                     "eml.bibliographicCitationSet.bibliographicCitations[" + index + "].citation",
                     i18n.getText(
                         "validation.required",
-                        i18n.getText("validation.field.required")));
+                        i18n.getText("eml.bibliographicCitationSet.bibliographicCitations.citation")));
               }
               index++;
             }
@@ -874,14 +874,14 @@ public class EmlValidator extends BaseValidator {
                       "eml.jgtiCuratorialUnits[" + index + "].rangeStart",
                       i18n.getText(
                           "validation.required",
-                          i18n.getText("validation.field.required")));
+                          i18n.getText("eml.jgtiCuratorialUnits.rangeStart.label")));
                 }
                 if (!exists(jcu.getRangeEnd())) {
                   ec.addFieldError(
                       "eml.jgtiCuratorialUnits[" + index + "].rangeEnd",
                       i18n.getText(
                           "validation.required",
-                          i18n.getText("validation.field.required")));
+                          i18n.getText("eml.jgtiCuratorialUnits.rangeEnd.label")));
                 }
               }
               if (jcu.getType() == JGTICuratorialUnitType.COUNT_WITH_UNCERTAINTY) {
@@ -890,14 +890,14 @@ public class EmlValidator extends BaseValidator {
                       "eml.jgtiCuratorialUnits[" + index + "].rangeMean",
                       i18n.getText(
                           "validation.required",
-                          i18n.getText("validation.field.required")));
+                          i18n.getText("eml.jgtiCuratorialUnits.rangeMean")));
                 }
                 if (!exists(jcu.getUncertaintyMeasure())) {
                   ec.addFieldError(
                       "eml.jgtiCuratorialUnits[" + index + "].uncertaintyMeasure",
                       i18n.getText(
                           "validation.required",
-                          i18n.getText("validation.field.required")));
+                          i18n.getText("eml.jgtiCuratorialUnits.uncertaintyMeasure.label")));
                 }
               }
               if (!exists(jcu.getUnitType())) {
@@ -1320,7 +1320,8 @@ public class EmlValidator extends BaseValidator {
    *
    * @param agent agent to validate
    * @param path  form path of the agent, e.g. eml.parties[0].agent, used for the field errors
-   * @return false if the agent has none of last name, organisation and position, true otherwise
+   * @return false if the agent has none of last name, organisation, position and first name, true otherwise (a first
+   *         name without a last name is reported as a missing last name instead)
    */
   private boolean validateAgent(Agent agent, String path, ErrorCollector ec, I18n i18n) {
     boolean hasNameOrganisationOrPosition = true;
@@ -1333,20 +1334,22 @@ public class EmlValidator extends BaseValidator {
     // directory and personnel id both required (if either is supplied)
     validateUserIds(agent.getUserIds(), path, ec, i18n);
 
-    // At least one of organisation, position, or a lastName have to exist
-    if (!exists(agent.getOrganisation())
+    // At least one of organisation, position, or a lastName have to exist. Any of the three is enough, so each gets
+    // the same message rather than "X is required". A too short organisation is reported as too short (below), and a
+    // first name already asks for the last name (above)
+    if (StringUtils.isBlank(agent.getOrganisation())
         && !exists(agent.getLastName())
         && (agent.getPosition().isEmpty() || !exists(agent.getPosition().get(0)))) {
-      hasNameOrganisationOrPosition = false;
-      ec.addFieldError(path + ".organisation",
-          i18n.getText("validation.required", i18n.getText("eml.contact.organisation")));
-      ec.addFieldError(path + ".lastName",
-          i18n.getText("validation.required", i18n.getText("eml.contact.lastName")));
-      ec.addFieldError(path + ".position",
-          i18n.getText("validation.required", i18n.getText("eml.contact.position")));
+      if (!exists(agent.getFirstName())) {
+        hasNameOrganisationOrPosition = false;
+        String msg = i18n.getText("validation.lastname.organisation.position");
+        ec.addFieldError(path + ".lastName", msg);
+        ec.addFieldError(path + ".organisation", msg);
+        ec.addFieldError(path + ".position", msg);
+      }
     }
 
-    if (StringUtils.isNotEmpty(agent.getOrganisation()) && agent.getOrganisation().length() < 2) {
+    if (StringUtils.isNotBlank(agent.getOrganisation()) && agent.getOrganisation().trim().length() < 2) {
       ec.addFieldError(path + ".organisation",
           i18n.getText("validation.short", i18n.getText("eml.contact.organisation"), "2"));
     }
@@ -1373,9 +1376,12 @@ public class EmlValidator extends BaseValidator {
     for (int emailIndex = 0; emailIndex < agent.getEmail().size(); emailIndex++) {
       ValidationResult emailValidationResult = checkEmailValid(agent.getEmail().get(emailIndex));
       if (!emailValidationResult.isValid()) {
-        ec.addFieldError(path + ".email[" + emailIndex + "]",
-            i18n.getText(
-                EMAIL_ERROR_TRANSLATIONS.getOrDefault(emailValidationResult.getMessage(), "validation.email.invalid")));
+        // the reasons ("Missing domain") don't say it's about the email; the validation report lists them away from the field
+        String reasonKey = EMAIL_ERROR_TRANSLATIONS.get(emailValidationResult.getMessage());
+        String msg = reasonKey == null || "validation.email.invalid".equals(reasonKey)
+            ? i18n.getText("validation.email.invalid")
+            : i18n.getText("validation.email.invalid.reason", i18n.getText(reasonKey));
+        ec.addFieldError(path + ".email[" + emailIndex + "]", msg);
       }
     }
 

@@ -2307,6 +2307,17 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
   }
 
   /**
+   * The metadata validation report (EML based resources): per section, its problems and those of each item. Empty
+   * when the metadata wasn't validated with sections (data packages).
+   */
+  public List<MetadataReport.Section> getMetadataReport() {
+    if (errorCollector == null) {
+      return Collections.emptyList();
+    }
+    return MetadataReport.of(errorCollector.getResult(), resource.getEml());
+  }
+
+  /**
    * Whether the next version can be published by hand, and the question the publish button asks. Worked out once per
    * request, from what {@link #prepare()} found.
    */
