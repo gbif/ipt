@@ -63,6 +63,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -96,6 +97,7 @@ public class OverviewActionTest extends IptBaseTest {
   @TempDir
   private File publishedMetadataDir;
   private DataPackageSchemaManager mockSchemaManager;
+  private ResourcePublicationManager publicationManager;
   private final MetadataReader metadataReader = new MetadataReaderImpl(new JsonServiceImpl(), new YamlServiceImpl());
 
   @BeforeEach
@@ -111,6 +113,7 @@ public class OverviewActionTest extends IptBaseTest {
         .computeIfAbsent("res1", k -> new CopyOnWriteArrayList<>())
         .add(new Date());
     when(mockResourcePublicationManager.getProcessFailures()).thenReturn(processFailures);
+    publicationManager = mockResourcePublicationManager;
 
     // mock returning eml-1.0.xml
     emlFile = File.createTempFile("eml-1.0", ".xml");
@@ -404,10 +407,127 @@ public class OverviewActionTest extends IptBaseTest {
       "This work is licensed under a <a href=\"http://opendatacommons.org/licenses/odbl/1.0\">Open Data Commons Open Database License (ODbL) 1.0</a>");
     r.setKey(UUID.randomUUID());
     r.setStatus(PublicationStatus.REGISTERED);
+    r.setOrganisation(new Organisation());
     action.setResource(r);
+    loginAsPublisher();
+    action.setMetadataChecks(true, false);
     action.setPublish("true");
     assertEquals("input", action.publish());
     assertEquals(1, action.getActionErrors().size());
+    assertEquals(List.of(PublishingCheck.Blocker.NO_GBIF_LICENSE), action.getPublishingCheck().getBlockers());
+  }
+
+  /**
+   * A registered data package needs a GBIF-supported license too, as the overview says (#3364).
+   */
+  @Test
+  public void testPublishDataPackageNotGBIFSupportedLicense() throws Exception {
+    Resource r = camtrapDpResource("CC-BY-SA-4.0");
+    r.setKey(UUID.randomUUID());
+    r.setStatus(PublicationStatus.REGISTERED);
+    action.setResource(r);
+    loginAsPublisher();
+    action.setMetadataChecks(true, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertTrue(action.getPublishingCheck().getBlockers().contains(PublishingCheck.Blocker.NO_GBIF_LICENSE));
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  /**
+   * A request sent directly is refused for the same reasons the overview blocks the publish button (#3364).
+   */
+  @Test
+  public void testPublishRefusedWithInvalidMetadataAndNoOrganisation() throws Exception {
+    Resource r = new Resource();
+    action.setResource(r);
+    action.setMetadataChecks(false, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(List.of(PublishingCheck.Blocker.INVALID_METADATA, PublishingCheck.Blocker.NO_ORGANISATION),
+        action.getPublishingCheck().getBlockers());
+    assertEquals(2, action.getActionErrors().size());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  @Test
+  public void testPublishRefusedWithMissingBasicMetadata() throws Exception {
+    Resource r = new Resource();
+    r.setOrganisation(new Organisation());
+    action.setResource(r);
+    action.setMetadataChecks(false, true);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(List.of(PublishingCheck.Blocker.MISSING_BASIC_METADATA), action.getPublishingCheck().getBlockers());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  /**
+   * The error names the mappings to missing tables, escaped: alerts are shown as HTML.
+   */
+  @Test
+  public void testPublishRefusedWithMissingTablesNamesThem() throws Exception {
+    Resource r = camtrapDpResource("CC0-1.0");
+    DataPackageMapping mapping = new DataPackageMapping();
+    r.getDataPackageMappings().add(mapping);
+    action.setResource(r);
+    action.setMetadataChecks(true, false);
+    action.getDataPackageMappingsWithMissingTable().add("<b>media</b>");
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertTrue(action.getPublishingCheck().getBlockers().contains(PublishingCheck.Blocker.MISSING_TABLES));
+    assertTrue(action.getActionErrors().stream().anyMatch(e -> e != null && e.endsWith(" &lt;b&gt;media&lt;/b&gt;")),
+        action.getActionErrors().toString());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  @Test
+  public void testPublishRefusedForDeletedResource() throws Exception {
+    Resource r = new Resource();
+    r.setOrganisation(new Organisation());
+    r.setStatus(PublicationStatus.DELETED);
+    action.setResource(r);
+    action.setMetadataChecks(true, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(1, action.getActionErrors().size());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  /**
+   * Publishing a registered resource updates its registration: someone without registration rights who doesn't
+   * manage it can't (#3364).
+   */
+  @Test
+  public void testPublishRefusedWithoutRegistrationRights() throws Exception {
+    Resource r = new Resource();
+    r.setKey(UUID.randomUUID());
+    r.setStatus(PublicationStatus.REGISTERED);
+    r.setOrganisation(new Organisation());
+    r.getEml().setIntellectualRights(
+        "This work is licensed under a <a href=\"http://creativecommons.org/licenses/by/4.0/legalcode\">Creative Commons Attribution (CC-BY) 4.0 License</a>.");
+    assertTrue(r.isAssignedGBIFSupportedLicense());
+    action.setResource(r);
+    User user = new User();
+    user.setEmail("manager@gbif.org");
+    user.setRole(User.Role.Manager);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, user);
+    action.setSession(session);
+    action.setMetadataChecks(true, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(List.of(PublishingCheck.Blocker.NO_REGISTRATION_RIGHTS), action.getPublishingCheck().getBlockers());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  private void loginAsPublisher() {
+    User user = new User();
+    user.setEmail("publisher@gbif.org");
+    user.setRole(User.Role.Publisher);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, user);
+    action.setSession(session);
   }
 
   /**
@@ -419,7 +539,9 @@ public class OverviewActionTest extends IptBaseTest {
     Resource r = new Resource();
     r.setDoi(DOIUtils.mintDOI(DOIRegistrationAgency.DATACITE, Constants.TEST_DOI_PREFIX));
     r.setStatus(PublicationStatus.PUBLIC);
+    r.setOrganisation(new Organisation());
     action.setResource(r);
+    action.setMetadataChecks(true, false);
     action.setPublish("true");
     assertNull(action.getOrganisationWithPrimaryDoiAccount());
     assertEquals("input", action.publish());

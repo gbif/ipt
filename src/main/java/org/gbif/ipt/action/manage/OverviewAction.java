@@ -121,6 +121,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 import javax.xml.parsers.ParserConfigurationException;
 
@@ -1466,6 +1467,9 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
    * Executes the instruction to publish the resource, handles update GBIF registrations, and handles all DOI
    * registrations and DOI update registrations.
    * </br>
+   * It's refused for the same reasons the overview blocks its publish button ({@link #getPublishingCheck()}), so a
+   * request sent directly, or from a page loaded before the resource changed, can't publish what the page wouldn't.
+   * </br>
    * If the resource is public, and its DOI is reserved (not public), its DOI is registered if publication is successful
    * otherwise the previous version has to be restored. This is done for all new major versions (e.g. the first time a
    * DOI is assigned to the resource, and to transition the resource to a new DOI in case of major scientific changes).
@@ -1492,11 +1496,9 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       return NOT_FOUND;
     }
     if (publish) {
-      // prevent publishing if resource is registered, but it hasn't been assigned a GBIF-supported license
-      if (resource.isRegistered() && !resource.isDataPackage() && !resource.isAssignedGBIFSupportedLicense()) {
-        String msg = getText("manage.overview.prevented.resource.publishing.noGBIFLicense");
-        addActionError(msg);
-        LOG.error(msg);
+      // the same rules as the overview's publish button: a request sent directly is refused for the same reasons
+      if (!getPublishingCheck().isCanPublish()) {
+        addPublishingBlockerErrors();
         return INPUT;
       }
       // prevent publishing if publishing will trigger a DOI operation, but no DOI agency account has been activated yet
@@ -1603,6 +1605,45 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       return HOME;
     }
     return ERROR;
+  }
+
+  /**
+   * For tests that don't run {@link #prepare()}: what it would have found about the metadata. Package-private and not
+   * a {@link StrutsParameter}, so a request can't set it.
+   */
+  void setMetadataChecks(boolean validMetadata, boolean missingBasicMetadata) {
+    this.validMetadata = validMetadata;
+    this.missingBasicMetadata = missingBasicMetadata;
+    this.publishingCheck = null;
+  }
+
+  /**
+   * An action error for each reason the next version can't be published, as the overview gives them, with the fields
+   * or tables when it's about them.
+   */
+  private void addPublishingBlockerErrors() {
+    if (resource.getStatus() == PublicationStatus.DELETED) {
+      String msg = getText("manage.overview.published.deleted");
+      LOG.error("Publishing {} refused: {}", resource.getShortname(), msg);
+      addActionError(msg);
+      return;
+    }
+    for (PublishingCheck.Blocker blocker : getPublishingCheck().getBlockers()) {
+      String msg = getText(blocker.getTextKey());
+      if (blocker == PublishingCheck.Blocker.REQUIRED_FIELDS_NOT_MAPPED && missingRequiredFieldsDataPackage != null) {
+        msg += " " + missingRequiredFieldsDataPackage.entrySet().stream()
+            .map(e -> escapeHtml(e.getKey()) + ": " + e.getValue().stream()
+                .map(field -> escapeHtml(field.getName()))
+                .collect(Collectors.joining(", ")))
+            .collect(Collectors.joining("; "));
+      } else if (blocker == PublishingCheck.Blocker.MISSING_TABLES) {
+        msg += " " + dataPackageMappingsWithMissingTable.stream()
+            .map(label -> escapeHtml(label))
+            .collect(Collectors.joining(", "));
+      }
+      LOG.error("Publishing {} refused: {}", resource.getShortname(), blocker);
+      addActionError(msg);
+    }
   }
 
   @RequirePost

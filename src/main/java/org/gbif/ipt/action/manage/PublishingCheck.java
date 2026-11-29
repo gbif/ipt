@@ -26,7 +26,7 @@ import javax.annotation.Nullable;
 /**
  * Whether the next version of a resource can be published by hand, and if so which confirmation the publish button
  * asks for. The one place for these rules: the overview's banner, its "Needs attention" list and its publish button
- * all read them.
+ * all read them, and publish.do refuses to publish for the same reasons.
  */
 public final class PublishingCheck {
 

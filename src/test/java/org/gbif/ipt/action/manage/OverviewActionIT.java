@@ -53,7 +53,9 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -201,6 +203,14 @@ public class OverviewActionIT extends IptBaseTest {
     r.setStatus(PublicationStatus.PUBLIC);
 
     action.setResource(r);
+    // what prepare() would find, and a publisher: publishing then gets as far as the DOI checks
+    action.setMetadataChecks(true, false);
+    User publisher = new User();
+    publisher.setEmail("publisher@gbif.org");
+    publisher.setRole(User.Role.Publisher);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, publisher);
+    action.setSession(session);
     assertNull(r.getDoi());
     assertEquals(IdentifierStatus.UNRESERVED, r.getIdentifierStatus());
     assertNotNull(r.getEml().getCitation());
