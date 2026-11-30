@@ -1496,6 +1496,13 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       return NOT_FOUND;
     }
     if (publish) {
+      // already being published (e.g. a second click, or another tab): prepare() skipped the checks below, so their
+      // facts aren't known and would give wrong reasons
+      if (resourcePublicationManager.isLocked(resource.getShortname())) {
+        LOG.error("Publishing {} refused: it is currently being published", resource.getShortname());
+        addActionError(getAlertText("manage.overview.resource.being.published", resource.getTitleAndShortname()));
+        return INPUT;
+      }
       // the same rules as the overview's publish button: a request sent directly is refused for the same reasons
       if (!getPublishingCheck().isCanPublish()) {
         addPublishingBlockerErrors();

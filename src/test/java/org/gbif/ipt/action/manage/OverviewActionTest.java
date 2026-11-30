@@ -481,6 +481,23 @@ public class OverviewActionTest extends IptBaseTest {
     verify(publicationManager, never()).publish(any(), any(), any());
   }
 
+  /**
+   * While it's being published, prepare() skips the metadata and mapping checks: a second publish request says it's
+   * being published, not that the metadata is invalid (#3364).
+   */
+  @Test
+  public void testPublishRefusedWhileBeingPublished() throws Exception {
+    // no organisation, and the metadata isn't checked: without the lock check, two wrong reasons
+    Resource r = new Resource();
+    r.setShortname("res1");
+    action.setResource(r);
+    when(publicationManager.isLocked("res1")).thenReturn(true);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(1, action.getActionErrors().size(), action.getActionErrors().toString());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
   @Test
   public void testPublishRefusedForDeletedResource() throws Exception {
     Resource r = new Resource();
