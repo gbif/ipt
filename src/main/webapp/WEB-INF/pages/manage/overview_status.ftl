@@ -156,10 +156,11 @@
         <#assign t><@s.text name="manage.overview.attention.unreadableSource"><@s.param>${src.name}</@s.param></@s.text></#assign>
         <#assign attention = attention + [["bad", t]]>
     </#list>
-    <#-- a data package with no mappings at all already says so -->
+    <#-- a data package with no mappings at all already says so. Often on purpose (helper files, kept for later), so a
+         grey note, not a warning -->
     <#if unmappedSources?has_content && !(isDataPackage && dataPackageMappingsMissing)>
         <#assign t><@s.text name="manage.overview.attention.unmappedSources"><@s.param>${unmappedSources?size}</@s.param></@s.text></#assign>
-        <#assign attention = attention + [["warn", t]]>
+        <#assign attention = attention + [["note", t]]>
     </#if>
     <#-- the metadata-only line above already says so -->
     <#if !isDataPackage && resource.sources?has_content && !hasCoreMapping && !noData?has_content>
@@ -197,8 +198,9 @@
     <#assign attention = attention + [["bad", t]]>
 </#if>
 <#if !isPublished && canPublish>
+    <#-- not published yet and unpublished changes are the next step, not a problem: a grey "note" -->
     <#assign t><@s.text name="manage.overview.attention.notPublished"/></#assign>
-    <#assign attention = attention + [["warn", t]]>
+    <#assign attention = attention + [["note", t]]>
 </#if>
 <#if lastPublicationFailed>
     <#assign t><@s.text name="manage.overview.publication.failed"/></#assign>
@@ -206,20 +208,20 @@
 </#if>
 <#if hasChanges && canPublish>
     <#assign t><@s.text name="manage.overview.attention.unpublishedChanges"/></#assign>
-    <#assign attention = attention + [["warn", t]]>
+    <#assign attention = attention + [["note", t]]>
 </#if>
 <#if isDwcDp && resource.status == "REGISTERED" && !resource.dwcDpDatasetType??>
     <#assign t><@s.text name="manage.overview.attention.datasetTypeMissing"/></#assign>
     <#assign attention = attention + [["warn", t]]>
 </#if>
-<#assign attention = attention?filter(a -> a[0] == "bad") + attention?filter(a -> a[0] == "warn")>
+<#assign attention = attention?filter(a -> a[0] == "bad") + attention?filter(a -> a[0] == "warn") + attention?filter(a -> a[0] == "note")>
 
 <#-- section statuses -->
 <#if !resource.sources?has_content>
     <#assign dataStatus = "off">
 <#elseif unreadableSources?has_content || (isDataPackage && (dataPackageMappingsMissing || !allRequiredFieldsMappedDataPackage || dataPackageMappingsWithMissingTable?has_content))>
     <#assign dataStatus = "bad">
-<#elseif unmappedSources?has_content || emptyMappings?has_content || outdatedRows?has_content || dataPackageMappingsWithIssues?has_content || (!isDataPackage && !hasCoreMapping)>
+<#elseif emptyMappings?has_content || outdatedRows?has_content || dataPackageMappingsWithIssues?has_content || (!isDataPackage && !hasCoreMapping)>
     <#assign dataStatus = "warn">
 <#else>
     <#assign dataStatus = "ok">
@@ -236,7 +238,7 @@
 <#elseif publishBlockers?has_content || lastPublicationFailed || (usesAutoPublishing && autoPublicationSuspendedForThisResource)>
     <#assign publicationStatus = "bad">
 <#elseif !isPublished || hasChanges>
-    <#assign publicationStatus = "warn">
+    <#assign publicationStatus = "note">
 <#else>
     <#assign publicationStatus = "ok">
 </#if>

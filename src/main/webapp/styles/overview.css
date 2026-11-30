@@ -11,6 +11,8 @@
 .ov-pill.warn { background: rgba(var(--alert-warning-icon-color), .12); color: rgb(var(--alert-warning-icon-color)); }
 .ov-pill.bad { background: rgba(var(--color-gbif-danger), .12); color: rgb(var(--color-gbif-danger)); }
 .ov-pill.grey { background: #f1f3f5; color: #6c757d; font-weight: 500; }
+/* changes not published yet: a state, not a warning, so grey like the Changed tags */
+.ov-pill.changed { background: #f1f3f5; color: #495057; }
 
 /* resource bar: fixed under the navbar once the heading has scrolled away (top is set by the page script) */
 .ov-bar { position: fixed; top: 57px; left: 0; right: 0; z-index: 1030; background: var(--bs-body-bg, #fff); box-shadow: 0 2px 4px rgba(0, 0, 0, .04); }
@@ -30,6 +32,8 @@
 .ov-dot.warn { background: rgb(var(--alert-warning-icon-color)); }
 .ov-dot.bad { background: rgb(var(--color-gbif-danger)); }
 .ov-dot.off { background: #ced4da; }
+/* the next step, not a problem: not published yet or changes to publish */
+.ov-dot.note { background: #868e96; }
 
 .ov-ready { margin-top: 16px; border: 1px solid #dee2e6; border-radius: 8px; padding: 10px 12px; font-size: 0.8rem; }
 .ov-ready b { display: block; font-size: 0.85rem; margin-bottom: 6px; color: #4e565f; }
@@ -100,7 +104,7 @@ tr.ov-sec.ov-shown .ov-sec-toggle .material-icon { transform: none; }
 .ov-sec-sum .material-icon { font-size: 0.85rem; }
 .ov-sec-sum .bad { color: rgb(var(--color-gbif-danger)); font-weight: 600; }
 .ov-sec-sum .warn { color: rgb(var(--alert-warning-icon-color)); font-weight: 600; }
-.ov-sec-sum .chg { color: rgb(var(--alert-warning-icon-color)); }
+.ov-sec-sum .chg { font-size: 0.68rem; font-weight: 600; background: #e9ecef; color: #495057; border-radius: 4px; padding: 0 6px; }
 .ov-sec-maps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-sec-maps a.ov-map { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; background: #fff; border: 1px solid #e1e5e8; border-radius: 4px; padding: 2px 8px; color: #6c757d; text-decoration: none; overflow-wrap: anywhere; }
@@ -137,7 +141,7 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 /* a link inside a note: grey and underlined, as in the banners (main.css colours every link with !important) */
 .ov-small.bad a, .ov-small.warn a { color: #495057 !important; text-decoration: underline !important; text-decoration-color: rgba(73, 80, 87, .5) !important; text-underline-offset: 2px; }
 .ov-small.bad a:hover, .ov-small.warn a:hover { color: #212529 !important; text-decoration-color: currentColor !important; filter: none; }
-.ov-chg { font-size: 0.62rem; font-weight: 700; background: rgba(var(--alert-warning-icon-color), .12); color: rgb(var(--alert-warning-icon-color)); border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
+.ov-chg { font-size: 0.62rem; font-weight: 700; background: #e9ecef; color: #495057; border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
 .ov-maps { display: flex; flex-direction: column; gap: 3px; }
 /* main.css colours every link with !important; names and row actions in the tables stay neutral */
 #sections .ov-card a.ov-name { color: #343a40 !important; text-decoration: none; }
@@ -224,7 +228,8 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-failed .material-icon { font-size: 1.1rem; flex: none; }
 .ov-vers .ov-arr { display: flex; align-items: center; justify-content: center; color: #6c757d; }
 .ov-ver { border: 1px solid #dee2e6; border-radius: 8px; padding: 10px 12px; font-size: 0.85rem; min-width: 0; }
-.ov-ver.next { border: 1px dashed rgb(var(--alert-warning-icon-color)); background: rgba(var(--alert-warning-icon-color), .05); }
+/* the upcoming version: dashed, as other things not there yet on this page */
+.ov-ver.next { border: 1px dashed #adb5bd; background: #f8f9fa; }
 .ov-ver.next.blocked { border-color: rgba(var(--color-gbif-danger), .4); background: #fff; }
 .ov-ver .ov-blocked-note { color: rgb(var(--color-gbif-danger)); font-size: 0.8rem; margin-bottom: 4px; }
 .ov-ver h3 { margin: 0 0 2px; font-size: 0.92rem; font-weight: 600; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }

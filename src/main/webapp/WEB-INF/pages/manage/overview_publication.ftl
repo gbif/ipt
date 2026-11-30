@@ -56,9 +56,9 @@
         <#elseif lastPublicationFailed>
             <span class="ov-pill bad"><@s.text name="manage.overview.publication.failed"/></span>
         <#elseif !isPublished>
-            <span class="ov-pill warn"><@s.text name="manage.overview.publication.notPublished"/></span>
+            <span class="ov-pill changed"><@s.text name="manage.overview.publication.notPublished"/></span>
         <#elseif hasChanges>
-            <span class="ov-pill warn"><@s.text name="manage.overview.publication.changes"/></span>
+            <span class="ov-pill changed"><@s.text name="manage.overview.publication.changes"/></span>
         <#elseif liveSources?has_content>
             <span class="ov-pill ok"><@s.text name="manage.overview.publication.noKnownChanges"/></span>
         <#else>

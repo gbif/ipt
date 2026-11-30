@@ -42,7 +42,7 @@
             <span class="ov-pill ok<#if hasValidationReport> show-metadata-validation-result</#if>" role="button"><@s.text name="manage.overview.metadata.valid.logo"/></span>
         </#if>
         <#if metadataModifiedSinceLastPublication && isPublished>
-            <span class="ov-pill warn"><@s.text name="manage.overview.data.status.changed"/></span>
+            <span class="ov-pill changed"><@s.text name="manage.overview.data.status.changed"/></span>
         </#if>
         <span class="ov-sp"></span>
         <a id="${viewOrEditElementId}" class="ov-hact" href="${viewOrEditAction}"><@icon (viewOrEditKey == "button.view")?then("visibility", "edit")/> <@s.text name=viewOrEditKey/></a>
