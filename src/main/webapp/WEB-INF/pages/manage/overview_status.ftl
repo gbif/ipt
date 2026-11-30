@@ -67,6 +67,8 @@
     <#assign classRows = classRows?filter(r -> r.core) + classRows?filter(r -> !r.core)>
 </#if>
 <#assign emptyMappings = classRows?filter(r -> r.m.fields?size == 0)>
+<#-- mapped to an extension the registry has a newer version of: the administrator updates it on the Extensions page -->
+<#assign outdatedRows = classRows?filter(r -> !r.ext.latest)>
 <#assign hasCoreMapping = classRows?filter(r -> r.core)?has_content>
 <#assign dataPackageMappingsWithIssues = (isDataPackage)?then(resource.dataPackageMappings!?filter(m -> dataPackageMappingHasIssues(m)), [])>
 
@@ -79,7 +81,7 @@
     <#assign hasLink = b.linkKey?has_content && (b.name() != "INVALID_METADATA" || hasValidationReport)>
     <#assign linkText><#if hasLink><@s.text name=b.linkKey/></#if></#assign>
     <#assign detail><#if b.name() == "REQUIRED_FIELDS_NOT_MAPPED"><#list missingRequiredFieldsDataPackage as key, value><br><strong>${key}</strong>: <#list value as field><code>${field.name}</code><#sep>, </#sep></#list></#list><#elseif b.name() == "MISSING_TABLES"><#list dataPackageMappingsWithMissingTable as mappingLabel><br><code>${mappingLabel}</code></#list></#if></#assign>
-    <#assign publishBlockers = publishBlockers + [{"text": text, "short": shortText, "href": hasLink?then(b.link?replace("{r}", resource.shortname?url), ""), "linkText": linkText, "linkClass": b.linkClass, "detail": detail}]>
+    <#assign publishBlockers = publishBlockers + [{"name": b.name(), "text": text, "short": shortText, "href": hasLink?then(b.link?replace("{r}", resource.shortname?url), ""), "linkText": linkText, "linkClass": b.linkClass, "detail": detail}]>
 </#list>
 <#assign canPublish = publishingCheck.canPublish>
 <#-- the last publication run failed: the report of a failed run stays until the next run or a restart. A cancelled run
@@ -147,7 +149,8 @@
     </#if>
     <#if !resource.sources?has_content>
         <#assign t><@s.text name="manage.overview.attention.noSources"/></#assign>
-        <#assign attention = attention + [["warn", t]]>
+        <#-- a data package can't be published without sources: this line stands in for "No mappings" below -->
+        <#assign attention = attention + [[isDataPackage?then("bad", "warn"), t]]>
     </#if>
     <#list unreadableSources as src>
         <#assign t><@s.text name="manage.overview.attention.unreadableSource"><@s.param>${src.name}</@s.param></@s.text></#assign>
@@ -185,6 +188,8 @@
     </#if>
 </#if>
 <#list publishBlockers as b>
+    <#-- with no sources at all, "No source data yet" above already says why (same condition as that line) -->
+    <#if b.name == "NO_MAPPINGS" && !isMetadataOnly && !isDeleted && !resource.sources?has_content><#continue></#if>
     <#assign attention = attention + [["bad", b.short]]>
 </#list>
 <#if !isDeleted && usesAutoPublishing && autoPublicationSuspendedForThisResource>
@@ -214,7 +219,7 @@
     <#assign dataStatus = "off">
 <#elseif unreadableSources?has_content || (isDataPackage && (dataPackageMappingsMissing || !allRequiredFieldsMappedDataPackage || dataPackageMappingsWithMissingTable?has_content))>
     <#assign dataStatus = "bad">
-<#elseif unmappedSources?has_content || emptyMappings?has_content || dataPackageMappingsWithIssues?has_content || (!isDataPackage && !hasCoreMapping)>
+<#elseif unmappedSources?has_content || emptyMappings?has_content || outdatedRows?has_content || dataPackageMappingsWithIssues?has_content || (!isDataPackage && !hasCoreMapping)>
     <#assign dataStatus = "warn">
 <#else>
     <#assign dataStatus = "ok">

@@ -91,7 +91,7 @@
 
 <#-- a problem with a mapping, under its name: an error stops publishing, a warning doesn't -->
 <#macro problemNote key level="error">
-    <span class="ov-small <#if level == "error">bad<#else>warn</#if>"><@icon name=level/> <@s.text name=key/></span>
+    <span class="ov-small <#if level == "error">bad<#else>warn</#if>"><@icon name=level/> <@s.text name=key/><#nested></span>
 </#macro>
 
 <#-- sources no mapping uses: under the table, each with "Map to…" and its menu. More than a few are folded into one
@@ -164,9 +164,9 @@
     <#if dataPackageMappingHasIssues(m)><#return "warning"></#if>
     <#return "">
 </#function>
-<#function dwcLevel m>
-    <#if (m.source)?? && !m.source.readable><#return "error"></#if>
-    <#if m.fields?size == 0><#return "warning"></#if>
+<#function dwcLevel r>
+    <#if (r.m.source)?? && !r.m.source.readable><#return "error"></#if>
+    <#if r.m.fields?size == 0 || !r.ext.latest><#return "warning"></#if>
     <#return "">
 </#function>
 
@@ -198,7 +198,7 @@
 
 <#-- what makes a row need attention -->
 <#function dwcProblem r>
-    <#return ((r.m.source)?? && !r.m.source.readable) || r.m.fields?size == 0>
+    <#return ((r.m.source)?? && !r.m.source.readable) || r.m.fields?size == 0 || !r.ext.latest>
 </#function>
 <#function dpProblem m>
     <#local tableName = (m.dataPackageTableSchemaName.name)!"?">
@@ -360,7 +360,7 @@
         </#list>
         <#assign classGroups = classGroups?filter(g -> g.core) + classGroups?filter(g -> !g.core && g.problem) + classGroups?filter(g -> !g.core && !g.problem)>
 
-        <@dataTools rowCount=classRows?size + unmappedSources?size anyChanged=(showChangedTags && classRows?filter(r -> isMappingChanged(r.m))?has_content) || changedSources?has_content anyProblem=emptyMappings?has_content || unreadableSources?has_content/>
+        <@dataTools rowCount=classRows?size + unmappedSources?size anyChanged=(showChangedTags && classRows?filter(r -> isMappingChanged(r.m))?has_content) || changedSources?has_content anyProblem=emptyMappings?has_content || outdatedRows?has_content || unreadableSources?has_content/>
 
         <#-- deleting the only core mapping deletes the extension mappings too (Resource.deleteMapping) -->
         <#if (classRows?filter(r -> r.core)?size == 1) && (classRows?size > 1)>
@@ -389,7 +389,7 @@
                         <#list sg.rows as r>
                             <#assign secItems = secItems + [{"name": r.ext.title, "source": (r.m.source.name)!"?",
                                 "href": "mapping.do?r=${resource.shortname}&id=${r.ext.rowType?url}&mid=${r.mid}",
-                                "level": dwcLevel(r.m), "changed": showChangedTags && isMappingChanged(r.m)}]>
+                                "level": dwcLevel(r), "changed": showChangedTags && isMappingChanged(r.m)}]>
                         </#list>
                     </#list>
                     <#assign secLabel><@s.text name=groupKey/></#assign>
@@ -401,7 +401,7 @@
                 </#if>
                 <#-- a row per mapping; a class mapped from several sources has a row per source, named alike -->
                 <#list g.rows as r>
-                    <@dwcMappingRow r/>
+                    <@dwcMappingRow r r?is_first/>
                 </#list>
             </#list>
             </tbody>
@@ -416,7 +416,8 @@
 </section>
 
 <#-- one Darwin Core mapping -->
-<#macro dwcMappingRow r>
+<#-- firstOfClass: the first row of its class carries the notes about the class itself, e.g. its extension being outdated -->
+<#macro dwcMappingRow r firstOfClass>
     <#local m = r.m>
     <#local editUrl = "mapping.do?r=${resource.shortname}&id=${r.ext.rowType?url}&mid=${r.mid}">
     <tr class="ov-row" data-ov-sec="${secId}"<#if (m.source)??> data-ov-text="${(m.source.name + ' ' + r.ext.title)?lower_case}" data-ov-changed="${isSourceChanged(m.source)?c}"</#if> data-ov-mapping-changed="${isMappingChanged(m)?c}" data-ov-unmapped="false" data-ov-problem="${dwcProblem(r)?c}">
@@ -431,6 +432,9 @@
             <a href="${editUrl}" class="ov-name fw-semibold">${r.ext.title}</a><#if rowTags && isMappingChanged(m)><@changedTag/></#if><@nameActions id="dwc-mapping-menu-" + r.mid?c + "-" + r.ext.rowType?url items=items titleKey="manage.overview.data.mappingActions"/>
             <div class="ov-small">${termsLine}</div>
             <#if m.fields?size == 0><@problemNote "manage.overview.data.status.noTerms" "warning"/></#if>
+            <#if firstOfClass && !r.ext.latest>
+                <@problemNote "manage.overview.data.status.outdatedExtension" "warning"> <#if currentUser.hasAdminRights()><a href="${baseURL}/admin/extensions.do"><@s.text name="manage.overview.data.status.outdatedExtension.update"/></a><#else><@s.text name="manage.overview.data.status.outdatedExtension.askAdmin"/></#if></@problemNote>
+            </#if>
         </td>
         <td><#if (m.source)??><@sourceCell src=m.source menuId="dwc-" + r.mid?c + "-" + r.ext.rowType?url showDims=!sourcesShown?seq_contains(m.source.name)/><#assign sourcesShown = sourcesShown + [m.source.name]><#else>?</#if></td>
     </tr>

@@ -134,6 +134,9 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-small { font-size: 0.72rem; color: #6c757d; display: block; }
 .ov-small.bad { color: rgb(var(--color-gbif-danger)); }
 .ov-small.warn { color: rgb(var(--alert-warning-icon-color)); }
+/* a link inside a note: grey and underlined, as in the banners (main.css colours every link with !important) */
+.ov-small.bad a, .ov-small.warn a { color: #495057 !important; text-decoration: underline !important; text-decoration-color: rgba(73, 80, 87, .5) !important; text-underline-offset: 2px; }
+.ov-small.bad a:hover, .ov-small.warn a:hover { color: #212529 !important; text-decoration-color: currentColor !important; filter: none; }
 .ov-chg { font-size: 0.62rem; font-weight: 700; background: rgba(var(--alert-warning-icon-color), .12); color: rgb(var(--alert-warning-icon-color)); border-radius: 4px; padding: 0 5px; margin-left: 4px; vertical-align: 1px; }
 .ov-maps { display: flex; flex-direction: column; gap: 3px; }
 /* main.css colours every link with !important; names and row actions in the tables stay neutral */
