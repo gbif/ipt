@@ -28,9 +28,6 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
 /**
  * Whether the next version of a resource can be published, and if so which confirmation the publish button asks for.
  * The one place for these rules: the overview's banner, its "Needs attention" list and its publish button all read
@@ -40,8 +37,6 @@ import org.apache.logging.log4j.Logger;
  * {@link PublishingCheckService} gathers them for bulk and auto-publishing.
  */
 public final class PublishingCheck {
-
-  private static final Logger LOG = LogManager.getLogger(PublishingCheck.class);
 
   /**
    * Why the next version can't be published: the sentence for the banner, the short line for "Needs attention", and
@@ -133,8 +128,9 @@ public final class PublishingCheck {
 
   /**
    * What the rules look at about the resource itself. The metadata checks ({@link Facts#missingBasicMetadata},
-   * {@link Facts#validMetadata}) are left to the caller: the overview shows their details, bulk and auto-publishing
-   * only need the outcome ({@link PublishingCheckService}).
+   * {@link Facts#validMetadata}) and the required fields check ({@link Facts#allRequiredFieldsMapped}) are left to the
+   * caller: the overview shows their details, bulk and auto-publishing only need the outcome
+   * ({@link PublishingCheckService}).
    *
    * @param user who publishes; null for auto-publishing, which has no user, so the registration rights rule doesn't
    *             apply
@@ -154,27 +150,12 @@ public final class PublishingCheck {
         .alreadyAssignedDoi(resource.isAlreadyAssignedDoi())
         .hasOrganisation(resource.getOrganisation() != null)
         .dataPackageMappingsMissing(dataPackage && mappings.isEmpty())
-        .allRequiredFieldsMapped(!dataPackage || allRequiredFieldsMapped(resource, mappings))
         .mappingsWithMissingTable(dataPackage && mappings.stream().anyMatch(DataPackageMapping::isTableSchemaMissing))
         .registered(resource.isRegistered())
         .gbifSupportedLicense(resource.isAssignedGBIFSupportedLicense())
         .userHasRegistrationRights(user == null || user.hasRegistrationRights())
         .userManagesResource(user == null || resource.isManagedBy(user))
         .doiAccountActivated(doiAccountActivated);
-  }
-
-  /**
-   * True if every mapping has its table's required fields mapped. A schema that can't be read counts as mapped, as on
-   * the overview, which logs it.
-   */
-  private static boolean allRequiredFieldsMapped(Resource resource, List<DataPackageMapping> mappings) {
-    try {
-      return mappings.stream().allMatch(m -> m.getMissingRequiredFields().isEmpty());
-    } catch (RuntimeException e) {
-      LOG.error("Failed to check if all required fields are mapped for data package resource {}",
-          resource.getShortname(), e);
-      return true;
-    }
   }
 
   private final boolean deleted;

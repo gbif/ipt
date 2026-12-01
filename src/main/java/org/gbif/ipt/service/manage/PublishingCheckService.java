@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.service.manage;
 
+import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.voc.MetadataSection;
@@ -22,15 +23,22 @@ import org.gbif.ipt.validation.DataPackageMetadataValidator;
 import org.gbif.ipt.validation.EmlValidator;
 import org.gbif.ipt.validation.SectionErrorCollector;
 
+import java.util.List;
+
 import javax.annotation.Nullable;
 
 import jakarta.inject.Inject;
+
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 /**
  * Runs a {@link PublishingCheck} for a resource: gathers its facts, metadata validation included, and applies the
  * overview's rules to them. For publishing that doesn't go through the overview: bulk publishing and auto-publishing.
  */
 public class PublishingCheckService {
+
+  private static final Logger LOG = LogManager.getLogger(PublishingCheckService.class);
 
   private final EmlValidator emlValidator;
   private final DataPackageMetadataValidator dataPackageMetadataValidator;
@@ -50,6 +58,9 @@ public class PublishingCheckService {
   public PublishingCheck check(Resource resource, @Nullable User user) {
     PublishingCheck.Facts facts = PublishingCheck.factsOf(resource, user,
         registrationManager.findPrimaryDoiAgencyAccount() != null);
+    if (resource.isDataPackage()) {
+      facts.allRequiredFieldsMapped(allRequiredFieldsMapped(resource));
+    }
     // DwC-DP metadata is EML, like for DwC-A
     if (!resource.isDataPackage() || resource.isDwcDp()) {
       SectionErrorCollector ec = emlValidator.validateAllSections(resource);
@@ -60,6 +71,24 @@ public class PublishingCheckService {
       facts.validMetadata(dataPackageMetadataValidator.isValid(resource));
     }
     return new PublishingCheck(facts);
+  }
+
+  /**
+   * True if every mapping has its table's required fields mapped. A schema that can't be read counts as mapped, as on
+   * the overview, which logs it.
+   */
+  private static boolean allRequiredFieldsMapped(Resource resource) {
+    List<DataPackageMapping> mappings = resource.getDataPackageMappings();
+    if (mappings == null) {
+      return true;
+    }
+    try {
+      return mappings.stream().allMatch(m -> m.getMissingRequiredFields().isEmpty());
+    } catch (RuntimeException e) {
+      LOG.error("Failed to check if all required fields are mapped for data package resource {}",
+          resource.getShortname(), e);
+      return true;
+    }
   }
 
   private static boolean hasErrors(SectionErrorCollector ec, MetadataSection section) {
