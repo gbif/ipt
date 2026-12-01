@@ -248,8 +248,7 @@
     <constructor-arg ref="registrationManager"/>
     <constructor-arg ref="resourceManager"/>
     <constructor-arg ref="resourcePublicationManager"/>
-    <constructor-arg ref="emlValidator"/>
-    <constructor-arg ref="dataPackageMetadataValidator"/>
+    <constructor-arg ref="publishingCheckService"/>
   </bean>
 
   <bean id="resourceDoiService" class="org.gbif.ipt.service.manage.impl.ResourceDoiServiceImpl">
@@ -381,6 +380,7 @@
     <constructor-arg ref="registrationManager"/>
     <constructor-arg ref="resourceManager"/>
     <constructor-arg ref="resourcePublicationManager"/>
+    <constructor-arg ref="publishingCheckService"/>
   </bean>
 
   <bean id="extensionMonitor" class="org.gbif.ipt.config.ExtensionMonitor">
@@ -404,6 +404,12 @@
     <constructor-arg ref="appConfig"/>
     <constructor-arg ref="registrationManager"/>
     <constructor-arg ref="simpleTextProvider"/>
+  </bean>
+
+  <bean id="publishingCheckService" class="org.gbif.ipt.service.manage.PublishingCheckService">
+    <constructor-arg ref="emlValidator"/>
+    <constructor-arg ref="dataPackageMetadataValidator"/>
+    <constructor-arg ref="registrationManager"/>
   </bean>
 
   <bean id="defaultLocaleInterceptor" class="org.gbif.ipt.struts2.DefaultLocaleInterceptor">

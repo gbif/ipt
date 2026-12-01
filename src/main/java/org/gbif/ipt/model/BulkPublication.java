@@ -51,10 +51,35 @@ public class BulkPublication {
   }
 
   /**
-   * Why a resource can't be published; these resources are skipped.
+   * Why a resource can't be published; these resources are skipped. Blocked resources have the reasons the resource
+   * overview gives, as the text keys of their short lines.
    */
-  public enum NotReady {
-    METADATA, MAPPINGS, LOCKED, DELETED
+  @Getter
+  public static final class NotReady {
+
+    public enum Kind {
+      LOCKED, DELETED, BLOCKED
+    }
+
+    public static final NotReady LOCKED = new NotReady(Kind.LOCKED, List.of("admin.bulk.notReady.LOCKED"));
+    public static final NotReady DELETED = new NotReady(Kind.DELETED, List.of("admin.bulk.notReady.DELETED"));
+
+    private final Kind kind;
+    private final List<String> textKeys;
+
+    private NotReady(Kind kind, List<String> textKeys) {
+      this.kind = kind;
+      this.textKeys = textKeys;
+    }
+
+    public static NotReady blocked(List<String> textKeys) {
+      return new NotReady(Kind.BLOCKED, List.copyOf(textKeys));
+    }
+
+    @Override
+    public String toString() {
+      return kind + " " + textKeys;
+    }
   }
 
   private final Date started = new Date();

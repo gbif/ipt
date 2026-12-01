@@ -59,6 +59,7 @@ import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.MetadataReader;
+import org.gbif.ipt.service.manage.PublishingCheck;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.ResourcePublicationManager;
 import org.gbif.ipt.service.manage.SourceManager;
@@ -2371,26 +2372,13 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
    */
   public PublishingCheck getPublishingCheck() {
     if (publishingCheck == null) {
-      User user = getCurrentUser();
-      IdentifierStatus identifierStatus = resource.getIdentifierStatus();
-      publishingCheck = new PublishingCheck(new PublishingCheck.Facts()
-          .deleted(resource.getStatus() == PublicationStatus.DELETED)
-          .dataPackage(resource.isDataPackage())
-          .published(resource.getLastPublished() != null)
-          .status(resource.getStatus())
-          .identifierStatus(identifierStatus != null ? identifierStatus : IdentifierStatus.UNRESERVED)
-          .alreadyAssignedDoi(resource.isAlreadyAssignedDoi())
-          .missingBasicMetadata(missingBasicMetadata)
-          .validMetadata(validMetadata)
-          .hasOrganisation(resource.getOrganisation() != null)
-          .dataPackageMappingsMissing(resource.isDataPackage() && isDataPackageMappingsMissing())
-          .allRequiredFieldsMapped(!resource.isDataPackage() || allRequiredFieldsMappedDataPackage)
-          .mappingsWithMissingTable(!dataPackageMappingsWithMissingTable.isEmpty())
-          .registered(resource.isRegistered())
-          .gbifSupportedLicense(resource.isAssignedGBIFSupportedLicense())
-          .userHasRegistrationRights(user != null && user.hasRegistrationRights())
-          .userManagesResource(resource.isManagedBy(user))
-          .doiAccountActivated(getOrganisationWithPrimaryDoiAccount() != null));
+      // the mapping facts as prepare() found them, so the blockers match the tables and fields the overview names
+      publishingCheck = new PublishingCheck(
+          PublishingCheck.factsOf(resource, getCurrentUser(), getOrganisationWithPrimaryDoiAccount() != null)
+              .missingBasicMetadata(missingBasicMetadata)
+              .validMetadata(validMetadata)
+              .allRequiredFieldsMapped(!resource.isDataPackage() || allRequiredFieldsMappedDataPackage)
+              .mappingsWithMissingTable(!dataPackageMappingsWithMissingTable.isEmpty()));
     }
     return publishingCheck;
   }

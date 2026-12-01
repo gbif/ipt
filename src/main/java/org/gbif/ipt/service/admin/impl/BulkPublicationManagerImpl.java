@@ -25,12 +25,12 @@ import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.PublicationException;
 import org.gbif.ipt.service.admin.BulkPublicationManager;
 import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.service.manage.PublishingCheck;
+import org.gbif.ipt.service.manage.PublishingCheckService;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.ResourcePublicationManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.task.StatusReport;
-import org.gbif.ipt.validation.DataPackageMetadataValidator;
-import org.gbif.ipt.validation.EmlValidator;
 
 import jakarta.inject.Inject;
 
@@ -60,8 +60,7 @@ public class BulkPublicationManagerImpl implements BulkPublicationManager {
   private final RegistrationManager registrationManager;
   private final ResourceManager resourceManager;
   private final ResourcePublicationManager publicationManager;
-  private final EmlValidator emlValidator;
-  private final DataPackageMetadataValidator dpMetadataValidator;
+  private final PublishingCheckService publishingCheckService;
 
   private volatile BulkPublication current;
 
@@ -72,15 +71,13 @@ public class BulkPublicationManagerImpl implements BulkPublicationManager {
       RegistrationManager registrationManager,
       ResourceManager resourceManager,
       ResourcePublicationManager publicationManager,
-      EmlValidator emlValidator,
-      DataPackageMetadataValidator dpMetadataValidator) {
+      PublishingCheckService publishingCheckService) {
     this.cfg = cfg;
     this.textProvider = textProvider;
     this.registrationManager = registrationManager;
     this.resourceManager = resourceManager;
     this.publicationManager = publicationManager;
-    this.emlValidator = emlValidator;
-    this.dpMetadataValidator = dpMetadataValidator;
+    this.publishingCheckService = publishingCheckService;
   }
 
   @Override
@@ -104,17 +101,17 @@ public class BulkPublicationManagerImpl implements BulkPublicationManager {
     if (f != null && !f.isDone()) {
       return NotReady.LOCKED;
     }
-    // DwC-DP metadata is EML, like for DwC-A
-    boolean validMetadata = resource.isDataPackage() && !resource.isDwcDp()
-        ? dpMetadataValidator.isValid(resource)
-        : emlValidator.isValid(resource, null);
-    if (!validMetadata) {
-      return NotReady.METADATA;
+    // the overview's rules; bulk publishing is for admins, who have registration rights
+    PublishingCheck check = publishingCheckService.check(resource, null);
+    if (check.isCanPublish()) {
+      return null;
     }
-    if (resource.isDataPackage() && resource.getDataPackageMappings().isEmpty()) {
-      return NotReady.MAPPINGS;
-    }
-    return null;
+    // without sources, the overview says there is no data yet rather than no mappings
+    return NotReady.blocked(check.getBlockers().stream()
+        .map(b -> b == PublishingCheck.Blocker.NO_MAPPINGS && resource.getSources().isEmpty()
+            ? "manage.overview.attention.noSources"
+            : b.getShortKey())
+        .toList());
   }
 
   @Override

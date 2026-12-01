@@ -51,7 +51,7 @@
                 <#break>
             <#case "SKIPPED">
                 <span class="bp-h"><@icon name="cancel"/> <@s.text name="admin.bulk.state.SKIPPED"/></span>
-                <#if item.notReady??><span class="bp-d"><@s.text name="admin.bulk.notReady.${item.notReady}"/></span></#if>
+                <#if item.notReady??><span class="bp-d"><#list item.notReady.textKeys as key><@s.text name=key/><#sep>, </#list></span></#if>
                 <#break>
         </#switch>
     </div>

@@ -13,14 +13,20 @@
  */
 package org.gbif.ipt.config;
 
+import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.PublicationOptions;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.voc.PublicationMode;
+import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.PublicationException;
 import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.service.manage.PublishingCheck;
+import org.gbif.ipt.service.manage.PublishingCheckService;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.ResourcePublicationManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
+import org.gbif.ipt.validation.DataPackageMetadataValidator;
+import org.gbif.ipt.validation.EmlValidator;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -46,11 +52,13 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -92,7 +100,8 @@ class PublishingMonitorTest {
           cfg,
           mock(RegistrationManager.class),
           resourceManager,
-          resourcePublicationManager);
+          resourcePublicationManager,
+          checkService(new PublishingCheck.Facts()));
       monitor.monitorOnce();
 
       assertEquals(1, smtpServer.getMessagesReceived());
@@ -215,10 +224,94 @@ class PublishingMonitorTest {
     assertEquals(1, resourcePublicationManager.getProcessFailures().get("bees").size());
   }
 
+  /**
+   * The overview's rules refuse what the overview wouldn't publish: nothing is published, it counts as a failed
+   * auto-publication and the publisher gets the failure email (#3366).
+   */
+  @Test
+  void monitorRefusesResourceTheOverviewWouldNotPublish() throws Exception {
+    AppConfig cfg = mock(AppConfig.class);
+    when(cfg.isAutoPublishingEnabled()).thenReturn(true);
+    when(cfg.getAdminEmail()).thenReturn("admin@example.org");
+    when(cfg.getBaseUrl()).thenReturn("https://ipt.example.org");
+    Resource resource = dueResource("bees");
+    resource.setTitle("Bees");
+    resource.setNotifyPublicationFailure(true);
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+
+    try (RecordingSmtpServer smtpServer = new RecordingSmtpServer()) {
+      when(cfg.getMailSmtpHost()).thenReturn("127.0.0.1");
+      when(cfg.getMailSmtpPort()).thenReturn(Integer.toString(smtpServer.getPort()));
+
+      new PublishingMonitor(mock(SimpleTextProvider.class), cfg, mock(RegistrationManager.class), resourceManager,
+          resourcePublicationManager, checkService(new PublishingCheck.Facts().validMetadata(false))).monitorOnce();
+
+      assertEquals(1, smtpServer.getMessagesReceived());
+    }
+    verify(resourcePublicationManager, never())
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+    verify(resourcePublicationManager, never()).restoreVersion(any(Resource.class), any(BigDecimal.class), any());
+    assertEquals(1, resourcePublicationManager.getProcessFailures().get("bees").size());
+  }
+
+  /**
+   * The real rules, not a stand-in: a resource without its basic metadata isn't auto-published. It has an
+   * organization, so the metadata is the only reason.
+   */
+  @Test
+  void monitorRefusesResourceWithoutBasicMetadata() throws Exception {
+    AppConfig cfg = mock(AppConfig.class);
+    when(cfg.isAutoPublishingEnabled()).thenReturn(true);
+    Resource resource = dueResource("bees");
+    resource.setOrganisation(new Organisation());
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+
+    RegistrationManager registrationManager = mock(RegistrationManager.class);
+    PublishingCheckService checkService = new PublishingCheckService(
+        new EmlValidator(cfg, registrationManager, mock(SimpleTextProvider.class)),
+        new DataPackageMetadataValidator(), registrationManager);
+    new PublishingMonitor(mock(SimpleTextProvider.class), cfg, registrationManager, resourceManager,
+        resourcePublicationManager, checkService).monitorOnce();
+
+    verify(resourcePublicationManager, never())
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+    assertEquals(1, resourcePublicationManager.getProcessFailures().get("bees").size());
+  }
+
+  @Test
+  void monitorSkipsDeletedResource() throws Exception {
+    AppConfig cfg = mock(AppConfig.class);
+    when(cfg.isAutoPublishingEnabled()).thenReturn(true);
+    Resource resource = dueResource("bees");
+    resource.setStatus(PublicationStatus.DELETED);
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+
+    monitor(cfg, resourceManager, resourcePublicationManager).monitorOnce();
+
+    verify(resourcePublicationManager, never())
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+    assertTrue(resourcePublicationManager.getProcessFailures().isEmpty());
+  }
+
+  /**
+   * A monitor whose resources pass the overview's rules, so the tests are about publishing them.
+   */
   private static PublishingMonitor monitor(AppConfig cfg, ResourceManager resourceManager,
                                            ResourcePublicationManager resourcePublicationManager) {
     return new PublishingMonitor(mock(SimpleTextProvider.class), cfg, mock(RegistrationManager.class),
-        resourceManager, resourcePublicationManager);
+        resourceManager, resourcePublicationManager, checkService(new PublishingCheck.Facts()));
+  }
+
+  private static PublishingCheckService checkService(PublishingCheck.Facts facts) {
+    PublishingCheckService checkService = mock(PublishingCheckService.class);
+    when(checkService.check(any(Resource.class), isNull())).thenReturn(new PublishingCheck(facts));
+    return checkService;
   }
 
   private static ResourcePublicationManager publicationManager() {

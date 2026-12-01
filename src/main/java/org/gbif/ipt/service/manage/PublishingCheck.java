@@ -11,9 +11,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.gbif.ipt.action.manage;
+package org.gbif.ipt.service.manage;
 
 import lombok.Getter;
+import lombok.Setter;
+import lombok.experimental.Accessors;
+import org.gbif.ipt.model.DataPackageMapping;
+import org.gbif.ipt.model.Resource;
+import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationStatus;
 
@@ -23,12 +28,20 @@ import java.util.List;
 
 import javax.annotation.Nullable;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 /**
- * Whether the next version of a resource can be published by hand, and if so which confirmation the publish button
- * asks for. The one place for these rules: the overview's banner, its "Needs attention" list and its publish button
- * all read them, and publish.do refuses to publish for the same reasons.
+ * Whether the next version of a resource can be published, and if so which confirmation the publish button asks for.
+ * The one place for these rules: the overview's banner, its "Needs attention" list and its publish button all read
+ * them, and publish.do, bulk publishing and auto-publishing refuse to publish for the same reasons.
+ * </br>
+ * It only applies the rules to {@link Facts}, and looks nothing up. The overview gathers the facts in its prepare();
+ * {@link PublishingCheckService} gathers them for bulk and auto-publishing.
  */
 public final class PublishingCheck {
+
+  private static final Logger LOG = LogManager.getLogger(PublishingCheck.class);
 
   /**
    * Why the next version can't be published: the sentence for the banner, the short line for "Needs attention", and
@@ -96,6 +109,8 @@ public final class PublishingCheck {
    * What the rules look at. The defaults are a DwC-A resource that has never been published, with valid metadata and
    * an organisation, and no DOI: it can be published.
    */
+  @Setter
+  @Accessors(fluent = true, chain = true)
   public static final class Facts {
     boolean deleted;
     boolean dataPackage;
@@ -114,90 +129,51 @@ public final class PublishingCheck {
     boolean userHasRegistrationRights = true;
     boolean userManagesResource = true;
     boolean doiAccountActivated = true;
+  }
 
-    public Facts deleted(boolean v) {
-      deleted = v;
-      return this;
-    }
+  /**
+   * What the rules look at about the resource itself. The metadata checks ({@link Facts#missingBasicMetadata},
+   * {@link Facts#validMetadata}) are left to the caller: the overview shows their details, bulk and auto-publishing
+   * only need the outcome ({@link PublishingCheckService}).
+   *
+   * @param user who publishes; null for auto-publishing, which has no user, so the registration rights rule doesn't
+   *             apply
+   */
+  public static Facts factsOf(Resource resource, @Nullable User user, boolean doiAccountActivated) {
+    IdentifierStatus identifierStatus = resource.getIdentifierStatus();
+    boolean dataPackage = resource.isDataPackage();
+    List<DataPackageMapping> mappings = resource.getDataPackageMappings() != null
+        ? resource.getDataPackageMappings()
+        : Collections.emptyList();
+    return new Facts()
+        .deleted(resource.getStatus() == PublicationStatus.DELETED)
+        .dataPackage(dataPackage)
+        .published(resource.getLastPublished() != null)
+        .status(resource.getStatus())
+        .identifierStatus(identifierStatus != null ? identifierStatus : IdentifierStatus.UNRESERVED)
+        .alreadyAssignedDoi(resource.isAlreadyAssignedDoi())
+        .hasOrganisation(resource.getOrganisation() != null)
+        .dataPackageMappingsMissing(dataPackage && mappings.isEmpty())
+        .allRequiredFieldsMapped(!dataPackage || allRequiredFieldsMapped(resource, mappings))
+        .mappingsWithMissingTable(dataPackage && mappings.stream().anyMatch(DataPackageMapping::isTableSchemaMissing))
+        .registered(resource.isRegistered())
+        .gbifSupportedLicense(resource.isAssignedGBIFSupportedLicense())
+        .userHasRegistrationRights(user == null || user.hasRegistrationRights())
+        .userManagesResource(user == null || resource.isManagedBy(user))
+        .doiAccountActivated(doiAccountActivated);
+  }
 
-    public Facts dataPackage(boolean v) {
-      dataPackage = v;
-      return this;
-    }
-
-    public Facts published(boolean v) {
-      published = v;
-      return this;
-    }
-
-    public Facts status(PublicationStatus v) {
-      status = v;
-      return this;
-    }
-
-    public Facts identifierStatus(IdentifierStatus v) {
-      identifierStatus = v;
-      return this;
-    }
-
-    public Facts alreadyAssignedDoi(boolean v) {
-      alreadyAssignedDoi = v;
-      return this;
-    }
-
-    public Facts missingBasicMetadata(boolean v) {
-      missingBasicMetadata = v;
-      return this;
-    }
-
-    public Facts validMetadata(boolean v) {
-      validMetadata = v;
-      return this;
-    }
-
-    public Facts hasOrganisation(boolean v) {
-      hasOrganisation = v;
-      return this;
-    }
-
-    public Facts dataPackageMappingsMissing(boolean v) {
-      dataPackageMappingsMissing = v;
-      return this;
-    }
-
-    public Facts allRequiredFieldsMapped(boolean v) {
-      allRequiredFieldsMapped = v;
-      return this;
-    }
-
-    public Facts mappingsWithMissingTable(boolean v) {
-      mappingsWithMissingTable = v;
-      return this;
-    }
-
-    public Facts registered(boolean v) {
-      registered = v;
-      return this;
-    }
-
-    public Facts gbifSupportedLicense(boolean v) {
-      gbifSupportedLicense = v;
-      return this;
-    }
-
-    public Facts userHasRegistrationRights(boolean v) {
-      userHasRegistrationRights = v;
-      return this;
-    }
-
-    public Facts userManagesResource(boolean v) {
-      userManagesResource = v;
-      return this;
-    }
-
-    public Facts doiAccountActivated(boolean v) {
-      doiAccountActivated = v;
-      return this;
+  /**
+   * True if every mapping has its table's required fields mapped. A schema that can't be read counts as mapped, as on
+   * the overview, which logs it.
+   */
+  private static boolean allRequiredFieldsMapped(Resource resource, List<DataPackageMapping> mappings) {
+    try {
+      return mappings.stream().allMatch(m -> m.getMissingRequiredFields().isEmpty());
+    } catch (RuntimeException e) {
+      LOG.error("Failed to check if all required fields are mapped for data package resource {}",
+          resource.getShortname(), e);
+      return true;
     }
   }
 

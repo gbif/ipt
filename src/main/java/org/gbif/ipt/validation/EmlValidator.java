@@ -180,6 +180,18 @@ public class EmlValidator extends BaseValidator {
     return !problemsEncountered;
   }
 
+  /**
+   * Validates all sections, as the resource overview does, outside an action (bulk and auto-publishing).
+   *
+   * @return the errors per section
+   */
+  public SectionErrorCollector validateAllSections(Resource resource) {
+    BaseAction action = new BaseAction(simpleTextProvider, cfg, regManager);
+    SectionErrorCollector ec = new SectionErrorCollector();
+    areAllSectionsValid(resource, ec, new StrutsI18n(action));
+    return ec;
+  }
+
   public boolean isSectionValid(Resource resource, MetadataSection section, ErrorCollector ec, I18n i18n) {
     validate(resource, section, ec, i18n);
 

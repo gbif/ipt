@@ -53,6 +53,7 @@ import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.InferredMetadataManager;
 import org.gbif.ipt.service.manage.MetadataReader;
+import org.gbif.ipt.service.manage.PublishingCheckService;
 import org.gbif.ipt.service.manage.ResourceImportService;
 import org.gbif.ipt.service.manage.ResourceLoader;
 import org.gbif.ipt.service.manage.ResourceManager;
@@ -94,6 +95,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -187,8 +189,9 @@ public class BulkPublicationManagerImplTest extends IptBaseTest {
         mockRegistrationManager,
         resourceManager,
         publicationManager,
-        new EmlValidator(mock(AppConfig.class), mockRegistrationManager, mock(SimpleTextProvider.class)),
-        mockDataPackageMetadataValidator);
+        new PublishingCheckService(
+            new EmlValidator(mock(AppConfig.class), mockRegistrationManager, mock(SimpleTextProvider.class)),
+            mockDataPackageMetadataValidator, mockRegistrationManager));
   }
 
   /**
@@ -273,13 +276,29 @@ public class BulkPublicationManagerImplTest extends IptBaseTest {
     Resource resource = resourceManager.get(RESOURCE_SHORTNAME);
     resource.setEml(new Eml());
 
-    assertEquals(BulkPublication.NotReady.METADATA, manager.notReady(resource));
+    assertEquals(List.of("manage.overview.attention.basicMetadata"), manager.notReady(resource).getTextKeys());
     BulkPublication run = runAll();
 
     assertEquals(BulkPublication.State.SKIPPED, item(run).getState());
-    assertEquals(BulkPublication.NotReady.METADATA, item(run).getNotReady());
+    assertEquals(BulkPublication.NotReady.Kind.BLOCKED, item(run).getNotReady().getKind());
     assertNull(resource.getLastPublished());
     assertTrue(publicationManager.getProcessFailures().isEmpty());
+  }
+
+  /**
+   * Like on the resource overview, a resource without a publishing organization isn't published (#3366).
+   */
+  @Test
+  public void testRunSkipsResourceWithoutOrganisation() throws Exception {
+    Resource resource = resourceManager.get(RESOURCE_SHORTNAME);
+    resource.setOrganisation(null);
+
+    BulkPublication run = runAll();
+
+    assertEquals(BulkPublication.State.SKIPPED, item(run).getState());
+    assertTrue(item(run).getNotReady().getTextKeys().contains("manage.overview.attention.noOrganisation"),
+        item(run).getNotReady().toString());
+    assertNull(resource.getLastPublished());
   }
 
   /**
@@ -295,7 +314,8 @@ public class BulkPublicationManagerImplTest extends IptBaseTest {
 
     BulkPublication run = runAll();
 
-    assertEquals(BulkPublication.NotReady.MAPPINGS, item(run).getNotReady());
+    // no sources either: the overview says there is no data yet
+    assertEquals(List.of("manage.overview.attention.noSources"), item(run).getNotReady().getTextKeys());
     assertNull(resource.getLastPublished());
     assertTrue(publicationManager.getProcessFailures().isEmpty());
   }

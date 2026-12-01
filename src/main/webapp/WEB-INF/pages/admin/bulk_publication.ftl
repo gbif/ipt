@@ -155,8 +155,8 @@
                                 </td>
                                 <td class="bp-ready">
                                     <#if row.notReady??>
-                                        <span class="bp-bad"><@icon name=(row.notReady == "LOCKED")?then("lock", "error")/> <@s.text name="admin.bulk.notReady.${row.notReady}"/></span>
-                                        <#if row.notReady != "DELETED">
+                                        <span class="bp-bad"><@icon name=(row.notReady.kind == "LOCKED")?then("lock", "error")/> <#list row.notReady.textKeys as key><@s.text name=key/><#sep>, </#list></span>
+                                        <#if row.notReady.kind != "DELETED">
                                             <small class="bp-sub"><a href="${baseURL}/manage/resource.do?r=${row.shortname?url('UTF-8')}" target="_blank"><@s.text name="admin.bulk.openResource"/></a></small>
                                         </#if>
                                     <#else>

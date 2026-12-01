@@ -16,9 +16,12 @@ package org.gbif.ipt.config;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.model.PublicationOptions;
 import org.gbif.ipt.model.Resource;
+import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.PublicationException;
 import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.service.manage.PublishingCheck;
+import org.gbif.ipt.service.manage.PublishingCheckService;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.ResourcePublicationManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
@@ -38,6 +41,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
@@ -61,6 +65,7 @@ public class PublishingMonitor {
   private final ResourcePublicationManager resourcePublicationManager;
   private final AppConfig cfg;
   private final BaseAction baseAction;
+  private final PublishingCheckService publishingCheckService;
   private final Map<String, LocalDate> lastLoggedSkips = new ConcurrentHashMap<>();
 
   @Inject
@@ -69,11 +74,13 @@ public class PublishingMonitor {
       AppConfig cfg,
       RegistrationManager registrationManager,
       ResourceManager resourceManager,
-      ResourcePublicationManager resourcePublicationManager) {
+      ResourcePublicationManager resourcePublicationManager,
+      PublishingCheckService publishingCheckService) {
     this.resourceManager = resourceManager;
     this.resourcePublicationManager = resourcePublicationManager;
     this.cfg = cfg;
-    baseAction = new BaseAction(textProvider, cfg, registrationManager);
+    this.baseAction = new BaseAction(textProvider, cfg, registrationManager);
+    this.publishingCheckService = publishingCheckService;
   }
 
   /**
@@ -180,7 +187,9 @@ public class PublishingMonitor {
                 LOG.debug("Skipping auto-publication for [{}] since it failed recently; waiting before retrying",
                     resource.getTitleAndShortname());
               }
-            } else {
+            } else if (resource.getStatus() == PublicationStatus.DELETED) {
+              LOG.debug("Skipping auto-publication for [{}] since it is deleted", resource.getTitleAndShortname());
+            } else if (!refusedByPublishingRules(resource, nextVersion)) {
               try {
                 // reset version change summary
                 resource.setChangeSummary(null);
@@ -235,6 +244,31 @@ public class PublishingMonitor {
             resource.getShortname(), e);
       }
     }
+  }
+
+  /**
+   * The overview's rules: what the overview wouldn't publish isn't auto-published either. A refused auto-publication
+   * counts as a failed one and is notified about, so the publisher hears of it and it stops after the maximum number
+   * of failures. Nothing was published, so nothing is restored.
+   *
+   * @return true if the resource can't be published
+   */
+  private boolean refusedByPublishingRules(Resource resource, BigDecimal version) {
+    PublishingCheck check = publishingCheckService.check(resource, null);
+    if (check.isCanPublish()) {
+      return false;
+    }
+    // the overview's "Needs attention" lines
+    String reason = check.getBlockers().stream()
+        .map(blocker -> baseAction.getText(blocker.getShortKey()))
+        .collect(Collectors.joining("; "));
+    LOG.error("Publishing version #{} of resource {} refused: {}",
+        version.toPlainString(), resource.getTitleAndShortname(), check.getBlockers());
+    resourcePublicationManager.getProcessFailures()
+        .computeIfAbsent(resource.getShortname(), k -> new CopyOnWriteArrayList<>())
+        .add(new Date());
+    sendPublicationFailureEmail(resource, version, reason);
+    return true;
   }
 
   /**

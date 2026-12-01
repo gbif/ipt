@@ -11,13 +11,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package org.gbif.ipt.action.manage;
+package org.gbif.ipt.service.manage;
 
-import org.gbif.ipt.action.manage.PublishingCheck.Blocker;
-import org.gbif.ipt.action.manage.PublishingCheck.Confirmation;
-import org.gbif.ipt.action.manage.PublishingCheck.Facts;
 import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationStatus;
+import org.gbif.ipt.service.manage.PublishingCheck.Blocker;
+import org.gbif.ipt.service.manage.PublishingCheck.Confirmation;
+import org.gbif.ipt.service.manage.PublishingCheck.Facts;
 
 import java.util.List;
 
