@@ -608,6 +608,28 @@ public class ResourceImportServiceImplTest {
   }
 
   /**
+   * An uploaded Camtrap DP's profile of another version is replaced by the installed one's: a profile only accepts
+   * table schemas of its own version.
+   */
+  @Test
+  public void testCopyCamtrapMetadataTakesInstalledProfile() throws Exception {
+    File metadataFile = Files.writeString(tempDir.resolve("datapackage.json"), "{}").toFile();
+    CamtrapMetadata metadata = new CamtrapMetadata();
+    metadata.setProfile("https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.1/camtrap-dp-profile.json");
+    when(metadataReader.readValue(any(File.class), any())).thenReturn(metadata);
+    String installedProfile = "https://rs.gbif.org/data-packages/camtrap-dp/1.0/profile/camtrap-dp-profile.json";
+    when(schemaManager.get(CAMTRAP_DP)).thenReturn(DataPackageSchema.builder()
+        .name(CAMTRAP_DP)
+        .profile(installedProfile)
+        .build());
+
+    CamtrapMetadata copied = (CamtrapMetadata) service.copyDatapackageMetadata(SHORTNAME, metadataFile, CAMTRAP_DP,
+        alog);
+
+    assertEquals(installedProfile, copied.getProfile());
+  }
+
+  /**
    * ColDP metadata is written, not copied, so the folder of a new resource has to be created first.
    */
   @Test

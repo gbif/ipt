@@ -23,6 +23,8 @@ import org.gbif.ipt.config.TestBeanProvider;
 import org.gbif.ipt.mock.MockAppConfig;
 import org.gbif.ipt.mock.MockDataDir;
 import org.gbif.ipt.mock.MockRegistryManager;
+import org.gbif.ipt.model.DataPackageMapping;
+import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
@@ -31,6 +33,7 @@ import org.gbif.ipt.model.ResourceSummaryView;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.converter.ConceptTermConverter;
+import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
 import org.gbif.ipt.model.converter.DataPackageFieldConverter;
 import org.gbif.ipt.model.converter.DataPackageIdentifierConverter;
 import org.gbif.ipt.model.converter.ExtensionRowTypeConverter;
@@ -82,6 +85,7 @@ import javax.xml.parsers.SAXParserFactory;
 import java.io.File;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.LinkedList;
 import java.util.List;
@@ -93,6 +97,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 import jakarta.inject.Provider;
 
+import static org.gbif.ipt.config.Constants.CAMTRAP_DP;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -709,6 +714,42 @@ public class ResourcePublicationManagerImplTest {
     // publish, catching expected Exception
     assertThrows(PublicationException.class,
         () -> manager.publish(resource, BigDecimal.valueOf(4.0), baseAction));
+  }
+
+  /**
+   * A Camtrap DP's metadata is published with the profile of the schema its tables are written with, not one of
+   * another version uploaded before uploads took the installed one: a profile only accepts table schemas of its own
+   * version.
+   */
+  @Test
+  public void testPublishCamtrapMetadataTakesInstalledProfile() throws Exception {
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+    String identifier = "http://rs.gbif.org/data-packages/camtrap-dp";
+    String installedProfile = "https://rs.gbif.org/data-packages/camtrap-dp/1.0/profile/camtrap-dp-profile.json";
+    DataPackageMapping mapping = new DataPackageMapping();
+    mapping.setDataPackageSchema(DataPackageSchema.builder()
+        .identifier(identifier)
+        .name(CAMTRAP_DP)
+        .profile(installedProfile)
+        .build());
+    CamtrapMetadata metadata = new CamtrapMetadata();
+    metadata.setProfile("https://raw.githubusercontent.com/tdwg/camtrap-dp/1.0.1/camtrap-dp-profile.json");
+    resource.setCoreType(CAMTRAP_DP);
+    resource.setDataPackageIdentifier(identifier);
+    resource.addDataPackageMapping(mapping);
+    resource.setDataPackageMetadata(metadata);
+    resource.setInferGeocoverageAutomatically(false);
+    resource.setInferTaxonomicCoverageAutomatically(false);
+    resource.setInferTemporalCoverageAutomatically(false);
+    File trunkFile = new File(resourceDir, "datapackage.json");
+    org.apache.commons.io.FileUtils.writeStringToFile(trunkFile, "{}", StandardCharsets.UTF_8);
+    when(mockedDataDir.resourceDatapackageMetadataFile(RESOURCE_SHORTNAME, CAMTRAP_DP)).thenReturn(trunkFile);
+    when(mockedDataDir.resourceDatapackageMetadataFile(RESOURCE_SHORTNAME, CAMTRAP_DP, BigDecimal.ONE))
+        .thenReturn(new File(resourceDir, "datapackage-1.json"));
+
+    manager.publishDataPackageMetadata(resource, BigDecimal.ONE);
+
+    assertEquals(installedProfile, metadata.getProfile());
   }
 
   @Test

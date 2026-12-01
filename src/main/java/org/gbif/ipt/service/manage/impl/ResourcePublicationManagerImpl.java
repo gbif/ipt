@@ -17,6 +17,7 @@ import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
+import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.ExtensionMapping;
 import org.gbif.ipt.model.InferredCamtrapGeographicScope;
 import org.gbif.ipt.model.InferredCamtrapMetadata;
@@ -580,6 +581,17 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
 
     // update metadata created (represents date when the resource was last published)
     resource.getDataPackageMetadata().setVersion(version.toPlainString());
+
+    // the profile of the schema the tables are written with: a profile only accepts table schemas of its own
+    // version. Uploads take the installed one, metadata uploaded before that may still have its own. The data package
+    // is generated from the metadata saved here
+    List<DataPackageMapping> mappings = resource.getDataPackageMappings();
+    if (resource.getDataPackageMetadata() instanceof CamtrapMetadata camtrapMetadata && !mappings.isEmpty()) {
+      String profile = StringUtils.trimToNull(mappings.get(0).getDataPackageSchema().getProfile());
+      if (profile != null) {
+        camtrapMetadata.setProfile(profile);
+      }
+    }
 
     // update metadata with inferred data (if infer automatically is turned on)
     if (CAMTRAP_DP.equals(resource.getCoreType())

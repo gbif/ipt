@@ -690,6 +690,16 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throw new ImportException("Unable to read metadata document.");
     }
 
+    // the installed version's profile, not the uploaded one: the tables are written with the installed table schemas,
+    // and a profile only accepts table schemas of its own version. Saved by the callers, which write the metadata
+    if (metadata instanceof CamtrapMetadata camtrapMetadata) {
+      DataPackageSchema camtrapSchema = schemaManager.get(CAMTRAP_DP);
+      String installedProfile = camtrapSchema != null ? StringUtils.trimToNull(camtrapSchema.getProfile()) : null;
+      if (installedProfile != null) {
+        camtrapMetadata.setProfile(installedProfile);
+      }
+    }
+
     File dataDirMetadataFile = dataDir.resourceDatapackageMetadataFile(shortname, datapackageType);
     // ColDP metadata is written below instead
     if (!(metadata instanceof ColMetadata)) {
