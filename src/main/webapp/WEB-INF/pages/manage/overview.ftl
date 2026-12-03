@@ -200,6 +200,41 @@
             </div>
         </#list>
 
+        <#-- page state, at the top: only when something stops publishing; versions and changes are in the Publication card -->
+        <#if isDeleted>
+            <div id="overview-status" class="ov-banner del" role="status">
+                <@icon name="cancel" class="ov-ic text-discreet"/>
+                <div class="ov-grow">
+                    <h2><@s.text name="manage.overview.banner.deleted.title"/></h2>
+                    <div class="ov-text"><#if resource.isAlreadyAssignedDoi()><@s.text name="manage.resource.status.intro.deleted"/><#else><@s.text name="manage.overview.banner.deleted.text"/></#if></div>
+                </div>
+                <#if !disableRegistrationRights>
+                    <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-undelete-resource"><@s.text name="button.undelete"/></button>
+                </#if>
+            </div>
+        <#elseif publishBlockers?has_content>
+            <div id="overview-status" class="ov-banner bad" role="status">
+                <@icon name="error" class="ov-ic alert-red-2"/>
+                <div class="ov-grow">
+                    <h2><#if isPublished><@s.text name="manage.overview.banner.blocked.title"><@s.param>${nextVersion}</@s.param></@s.text><#else><@s.text name="manage.overview.banner.blocked.titleFirst"/></#if></h2>
+                    <ul class="ov-text">
+                        <#list publishBlockers as b>
+                            <li>${b.text}${b.detail}<#if b.href?has_content> <a href="${b.href}" class="${b.linkClass}">${b.linkText} →</a></#if></li>
+                        </#list>
+                    </ul>
+                </div>
+            </div>
+        <#elseif usesAutoPublishing && autoPublicationSuspendedForThisResource>
+            <div id="overview-status" class="ov-banner bad" role="status">
+                <@icon name="error" class="ov-ic alert-red-2"/>
+                <div class="ov-grow">
+                    <h2><@s.text name="manage.overview.banner.suspended.title"/></h2>
+                    <div class="ov-text"><@s.text name="manage.overview.banner.suspended.text"/></div>
+                </div>
+                <#if report??><a href="#anchor-publish" class="btn btn-sm btn-outline-secondary ov-show-report"><@s.text name="manage.overview.published.report.show"/></a></#if>
+            </div>
+        </#if>
+
         <div id="sources-created-successfully-info" class="alert alert-success alert-dismissible fade show d-flex" role="alert" style="display: none !important;">
             <div class="me-3">
                 <@icon name="check_circle" class="alert-green-2 fs-bigger-2 me-2"/>
@@ -400,41 +435,6 @@
                 </div>
 
                 <div class="bd-content ps-lg-4 pt-4">
-                    <#-- a banner only when something stops publishing; versions and changes are in the Publication card -->
-                    <#if isDeleted>
-                        <div id="overview-status" class="ov-banner del" role="status">
-                            <@icon name="cancel" class="ov-ic text-discreet"/>
-                            <div class="ov-grow">
-                                <h2><@s.text name="manage.overview.banner.deleted.title"/></h2>
-                                <div class="ov-text"><#if resource.isAlreadyAssignedDoi()><@s.text name="manage.resource.status.intro.deleted"/><#else><@s.text name="manage.overview.banner.deleted.text"/></#if></div>
-                            </div>
-                            <#if !disableRegistrationRights>
-                                <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-undelete-resource"><@s.text name="button.undelete"/></button>
-                            </#if>
-                        </div>
-                    <#elseif publishBlockers?has_content>
-                        <div id="overview-status" class="ov-banner bad" role="status">
-                            <@icon name="error" class="ov-ic alert-red-2"/>
-                            <div class="ov-grow">
-                                <h2><#if isPublished><@s.text name="manage.overview.banner.blocked.title"><@s.param>${nextVersion}</@s.param></@s.text><#else><@s.text name="manage.overview.banner.blocked.titleFirst"/></#if></h2>
-                                <ul class="ov-text">
-                                    <#list publishBlockers as b>
-                                        <li>${b.text}${b.detail}<#if b.href?has_content> <a href="${b.href}" class="${b.linkClass}">${b.linkText} →</a></#if></li>
-                                    </#list>
-                                </ul>
-                            </div>
-                        </div>
-                    <#elseif usesAutoPublishing && autoPublicationSuspendedForThisResource>
-                        <div id="overview-status" class="ov-banner bad" role="status">
-                            <@icon name="error" class="ov-ic alert-red-2"/>
-                            <div class="ov-grow">
-                                <h2><@s.text name="manage.overview.banner.suspended.title"/></h2>
-                                <div class="ov-text"><@s.text name="manage.overview.banner.suspended.text"/></div>
-                            </div>
-                            <#if report??><a href="#anchor-publish" class="btn btn-sm btn-outline-secondary ov-show-report"><@s.text name="manage.overview.published.report.show"/></a></#if>
-                        </div>
-                    </#if>
-
                     <#if !isMetadataOnly>
                         <#include "/WEB-INF/pages/manage/overview_data.ftl"/>
                     </#if>

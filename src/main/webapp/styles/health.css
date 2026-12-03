@@ -2,7 +2,7 @@
 
 .hl-page .ov-card { padding: 16px 20px; margin: 0; }
 .hl-page .ov-card .ov-ch { margin-bottom: 8px; }
-.hl-page .ov-banner.bad .ov-ic { color: rgb(var(--color-gbif-danger)); }
+.ov-banner.bad .ov-ic { color: rgb(var(--color-gbif-danger)); }
 
 /* two columns on wide screens, one on narrow ones */
 /* cards in one row share their height */

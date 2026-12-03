@@ -80,6 +80,19 @@
     </div>
 </#macro>
 
+<#-- page state: at the top of the page, above the heading -->
+<#if issues?has_content>
+    <div class="container px-0 ov-alerts">
+        <div class="ov-banner ${anyBad?then('bad', 'warn')} mt-3" role="status">
+            <span class="ov-ic"><#if anyBad><@icon name="error"/><#else><@icon name="warning"/></#if></span>
+            <div class="ov-grow">
+                <h2><#if anyBad><@s.text name="portal.health.problems"/><#else><@s.text name="portal.health.warnings"/></#if></h2>
+                <p class="ov-text"><#list issues as i>${i.label}<#sep>, </#sep></#list></p>
+            </div>
+        </div>
+    </div>
+</#if>
+
 <div class="container-fluid bg-body border-bottom">
     <div class="container bg-body border rounded-2 mb-4">
         <div class="container my-3 p-3 ov-head ov-head-left">
@@ -120,16 +133,6 @@
 
 <main class="container main-content-container mb-5">
     <div class="my-3 hl-page">
-
-        <#if issues?has_content>
-            <div class="ov-banner ${anyBad?then('bad', 'warn')}">
-                <span class="ov-ic"><#if anyBad><@icon name="error"/><#else><@icon name="warning"/></#if></span>
-                <div class="ov-grow">
-                    <h2><#if anyBad><@s.text name="portal.health.problems"/><#else><@s.text name="portal.health.warnings"/></#if></h2>
-                    <p class="ov-text"><#list issues as i>${i.label}<#sep>, </#sep></#list></p>
-                </div>
-            </div>
-        </#if>
 
         <#-- admins only (set for them only): messages can hold paths and server details -->
         <#if startupProblems?has_content>

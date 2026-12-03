@@ -106,6 +106,26 @@
 
 <div class="container px-0">
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
+    <#-- page state: at the top of the page, with the alerts -->
+    <#if registryUnreachable>
+        <div class="ex-banner ex-banner-warning mt-3" role="status">
+            <@icon name="warning" class="ex-banner-icon"/>
+            <div class="ex-banner-body">
+                <h2><@s.text name="admin.extensions.registry.title"/></h2>
+                <div class="ex-banner-text"><@s.text name="admin.extensions.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
+            </div>
+            <a href="extensions.do" class="btn btn-sm btn-outline-secondary"><@s.text name="admin.extensions.registry.retry"/></a>
+        </div>
+    </#if>
+    <#if !coreTypes?has_content>
+        <div class="ex-banner ex-banner-warning mt-3" role="status">
+            <@icon name="warning" class="ex-banner-icon"/>
+            <div class="ex-banner-body">
+                <h2><@s.text name="admin.extension.no.coreTypes.installed"/></h2>
+                <div class="ex-banner-text"><@s.text name="admin.extensions.noCoreTypes.text"/></div>
+            </div>
+        </div>
+    </#if>
 </div>
 
 <#-- the page heading: left-aligned, in a box (styles/page-heading.css) -->
@@ -126,7 +146,7 @@
                     <#if !extensions?has_content>
                         <span class="ex-state ex-state-bad"><@icon name="error"/><@s.text name="admin.extensions.noneInstalled"/></span>
                     <#elseif registryUnreachable>
-                        <span class="ex-state ex-state-bad"><@icon name="error"/><@s.text name="admin.extensions.notChecked"/></span>
+                        <span class="ex-state ex-state-warn"><@icon name="warning"/><@s.text name="admin.extensions.notChecked"/></span>
                     <#elseif extensionsUpToDate>
                         <span class="ex-state ex-state-ok"><@icon name="check_circle"/><@s.text name="admin.extensions.upToDate"/></span>
                     <#else>
@@ -154,27 +174,6 @@
 <div class="container-fluid bg-body">
     <div class="container main-content-container">
         <main class="pt-2 pb-5">
-            <#if registryUnreachable>
-                <div class="ex-banner ex-banner-danger mt-3" role="status">
-                    <@icon name="error" class="ex-banner-icon"/>
-                    <div class="ex-banner-body">
-                        <h2><@s.text name="admin.extensions.registry.title"/></h2>
-                        <div class="ex-banner-text"><@s.text name="admin.extensions.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
-                    </div>
-                    <a href="extensions.do" class="btn btn-sm btn-outline-secondary"><@s.text name="admin.extensions.registry.retry"/></a>
-                </div>
-            </#if>
-
-            <#if !coreTypes?has_content>
-                <div class="ex-banner ex-banner-warning mt-3" role="status">
-                    <@icon name="warning" class="ex-banner-icon"/>
-                    <div class="ex-banner-body">
-                        <h2><@s.text name="admin.extension.no.coreTypes.installed"/></h2>
-                        <div class="ex-banner-text"><@s.text name="admin.extensions.noCoreTypes.text"/></div>
-                    </div>
-                </div>
-            </#if>
-
             <div class="ex-tools">
                 <div class="ex-tabs" role="tablist">
                     <button type="button" role="tab" class="ex-tab" id="ex-tab-installed" data-tab="installed" aria-controls="ex-installed" aria-selected="true">

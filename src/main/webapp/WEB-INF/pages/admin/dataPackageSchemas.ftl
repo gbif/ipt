@@ -34,6 +34,17 @@
 
 <div class="container px-0">
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
+    <#-- page state: at the top of the page, with the alerts -->
+    <#if registryUnreachable>
+        <div class="ex-banner ex-banner-warning mt-3" role="status">
+            <@icon name="warning" class="ex-banner-icon"/>
+            <div class="ex-banner-body">
+                <h2><@s.text name="admin.extensions.registry.title"/></h2>
+                <div class="ex-banner-text"><@s.text name="admin.dataPackage.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
+            </div>
+            <a href="dataPackages.do" class="btn btn-sm btn-outline-secondary"><@s.text name="admin.extensions.registry.retry"/></a>
+        </div>
+    </#if>
 </div>
 
 <div class="container-fluid border-bottom">
@@ -53,7 +64,7 @@
                     <#if !installed?has_content>
                         <span class="ex-state ex-state-bad"><@icon name="error"/><@s.text name="admin.dataPackages.no.schemas.installed"/></span>
                     <#elseif registryUnreachable>
-                        <span class="ex-state ex-state-bad"><@icon name="error"/><@s.text name="admin.extensions.notChecked"/></span>
+                        <span class="ex-state ex-state-warn"><@icon name="warning"/><@s.text name="admin.extensions.notChecked"/></span>
                     <#elseif upToDate>
                         <span class="ex-state ex-state-ok"><@icon name="check_circle"/><@s.text name="admin.dataPackages.upToDate"/></span>
                     <#elseif iptReinstallationRequired>
@@ -73,17 +84,6 @@
 <div class="container-fluid bg-body">
     <div class="container main-content-container">
         <main class="pt-2 pb-5">
-            <#if registryUnreachable>
-                <div class="ex-banner ex-banner-danger mt-3" role="status">
-                    <@icon name="error" class="ex-banner-icon"/>
-                    <div class="ex-banner-body">
-                        <h2><@s.text name="admin.extensions.registry.title"/></h2>
-                        <div class="ex-banner-text"><@s.text name="admin.dataPackage.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
-                    </div>
-                    <a href="dataPackages.do" class="btn btn-sm btn-outline-secondary"><@s.text name="admin.extensions.registry.retry"/></a>
-                </div>
-            </#if>
-
             <section id="dp-installed" class="ex-panel mt-3">
                 <div class="ext-sec-head">
                     <h2><@s.text name="admin.dataPackages.installed"/></h2>

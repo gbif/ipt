@@ -92,6 +92,26 @@
 
 <div class="container px-0">
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
+    <#-- page state: at the top of the page, with the alerts -->
+    <#if isAdmin && registryUnreachable>
+        <div class="ex-banner ex-banner-warning mt-3" role="status">
+            <@icon name="warning" class="ex-banner-icon"/>
+            <div class="ex-banner-body">
+                <h2><@s.text name="admin.extensions.registry.title"/></h2>
+                <div class="ex-banner-text"><@s.text name="admin.dataPackage.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
+            </div>
+        </div>
+    <#elseif outdated>
+        <div class="ex-banner ex-banner-warning mt-3" role="status">
+            <@icon name="warning" class="ex-banner-icon"/>
+            <div class="ex-banner-body">
+                <h2><@s.text name="admin.extensions.version.newer"><@s.param>${newerVersion}</@s.param></@s.text></h2>
+                <div class="ex-banner-text">
+                    <#if schema.updatable><@s.text name="admin.dataPackage.version.warning"/><#else><@s.text name="admin.dataPackage.version.iptUpdate"/></#if>
+                </div>
+            </div>
+        </div>
+    </#if>
 </div>
 
 <div class="container-fluid border-bottom">
@@ -166,26 +186,6 @@
             </div>
 
             <div class="bd-content ps-lg-4">
-                <#if isAdmin && registryUnreachable>
-                    <div class="ex-banner ex-banner-danger mt-4" role="status">
-                        <@icon name="error" class="ex-banner-icon"/>
-                        <div class="ex-banner-body">
-                            <h2><@s.text name="admin.extensions.registry.title"/></h2>
-                            <div class="ex-banner-text"><@s.text name="admin.dataPackage.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
-                        </div>
-                    </div>
-                <#elseif outdated>
-                    <div class="ex-banner ex-banner-warning mt-4" role="status">
-                        <@icon name="warning" class="ex-banner-icon"/>
-                        <div class="ex-banner-body">
-                            <h2><@s.text name="admin.extensions.version.newer"><@s.param>${newerVersion}</@s.param></@s.text></h2>
-                            <div class="ex-banner-text">
-                                <#if schema.updatable><@s.text name="admin.dataPackage.version.warning"/><#else><@s.text name="admin.dataPackage.version.iptUpdate"/></#if>
-                            </div>
-                        </div>
-                    </div>
-                </#if>
-
                 <span class="ext-anchor" id="anchor-ext-description"></span>
                 <section id="ext-description" class="ext-section">
                     <div class="ext-sec-head"><h2><@s.text name="basic.description"/></h2></div>
