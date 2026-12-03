@@ -15,7 +15,6 @@ package org.gbif.ipt.action.admin;
 
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.DataPackageField;
 import org.gbif.ipt.model.DataPackageFieldMapping;
@@ -77,7 +76,7 @@ public class DataPackageSchemaActionTest {
 
     resourceManager = mock(ResourceManager.class);
     action = new DataPackageSchemaAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
-        mock(RegistrationManager.class), schemaManager, mock(RegistryManager.class), new ConfigWarnings(),
+        mock(RegistrationManager.class), schemaManager, mock(RegistryManager.class),
         resourceManager);
     action.id = IDENTIFIER;
   }
@@ -336,7 +335,7 @@ public class DataPackageSchemaActionTest {
     when(registryManager.getLatestDataPackageSchemas())
         .thenThrow(new RegistryException("http://registry.example.org", new RuntimeException("down")));
     DataPackageSchemaAction offline = new DataPackageSchemaAction(mock(SimpleTextProvider.class),
-        mock(AppConfig.class), mock(RegistrationManager.class), schemaManager, registryManager, new ConfigWarnings(),
+        mock(AppConfig.class), mock(RegistrationManager.class), schemaManager, registryManager,
         resourceManager);
     HttpServletRequest req = mock(HttpServletRequest.class);
     when(req.getMethod()).thenReturn("GET");
@@ -413,7 +412,7 @@ public class DataPackageSchemaActionTest {
 
   private DataPackageSchemaAction actionWith(RegistryManager registryManager) {
     return new DataPackageSchemaAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
-        mock(RegistrationManager.class), schemaManager, registryManager, new ConfigWarnings(), resourceManager);
+        mock(RegistrationManager.class), schemaManager, registryManager, resourceManager);
   }
 
   private static DataPackageSchema installed(String issued) {

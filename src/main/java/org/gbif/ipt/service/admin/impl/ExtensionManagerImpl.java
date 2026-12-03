@@ -407,16 +407,13 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
           }
         }
       }
+      warnings.clearStepErrors(ConfigWarnings.REGISTRY_EXTENSIONS);
     } catch (RegistryException e) {
-      // add startup error message about Registry error
-      String msg = RegistryException.logRegistryException(e, baseAction);
-      warnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = baseAction.getText("admin.extensions.couldnt.load", new String[]{cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
+      // why the Registry error occurred, and its consequence; a retry that fails again replaces them
+      String cause = RegistryException.logRegistryException(e, baseAction);
+      String consequence = baseAction.getText("admin.extensions.couldnt.load", new String[]{cfg.getRegistryUrl()});
+      LOG.error("{} {}", cause, consequence);
+      warnings.replaceStepErrors(ConfigWarnings.REGISTRY_EXTENSIONS, Arrays.asList(cause, consequence));
     }
 
     // throw exception if not all core type extensions could not be loaded

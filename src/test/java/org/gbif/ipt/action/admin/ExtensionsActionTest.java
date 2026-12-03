@@ -17,7 +17,6 @@ import org.gbif.dwc.terms.DwcTerm;
 import org.gbif.dwc.terms.Term;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.Extension;
@@ -95,7 +94,7 @@ public class ExtensionsActionTest extends IptBaseTest {
     // create instance of RegistryManager
     RegistryManager registryManager =
       new RegistryManagerImpl(mock(AppConfig.class), mock(DataDir.class), mockHttpClient, mock(SAXParserFactory.class),
-        mock(ConfigWarnings.class), mock(SimpleTextProvider.class));
+        mock(SimpleTextProvider.class));
 
     // load list of all registered extensions
     extensions = registryManager.getExtensions();
@@ -103,7 +102,7 @@ public class ExtensionsActionTest extends IptBaseTest {
     // create instance of action
     action = new ExtensionsAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
       mock(RegistrationManager.class), mock(ExtensionManager.class), mock(VocabulariesManager.class),
-      registryManager, mock(ConfigWarnings.class), mock(ResourceManager.class));
+      registryManager, mock(ResourceManager.class));
   }
 
   @Test
@@ -200,7 +199,7 @@ public class ExtensionsActionTest extends IptBaseTest {
       ExtensionManager extensionManager = mock(ExtensionManager.class);
       ExtensionsAction listAction = new ExtensionsAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
           mock(RegistrationManager.class), extensionManager, vocabManager, mock(RegistryManager.class),
-          mock(ConfigWarnings.class), mock(ResourceManager.class));
+          mock(ResourceManager.class));
       HttpServletRequest req = mock(HttpServletRequest.class);
       when(req.getMethod()).thenReturn(method);
       listAction.withServletRequest(req);
@@ -257,7 +256,7 @@ public class ExtensionsActionTest extends IptBaseTest {
 
     ExtensionsAction pageAction = new ExtensionsAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
         mock(RegistrationManager.class), extensionManager, mock(VocabulariesManager.class), registryManager,
-        mock(ConfigWarnings.class), resourceManager);
+        resourceManager);
     HttpServletRequest req = mock(HttpServletRequest.class);
     when(req.getMethod()).thenReturn("GET");
     // prepare() reads the id from the request

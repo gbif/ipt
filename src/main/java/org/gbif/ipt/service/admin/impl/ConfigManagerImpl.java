@@ -67,6 +67,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   private final HttpClient client;
   private final PublishingMonitor publishingMonitor;
   private final ExtensionMonitor extensionMonitor;
+  private final RegistryStartupSteps registryStartupSteps;
   private static final String PATH_TO_CSS = "/styles/main.css";
 
   private static final int DEFAULT_TO = 4000; // Default time out
@@ -85,7 +86,8 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       ConfigWarnings warnings,
       HttpClient client,
       PublishingMonitor publishingMonitor,
-      ExtensionMonitor extensionMonitor) {
+      ExtensionMonitor extensionMonitor,
+      RegistryStartupSteps registryStartupSteps) {
     super(cfg, dataDir);
     this.userManager = userManager;
     this.resourceManager = resourceManager;
@@ -97,6 +99,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     this.client = client;
     this.publishingMonitor = publishingMonitor;
     this.extensionMonitor = extensionMonitor;
+    this.registryStartupSteps = registryStartupSteps;
     if (dataDir.isConfigured()) {
       LOG.info("IPT DataDir configured - loading its configuration");
       try {
@@ -207,7 +210,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       try {
         setProxy(cfg.getProxy());
       } catch (InvalidConfigException e) {
-        warnings.addStartupError(e);
+        warnings.addStepError(ConfigWarnings.PROXY, e.getMessage(), e);
       }
     }
 
@@ -218,7 +221,8 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     vocabManager.load();
 
     LOG.info("Ensure latest versions of default vocabularies are installed...");
-    vocabManager.installOrUpdateDefaults();
+    // a Registry failure is kept as a startup problem and tried again later, see the end
+    registryStartupSteps.installDefaultVocabularies();
 
     File vocabDir = dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER);
     File deprecatedVocabFile = new File(vocabDir, DEPRECATED_VOCAB_PERSISTENCE_FILE);
@@ -261,6 +265,9 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     // start extension monitor
     LOG.info("Starting Extension Monitor...");
     extensionMonitor.start();
+
+    // the steps above that needed the GBIF Registry and failed
+    registryStartupSteps.retryFailedSteps();
   }
 
   private void checkResourcesDirAtStartup(File resourcesDir) {
@@ -486,6 +493,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
 
     // store in properties file
     cfg.setProperty(AppConfig.PROXY, newProxyValue);
+    warnings.clearStepErrors(ConfigWarnings.PROXY);
   }
 
   @Override

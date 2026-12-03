@@ -29,6 +29,7 @@ import org.gbif.ipt.service.admin.DataPackageSchemaManager;
 import org.gbif.ipt.service.admin.ExtensionManager;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
+import org.gbif.ipt.service.admin.impl.RegistryStartupSteps;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.utils.URLUtils;
 import org.gbif.ipt.validation.UserValidator;
@@ -69,6 +70,7 @@ public class SetupAction extends BaseAction {
   private final ExtensionManager extensionManager;
   private final DataPackageSchemaManager schemaManager;
   private final HttpClient client;
+  private final RegistryStartupSteps registryStartupSteps;
 
   private final UserValidator userValidation = new UserValidator();
 
@@ -104,7 +106,8 @@ public class SetupAction extends BaseAction {
       DataDir dataDir,
       ExtensionManager extensionManager,
       DataPackageSchemaManager schemaManager,
-      HttpClient client) {
+      HttpClient client,
+      RegistryStartupSteps registryStartupSteps) {
     super(textProvider, cfg, regManager);
     this.cfg = cfg;
     this.configManager = configManager;
@@ -113,6 +116,7 @@ public class SetupAction extends BaseAction {
     this.extensionManager = extensionManager;
     this.schemaManager = schemaManager;
     this.client = client;
+    this.registryStartupSteps = registryStartupSteps;
   }
 
   public List<String> getModes() {
@@ -485,6 +489,8 @@ public class SetupAction extends BaseAction {
         addActionWarning(getText("admin.dataPackages.couldnt.install"), e);
       }
     }
+    // what failed above because of the GBIF Registry is tried again in the background
+    registryStartupSteps.retryFailedSteps();
 
     // install default organisation "No organisation" used to indicate resource has no publishing organisation
     if (getDefaultOrganisation() == null) {

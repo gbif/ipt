@@ -103,7 +103,7 @@ public interface RegistryManager {
    *
    * @throws RegistryException if the list of Organisation couldn't be populated
    */
-  List<Organisation> getOrganisations();
+  List<Organisation> getOrganisations() throws RegistryException;
 
   /**
    * Retrieves an Organisation from the Registry to update its details in the IPT. Failures are thrown, not added

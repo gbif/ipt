@@ -15,7 +15,6 @@ package org.gbif.ipt.action.admin;
 
 import org.gbif.ipt.action.POSTAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.model.DataPackageFieldMapping;
 import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.DataPackageSchema;
@@ -67,7 +66,6 @@ public class DataPackageSchemaAction extends POSTAction {
 
   private final DataPackageSchemaManager schemaManager;
   private final RegistryManager registryManager;
-  private final ConfigWarnings configWarnings;
 
   @Setter
   @Getter
@@ -128,12 +126,10 @@ public class DataPackageSchemaAction extends POSTAction {
       RegistrationManager registrationManager,
       DataPackageSchemaManager schemaManager,
       RegistryManager registryManager,
-      ConfigWarnings configWarnings,
       ResourceManager resourceManager) {
     super(textProvider, cfg, registrationManager);
     this.schemaManager = schemaManager;
     this.registryManager = registryManager;
-    this.configWarnings = configWarnings;
     this.resourceManager = resourceManager;
   }
 
@@ -460,15 +456,9 @@ public class DataPackageSchemaAction extends POSTAction {
       }
     } catch (RegistryException e) {
       registryUnreachable = true;
-      // add startup error message that explains why the Registry error occurred
-      String msg = RegistryException.logRegistryException(e, this);
-      configWarnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = getText("admin.dataPackages.couldnt.load", new String[]{cfg.getRegistryUrl()});
-      configWarnings.addStartupError(msg);
-      LOG.error(msg);
+      // the page shows that the registry couldn't be reached
+      LOG.error("{} {}", RegistryException.logRegistryException(e, this),
+          getText("admin.dataPackages.couldnt.load", new String[] {cfg.getRegistryUrl()}));
     } finally {
       // initialize list as empty list if the list could not be populated
       if (getLatestDataSchemasVersions() == null) {
@@ -530,15 +520,9 @@ public class DataPackageSchemaAction extends POSTAction {
       }
     } catch (RegistryException e) {
       registryUnreachable = true;
-      // add startup error message about Registry error
-      String msg = RegistryException.logRegistryException(e, this);
-      configWarnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = getText("admin.dataPackages.couldnt.load", new String[]{cfg.getRegistryUrl()});
-      configWarnings.addStartupError(msg);
-      LOG.error(msg);
+      // the page shows that the registry couldn't be reached
+      LOG.error("{} {}", RegistryException.logRegistryException(e, this),
+          getText("admin.dataPackages.couldnt.load", new String[] {cfg.getRegistryUrl()}));
     }
   }
 

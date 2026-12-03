@@ -14,16 +14,17 @@
 package org.gbif.ipt.struts2;
 
 import org.gbif.ipt.action.BaseAction;
+import org.gbif.ipt.action.HealthAction;
+import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.SetupAction;
+import org.gbif.ipt.model.User;
 import org.gbif.ipt.service.admin.ConfigManager;
 
 import jakarta.inject.Inject;
 import java.io.Serial;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Map;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.struts2.dispatcher.Parameter;
@@ -74,37 +75,23 @@ public class SetupAndCancelInterceptor extends AbstractInterceptor {
       }
     }
 
+    // admins only, one line pointing to the health page, which lists the problems
     if (warnings.hasStartupErrors()) {
       Object action = invocation.getAction();
-      if (action instanceof BaseAction) {
-        BaseAction ba = (BaseAction) action;
-        // ensure a 'unique' list of startup warnings gets displayed using i18n keys if possible
-
-        // keep track of unique set of ActionWarnings
-        Set<String> existing = new HashSet<>();
-        for (String warning : ba.getActionWarnings()) {
-          // find out if the ActionWarning has been added to the list of action warnings yet
-          if (!existing.contains(StringUtils.trimToEmpty(warning))) {
-            existing.add(warning);
-          }
+      if (action instanceof BaseAction ba && !(action instanceof HealthAction) && isAdmin(invocation)) {
+        String msg = ba.getAlertText("admin.startup.warnings", ba.getBaseURL());
+        if (!ba.getActionWarnings().contains(msg)) {
+          ba.addActionWarning(msg);
         }
-        // keep track of unique set of warnings coming from managers
-        for (String startupError : warnings.getStartupErrors()) {
-          // plain text (paths, error details) shown in an alert, which shows HTML: escaped
-          String msg = BaseAction.escapeHtml(startupError);
-          // find out if the warning has been added to the list of action warnings yet
-          if (!existing.contains(StringUtils.trimToEmpty(msg))) {
-            existing.add(msg);
-          }
-        }
-        // clear, then repopulate ActionWarnings from the unique Set combining ActionWarnings + warnings from managers
-        ba.getActionWarnings().clear();
-        ba.addActionWarning(ba.getText("admin.startup.warnings"));
-        ba.getActionWarnings().addAll(existing);
       }
     }
 
     return invocation.invoke();
+  }
+
+  private static boolean isAdmin(ActionInvocation invocation) {
+    Map<String, Object> session = invocation.getInvocationContext().getSession();
+    return session != null && session.get(Constants.SESSION_USER) instanceof User user && user.hasAdminRights();
   }
 
   @Inject

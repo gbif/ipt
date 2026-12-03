@@ -16,7 +16,6 @@ package org.gbif.ipt.action.manage;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.action.admin.RegistrationAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.config.JdbcSupport;
 import org.gbif.ipt.service.admin.DataPackageSchemaManager;
@@ -97,7 +96,7 @@ public class ManagerParameterNamesTest {
   private MetadataAction metadataAction() {
     return new MetadataAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class),
         mock(ResourceManager.class), mock(VocabulariesManager.class), mock(InferredMetadataManager.class),
-        mock(ConfigWarnings.class), mock(DataDir.class));
+        mock(DataDir.class));
   }
 
   private CamtrapMetadataAction camtrapMetadataAction() {

@@ -21,6 +21,7 @@ import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.config.TestBeanProvider;
 import org.gbif.ipt.model.Vocabulary;
 import org.gbif.ipt.model.factory.VocabularyFactory;
+import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.registry.RegistryManager;
@@ -33,9 +34,11 @@ import org.gbif.utils.file.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -52,10 +55,13 @@ import org.xml.sax.SAXException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
 
 public class VocabulariesManagerImplTest extends IptBaseTest {
@@ -92,7 +98,7 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
 
     // create instance of RegistryManager
     RegistryManager mockRegistryManager =
-      new RegistryManagerImpl(appConfig, dataDir, mockHttpClient, saxf, warnings, mock(SimpleTextProvider.class));
+      new RegistryManagerImpl(appConfig, dataDir, mockHttpClient, saxf, mock(SimpleTextProvider.class));
 
     assertTrue(TMP_DIR.isDirectory());
 
@@ -261,6 +267,50 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
     assertEquals(1, manager.load());
     assertTrue(new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab").exists());
     assertEquals(1, manager.list().size());
+  }
+
+  /**
+   * Without the Registry the files are loaded as they are, an extension finds them by URL, and a later load with the
+   * Registry clears the startup problem.
+   */
+  @Test
+  public void testLoadWithoutRegistry() throws Exception {
+    File vocabDir = vocabDirWithRank("offline");
+    RegistryManager registry = mock(RegistryManager.class);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    ConfigWarnings warnings = new ConfigWarnings();
+    VocabulariesManagerImpl offline = new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), mock(HttpClient.class), registry,
+        warnings, mock(SimpleTextProvider.class), mock(RegistrationManager.class));
+
+    assertEquals(1, offline.load());
+    assertTrue(new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab").exists());
+    assertTrue(warnings.hasStepErrors(ConfigWarnings.REGISTRY_VOCABULARIES));
+    Vocabulary rank = offline.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertNull(rank.getUriResolvable());
+
+    // as an extension's thesaurus attribute asks for it
+    assertSame(rank, offline.get(new URL("http://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+
+    Vocabulary registered = new Vocabulary();
+    registered.setUriString("http://rs.gbif.org/vocabulary/gbif/rank");
+    registered.setUriResolvable(new URI("http://rs.gbif.org/vocabulary/gbif/rank.xml"));
+    reset(registry);
+    when(registry.getVocabularies()).thenReturn(List.of(registered));
+    assertEquals(1, offline.load());
+    assertFalse(warnings.hasStepErrors(ConfigWarnings.REGISTRY_VOCABULARIES));
+
+    // the Registry failing again later (the Extensions page loads them again) is no startup problem
+    reset(registry);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    assertEquals(1, offline.load());
+    assertFalse(warnings.hasStartupErrors());
+    assertTrue(new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab").exists());
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml",
+        offline.get("http://rs.gbif.org/vocabulary/gbif/rank").getUriResolvable().toString());
   }
 
   // TODO: 20/09/2021 empty test

@@ -14,6 +14,7 @@
 package org.gbif.ipt.action;
 
 import org.gbif.ipt.config.AppConfig;
+import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.service.admin.HealthService;
 import org.gbif.ipt.service.admin.RegistrationManager;
@@ -38,6 +39,7 @@ public class HealthAction extends BaseAction {
 
   private final DataDir dataDir;
   private final HealthService healthService;
+  private final ConfigWarnings warnings;
 
   public Status status;
 
@@ -81,6 +83,8 @@ public class HealthAction extends BaseAction {
   public List<String> problemResourceDirs = List.of();
   public String dataDirPath = "";
   public String systemUser = "";
+  // what went wrong starting the IPT, for admins
+  public List<String> startupProblems = List.of();
 
   public String hrDiskTotal = "";
   public String hrDiskUsed = "";
@@ -98,10 +102,12 @@ public class HealthAction extends BaseAction {
       AppConfig cfg,
       RegistrationManager registrationManager,
       DataDir dataDir,
-      HealthService healthService) {
+      HealthService healthService,
+      ConfigWarnings warnings) {
     super(textProvider, cfg, registrationManager);
     this.dataDir = dataDir;
     this.healthService = healthService;
+    this.warnings = warnings;
     setHealthService(healthService);
   }
 
@@ -167,6 +173,7 @@ public class HealthAction extends BaseAction {
       }
       dataDirPath = dataDir.getDataDir().getAbsolutePath();
       systemUser = System.getProperty("user.name", "");
+      startupProblems = warnings.getStartupErrors();
     }
 
     // System

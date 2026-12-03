@@ -37,6 +37,7 @@
 <#if logState != "rw"><#assign issues += [{"label": action.getText("portal.health.file.permissions.logs.directory"), "bad": true}]></#if>
 <#if tmpState != "rw"><#assign issues += [{"label": action.getText("portal.health.file.permissions.tmp.directory"), "bad": true}]></#if>
 <#if resourcesState != "rw"><#assign issues += [{"label": action.getText("portal.health.file.permissions.resources.directory"), "bad": true}]></#if>
+<#if startupProblems?has_content><#assign issues += [{"label": action.getText("portal.health.startup"), "bad": false}]></#if>
 <#assign anyBad = issues?filter(i -> i.bad)?has_content>
 
 <#macro stateIcon level>
@@ -128,6 +129,22 @@
                     <p class="ov-text"><#list issues as i>${i.label}<#sep>, </#sep></#list></p>
                 </div>
             </div>
+        </#if>
+
+        <#-- admins only (set for them only): messages can hold paths and server details -->
+        <#if startupProblems?has_content>
+            <section class="ov-card mb-3">
+                <div class="ov-ch"><h2><@s.text name="portal.health.startup"/></h2></div>
+                <div class="hl-list">
+                    <#list startupProblems as problem>
+                        <div class="hl-row">
+                            <@stateIcon level="warn"/>
+                            <div class="hl-body"><div class="hl-name">${problem}</div></div>
+                        </div>
+                    </#list>
+                </div>
+                <div class="hl-hint mt-2"><@s.text name="portal.health.startup.hint"/></div>
+            </section>
         </#if>
 
         <div class="hl-grid">

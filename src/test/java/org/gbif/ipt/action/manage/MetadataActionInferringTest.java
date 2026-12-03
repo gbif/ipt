@@ -14,7 +14,6 @@
 package org.gbif.ipt.action.manage;
 
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.InferredEmlMetadata;
@@ -86,7 +85,7 @@ public class MetadataActionInferringTest {
 
     action = new MetadataAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class),
         resourceManager, mock(VocabulariesManager.class), new InferredMetadataManagerImpl(inferringService, resourceManager, Runnable::run),
-        mock(ConfigWarnings.class), mock(DataDir.class));
+        mock(DataDir.class));
     action.withServletRequest(req);
     Map<String, Object> session = new HashMap<>();
     session.put(Constants.SESSION_USER, new User());
@@ -194,7 +193,7 @@ public class MetadataActionInferringTest {
     when(manager.isInferring(SHORTNAME)).thenReturn(true);
     MetadataAction backgroundAction = new MetadataAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
         mock(RegistrationManager.class), resourceManager, mock(VocabulariesManager.class), manager,
-        mock(ConfigWarnings.class), mock(DataDir.class));
+        mock(DataDir.class));
     backgroundAction.withServletRequest(req);
     Map<String, Object> session = new HashMap<>();
     session.put(Constants.SESSION_USER, new User());

@@ -15,7 +15,6 @@ package org.gbif.ipt.service.admin.impl;
 
 import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.Resource;
@@ -107,7 +106,6 @@ public class RegistrationManagerImplTest extends IptMockBaseTest {
     AppConfig mockAppConfig = mock(AppConfig.class);
     mockDataDir = mock(DataDir.class);
     SAXParserFactory mockSAXParserFactory = mock(SAXParserFactory.class);
-    ConfigWarnings mockConfigWarnings = mock(ConfigWarnings.class);
     SimpleTextProvider mockSimpleTextProvider = mock(SimpleTextProvider.class);
     HttpClient mockHttpClient;
     HttpResponse mockResponse;
@@ -157,7 +155,7 @@ public class RegistrationManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager mockRegistryManager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     // make sure the list of organisations is fully populated

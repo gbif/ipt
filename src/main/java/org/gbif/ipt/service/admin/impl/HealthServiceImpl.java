@@ -14,6 +14,7 @@
 package org.gbif.ipt.service.admin.impl;
 
 import org.gbif.ipt.config.AppConfig;
+import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.FileSource;
 import org.gbif.ipt.model.Resource;
@@ -87,6 +88,7 @@ public class HealthServiceImpl implements HealthService {
   private final HttpClient http;
   private final RegistrationManager registrationManager;
   private final ResourceManager resourceManager;
+  private ConfigWarnings warnings;
   LongSupplier clock = System::currentTimeMillis;
 
   private volatile RemoteChecks remote;
@@ -237,6 +239,13 @@ public class HealthServiceImpl implements HealthService {
     return checks;
   }
 
+  /**
+   * The startup problems, shown on the health page: while there are any the level is at least WARN.
+   */
+  public void setWarnings(ConfigWarnings warnings) {
+    this.warnings = warnings;
+  }
+
   @Override
   public Level getLevel() {
     if (!dataDir.isConfigured()) {
@@ -246,7 +255,11 @@ public class HealthServiceImpl implements HealthService {
     if (checks == null || clock.getAsLong() - localChecked >= LOCAL_MAX_AGE_MS) {
       checks = checkLocal();
     }
-    return level(checks, remote, isRegistered());
+    Level level = level(checks, remote, isRegistered());
+    if (level == Level.OK && warnings != null && warnings.hasStartupErrors()) {
+      return Level.WARN;
+    }
+    return level;
   }
 
   private boolean isRegistered() {

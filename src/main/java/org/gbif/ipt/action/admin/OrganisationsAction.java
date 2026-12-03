@@ -112,7 +112,8 @@ public class OrganisationsAction extends POSTAction {
         session.setAttribute(SESSION_ORGANISATIONS_LAST_UPDATED_KEY, new Date());
       } catch (RegistryException e) {
         LOG.error("Failed to load organisations", e);
-        addActionError("Failed to load organisations");
+        addActionWarning(getAlertText("admin.organisations.couldnt.load", cfg.getRegistryUrl()) + " "
+            + escapeHtml(RegistryException.logRegistryException(e, this)));
         organisations = new ArrayList<>();
       }
     } else {

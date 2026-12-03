@@ -15,7 +15,6 @@ package org.gbif.ipt.action.admin;
 
 import org.gbif.ipt.action.POSTAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.ExtensionProperty;
 import org.gbif.ipt.model.Resource;
@@ -85,7 +84,6 @@ public class ExtensionsAction extends POSTAction {
   private Date lastSynchronised;
   @Getter
   private List<Extension> newExtensions;
-  private ConfigWarnings configWarnings;
   private ResourceManager resourceManager;
   // true if all installed core types and extensions (not vocabularies) are the latest version
   @Getter
@@ -129,13 +127,11 @@ public class ExtensionsAction extends POSTAction {
       ExtensionManager extensionManager,
       VocabulariesManager vocabManager,
       RegistryManager registryManager,
-      ConfigWarnings configWarnings,
       ResourceManager resourceManager) {
     super(textProvider, cfg, registrationManager);
     this.extensionManager = extensionManager;
     this.vocabManager = vocabManager;
     this.registryManager = registryManager;
-    this.configWarnings = configWarnings;
     this.resourceManager = resourceManager;
   }
 
@@ -438,15 +434,9 @@ public class ExtensionsAction extends POSTAction {
         }
       } catch (RegistryException e) {
         registryUnreachable = true;
-        // add startup error message about Registry error
-        String msg = RegistryException.logRegistryException(e, this);
-        configWarnings.addStartupError(msg);
-        LOG.error(msg);
-
-        // add startup error message that explains the consequence of the Registry error
-        msg = getText("admin.extensions.couldnt.load", new String[]{cfg.getRegistryUrl()});
-        configWarnings.addStartupError(msg);
-        LOG.error(msg);
+        // the page shows that the registry couldn't be reached
+        LOG.error("{} {}", RegistryException.logRegistryException(e, this),
+            getText("admin.extensions.couldnt.load", new String[] {cfg.getRegistryUrl()}));
       }
     }
   }
@@ -480,15 +470,9 @@ public class ExtensionsAction extends POSTAction {
         }
       } catch (RegistryException e) {
         registryUnreachable = true;
-        // add startup error message about Registry error
-        String msg = RegistryException.logRegistryException(e, this);
-        configWarnings.addStartupError(msg);
-        LOG.error(msg);
-
-        // add startup error message that explains the consequence of the Registry error
-        msg = getText("admin.extensions.vocabularies.couldnt.load", new String[]{cfg.getRegistryUrl()});
-        configWarnings.addStartupError(msg);
-        LOG.error(msg);
+        // the page shows that the registry couldn't be reached
+        LOG.error("{} {}", RegistryException.logRegistryException(e, this),
+            getText("admin.extensions.vocabularies.couldnt.load", new String[] {cfg.getRegistryUrl()}));
       }
     }
   }
@@ -507,15 +491,9 @@ public class ExtensionsAction extends POSTAction {
       }
     } catch (RegistryException e) {
       registryUnreachable = true;
-      // add startup error message that explains why the Registry error occurred
-      String msg = RegistryException.logRegistryException(e, this);
-      configWarnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = getText("admin.extensions.couldnt.load", new String[]{cfg.getRegistryUrl()});
-      configWarnings.addStartupError(msg);
-      LOG.error(msg);
+      // the page shows that the registry couldn't be reached
+      LOG.error("{} {}", RegistryException.logRegistryException(e, this),
+          getText("admin.extensions.couldnt.load", new String[] {cfg.getRegistryUrl()}));
     } finally {
       // initialize list as empty list if the list could not be populated
       if (getLatestExtensionVersions() == null) {

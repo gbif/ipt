@@ -108,9 +108,12 @@ public interface DataPackageSchemaManager {
   int load();
 
   /**
-   * Install or update the latest versions of all default schemas.
+   * Install or update the latest versions of all default schemas. Failures are kept as the startup step
+   * {@link org.gbif.ipt.config.ConfigWarnings#DEFAULT_DATA_PACKAGE_SCHEMAS}, cleared when it succeeds.
+   *
+   * @return true if every default schema is installed and up to date
    */
-  void installOrUpdateDefaults();
+  boolean installOrUpdateDefaults();
 
   /**
    * Check whether schema is installed

@@ -645,22 +645,43 @@ public class DataPackageSchemaManagerImpl extends BaseManager implements DataPac
   }
 
   @Override
-  public synchronized void installOrUpdateDefaults() {
+  public synchronized boolean installOrUpdateDefaults() {
+    List<DataPackageSchema> supportedDataPackageSchemas;
     try {
-      List<DataPackageSchema> supportedDataPackageSchemas = registryManager.getSupportedDataSchemas();
-
-      for (DataPackageSchema supportedDataPackageSchema : supportedDataPackageSchemas) {
-        // one failing schema must not stop the others
-        try {
-          installOrUpdateDefault(supportedDataPackageSchema);
-        } catch (Exception e) {
-          LOG.error("Failed to install/update default data package schema {}",
-              supportedDataPackageSchema.getIdentifier(), e);
-        }
-      }
+      supportedDataPackageSchemas = registryManager.getSupportedDataSchemas();
+    } catch (RegistryException e) {
+      // why the Registry error occurred, and its consequence; a retry that fails again replaces them
+      String cause = RegistryException.logRegistryException(e, baseAction);
+      String consequence = baseAction.getText("admin.dataPackages.couldnt.load", new String[] {cfg.getRegistryUrl()});
+      LOG.error("{} {}", cause, consequence);
+      warnings.replaceStepErrors(ConfigWarnings.DEFAULT_DATA_PACKAGE_SCHEMAS, Arrays.asList(cause, consequence));
+      return false;
     } catch (Exception e) {
       LOG.error("Failed to install/update default data package schemas", e);
+      warnings.replaceStepErrors(ConfigWarnings.DEFAULT_DATA_PACKAGE_SCHEMAS,
+          List.of("Failed to install/update default data package schemas: " + e.getMessage()));
+      return false;
     }
+
+    List<String> failed = new ArrayList<>();
+    for (DataPackageSchema supportedDataPackageSchema : supportedDataPackageSchemas) {
+      // one failing schema must not stop the others
+      try {
+        installOrUpdateDefault(supportedDataPackageSchema);
+      } catch (Exception e) {
+        LOG.error("Failed to install/update default data package schema {}",
+            supportedDataPackageSchema.getIdentifier(), e);
+        failed.add(supportedDataPackageSchema.getName());
+      }
+    }
+
+    if (!failed.isEmpty()) {
+      warnings.replaceStepErrors(ConfigWarnings.DEFAULT_DATA_PACKAGE_SCHEMAS,
+          List.of("Failed to install/update default data package schemas: " + String.join(", ", failed)));
+      return false;
+    }
+    warnings.clearStepErrors(ConfigWarnings.DEFAULT_DATA_PACKAGE_SCHEMAS);
+    return true;
   }
 
   private void installOrUpdateDefault(DataPackageSchema supportedDataPackageSchema) {
@@ -750,16 +771,13 @@ public class DataPackageSchemaManagerImpl extends BaseManager implements DataPac
             supportedDataPackageSchemas.add(schema);
         }
       }
+      warnings.clearStepErrors(ConfigWarnings.REGISTRY_DATA_PACKAGE_SCHEMAS);
     } catch (RegistryException e) {
-      // add startup error message about Registry error
-      String msg = RegistryException.logRegistryException(e, baseAction);
-      warnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = baseAction.getText("admin.dataPackages.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
+      // why the Registry error occurred, and its consequence; a retry that fails again replaces them
+      String cause = RegistryException.logRegistryException(e, baseAction);
+      String consequence = baseAction.getText("admin.dataPackages.couldnt.load", new String[] {cfg.getRegistryUrl()});
+      LOG.error("{} {}", cause, consequence);
+      warnings.replaceStepErrors(ConfigWarnings.REGISTRY_DATA_PACKAGE_SCHEMAS, Arrays.asList(cause, consequence));
     }
 
     if (supportedDataPackageSchemas.isEmpty()) {

@@ -15,7 +15,6 @@ package org.gbif.ipt.service.registry.impl;
 
 import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.Extension;
@@ -75,7 +74,6 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
   private AppConfig mockAppConfig;
   private DataDir mockDataDir;
   private SAXParserFactory mockSAXParserFactory;
-  private ConfigWarnings mockConfigWarnings;
   private SimpleTextProvider mockSimpleTextProvider;
   private HttpClient mockHttpClient;
   private ExtendedResponse extResponse;
@@ -87,7 +85,6 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
     mockAppConfig = mock(AppConfig.class);
     mockDataDir = mock(DataDir.class);
     mockSAXParserFactory = mock(SAXParserFactory.class);
-    mockConfigWarnings = mock(ConfigWarnings.class);
     mockSimpleTextProvider = mock(SimpleTextProvider.class);
   }
 
@@ -102,7 +99,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     List<Extension> extensions = manager.getExtensions();
@@ -130,7 +127,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     List<Extension> extensions = manager.getExtensions();
@@ -156,7 +153,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     // getExtensions() throws a RegistryException of type PROXY
@@ -176,7 +173,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     // getExtensions() throws a RegistryException of type BAD_RESPONSE
@@ -193,7 +190,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
     extResponse.setContent("<html><body>Bad gateway</body></html>");
     when(mockHttpClient.get(anyString())).thenReturn(extResponse);
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     RegistryException e = assertThrows(RegistryException.class, manager::getLatestDataPackageSchemas);
@@ -207,7 +204,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
     extResponse.setContent("{\"name\": \"camtrap-dp\", \"version\": \"1.0\", \"issued\": \"24 November 2026\"}");
     when(mockHttpClient.get(anyString())).thenReturn(extResponse);
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     RegistryException e = assertThrows(RegistryException.class, () -> manager.getSchema("camtrap-dp", "1.0"));
@@ -219,7 +216,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
     extResponse.setContent("");
     when(mockHttpClient.get(anyString())).thenReturn(extResponse);
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     assertTrue(manager.getLatestDataPackageSchemas().isEmpty());
@@ -233,7 +230,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     // getExtensions() throws a RegistryException of type BAD_REQUEST
@@ -257,7 +254,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     List<Vocabulary> vocabularies = manager.getVocabularies();
@@ -276,7 +273,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     List<Vocabulary> vocabularies = manager.getVocabularies();
@@ -305,7 +302,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     List<Resource> resources = manager.getOrganisationsResources("f9b67ad0-9c9b-11d9-b9db-b8a03c50a862");
@@ -328,7 +325,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManager manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     Organisation organisation = manager.getOrganisationForUpdate("f9b67ad0-9c9b-11d9-b9db-b8a03c50a862");
@@ -370,7 +367,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
 
     // create instance of RegistryManager
     RegistryManagerImpl manager =
-      new RegistryManagerImpl(appConfig, dataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(appConfig, dataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     DOI expectedDOI = new DOI("https://doi.org/10.5072/fk22zu2ds");
@@ -406,7 +403,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
     resource.setCreator(creator);
 
     RegistryManagerImpl manager =
-      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, mockDataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     List<NameValuePair> params = manager.buildRegistryParametersForDataPackage(resource);
@@ -422,7 +419,7 @@ public class RegistryManagerImplTest extends IptMockBaseTest {
   public void testGetRegistryExceptionType() throws ParserConfigurationException, SAXException {
     // create instance of RegistryManager
     RegistryManagerImpl manager =
-      new RegistryManagerImpl(mockAppConfig, dataDir, mockHttpClient, mockSAXParserFactory, mockConfigWarnings,
+      new RegistryManagerImpl(mockAppConfig, dataDir, mockHttpClient, mockSAXParserFactory,
         mockSimpleTextProvider);
 
     assertEquals(RegistryException.Type.BAD_REQUEST, manager.getRegistryExceptionType(400));

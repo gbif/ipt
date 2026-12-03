@@ -82,7 +82,8 @@ public class ConfigManagerImplTest extends IptBaseTest {
         warnings,
         client,
         mockPublishingMonitor,
-        mockExtensionMonitor);
+        mockExtensionMonitor,
+        mock(RegistryStartupSteps.class));
   }
 
   /**

@@ -19,7 +19,6 @@ import org.gbif.dwc.terms.DwcTerm;
 import org.gbif.dwc.terms.Term;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Extension;
@@ -124,7 +123,6 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
   private final HttpClient http;
   private SAXParser saxParser;
   private Gson gson;
-  private ConfigWarnings warnings;
   // create instance of BaseAction - allows class to retrieve i18n terms via getText()
   private BaseAction baseAction;
 
@@ -134,14 +132,12 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       DataDir dataDir,
       HttpClient client,
       SAXParserFactory saxFactory,
-      ConfigWarnings warnings,
       SimpleTextProvider textProvider)
     throws ParserConfigurationException, SAXException {
     super(cfg, dataDir);
     this.saxParser = saxFactory.newSAXParser();
     this.http = client;
     this.gson = new GsonBuilder().setDateFormat("yyyy-MM-dd").create();
-    this.warnings = warnings;
     baseAction = new BaseAction(textProvider, cfg, null);
   }
 
@@ -578,29 +574,18 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    * {@inheritDoc}
    */
   @Override
-  public List<Organisation> getOrganisations() {
-    List<Map<String, String>> organisationsTemp = new ArrayList<>();
+  public List<Organisation> getOrganisations() throws RegistryException {
+    List<Map<String, String>> organisationsTemp;
     try {
       organisationsTemp = gson
         .fromJson(requestHttpGetFromRegistry(getOrganisationsURL()).getContent(),
           new TypeToken<List<Map<String, String>>>() {
           }.getType());
-    } catch (RegistryException e) {
-      // log as specific error message as possible about why the Registry error occurred
-      String msg = RegistryException.logRegistryException(e, baseAction);
-      // add startup error message about Registry error
-      warnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = baseAction.getText("admin.organisations.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
     } catch (JsonSyntaxException e) {
-      // add startup error message that explains the consequence of the error
-      String msg = baseAction.getText("admin.organisations.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
+      throw new RegistryException(Type.BAD_RESPONSE, getOrganisationsURL(), e);
+    }
+    if (organisationsTemp == null) {
+      organisationsTemp = new ArrayList<>();
     }
 
     // populate Organisation list
@@ -826,10 +811,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
         networks = gson
             .fromJson(content, new TypeToken<List<Network>>() {}.getType());
       } catch (JsonSyntaxException e) {
-        // add startup error message that explains the consequence of the error
-        String msg = baseAction.getText("admin.networks.couldnt.load", new String[]{cfg.getRegistryUrl()});
-        warnings.addStartupError(msg);
-        LOG.error(msg);
+        throw new RegistryException(Type.BAD_RESPONSE, getResourceListNetworksURL(resource.getKey().toString()), e);
       }
     }
 
@@ -852,10 +834,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       networks = gson
           .fromJson(content, new TypeToken<List<KeyNamePair>>() {}.getType());
     } catch (JsonSyntaxException e) {
-      // add startup error message that explains the consequence of the error
-      String msg = baseAction.getText("admin.networks.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
+      throw new RegistryException(Type.BAD_RESPONSE, getListNetworksURL(), e);
     }
 
     return networks;

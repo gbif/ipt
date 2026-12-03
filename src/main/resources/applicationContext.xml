@@ -62,7 +62,6 @@
     <constructor-arg ref="dataDir"/>
     <constructor-arg ref="httpClient"/>
     <constructor-arg ref="saxParserFactory"/>
-    <constructor-arg ref="configWarnings"/>
     <constructor-arg ref="simpleTextProvider"/>
   </bean>
 
@@ -292,6 +291,7 @@
     <constructor-arg ref="httpClient"/>
     <constructor-arg ref="registrationManager"/>
     <constructor-arg ref="resourceManager"/>
+    <property name="warnings" ref="configWarnings"/>
   </bean>
 
   <bean id="resourceManagerProvider"
@@ -372,6 +372,18 @@
     <constructor-arg ref="httpClient"/>
     <constructor-arg ref="publishingMonitor"/>
     <constructor-arg ref="extensionMonitor"/>
+    <constructor-arg ref="registryStartupSteps"/>
+  </bean>
+
+  <!-- startup steps that need the GBIF Registry, tried again in the background when they fail -->
+  <bean id="registryStartupSteps" class="org.gbif.ipt.service.admin.impl.RegistryStartupSteps" destroy-method="stop">
+    <constructor-arg ref="appConfig"/>
+    <constructor-arg ref="dataDir"/>
+    <constructor-arg ref="vocabulariesManager"/>
+    <constructor-arg ref="extensionManager"/>
+    <constructor-arg ref="dataPackageSchemaManager"/>
+    <constructor-arg ref="configWarnings"/>
+    <constructor-arg ref="simpleTextProvider"/>
   </bean>
 
   <bean id="publishingMonitor" class="org.gbif.ipt.config.PublishingMonitor">
@@ -451,6 +463,7 @@
     <constructor-arg ref="registrationManager"/>
     <constructor-arg ref="dataDir"/>
     <constructor-arg ref="healthService"/>
+    <constructor-arg ref="configWarnings"/>
   </bean>
 
   <bean id="resourceAction" class="org.gbif.ipt.action.portal.ResourceAction" scope="prototype">

@@ -17,7 +17,6 @@ import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.Resource;
@@ -60,7 +59,7 @@ public class MetadataActionTest extends IptBaseTest {
     // initiate action
     action = new MetadataAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class),
       mock(ResourceManager.class), mock(VocabulariesManager.class), mock(InferredMetadataManager.class),
-      mock(ConfigWarnings.class), mock(DataDir.class));
+      mock(DataDir.class));
 
     // mock creation of datasetSubtypes Map, with 2 occurrence subtypes, and 6 checklist subtypes
     datasetSubtypes = new LinkedHashMap<>();
@@ -165,7 +164,7 @@ public class MetadataActionTest extends IptBaseTest {
     when(resourceManager.get("res")).thenReturn(resource);
     MetadataAction metadataAction = new MetadataAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
         mock(RegistrationManager.class), resourceManager, mock(VocabulariesManager.class), inferredMetadataManager,
-        mock(ConfigWarnings.class), mock(DataDir.class));
+        mock(DataDir.class));
     HttpServletRequest req = mock(HttpServletRequest.class);
     when(req.getRequestURI()).thenReturn(uri);
     when(req.getParameter(Constants.REQ_PARAM_RESOURCE)).thenReturn("res");

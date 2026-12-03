@@ -18,7 +18,6 @@ import org.gbif.api.vocabulary.DatasetSubtype;
 import org.gbif.common.parsers.CountryParser;
 import org.gbif.common.parsers.core.ParseResult;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.InferredEmlMetadata;
@@ -157,7 +156,6 @@ public class MetadataAction extends ManagerBaseAction implements UploadedFilesAw
   // the metadata is being inferred in the background
   @Getter
   private boolean inferring;
-  private final ConfigWarnings configWarnings;
   private static Properties licenseProperties;
   private static Properties directoriesProperties;
   private static Map<String, String> licenses;
@@ -177,13 +175,11 @@ public class MetadataAction extends ManagerBaseAction implements UploadedFilesAw
       ResourceManager resourceManager,
       VocabulariesManager vocabManager,
       InferredMetadataManager inferredMetadataManager,
-      ConfigWarnings configWarnings,
       DataDir dataDir) {
     super(textProvider, cfg, registrationManager, resourceManager);
     this.vocabManager = vocabManager;
     this.inferredMetadataManager = inferredMetadataManager;
     this.emlValidator = new EmlValidator(cfg, registrationManager, textProvider);
-    this.configWarnings = configWarnings;
     this.dataDir = dataDir;
   }
 
@@ -375,14 +371,16 @@ public class MetadataAction extends ManagerBaseAction implements UploadedFilesAw
         try {
           loadLicenseMaps(getText("eml.intellectualRights.nolicenses"));
         } catch (InvalidConfigException e) {
-          configWarnings.addStartupError(e.getMessage(), e);
+          LOG.warn(e.getMessage(), e);
+          addActionWarning(escapeHtml(e.getMessage()));
         }
 
         // load directories map
         try {
           loadDirectories(getText("eml.contact.noDirectory"));
         } catch (InvalidConfigException e) {
-          configWarnings.addStartupError(e.getMessage(), e);
+          LOG.warn(e.getMessage(), e);
+          addActionWarning(escapeHtml(e.getMessage()));
         }
 
         // if IPT isn't registered, there are no publishing organisations to choose from, so set to "No organisation"

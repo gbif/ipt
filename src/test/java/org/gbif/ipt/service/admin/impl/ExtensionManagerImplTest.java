@@ -114,7 +114,7 @@ public class ExtensionManagerImplTest extends IptBaseTest {
 
     // create instance of RegistryManager
     RegistryManager mockRegistryManager =
-      new RegistryManagerImpl(appConfig, mockDataDir, mockHttpUtil, saxf, warnings, mockSimpleTextProvider);
+      new RegistryManagerImpl(appConfig, mockDataDir, mockHttpUtil, saxf, mockSimpleTextProvider);
 
     ExtensionsHolder mockExtensionsHolder = new ExtensionsHolder();
 
