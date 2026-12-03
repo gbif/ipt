@@ -242,6 +242,27 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
     assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml", v.getUriResolvable().toString());
   }
 
+  private File vocabDirWithRank(String folder) throws IOException {
+    File vocabDir = new File(TMP_DIR, folder);
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"),
+        new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab"));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    return vocabDir;
+  }
+
+  /**
+   * Loading again (the Extensions page does) keeps the files: a vocabulary isn't a duplicate of its own file.
+   */
+  @Test
+  public void testLoadTwiceKeepsFiles() throws IOException {
+    File vocabDir = vocabDirWithRank("load-twice");
+    assertEquals(1, manager.load());
+    assertEquals(1, manager.load());
+    assertTrue(new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab").exists());
+    assertEquals(1, manager.list().size());
+  }
+
   // TODO: 20/09/2021 empty test
   @Test
   public void testUpdateIfChanged() {

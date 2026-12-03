@@ -325,9 +325,11 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
   }
 
   @Override
-  public int load() {
+  public synchronized int load() {
     Map<String, Vocabulary> fileNameToVocabulary = getFileNameToVocabularyMap();
-    int counter = 0;
+    // vocabularies of this load, and their files: one loaded before is not a duplicate of its own file
+    Map<String, Vocabulary> loaded = new HashMap<>();
+    Map<String, File> loadedFiles = new HashMap<>();
     if (!fileNameToVocabulary.isEmpty()) {
       // now iterate over all vocab files and load them
       File dir = dataDir.configFile(CONFIG_FOLDER);
@@ -341,11 +343,11 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
               // populate vocabulary's resolvable URI (needed in order to properly uninstall vocabulary later)
               v.setUriResolvable(fileNameToVocabulary.get(vf.getName()).getUriResolvable());
 
-              Vocabulary already = vocabulariesById.get(v.getUriString());
+              Vocabulary already = loaded.get(v.getUriString());
               if (already == null) {
-                // keep vocabulary in local lookup: allowed one installed vocabulary per identifier
-                vocabulariesById.put(v.getUriString(), v);
-                counter++;
+                // allowed one installed vocabulary per identifier
+                loaded.put(v.getUriString(), v);
+                loadedFiles.put(v.getUriString(), vf);
               } else {
                 // Duplicate vocabulary identifier encountered on disk.
                 // Keep the newest one (by issued date; fallback to filesystem modified date) and delete the other file.
@@ -366,8 +368,9 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
                 }
 
                 if (keepNew) {
-                  File oldFile = getVocabFile(already.getUriResolvable());
-                  vocabulariesById.put(v.getUriString(), v);
+                  File oldFile = loadedFiles.get(v.getUriString());
+                  loaded.put(v.getUriString(), v);
+                  loadedFiles.put(v.getUriString(), vf);
                   LOG.warn("Duplicate vocabulary {} detected; keeping newer file {} and deleting {}",
                       v.getUriString(), vf.getName(), oldFile.getName());
                   FileUtils.deleteQuietly(oldFile);
@@ -376,8 +379,6 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
                       v.getUriString(), vf.getName());
                   FileUtils.deleteQuietly(vf);
                 }
-
-                counter++;
               }
             } else {
               LOG.warn("An invalid vocabulary has been encountered and will be deleted: {}", vf.getAbsolutePath());
@@ -389,7 +390,8 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
         }
       }
     }
-    return counter;
+    vocabulariesById.putAll(loaded);
+    return loaded.size();
   }
 
   /**
