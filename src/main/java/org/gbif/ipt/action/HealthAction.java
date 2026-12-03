@@ -85,6 +85,8 @@ public class HealthAction extends BaseAction {
   public String systemUser = "";
   // what went wrong starting the IPT, for admins
   public List<String> startupProblems = List.of();
+  // resources that failed to load, for admins: listed with their reasons on the failed resources page
+  public int failedResources = 0;
 
   public String hrDiskTotal = "";
   public String hrDiskUsed = "";
@@ -174,6 +176,7 @@ public class HealthAction extends BaseAction {
       dataDirPath = dataDir.getDataDir().getAbsolutePath();
       systemUser = System.getProperty("user.name", "");
       startupProblems = warnings.getStartupErrors();
+      failedResources = healthService.countFailedResourceLoads();
     }
 
     // System
@@ -195,7 +198,8 @@ public class HealthAction extends BaseAction {
   public String execute() {
     load();
     status = new Status();
-    status.setLevel(healthService.getLevel().css());
+    // startup problems and resources that failed to load are for admins only
+    status.setLevel((isAdminRights() ? healthService.getLevel() : healthService.getPublicLevel()).css());
     status.setNetworkRegistryURL(this.networkRegistryURL);
     status.setNetworkRegistry(this.networkRegistry);
     status.setNetworkRepositoryURL(this.networkRepositoryURL);

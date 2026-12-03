@@ -37,6 +37,7 @@
 <#if logState != "rw"><#assign issues += [{"label": action.getText("portal.health.file.permissions.logs.directory"), "bad": true}]></#if>
 <#if tmpState != "rw"><#assign issues += [{"label": action.getText("portal.health.file.permissions.tmp.directory"), "bad": true}]></#if>
 <#if resourcesState != "rw"><#assign issues += [{"label": action.getText("portal.health.file.permissions.resources.directory"), "bad": true}]></#if>
+<#if (failedResources > 0)><#assign issues += [{"label": action.getText("admin.failedResources.title"), "bad": true}]></#if>
 <#if startupProblems?has_content><#assign issues += [{"label": action.getText("portal.health.startup"), "bad": false}]></#if>
 <#assign anyBad = issues?filter(i -> i.bad)?has_content>
 
@@ -133,6 +134,20 @@
 
 <main class="container main-content-container mb-5">
     <div class="my-3 hl-page">
+
+        <#-- admins only (set for them only): the count, the failed resources page lists them with their reasons -->
+        <#if (failedResources > 0)>
+            <section class="ov-card mb-3">
+                <div class="ov-ch"><h2><@s.text name="admin.failedResources.title"/></h2></div>
+                <div class="hl-list">
+                    <div class="hl-row">
+                        <@stateIcon level="bad"/>
+                        <div class="hl-body"><div class="hl-name"><@s.text name="admin.home.state.failed"><@s.param>${failedResources}</@s.param></@s.text></div></div>
+                    </div>
+                </div>
+                <div class="hl-hint mt-2"><a href="${baseURL}/admin/failedResources.do"><@s.text name="admin.failedResources.view"/></a></div>
+            </section>
+        </#if>
 
         <#-- admins only (set for them only): messages can hold paths and server details -->
         <#if startupProblems?has_content>

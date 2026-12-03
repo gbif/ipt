@@ -17,6 +17,7 @@ import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Resource;
+import org.gbif.ipt.model.ResourceLoadFailure;
 import org.gbif.ipt.model.SqlSource;
 import org.gbif.ipt.model.TextFileSource;
 import org.gbif.ipt.model.VersionHistory;
@@ -33,6 +34,7 @@ import java.io.File;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.util.Date;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -290,5 +292,21 @@ public class HealthServiceImplTest {
     // the registered IPT isn't reachable from the internet
     f.service.refreshRemoteChecks(true);
     assertEquals(Level.WARN, f.service.getLevel());
+  }
+
+  @Test
+  public void testFailedResourceLoadIsBad() throws Exception {
+    Fixture f = new Fixture();
+    when(f.dataDir.getDataDirUsableSpace()).thenReturn(50 * GB);
+    when(f.dataDir.getDirectoryReadWriteStatus(any())).thenReturn(READ_WRITE);
+    when(f.dataDir.getSubDirectoriesReadWriteStatus(any())).thenReturn(READ_WRITE);
+    assertEquals(Level.OK, f.service.getLevel());
+
+    when(f.resources.listLoadFailures())
+        .thenReturn(List.of(new ResourceLoadFailure("broken", "Truncated resource.xml", new Date())));
+    assertEquals(1, f.service.countFailedResourceLoads());
+    assertEquals(Level.BAD, f.service.getLevel());
+    // the public health JSON doesn't hint at it
+    assertEquals(Level.OK, f.service.getPublicLevel());
   }
 }

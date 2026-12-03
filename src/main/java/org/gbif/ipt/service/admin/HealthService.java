@@ -33,7 +33,8 @@ public interface HealthService {
     OK,
     // the IPT works but something needs attention: a GBIF service, public access, space for only one more publication
     WARN,
-    // the IPT can't work properly: a directory it can't write, no space to publish the largest resource
+    // the IPT can't work properly: a directory it can't write, no space to publish the largest resource,
+    // a resource that failed to load
     BAD;
 
     public String css() {
@@ -96,7 +97,19 @@ public interface HealthService {
   LocalChecks checkLocal();
 
   /**
-   * @return the level for the menu icon, from the last remote checks and recent local checks; no network calls
+   * @return the level for the menu icon, from the last remote checks and recent local checks, the startup problems
+   * and the resources that failed to load; no network calls
    */
   Level getLevel();
+
+  /**
+   * @return the level from the checks the health page shows everyone: without the startup problems and the resources
+   * that failed to load, which only admins see
+   */
+  Level getPublicLevel();
+
+  /**
+   * @return the number of resources that failed to load and haven't loaded since (a Retry that succeeds removes them)
+   */
+  int countFailedResourceLoads();
 }

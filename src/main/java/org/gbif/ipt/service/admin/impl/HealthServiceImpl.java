@@ -247,7 +247,7 @@ public class HealthServiceImpl implements HealthService {
   }
 
   @Override
-  public Level getLevel() {
+  public Level getPublicLevel() {
     if (!dataDir.isConfigured()) {
       return Level.OK;
     }
@@ -255,11 +255,28 @@ public class HealthServiceImpl implements HealthService {
     if (checks == null || clock.getAsLong() - localChecked >= LOCAL_MAX_AGE_MS) {
       checks = checkLocal();
     }
-    Level level = level(checks, remote, isRegistered());
+    return level(checks, remote, isRegistered());
+  }
+
+  @Override
+  public Level getLevel() {
+    if (!dataDir.isConfigured()) {
+      return Level.OK;
+    }
+    Level level = getPublicLevel();
+    // a resource that failed to load is gone from the IPT until it loads
+    if (level != Level.BAD && countFailedResourceLoads() > 0) {
+      return Level.BAD;
+    }
     if (level == Level.OK && warnings != null && warnings.hasStartupErrors()) {
       return Level.WARN;
     }
     return level;
+  }
+
+  @Override
+  public int countFailedResourceLoads() {
+    return resourceManager.listLoadFailures().size();
   }
 
   private boolean isRegistered() {
