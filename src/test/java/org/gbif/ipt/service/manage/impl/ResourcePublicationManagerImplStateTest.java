@@ -54,6 +54,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -93,6 +94,7 @@ public class ResourcePublicationManagerImplStateTest {
 
   private File resourceDir;
   private AppConfig cfg;
+  private DataDir dataDir;
   private ResourceManager resourceManager;
   private ResourcePublicationManagerImpl manager;
 
@@ -101,7 +103,7 @@ public class ResourcePublicationManagerImplStateTest {
     resourceDir = Files.createDirectory(tempDir.resolve(SHORTNAME)).toFile();
     cfg = mock(AppConfig.class);
     when(cfg.getMaxThreads()).thenReturn(3);
-    DataDir dataDir = mock(DataDir.class);
+    dataDir = mock(DataDir.class);
     when(dataDir.resourceEmlFile(anyString(), any(BigDecimal.class))).thenAnswer(invocation ->
         versionedFile("eml-", invocation.getArgument(1, BigDecimal.class), ".xml"));
     when(dataDir.resourceDatapackageMetadataFile(anyString(), any(), any(BigDecimal.class))).thenAnswer(invocation ->
@@ -130,6 +132,91 @@ public class ResourcePublicationManagerImplStateTest {
   public void testExecutorUsesConfiguredThreads() {
     assertEquals(3, manager.getExecutor().getCorePoolSize());
     assertEquals(3, manager.getExecutor().getMaximumPoolSize());
+  }
+
+  /**
+   * When the IPT shuts down or is redeployed, a running publication is interrupted and its resource goes back to the
+   * previous version, with the reason at the end of the publication log.
+   */
+  @Test
+  public void testStopRestoresInterruptedPublication() throws Exception {
+    Resource resource = resource();
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("1.0"), BEFORE_PUBLICATION, PublicationStatus.PUBLIC));
+    // the version being published has no release date yet
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("1.1"), PublicationStatus.PUBLIC));
+    resource.setMetadataVersion(new BigDecimal("1.1"));
+    when(resourceManager.get(SHORTNAME)).thenReturn(resource);
+    createVersionFiles(new BigDecimal("1.1"));
+    File log = publicationLog("Interrupting dwca generator. Last status: WRITING");
+
+    AtomicBoolean interrupted = runningPublication();
+    manager.stop();
+
+    assertTrue(interrupted.get());
+    assertTrue(manager.getExecutor().isShutdown());
+    assertTrue(manager.getProcessFutures().isEmpty());
+    assertEquals(new BigDecimal("1.0"), resource.getMetadataVersion());
+    assertFalse(versionedFile("eml-", new BigDecimal("1.1"), ".xml").exists());
+    assertFalse(versionedFile("dwca-", new BigDecimal("1.1"), ".zip").exists());
+    verify(resourceManager).save(resource);
+    List<String> lines = Files.readAllLines(log.toPath());
+    assertEquals(2, lines.size());
+    assertEquals("Publication of version 1.1 did not finish because the IPT was shut down or redeployed. "
+        + "Version 1.0 has been restored.", lines.get(1));
+  }
+
+  @Test
+  public void testStopWithoutPreviousVersion() throws Exception {
+    Resource resource = resource();
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("1.0"), PublicationStatus.PUBLIC));
+    resource.setMetadataVersion(new BigDecimal("1.0"));
+    when(resourceManager.get(SHORTNAME)).thenReturn(resource);
+    File log = publicationLog("Interrupting dwca generator. Last status: WRITING");
+
+    runningPublication();
+    manager.stop();
+
+    assertEquals(new BigDecimal("1.0"), resource.getMetadataVersion());
+    assertEquals("Publication of version 1.0 did not finish because the IPT was shut down or redeployed. "
+        + "There was no previous version to restore.", Files.readAllLines(log.toPath()).get(1));
+  }
+
+  @Test
+  public void testStopWithoutPublications() {
+    manager.stop();
+
+    assertTrue(manager.getExecutor().isShutdown());
+    verify(resourceManager, never()).get(any());
+  }
+
+  /**
+   * Starts a publication that runs until it is interrupted.
+   *
+   * @return set once the publication has been interrupted
+   */
+  private AtomicBoolean runningPublication() throws InterruptedException {
+    AtomicBoolean interrupted = new AtomicBoolean();
+    CountDownLatch started = new CountDownLatch(1);
+    Future<Map<String, Long>> publication = manager.getExecutor().submit(() -> {
+      started.countDown();
+      try {
+        Thread.sleep(60_000);
+      } catch (InterruptedException e) {
+        interrupted.set(true);
+        throw e;
+      }
+      return Map.<String, Long>of();
+    });
+    manager.getProcessFutures().put(SHORTNAME, publication);
+    assertTrue(started.await(10, TimeUnit.SECONDS));
+    return interrupted;
+  }
+
+  private File publicationLog(String content) throws IOException {
+    File log = new File(resourceDir, "publication.log");
+    Files.writeString(log.toPath(), content + System.lineSeparator());
+    when(dataDir.resourcePublicationLogFile(SHORTNAME)).thenReturn(log);
+    return log;
   }
 
   @Test

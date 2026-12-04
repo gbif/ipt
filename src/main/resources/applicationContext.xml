@@ -226,7 +226,8 @@
       <constructor-arg ref="vocabulariesManager"/>
   </bean>
 
-  <bean id="resourcePublicationManager" class="org.gbif.ipt.service.manage.impl.ResourcePublicationManagerImpl">
+  <bean id="resourcePublicationManager" class="org.gbif.ipt.service.manage.impl.ResourcePublicationManagerImpl"
+        destroy-method="stop">
     <constructor-arg ref="appConfig"/>
     <constructor-arg ref="dataDir"/>
     <constructor-arg ref="resourceManager"/>
@@ -386,7 +387,7 @@
     <constructor-arg ref="simpleTextProvider"/>
   </bean>
 
-  <bean id="publishingMonitor" class="org.gbif.ipt.config.PublishingMonitor">
+  <bean id="publishingMonitor" class="org.gbif.ipt.config.PublishingMonitor" destroy-method="stop">
     <constructor-arg ref="simpleTextProvider"/>
     <constructor-arg ref="appConfig"/>
     <constructor-arg ref="registrationManager"/>
@@ -395,7 +396,7 @@
     <constructor-arg ref="publishingCheckService"/>
   </bean>
 
-  <bean id="extensionMonitor" class="org.gbif.ipt.config.ExtensionMonitor">
+  <bean id="extensionMonitor" class="org.gbif.ipt.config.ExtensionMonitor" destroy-method="stop">
     <constructor-arg ref="extensionManager"/>
     <constructor-arg ref="registryManager"/>
   </bean>

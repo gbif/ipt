@@ -72,6 +72,7 @@ import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.task.Eml2Rtf;
 import org.gbif.ipt.task.GenerateDarwinCoreDataPackageFactory;
 import org.gbif.ipt.task.GenerateDataPackageFactory;
+import org.gbif.ipt.task.GenerateDwca;
 import org.gbif.ipt.task.GenerateDwcaFactory;
 import org.gbif.ipt.utils.DOIUtils;
 import org.gbif.metadata.eml.ipt.model.Eml;
@@ -529,6 +530,25 @@ public class ResourcePublicationManagerImplTest {
     assertTrue(new File(resourceDir, "eml-3.1.xml").exists());
     assertTrue(new File(resourceDir, "rtf-res2.rtf").exists());
     assertTrue(new File(resourceDir, "rtf-res2-3.1.rtf").exists());
+  }
+
+  /**
+   * A publication started while the IPT shuts down (publishing threads already stopped) fails with a
+   * PublicationException, so the caller restores the previous version, instead of leaving the new version behind.
+   */
+  @Test
+  public void testPublishWhileShuttingDown() throws Exception {
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+    Resource resource = spy(getNonRegisteredMetadataOnlyResource());
+    doReturn(true).when(resource).hasAnyMappedData();
+    when(mockDwcaFactory.create(any(), any())).thenReturn(mock(GenerateDwca.class));
+    manager.stop();
+
+    PublicationException e = assertThrows(PublicationException.class,
+        () -> manager.publish(resource, BigDecimal.valueOf(3.1), baseAction));
+
+    assertEquals(PublicationException.TYPE.DWCA, e.getType());
+    assertTrue(manager.getProcessFutures().isEmpty());
   }
 
   /**

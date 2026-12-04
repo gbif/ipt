@@ -417,11 +417,11 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
             File oldFile = loadedFiles.get(v.getUriString());
             loaded.put(v.getUriString(), v);
             loadedFiles.put(v.getUriString(), vf);
-            LOG.warn("Duplicate vocabulary {} detected; keeping newer file {} and deleting {}",
+            LOG.info("Duplicate vocabulary {} detected; keeping newer file {} and deleting {}",
                 v.getUriString(), vf.getName(), oldFile.getName());
             FileUtils.deleteQuietly(oldFile);
           } else {
-            LOG.warn("Duplicate vocabulary {} detected; keeping existing and deleting {}",
+            LOG.info("Duplicate vocabulary {} detected; keeping existing and deleting {}",
                 v.getUriString(), vf.getName());
             FileUtils.deleteQuietly(vf);
           }

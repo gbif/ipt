@@ -269,7 +269,7 @@ public class UserAccountManagerImpl extends BaseManager implements UserAccountMa
       }
 
     } catch (FileNotFoundException e) {
-      LOG.warn("User accounts not existing, {} file missing  (This is normal when first setting up a new datadir)",
+      LOG.info("User accounts not existing, {} file missing (this is normal when first setting up a new datadir)",
           PERSISTENCE_FILE);
     } catch (IOException e) {
       LOG.error(e.getMessage(), e);

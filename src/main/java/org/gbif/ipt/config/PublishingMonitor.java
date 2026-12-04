@@ -38,8 +38,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
@@ -58,9 +60,13 @@ public class PublishingMonitor {
   // wait at least this long after a failed auto-publication before retrying, to avoid re-attempting
   // publication on every monitor cycle right after a failure
   public static final int RETRY_DELAY_MS = 3 * 60 * 1000;
-  private static Thread monitorThread;
+  // how long stop() waits for a running monitor cycle (e.g. finishing a publication) to end
+  private static final int STOP_WAIT_MS = 30_000;
   private static final Logger LOG = LogManager.getLogger(PublishingMonitor.class);
-  private AtomicBoolean running;
+  private final AtomicBoolean running = new AtomicBoolean();
+  // released by stop(), ends the wait between cycles
+  private CountDownLatch stopSignal = new CountDownLatch(1);
+  private Thread monitorThread;
   private final ResourceManager resourceManager;
   private final ResourcePublicationManager resourcePublicationManager;
   private final AppConfig cfg;
@@ -88,23 +94,28 @@ public class PublishingMonitor {
    */
   class QueueMonitor implements Runnable {
 
-    public QueueMonitor() {
-      running = new AtomicBoolean();
+    private final CountDownLatch stop;
+
+    QueueMonitor(CountDownLatch stop) {
+      this.stop = stop;
     }
 
     @Override
     public void run() {
-      running.set(true);
       while (running.get()) {
         monitorSafely();
         try {
-          // just poll once every 'interval' millisecond
-          Thread.sleep(MONITOR_INTERVAL_MS);
+          // poll once every 'interval' millisecond, or end at once when stop() is called. Not an interrupt, which
+          // could break a cycle that is finishing a publication
+          if (stop.await(MONITOR_INTERVAL_MS, TimeUnit.MILLISECONDS)) {
+            break;
+          }
         } catch (InterruptedException e) {
-          // should the thread have been interrupted, encountered when trying to sleep
-          LOG.error("Monitor thread has been interrupted!", e);
+          Thread.currentThread().interrupt();
+          break;
         }
       }
+      LOG.debug("The publishing monitor has stopped.");
     }
   }
 
@@ -323,34 +334,38 @@ public class PublishingMonitor {
   }
 
   /**
-   * Start the publishing monitor thread itself.
+   * Starts the publishing monitor, unless it is already running: the configuration is loaded again after setup.
    */
-  private void startMonitorThread() {
-    monitorThread = new Thread(new QueueMonitor());
-    monitorThread.start();
-    LOG.debug("The monitor thread has started.");
-  }
-
-  /**
-   * Starts the publishing monitor once and only once.
-   */
-  public void start() {
-    if (monitorThread != null) {
-      if (!monitorThread.isAlive()) {
-        startMonitorThread();
-      } else {
-        LOG.error("The monitor thread is already running");
-      }
-    } else {
-      startMonitorThread();
+  public synchronized void start() {
+    if (monitorThread != null && monitorThread.isAlive()) {
+      return;
     }
+    running.set(true);
+    stopSignal = new CountDownLatch(1);
+    monitorThread = new Thread(new QueueMonitor(stopSignal), "publishing-monitor");
+    // never keeps the IPT from shutting down
+    monitorThread.setDaemon(true);
+    monitorThread.start();
+    LOG.debug("The publishing monitor has started.");
   }
 
   /**
-   * Stops the publishing monitor.
+   * Stops the publishing monitor. Called when the IPT shuts down or is redeployed, before the publishing threads are
+   * stopped: a cycle that is running (e.g. finishing or starting a publication) ends first.
    */
-  public void stop() {
+  public synchronized void stop() {
     running.set(false);
-    monitorThread = null;
+    stopSignal.countDown();
+    if (monitorThread != null) {
+      try {
+        monitorThread.join(STOP_WAIT_MS);
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+      }
+      if (monitorThread.isAlive()) {
+        LOG.warn("The publishing monitor is still running {} seconds after being stopped", STOP_WAIT_MS / 1000);
+      }
+      monitorThread = null;
+    }
   }
 }

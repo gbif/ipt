@@ -83,6 +83,8 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -100,7 +102,9 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.ZipFile;
 
 import jakarta.inject.Inject;
@@ -143,6 +147,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private final ResourceDoiService resourceDoiService;
 
   private final ThreadPoolExecutor executor;
+  // how long stop() waits for interrupted publications to end before restoring their resources
+  private static final int STOP_WAIT_SECONDS = 10;
   private final Map<String, Future<Map<String, Long>>> processFutures = new ConcurrentHashMap<>();
   private final Map<String, List<Date>> processFailures = new ConcurrentHashMap<>();
   private final Map<String, LocalDate> lastLoggedFailures = new ConcurrentHashMap<>();
@@ -501,7 +507,13 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         if (options.isSkipPublicationIfNotChanged()) {
           resourcesToSkip.add(shortname);
         }
-        generateArchive(resource);
+        try {
+          generateArchive(resource);
+        } catch (RejectedExecutionException e) {
+          // the publishing threads were stopped: the caller restores the previous version
+          throw new PublicationException(PublicationException.TYPE.DWCA,
+              "Publication of " + shortname + " not started because the IPT is shutting down", e);
+        }
         archive = true;
       } else {
         // set number of records published
@@ -1124,6 +1136,60 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   @Override
   public ThreadPoolExecutor getExecutor() {
     return executor;
+  }
+
+  /**
+   * Stops the publishing threads when the IPT shuts down or is redeployed. Running publications are interrupted and,
+   * like a cancelled publication, their resources go back to the previous version: publication is all or nothing.
+   * This includes publications whose archive is done but that the publishing monitor (stopped before) didn't finish.
+   */
+  public void stop() {
+    executor.shutdownNow();
+    try {
+      if (!executor.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
+        LOG.warn("Publishing threads still running {} seconds after being stopped", STOP_WAIT_SECONDS);
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+
+    BaseAction action = new BaseAction(textProvider, cfg, registrationManager);
+    for (String shortname : new ArrayList<>(processFutures.keySet())) {
+      processFutures.remove(shortname);
+      Resource resource = resourceManager.get(shortname);
+      if (resource == null) {
+        continue;
+      }
+      BigDecimal version = resource.getMetadataVersion();
+      try {
+        restoreVersion(resource, version, action);
+      } catch (RuntimeException e) {
+        LOG.error("Publication of {} version {} did not finish because the IPT was shut down or redeployed. "
+            + "Restoring the previous version failed", shortname, version.toPlainString(), e);
+        continue;
+      }
+      BigDecimal restored = resource.getMetadataVersion();
+      String msg = "Publication of version " + version.toPlainString()
+          + " did not finish because the IPT was shut down or redeployed. "
+          + (restored.compareTo(version) == 0
+              ? "There was no previous version to restore."
+              : "Version " + restored.toPlainString() + " has been restored.");
+      LOG.warn("{}: {}", shortname, msg);
+      appendToPublicationLog(shortname, msg);
+    }
+  }
+
+  /**
+   * Adds a line to the end of the resource's publication log, which survives a restart.
+   */
+  private void appendToPublicationLog(String shortname, String message) {
+    File logFile = dataDir.resourcePublicationLogFile(shortname);
+    try {
+      Files.writeString(logFile.toPath(), message + System.lineSeparator(), StandardCharsets.UTF_8,
+          StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    } catch (IOException | RuntimeException e) {
+      LOG.error("Failed to write to the publication log of {}", shortname, e);
+    }
   }
 
   @Override

@@ -356,7 +356,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
       }
 
     } catch (FileNotFoundException e) {
-      LOG.warn("Registration information not existing, {} file missing  (This is normal when IPT is not registered yet)", PERSISTENCE_FILE_V2);
+      LOG.info("Registration information not existing, {} file missing (this is normal when IPT is not registered yet)", PERSISTENCE_FILE_V2);
     } catch (ClassNotFoundException e) {
       LOG.error(e.getMessage(), e);
     } catch (IOException e) {

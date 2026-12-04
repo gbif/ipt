@@ -42,16 +42,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -64,6 +67,47 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class PublishingMonitorTest {
+
+  /**
+   * The configuration is loaded again after setup: a second start doesn't start a second monitor. stop() lets a running
+   * cycle end (it could be finishing a publication) instead of interrupting it, and waits for it.
+   */
+  @Test
+  public void testStartsOnceAndStopWaitsForTheCycle() throws Exception {
+    ResourcePublicationManager resourcePublicationManager = mock(ResourcePublicationManager.class);
+    AtomicInteger cycles = new AtomicInteger();
+    AtomicBoolean interrupted = new AtomicBoolean();
+    CountDownLatch inCycle = new CountDownLatch(1);
+    CountDownLatch release = new CountDownLatch(1);
+    when(resourcePublicationManager.getProcessFutures()).thenAnswer(invocation -> {
+      cycles.incrementAndGet();
+      inCycle.countDown();
+      try {
+        release.await(10, TimeUnit.SECONDS);
+      } catch (InterruptedException e) {
+        interrupted.set(true);
+      }
+      return Map.of();
+    });
+    PublishingMonitor monitor = monitor(mock(AppConfig.class), mock(ResourceManager.class), resourcePublicationManager);
+
+    monitor.start();
+    monitor.start();
+    assertTrue(inCycle.await(10, TimeUnit.SECONDS));
+
+    Thread stopping = new Thread(monitor::stop);
+    stopping.start();
+    stopping.join(500);
+    assertTrue(stopping.isAlive(), "stop() waits for the running cycle");
+
+    release.countDown();
+    stopping.join(10_000);
+    assertFalse(stopping.isAlive());
+    assertFalse(interrupted.get());
+    assertEquals(1, cycles.get());
+    assertTrue(Thread.getAllStackTraces().keySet().stream()
+        .noneMatch(t -> "publishing-monitor".equals(t.getName()) && t.isAlive()));
+  }
 
   @Test
   void monitorSendsPublicationFailureEmailWhenEnabledAndConfigured() throws Exception {

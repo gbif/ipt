@@ -688,7 +688,7 @@ public class AppConfig {
         throw new InvalidConfigException(TYPE.INVALID_DATA_DIR, "Cannot read registry lock file!");
       }
     } else {
-      LOG.warn("Registry lock file not found meaning the DataDir is NOT locked to a registry yet!");
+      LOG.info("Registry lock file not found: the data directory is not locked to a registry yet");
     }
   }
 
