@@ -74,6 +74,7 @@ import org.gbif.ipt.task.GenerateDarwinCoreDataPackageFactory;
 import org.gbif.ipt.task.GenerateDataPackageFactory;
 import org.gbif.ipt.task.GenerateDwca;
 import org.gbif.ipt.task.GenerateDwcaFactory;
+import org.gbif.ipt.task.StatusReport;
 import org.gbif.ipt.utils.DOIUtils;
 import org.gbif.metadata.eml.ipt.model.Eml;
 import org.gbif.utils.HttpClient;
@@ -87,15 +88,19 @@ import java.io.File;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import jakarta.inject.Provider;
@@ -113,6 +118,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
@@ -592,6 +598,66 @@ public class ResourcePublicationManagerImplTest {
     assertTrue(manager.cancelPublishing(resource.getShortname()));
     assertTrue(stopped.await(5, TimeUnit.SECONDS));
     manager.stop();
+  }
+
+  /**
+   * A generator that made its archive hasn't finished the publication: its report stays not completed until the
+   * publication is finished, so the publishing pages keep waiting (#3289). A failed generator's report is final.
+   */
+  @Test
+  public void testArchiveDoneIsNotCompletedUntilPublicationFinished() throws Exception {
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+
+    manager.report(RESOURCE_SHORTNAME, new StatusReport(true, "Archive generated!", "COMPLETED", new ArrayList<>()));
+    StatusReport report = manager.getProcessReports().get(RESOURCE_SHORTNAME);
+    assertFalse(report.isCompleted());
+    assertEquals("Archive generated!", report.getState());
+    assertEquals("COMPLETED", report.getStep());
+
+    manager.report(RESOURCE_SHORTNAME, new StatusReport(new IllegalStateException("bad"), "Failed", "DATAFILES",
+        new ArrayList<>()));
+    assertTrue(manager.getProcessReports().get(RESOURCE_SHORTNAME).isCompleted());
+  }
+
+  /**
+   * Cancelled just after its archive was made: the generator won't report again, so the cancellation is reported.
+   */
+  @Test
+  public void testCancelAfterArchiveDoneReportsCancelled() throws Exception {
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+    manager.getProcessFutures().put(RESOURCE_SHORTNAME, new FutureTask<>(HashMap::new));
+    manager.report(RESOURCE_SHORTNAME, new StatusReport(true, "Archive generated!", "COMPLETED", new ArrayList<>()));
+
+    assertTrue(manager.cancelPublishing(RESOURCE_SHORTNAME));
+
+    StatusReport report = manager.getProcessReports().get(RESOURCE_SHORTNAME);
+    assertTrue(report.isCompleted());
+    assertTrue(report.isCancelled());
+    assertEquals("COMPLETED", report.getStep());
+  }
+
+  /**
+   * An unexpected error while finishing a publication still gives it a final, failed report, so its page stops
+   * waiting.
+   */
+  @Test
+  public void testFinishingErrorGivesFailedReport() throws Exception {
+    ResourceManager mockResourceManager = mock(ResourceManager.class);
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mockResourceManager);
+    Resource resource = spy(getNonRegisteredMetadataOnlyResource());
+    doThrow(new IllegalStateException("Saving failed")).when(resource).isSkipPublicationIfRecordsDrop();
+    when(mockResourceManager.get(resource.getShortname())).thenReturn(resource);
+    manager.report(resource.getShortname(),
+        new StatusReport(true, "Archive generated!", "COMPLETED", new ArrayList<>()));
+    manager.getProcessFutures().put(resource.getShortname(), CompletableFuture.completedFuture(new HashMap<>()));
+
+    assertFalse(manager.isLocked(resource.getShortname(), baseAction));
+
+    StatusReport report = manager.getProcessReports().get(resource.getShortname());
+    assertTrue(report.isCompleted());
+    assertTrue(report.hasException());
+    assertFalse(report.isCancelled());
+    assertEquals("COMPLETED", report.getStep());
   }
 
   /**

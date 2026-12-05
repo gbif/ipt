@@ -197,6 +197,12 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
       if (canceled) {
         // remove process from locking list, unless it was replaced by a new publication meanwhile
         processFutures.remove(shortname, f);
+        // a generator that never ran, or had just made the archive, won't report its cancellation: report it here
+        StatusReport report = processReports.get(shortname);
+        if (report != null && !report.isCompleted()) {
+          processReports.put(shortname, new StatusReport(new InterruptedException("Publishing was cancelled"),
+              report.getState(), report.getStep(), report.getMessages()).withStepStarts(report.getStepStarts()));
+        }
       } else {
         LOG.warn("Canceling publication of resource {} failed", shortname);
       }
@@ -239,6 +245,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     Resource resource = resourceManager.get(shortname);
     if (resource == null) {
       LOG.warn("Resource {} was removed while being published", shortname);
+      // nothing will finish it, so it mustn't be listed as still publishing
+      processReports.remove(shortname);
       resourcesToSkip.remove(shortname);
       resourcesToNotifyPublicationFailure.remove(shortname);
       return false;
@@ -367,6 +375,12 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
       reasonFailed = action.getText("publishing.error", new String[]{e.getType().toString(), e.getMessage()});
       cause = e;
       // this type of exception happens outside GenerateDwca - so add reason to StatusReport
+      getTaskMessages(shortname).add(new TaskMessage(Level.ERROR, reasonFailed));
+    } catch (RuntimeException e) {
+      // e.g. saving the resource failed: the publication still needs a final report, or its page waits forever
+      LOG.error("Finishing the publication of {} version {} failed", shortname, version.toPlainString(), e);
+      reasonFailed = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+      cause = e;
       getTaskMessages(shortname).add(new TaskMessage(Level.ERROR, reasonFailed));
     } finally {
       // the generator's last report: its step and step times are kept in the final report
@@ -911,7 +925,10 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
 
   @Override
   public synchronized void report(String shortname, StatusReport report) {
-    processReports.put(shortname, report);
+    // a generator that's done has made the archive, but the publication isn't finished until isLocked finishes it:
+    // only that final report is completed, so the publishing pages keep waiting for it
+    boolean archiveDone = report.isCompleted() && !report.hasException();
+    processReports.put(shortname, archiveDone ? report.notCompleted() : report);
   }
 
   @Override

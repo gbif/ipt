@@ -103,6 +103,14 @@ public class StatusReport {
   }
 
   /**
+   * @return a copy of this report that isn't completed, e.g. a generator's last report while its publication is still
+   * being finished
+   */
+  public StatusReport notCompleted() {
+    return new StatusReport(false, exception, state, step, messages, stepStarts, outcome);
+  }
+
+  /**
    * @return true if the task was cancelled (interrupted) rather than failed
    */
   public boolean isCancelled() {

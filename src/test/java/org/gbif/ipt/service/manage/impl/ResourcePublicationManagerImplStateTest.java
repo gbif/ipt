@@ -364,12 +364,17 @@ public class ResourcePublicationManagerImplStateTest {
   public void testReportAndStatus() {
     assertNull(manager.status(SHORTNAME));
 
-    StatusReport report = new StatusReport(true, "Done", List.of());
+    StatusReport report = new StatusReport(false, "Creating data files", "DATAFILES", List.of());
     manager.report(SHORTNAME, report);
 
     assertSame(report, manager.status(SHORTNAME));
     assertSame(report, manager.getProcessReports().get(SHORTNAME));
     assertNull(manager.status("ants"));
+
+    // a generator that made its archive hasn't finished the publication yet (#3289)
+    manager.report(SHORTNAME, new StatusReport(true, "Done", List.of()));
+    assertFalse(manager.status(SHORTNAME).isCompleted());
+    assertEquals("Done", manager.status(SHORTNAME).getState());
   }
 
   @Test

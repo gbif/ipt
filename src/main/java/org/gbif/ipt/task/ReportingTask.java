@@ -119,6 +119,10 @@ public abstract class ReportingTask {
    */
   public StatusReport report() {
     Exception e = currentException();
+    if (e == null && completed() && isCancelled()) {
+      // cancelled just as it finished: the publication is cancelled all the same, and its previous version restored
+      e = new InterruptedException("Publishing was cancelled");
+    }
     String step = currentStep();
     // setState reports at once, so a new step is seen when it starts
     if (step != null) {

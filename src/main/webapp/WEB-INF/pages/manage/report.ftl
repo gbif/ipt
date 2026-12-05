@@ -58,10 +58,12 @@
     <#assign failed = report.hasException() && !cancelled>
     <#assign published = report.completed && !report.hasException() && (!startTimestamp?? || (resource.lastPublished?? && resource.lastPublished?long gte startTimestamp))>
     <#assign reverted = report.completed && !report.hasException() && !published>
+    <#-- the archive is made, and the publication is being finished (registration, DOI, saving): too late to cancel -->
+    <#assign finishing = !report.completed && !report.hasException() && step == "COMPLETED">
     <#assign warnings = report.messages?filter(m -> m.level?string == "WARN")?size>
     <#assign errors = report.messages?filter(m -> m.level?string == "ERROR")?size>
 
-    <div id="report-block"<#if report.completed> class="completed"</#if>>
+    <div id="report-block"<#if report.completed> class="completed"<#elseif finishing> class="finishing"</#if>>
         <div class="pub-head">
             <#-- the outcome; the box under the steps has the details -->
             <h2 class="${published?then('ok', failed?then('bad', (reverted || cancelled)?then('neutral', '')))}">
@@ -118,7 +120,7 @@
         <#if !report.completed>
             <#-- what's being done now, e.g. "Processing record 12000 for data file Occurrence" -->
             <div class="pub-current" role="status">
-                <div class="pub-now">${report.state?no_esc}</div>
+                <div class="pub-now"><#if finishing><@s.text name="manage.report.finishing"/><#else>${report.state?no_esc}</#if></div>
                 <div class="pub-small">
                     <@icon name="lock"/> <@s.text name="manage.report.locked"/>
                 </div>

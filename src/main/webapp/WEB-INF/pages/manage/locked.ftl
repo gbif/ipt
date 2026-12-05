@@ -40,10 +40,11 @@
                 if (list) {
                     list.scrollTop = logScroll === null ? list.scrollHeight : logScroll;
                 }
-                if ($("#report-block.completed").length > 0) {
-                    // nothing left to cancel
+                // nothing left to cancel once the archive is made
+                if ($("#report-block.completed, #report-block.finishing").length > 0) {
                     $("#cancel-publishing, #cancel-confirm").prop("hidden", true);
-                } else {
+                }
+                if ($("#report-block.completed").length === 0) {
                     setTimeout(loadReport, 1000);
                 }
             });

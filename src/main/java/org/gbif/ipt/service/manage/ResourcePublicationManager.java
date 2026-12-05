@@ -76,6 +76,8 @@ public interface ResourcePublicationManager {
 
   /**
    * Return status report of current task either running or on queue for the requested resource or null if none exists.
+   * A publication's report is completed once the publication is finished (or failed or was cancelled), not as soon as
+   * its archive is made.
    *
    * @param shortname for the resource
    *
