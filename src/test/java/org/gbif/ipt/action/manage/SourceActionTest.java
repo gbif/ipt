@@ -32,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -69,6 +70,20 @@ public class SourceActionTest extends IptBaseTest {
     assertFalse(action.alertColumnNumberChange(true, 10, 10));
     assertTrue(action.alertColumnNumberChange(true, 1, 2));
     assertTrue(action.alertColumnNumberChange(true, 2, 1));
+  }
+
+  @Test
+  public void testAlertColumnNamesChange() {
+    Source src = new TextFileSource();
+    src.setName("occurrence");
+    action.setSource(src);
+    action.setServletResponse(mock(HttpServletResponse.class));
+
+    assertFalse(action.alertColumnNamesChange(List.of(), List.of("name")));
+    assertFalse(action.alertColumnNamesChange(List.of("id", "name"), List.of("id", "name")));
+    assertFalse(action.alertColumnNamesChange(List.of("id", "name"), List.of("id")));
+    assertTrue(action.alertColumnNamesChange(List.of("id", "name"), List.of("name", "id")));
+    assertTrue(action.alertColumnNamesChange(List.of("id", "name"), List.of("id", "species")));
   }
 
   /**

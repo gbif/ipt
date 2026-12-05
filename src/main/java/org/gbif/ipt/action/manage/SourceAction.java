@@ -18,6 +18,7 @@ import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.config.JdbcSupport;
+import org.gbif.ipt.model.FileSource;
 import org.gbif.ipt.model.Source;
 import org.gbif.ipt.model.SqlSource;
 import org.gbif.ipt.model.TextFileSource;
@@ -350,6 +351,11 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   private String addDataFileAndReturnSourceName(File f, String filename) throws InvalidFilenameException {
     Source existingSource = resource.getSource(filename);
     boolean replaced = existingSource != null;
+    boolean mapped = replaced && resource.hasMappedSource(existingSource);
+    List<String> originalHeaders =
+        mapped && existingSource instanceof FileSource file && file.getIgnoreHeaderLines() > 0
+            ? sourceManager.columns(existingSource)
+            : List.of();
 
     try {
       source = sourceManager.add(resource, f, filename);
@@ -361,7 +367,10 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
 
       if (replaced) {
         addActionMessage(getText("manage.source.replaced.existing", new String[]{source.getName()}));
-        alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(), existingSource.getColumns());
+        if (!alertColumnNumberChange(mapped, source.getColumns(), existingSource.getColumns())
+            && !originalHeaders.isEmpty() && source instanceof FileSource file && file.getIgnoreHeaderLines() > 0) {
+          alertColumnNamesChange(originalHeaders, sourceManager.columns(source));
+        }
       } else {
         addActionMessage(getText("manage.source.added.new", new String[]{source.getName()}));
       }
@@ -453,7 +462,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
         String msg = getText("manage.source.lineBreaksRemoved",
           new String[] {source.getName(), String.valueOf(removed)});
         addActionWarning(msg);
-        response.setHeader("X-Warning-Message", msg);
+        response.addHeader("X-Warning-Message", msg);
       }
     }
   }
@@ -474,6 +483,17 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
           new String[] {source.getName(), String.valueOf(originalNumber), String.valueOf(number)}));
       return true;
       }
+    }
+    return false;
+  }
+
+  protected boolean alertColumnNamesChange(List<String> originalHeaders, List<String> currentHeaders) {
+    if (!originalHeaders.isEmpty() && originalHeaders.size() == currentHeaders.size()
+        && !originalHeaders.equals(currentHeaders)) {
+      String msg = getText("manage.source.columnNames.changed", new String[] {source.getName()});
+      addActionWarning(msg);
+      response.addHeader("X-Warning-Message", msg);
+      return true;
     }
     return false;
   }
