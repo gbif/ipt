@@ -104,7 +104,7 @@ Table 2 lists some example values. The value of organismQuantity is a number or 
 
 === How to uniquely identify sampling events
 
-Each event is uniquely identified using dwc:eventID and occasionally dwc:parentEventID. We recommend using a persistent, globally unique identifier (PID). If a PID is unavailable, publishers may reuse the original dwc:fieldNumber.
+Each event is uniquely identified using dwc:eventID and occasionally dwc:parentEventID. We recommend using a persistent identifier that is globally unique. If one is unavailable, publishers may reuse the original dwc:fieldNumber.
 
 Make sure to reuse existing stable identifiers and do not create a new identifier for an event when one is already declared.
 
