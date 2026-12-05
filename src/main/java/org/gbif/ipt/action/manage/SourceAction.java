@@ -352,10 +352,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     Source existingSource = resource.getSource(filename);
     boolean replaced = existingSource != null;
     boolean mapped = replaced && resource.hasMappedSource(existingSource);
-    List<String> originalHeaders =
-        mapped && existingSource instanceof FileSource file && file.getIgnoreHeaderLines() > 0
-            ? sourceManager.columns(existingSource)
-            : List.of();
+    List<String> originalHeaders = mapped ? namedHeaders(existingSource) : List.of();
 
     try {
       source = sourceManager.add(resource, f, filename);
@@ -368,8 +365,8 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       if (replaced) {
         addActionMessage(getText("manage.source.replaced.existing", new String[]{source.getName()}));
         if (!alertColumnNumberChange(mapped, source.getColumns(), existingSource.getColumns())
-            && !originalHeaders.isEmpty() && source instanceof FileSource file && file.getIgnoreHeaderLines() > 0) {
-          alertColumnNamesChange(originalHeaders, sourceManager.columns(source));
+            && !originalHeaders.isEmpty()) {
+          alertColumnNamesChange(originalHeaders, namedHeaders(source));
         }
       } else {
         addActionMessage(getText("manage.source.added.new", new String[]{source.getName()}));
@@ -382,6 +379,20 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       LOG.error("Cannot add source {}: {}", filename, e.getMessage(), e);
       addActionError(getText("manage.source.cannot.add", new String[]{filename, e.getMessage()}));
       return null;
+    }
+  }
+
+  private List<String> namedHeaders(Source fileSource) {
+    if (!(fileSource instanceof FileSource file) || file.getIgnoreHeaderLines() <= 0) {
+      return List.of();
+    }
+    try {
+      List<String> headers = sourceManager.columns(fileSource);
+      return headers == null ? List.of() : headers;
+    } catch (RuntimeException e) {
+      // Failure to read existing or new headers must not block a replacement.
+      LOG.warn("Cannot compare named columns for source {}", fileSource.getName(), e);
+      return List.of();
     }
   }
 
