@@ -104,8 +104,7 @@ Table 2 lists some example values. The value of organismQuantity is a number or 
 
 === How to uniquely identify sampling events
 
-Each event is uniquely identified using dwc:eventID and occasionally dwc:parentEventID. Although the type and format of identifier is arbitrary we recommend that publishers choose persistent globally unique identifier.
-In the absence of a GUID, publishers may reuse the original fieldNumber.
+Each event is uniquely identified using dwc:eventID and occasionally dwc:parentEventID. We recommend using a persistent, globally unique identifier (PID). If a PID is unavailable, publishers may reuse the original dwc:fieldNumber.
 
 Make sure to reuse existing stable identifiers and do not create a new identifier for an event when one is already declared.
 
@@ -129,11 +128,12 @@ The files associated have to be hosted on an external server and linked to the o
 
 == Publishing sampling-event data
 
-=== Using GUIDs for identifiers
+[#using-guids-for-identifiers]
+=== Using persistent identifiers
 
 A number of fields require the usage of unique identifiers: dwc:occurrenceID, dwc:eventID, dwc:organismID and dwc:locationID.
 
-As mentioned previously, although no particular format is enforced, we advise publishers to use Global Unique IDentifiers (GUIDs). There are a few online services which can provide such identifiers. For example, it is possible to use http://www.geonames.org/ to find (or even generate new) identifiers for dwc:locationID, e.g. http://sws.geonames.org/10793757/ is a GUID for a lake in Greenland.
+Use identifiers that remain stable over time and are unique across datasets. No particular format is required. For example, the GeoNames URI http://sws.geonames.org/10793757/ identifies a lake in Greenland and can be used as its dwc:locationID.
 
 === Protect location of sensitive species
 
