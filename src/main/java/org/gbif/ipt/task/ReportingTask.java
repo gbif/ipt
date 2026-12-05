@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -42,6 +43,9 @@ public abstract class ReportingTask {
   // when each step started, in the order the steps ran
   private final Map<String, Long> stepStarts = new LinkedHashMap<>();
   protected BufferedWriter publicationLogWriter;
+  // set when the publication is cancelled or the IPT shuts down: the thread's interrupt alone can get lost on the way,
+  // e.g. the sort in gbif-common catches it and falls back to another sort
+  private volatile boolean cancelled;
 
   /**
    * Constructor.
@@ -80,6 +84,20 @@ public abstract class ReportingTask {
     messages.add(new TaskMessage(lvl, msg));
     // write to publication log file also
     writePublicationLogMessage(msg);
+  }
+
+  /**
+   * Asks the task to stop: it does so at its next check, like when its thread is interrupted.
+   */
+  public void cancel() {
+    cancelled = true;
+  }
+
+  /**
+   * @return true if the task was cancelled (see {@link #cancel()})
+   */
+  protected boolean isCancelled() {
+    return cancelled;
   }
 
   protected abstract boolean completed();
@@ -128,8 +146,8 @@ public abstract class ReportingTask {
   }
 
   /**
-   * Create new publication log writer ("publication.log") in resource directory. The method does not replace any
-   * existing version of the file.
+   * Create new publication log writer ("publication.log") in resource directory, emptying the file. The writer
+   * appends, so lines others add to the file meanwhile (e.g. when the IPT shuts down) are kept.
    *
    * @param resourceShortname resource short name
    *
@@ -138,7 +156,9 @@ public abstract class ReportingTask {
   protected BufferedWriter getPublicationLogWriter(String resourceShortname) {
     File logFile = dataDir.resourcePublicationLogFile(resourceShortname);
     try {
-      return Files.newBufferedWriter(logFile.toPath(), StandardCharsets.UTF_8);
+      Files.write(logFile.toPath(), new byte[0]);
+      return Files.newBufferedWriter(logFile.toPath(), StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+          StandardOpenOption.APPEND);
     } catch (IOException e) {
       throw new RuntimeException(e);
     }

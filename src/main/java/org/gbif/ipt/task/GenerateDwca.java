@@ -1090,12 +1090,12 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
   }
 
   /**
-   * Checks if the executing thread has been interrupted, i.e. DwC-A generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. DwC-A generation was cancelled.
    *
    * @throws InterruptedException if the thread was found to be interrupted
    */
   private void checkForInterruption() throws InterruptedException {
-    if (Thread.interrupted()) {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting dwca generator. Last status: " + report.getState();
       log.info(msg);
@@ -1104,13 +1104,13 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
   }
 
   /**
-   * Checks if the executing thread has been interrupted, i.e. DwC-A generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. DwC-A generation was cancelled.
    *
    * @param line number of lines currently processed at the time of the check
    * @throws InterruptedException if the thread was found to be interrupted
    */
   private void checkForInterruption(long line) throws InterruptedException {
-    if (Thread.interrupted()) {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting dwca generator at line " + line + ". Last status: " + report.getState();
       log.info(msg);

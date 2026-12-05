@@ -94,7 +94,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import jakarta.inject.Provider;
 
@@ -109,6 +111,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
@@ -549,6 +552,46 @@ public class ResourcePublicationManagerImplTest {
 
     assertEquals(PublicationException.TYPE.DWCA, e.getType());
     assertTrue(manager.getProcessFutures().isEmpty());
+  }
+
+  /**
+   * Cancel stops a publication whose generator lost the interrupt (as the sort in gbif-common does).
+   */
+  @Test
+  public void testCancelStopsGeneratorThatLostTheInterrupt() throws Exception {
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+    Resource resource = spy(getNonRegisteredMetadataOnlyResource());
+    doReturn(true).when(resource).hasAnyMappedData();
+    GenerateDwca worker = mock(GenerateDwca.class);
+    CountDownLatch started = new CountDownLatch(1);
+    CountDownLatch cancelled = new CountDownLatch(1);
+    CountDownLatch stopped = new CountDownLatch(1);
+    doAnswer(invocation -> {
+      cancelled.countDown();
+      return null;
+    }).when(worker).cancel();
+    when(worker.call()).thenAnswer(invocation -> {
+      started.countDown();
+      // ignores interrupts, like the sort: only the cancelled flag stops it
+      boolean stop = false;
+      while (!stop) {
+        try {
+          stop = cancelled.await(100, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+          // swallowed
+        }
+      }
+      stopped.countDown();
+      throw new InterruptedException("cancelled");
+    });
+    when(mockDwcaFactory.create(any(), any())).thenReturn(worker);
+
+    manager.publish(resource, BigDecimal.valueOf(3.1), baseAction);
+    assertTrue(started.await(5, TimeUnit.SECONDS));
+
+    assertTrue(manager.cancelPublishing(resource.getShortname()));
+    assertTrue(stopped.await(5, TimeUnit.SECONDS));
+    manager.stop();
   }
 
   /**

@@ -182,6 +182,22 @@ public class GenerateDwcaTest extends IptBaseTest {
     assertThrows(GeneratorException.class, () -> generateDwca.call());
   }
 
+  /**
+   * A cancelled generator stops at its next check, even though its thread was never interrupted.
+   */
+  @Test
+  public void testCancelledWithoutInterrupt() throws Exception {
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    generateDwca.cancel();
+
+    assertThrows(InterruptedException.class, () -> generateDwca.call());
+  }
+
   @Test
   public void testGenerateCoreFromSingleSourceFile() throws Exception {
     // retrieve sample zipped resource XML configuration file

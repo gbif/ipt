@@ -318,12 +318,12 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
   }
 
   /**
-   * Checks if the executing thread has been interrupted, i.e. generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. generation was cancelled.
    *
    * @throws InterruptedException if the thread was found to be interrupted
    */
   private void checkForInterruption() throws InterruptedException {
-    if (Thread.interrupted()) {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting data package generator. Last status: " + report.getState();
       log.info(msg);
@@ -332,13 +332,13 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
   }
 
   /**
-   * Checks if the executing thread has been interrupted, i.e. package generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. package generation was cancelled.
    *
    * @param line number of lines currently processed at the time of the check
    * @throws InterruptedException if the thread was found to be interrupted
    */
   private void checkForInterruption(long line) throws InterruptedException {
-    if (Thread.interrupted()) {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting package generator at line " + line + ". Last status: " + report.getState();
       log.info(msg);

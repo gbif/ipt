@@ -57,6 +57,7 @@ import org.gbif.ipt.task.GenerateDwca;
 import org.gbif.ipt.task.GenerateDwcaFactory;
 import org.gbif.ipt.task.GeneratorException;
 import org.gbif.ipt.task.ReportHandler;
+import org.gbif.ipt.task.ReportingTask;
 import org.gbif.ipt.task.StatusReport;
 import org.gbif.ipt.task.TaskMessage;
 import org.gbif.ipt.utils.ActionLogger;
@@ -97,11 +98,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -547,10 +550,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private void generateDwca(Resource resource) {
     // use threads to run in the background as sql sources might take a long time
     GenerateDwca worker = dwcaFactory.create(resource, this);
-    Future<Map<String, Long>> f = executor.submit(worker);
-    processFutures.put(resource.getShortname(), f);
-    // make sure we have at least a first report for this resource
-    worker.report();
+    submit(resource, worker);
   }
 
   /**
@@ -559,10 +559,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private void generateDataPackage(Resource resource) {
     // use threads to run in the background as sql sources might take a long time
     GenerateDataPackage worker = dataPackageFactory.create(resource, this);
-    Future<Map<String, Long>> f = executor.submit(worker);
-    processFutures.put(resource.getShortname(), f);
-    // make sure we have at least a first report for this resource
-    worker.report();
+    submit(resource, worker);
   }
 
   /**
@@ -571,10 +568,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private void generateDwcDP(Resource resource) {
     // use threads to run in the background as sql sources might take a long time
     GenerateDarwinCoreDataPackage worker = dwcDpFactory.create(resource, this);
-    Future<Map<String, Long>> f = executor.submit(worker);
-    processFutures.put(resource.getShortname(), f);
-    // make sure we have at least a first report for this resource
-    worker.report();
+    submit(resource, worker);
   }
 
   @Override
@@ -1133,6 +1127,36 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     return hexString.toString();
   }
 
+  /**
+   * Runs the generator in the background, and lists it as the resource's running publication.
+   */
+  private <T extends ReportingTask & Callable<Map<String, Long>>> void submit(Resource resource, T worker) {
+    PublicationTask task = new PublicationTask(worker);
+    executor.execute(task);
+    processFutures.put(resource.getShortname(), task);
+    // make sure we have at least a first report for this resource
+    worker.report();
+  }
+
+  /**
+   * A running publication: cancelling it also cancels its generator, which then stops even if the interrupt gets lost
+   * on the way (e.g. while its data is sorted).
+   */
+  private static class PublicationTask extends FutureTask<Map<String, Long>> {
+    private final ReportingTask worker;
+
+    <T extends ReportingTask & Callable<Map<String, Long>>> PublicationTask(T worker) {
+      super(worker);
+      this.worker = worker;
+    }
+
+    @Override
+    public boolean cancel(boolean mayInterruptIfRunning) {
+      worker.cancel();
+      return super.cancel(mayInterruptIfRunning);
+    }
+  }
+
   @Override
   public ThreadPoolExecutor getExecutor() {
     return executor;
@@ -1144,6 +1168,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
    * This includes publications whose archive is done but that the publishing monitor (stopped before) didn't finish.
    */
   public void stop() {
+    processFutures.values().forEach(f -> f.cancel(true));
     executor.shutdownNow();
     try {
       if (!executor.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
