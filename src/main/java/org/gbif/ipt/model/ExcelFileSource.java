@@ -25,6 +25,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
@@ -74,6 +75,17 @@ public class ExcelFileSource extends SourceBase implements FileSource {
   @Setter
   private List<SourceFileProblem> problems;
 
+  /**
+   * A formatter that shows values as they appear in Excel, always in the US locale: one without a locale formats each
+   * cell in the JVM's default locale at that moment, which the IPT changes for a while when it reads or writes EML.
+   * Decimal numbers would then get a comma or a point depending on the server and what else is running.
+   */
+  private static DataFormatter newDataFormatter() {
+    DataFormatter dataFormatter = new DataFormatter(Locale.US);
+    dataFormatter.setUseCachedValuesForFormulaCells(true);
+    return dataFormatter;
+  }
+
   public String formattedFileSize(String locale) {
     return IptFileUtils.formatSize(fileSize, 1, locale, false);
   }
@@ -100,8 +112,7 @@ public class ExcelFileSource extends SourceBase implements FileSource {
     private final String sourceName;
     private final Iterator<Row> iter;
     private final int rowSize;
-    // DataFormatter displays data exactly as it appears in Excel
-    private final DataFormatter dataFormatter = new DataFormatter();
+    private final DataFormatter dataFormatter = newDataFormatter();
     private boolean rowError;
     private String errorMessage;
     private Exception exception;
@@ -112,7 +123,6 @@ public class ExcelFileSource extends SourceBase implements FileSource {
       iter = sheet.rowIterator();
       rowSize = source.getColumns();
       sourceName = source.getName();
-      dataFormatter.setUseCachedValuesForFormulaCells(true);
     }
 
     RowIterator(ExcelFileSource source, int skipRows) {
@@ -250,8 +260,7 @@ public class ExcelFileSource extends SourceBase implements FileSource {
     SourceLog.Problem cellsBeyondColumns =
       new SourceLog.Problem(SourceFileProblem.Type.CELLS_BEYOND_COLUMNS, 0, 0, new ArrayList<>());
     SourceLog.Problem emptyRows = new SourceLog.Problem(SourceFileProblem.Type.EMPTY_LINES, 0, 0, new ArrayList<>());
-    DataFormatter dataFormatter = new DataFormatter();
-    dataFormatter.setUseCachedValuesForFormulaCells(true);
+    DataFormatter dataFormatter = newDataFormatter();
 
     try (Workbook book = openBook()) {
       Iterator<Row> iter = getSheet(book).rowIterator();

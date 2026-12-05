@@ -21,6 +21,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import org.apache.poi.ss.usermodel.Row;
@@ -145,6 +146,31 @@ public class ExcelFileSourceTest {
       assertEquals(List.of("1", "a"), List.of(iter.next()));
     } catch (Exception e) {
       throw new IOException(e);
+    }
+  }
+
+  @Test
+  public void testDecimalsUseAPointInAnyLocale() throws Exception {
+    ExcelFileSource source = source(1, sheet -> {
+      row(sheet, 0, "id", "decimalLatitude");
+      Row row = sheet.createRow(1);
+      row.createCell(0).setCellValue(1);
+      row.createCell(1).setCellValue(-12.345);
+      row.createCell(2).setCellValue(55.5);
+    });
+
+    // a server whose default locale writes decimals with a comma
+    Locale defaultLocale = Locale.getDefault();
+    Locale.setDefault(Locale.forLanguageTag("ru-RU"));
+    try {
+      SourceLog.Problem beyond = problem(source.analyze(), Type.CELLS_BEYOND_COLUMNS);
+      assertEquals("55.5", beyond.getExamples().get(0).getValue());
+
+      try (ClosableReportingIterator<String[]> iter = source.rowIterator()) {
+        assertEquals(List.of("1", "-12.345"), List.of(iter.next()));
+      }
+    } finally {
+      Locale.setDefault(defaultLocale);
     }
   }
 
