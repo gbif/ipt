@@ -507,9 +507,6 @@ public class ResourceManagerImplTest extends IptBaseTest {
   }
 
   /**
-   * test resource creation from a single DwC-A gzipped file.
-   */
-  /**
    * A plain data file is imported like a gzipped one, as an archive of just that file.
    */
   @Test
@@ -548,6 +545,9 @@ public class ResourceManagerImplTest extends IptBaseTest {
     assertEquals("occurrence.txt", ResourceManagerImpl.uploadedName("res1", new File("occurrence.txt")));
   }
 
+  /**
+   * test resource creation from a single DwC-A gzipped file.
+   */
   @Test
   public void testCreateFromSingleGzipFile() throws Exception {
 

@@ -1900,11 +1900,6 @@ public class Resource implements Serializable, Comparable<Resource> {
   }
 
   /**
-   * Data package mappings without a schema are left out by {@link #getDataPackageMappings()}.
-   *
-   * @return true if a data package mapping has no schema, because its data package type isn't installed
-   */
-  /**
    * @return what the IPT worked around when loading this resource, e.g. unreadable metadata; empty if nothing
    */
   public List<ResourceLoadNotice> getLoadNotices() {
@@ -1952,6 +1947,11 @@ public class Resource implements Serializable, Comparable<Resource> {
     return getLoadNotices().stream().anyMatch(ResourceLoadNotice::isNeedsAttention);
   }
 
+  /**
+   * Data package mappings without a schema are left out by {@link #getDataPackageMappings()}.
+   *
+   * @return true if a data package mapping has no schema, because its data package type isn't installed
+   */
   public boolean hasDataPackageMappingWithoutSchema() {
     return dataPackageMappings != null && dataPackageMappings.stream().anyMatch(m -> m.getDataPackageSchema() == null);
   }

@@ -54,8 +54,6 @@ public abstract class ReportingTask {
    * @param resourceShortname  shortname of resource
    * @param handler            ReportHandler
    * @param dataDir            DataDir
-   *
-   * @throws IOException if BufferedWriter to publication log file writer could not be created
    */
   protected ReportingTask(int reportingIntervall, String resourceShortname, ReportHandler handler, DataDir dataDir) {
     this.resourceShortname = resourceShortname;

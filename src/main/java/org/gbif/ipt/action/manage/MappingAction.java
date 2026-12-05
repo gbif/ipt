@@ -620,10 +620,6 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
   }
 
   /**
-   * @return the other mappings deleted together with this one: all of them when this is the only core mapping
-   * (see Resource.deleteMapping), none otherwise
-   */
-  /**
    * @return how many fields the page filled in from matching column names on this visit; they aren't saved yet, so the
    * page starts with its "unsaved changes" bar (js/mapping.js)
    */
@@ -631,6 +627,10 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
     return automappedFields;
   }
 
+  /**
+   * @return the other mappings deleted together with this one: all of them when this is the only core mapping
+   * (see Resource.deleteMapping), none otherwise
+   */
   public List<ExtensionMapping> getMappingsDeletedWithThis() {
     List<ExtensionMapping> others = new ArrayList<>();
     if (mapping != null && isCoreMapping() && resource.getMappings(resource.getCoreRowType()).size() == 1) {
