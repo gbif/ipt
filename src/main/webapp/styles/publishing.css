@@ -66,6 +66,7 @@
 .pub-log-head h3 { margin: 0; font-size: 0.9rem; font-weight: 600; }
 .pub-sp { flex: 1; }
 .pub-filter { display: flex; gap: 5px; align-items: center; margin: 0; cursor: pointer; }
+.pub-filter input { accent-color: rgb(var(--color-gbif-primary)); }
 .pub-log-list { list-style: none; margin: 0; padding: 6px 0; max-height: 360px; overflow: auto; font-family: var(--bs-font-monospace); font-size: 0.75rem; }
 .pub-log-list li { display: grid; grid-template-columns: 64px 48px 1fr; gap: 8px; padding: 2px 12px; overflow-wrap: anywhere; }
 .pub-tm { color: #6c757d; font-variant-numeric: tabular-nums; }
