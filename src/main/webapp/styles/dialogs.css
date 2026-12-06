@@ -166,12 +166,18 @@
     margin-bottom: 4px;
 }
 
-.dlg-type code {
+.dlg-type code,
+.dlg-alert .modal-body code {
     font-size: 12.5px;
     color: #212529;
     background: #f1f3f5;
     padding: 1px 4px;
     border-radius: 3px;
+}
+
+/* a key or name in the dialog's text, e.g. a GBIF dataset key: kept on one line */
+.dlg-alert .modal-body code {
+    white-space: nowrap;
 }
 
 /* destructive main action: solid red */

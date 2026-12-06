@@ -28,12 +28,14 @@ import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
+import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.ResourceSummaryView;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.converter.ConceptTermConverter;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
+import org.gbif.ipt.model.datapackage.metadata.camtrap.RelatedIdentifier;
 import org.gbif.ipt.model.converter.DataPackageFieldConverter;
 import org.gbif.ipt.model.converter.DataPackageIdentifierConverter;
 import org.gbif.ipt.model.converter.ExtensionRowTypeConverter;
@@ -58,6 +60,7 @@ import org.gbif.ipt.service.admin.impl.ExtensionsHolder;
 import org.gbif.ipt.service.admin.impl.VocabulariesManagerImpl;
 import org.gbif.ipt.service.manage.InferredMetadataManager;
 import org.gbif.ipt.service.manage.MetadataReader;
+import org.gbif.ipt.service.manage.RegistrationCheck;
 import org.gbif.ipt.service.manage.ResourceImportService;
 import org.gbif.ipt.service.manage.ResourceLoader;
 import org.gbif.ipt.service.manage.ResourceManager;
@@ -290,6 +293,16 @@ public class ResourcePublicationManagerImplTest {
     assertEquals(1, resource.getEml().getAlternateIdentifiers().size());
   }
 
+  /**
+   * A dataset in the GBIF Registry, as the mocked registry returns it for {@code key}.
+   */
+  private RegistryDataset stubDataset(String key, UUID publishingOrganizationKey, boolean deleted) throws Exception {
+    RegistryDataset dataset = new RegistryDataset(UUID.fromString(key), "Existing dataset", publishingOrganizationKey,
+        "Some organisation", UUID.randomUUID(), "Some IPT", deleted);
+    when(mockRegistryManager.getDataset(eq(UUID.fromString(key)))).thenReturn(dataset);
+    return dataset;
+  }
+
   @Test
   public void testRegisterMigratedResource() throws Exception {
     ResourceManager resourceManager = getResourceManagerImpl();
@@ -303,9 +316,13 @@ public class ResourcePublicationManagerImplTest {
     // indicate resource is ready to be published, by setting its status to Public
     resource.setStatus(PublicationStatus.PUBLIC);
 
-    when(mockRegistryManager.isResourceBelongsToOrganisation(anyString(), anyString())).thenReturn(true);
+    stubDataset(registeredDigirResourceUUID, organisation.getKey(), false);
 
-    manager.register(resource, organisation, ipt, baseAction);
+    RegistrationCheck check = manager.checkRegistration(resource, organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.REPLACE, check.getOutcome());
+    assertEquals(registeredDigirResourceUUID, check.getDataset().getKey().toString());
+
+    manager.register(resource, organisation, ipt, UUID.fromString(registeredDigirResourceUUID), baseAction);
 
     // get registered resource.
     Resource registered = resourceManager.get(resource.getShortname());
@@ -313,6 +330,157 @@ public class ResourcePublicationManagerImplTest {
     assertEquals(PublicationStatus.REGISTERED, registered.getStatus());
     assertEquals(registeredDigirResourceUUID, registered.getKey().toString());
     assertEquals(organisation, registered.getOrganisation());
+  }
+
+  /**
+   * The dialog said a new dataset would be created, but the identifiers now name one to replace: nothing happens.
+   */
+  @Test
+  public void testRegisterMigratedResourceNotConfirmed() throws Exception {
+    ResourceManager resourceManager = getResourceManagerImpl();
+    ResourcePublicationManager manager = getResourcePublicationManagerImpl(resourceManager);
+
+    String existing = "2b4c1a44-36f1-4bde-9d1e-7d0c3a1e5f01";
+    resource.getEml().getAlternateIdentifiers().add(existing);
+    resource.setStatus(PublicationStatus.PUBLIC);
+    stubDataset(existing, organisation.getKey(), false);
+
+    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt, null, baseAction));
+    // another dataset than the one confirmed isn't replaced either
+    assertThrows(InvalidConfigException.class,
+        () -> manager.register(resource, organisation, ipt, UUID.randomUUID(), baseAction));
+
+    assertEquals(PublicationStatus.PUBLIC, resource.getStatus());
+    assertNull(resource.getKey());
+  }
+
+  /**
+   * A UUID that isn't a GBIF dataset key is just an identifier: a new dataset is registered.
+   */
+  @Test
+  public void testRegisterIgnoresUnknownUUID() throws Exception {
+    // saving is mocked: this is about what gets registered
+    ResourcePublicationManager manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+
+    String unknown = UUID.randomUUID().toString();
+    resource.getEml().getAlternateIdentifiers().add(unknown);
+    resource.setStatus(PublicationStatus.PUBLIC);
+    UUID newKey = UUID.randomUUID();
+    when(mockRegistryManager.register(any(Resource.class), any(Organisation.class), any(Ipt.class))).thenAnswer(inv -> {
+      inv.getArgument(0, Resource.class).setKey(newKey);
+      return newKey;
+    });
+
+    assertEquals(RegistrationCheck.Outcome.NEW_DATASET,
+        manager.checkRegistration(resource, organisation, baseAction).getOutcome());
+    // a takeover the dialog never offered is refused
+    assertThrows(InvalidConfigException.class,
+        () -> manager.register(resource, organisation, ipt, UUID.fromString(unknown), baseAction));
+
+    manager.register(resource, organisation, ipt, null, baseAction);
+
+    assertEquals(PublicationStatus.REGISTERED, resource.getStatus());
+    assertEquals(newKey, resource.getKey());
+  }
+
+  /**
+   * The organisation's own deleted dataset may be one being moved here: registration waits until GBIF restores it,
+   * rather than taking it over or creating a new dataset instead.
+   */
+  @Test
+  public void testCheckRegistrationBlocksOwnDeletedDataset() throws Exception {
+    ResourcePublicationManager manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+
+    String deleted = "6a0d6b5e-1c63-4c55-8f1b-4fd0f4b2c9a2";
+    resource.getEml().getAlternateIdentifiers().add(deleted);
+    resource.setStatus(PublicationStatus.PUBLIC);
+    stubDataset(deleted, organisation.getKey(), true);
+
+    RegistrationCheck check = manager.checkRegistration(resource, organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.BLOCKED, check.getOutcome());
+    assertEquals(deleted, check.getDataset().getKey().toString());
+    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt, null, baseAction));
+  }
+
+  /**
+   * Another organisation's deleted dataset is just an identifier: a new dataset is registered.
+   */
+  @Test
+  public void testCheckRegistrationIgnoresOtherOrganisationsDeletedDataset() throws Exception {
+    ResourcePublicationManager manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+
+    String deleted = "9e3b2f41-77c0-4b8e-a5d6-1f2e3d4c5b6a";
+    resource.getEml().getAlternateIdentifiers().add(deleted);
+    resource.setStatus(PublicationStatus.PUBLIC);
+    stubDataset(deleted, UUID.randomUUID(), true);
+
+    assertEquals(RegistrationCheck.Outcome.NEW_DATASET,
+        manager.checkRegistration(resource, organisation, baseAction).getOutcome());
+  }
+
+  /**
+   * A Camtrap DP resource whose related identifiers are the given URLs.
+   */
+  private Resource camtrapResourceWithRelatedUrls(String... urls) {
+    CamtrapMetadata metadata = new CamtrapMetadata();
+    for (String url : urls) {
+      RelatedIdentifier identifier = new RelatedIdentifier();
+      identifier.setRelatedIdentifier(url);
+      identifier.setRelatedIdentifierType(RelatedIdentifier.RelatedIdentifierType.URL);
+      metadata.getRelatedIdentifiers().add(identifier);
+    }
+    Resource camtrap = new Resource();
+    camtrap.setShortname("camtrap-res");
+    camtrap.setCoreType(CAMTRAP_DP);
+    camtrap.setDataPackageIdentifier("http://rs.gbif.org/data-packages/camtrap-dp");
+    camtrap.setDataPackageMetadata(metadata);
+    camtrap.setStatus(PublicationStatus.PUBLIC);
+    return camtrap;
+  }
+
+  /**
+   * Camtrap DP names the dataset by its GBIF.org address in the related identifiers: the same outcomes as EML.
+   */
+  @Test
+  public void testCheckRegistrationCamtrap() throws Exception {
+    ResourcePublicationManager manager = getResourcePublicationManagerImpl(mock(ResourceManager.class));
+
+    String own = "3c5e7a19-2b4d-4f6a-8c1e-0d9b8a7f6e51";
+    String deleted = "4d6f8b2a-3c5e-4a7b-9d2f-1e0c9b8a7f62";
+    String other = "5e7a9c3b-4d6f-4b8c-8e3a-2f1d0c9b8a73";
+    stubDataset(own, organisation.getKey(), false);
+    stubDataset(deleted, organisation.getKey(), true);
+    stubDataset(other, UUID.randomUUID(), false);
+
+    // texts come back as their keys, to see which were chosen
+    when(mockSimpleTextProvider.getText(any(), anyString(), any(), any(Object[].class)))
+        .thenAnswer(inv -> inv.getArgument(1));
+
+    // the organisation's dataset, also with a trailing slash
+    RegistrationCheck check = manager.checkRegistration(
+        camtrapResourceWithRelatedUrls("https://www.gbif.org/dataset/" + own + "/"), organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.REPLACE, check.getOutcome());
+    assertEquals(own, check.getDataset().getKey().toString());
+
+    // its deleted one, another organisation's, and two at once are refused
+    RegistrationCheck deletedCheck = manager.checkRegistration(
+        camtrapResourceWithRelatedUrls("https://www.gbif.org/dataset/" + deleted), organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.BLOCKED, deletedCheck.getOutcome());
+    // the reason talks about related identifiers, not alternative ones
+    assertTrue(deletedCheck.getReason().contains("manage.resource.migrate.failed.deleted.camtrap"));
+    RegistrationCheck otherCheck = manager.checkRegistration(
+        camtrapResourceWithRelatedUrls("https://www.gbif.org/dataset/" + other), organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.BLOCKED, otherCheck.getOutcome());
+    assertTrue(otherCheck.getReason().contains("manage.resource.migrate.failed.otherOrganisation.camtrap"));
+    assertTrue(otherCheck.getReason().contains("manage.resource.migrate.failed.help.camtrap"));
+    assertEquals(RegistrationCheck.Outcome.BLOCKED, manager.checkRegistration(
+        camtrapResourceWithRelatedUrls("https://www.gbif.org/dataset/" + own, "https://www.gbif.org/dataset/" + other),
+        organisation, baseAction).getOutcome());
+
+    // URLs that aren't GBIF's don't count, nor do unknown keys
+    assertEquals(RegistrationCheck.Outcome.NEW_DATASET, manager.checkRegistration(
+        camtrapResourceWithRelatedUrls("https://example.org/dataset/" + own,
+            "https://www.gbif.org/dataset/" + UUID.randomUUID()), organisation, baseAction).getOutcome());
   }
 
   @Test
@@ -324,33 +492,39 @@ public class ResourcePublicationManagerImplTest {
     String extraUUID = "7615e6d1-9ebd-4302-9a7e-4913ca8b2bb4";
 
     resource.getEml().getAlternateIdentifiers().clear();
-    // indicate resource is migrated from DiGIR, by supplying the Registry UUID for the existing resource in the
-    // resource's eml.alternateIdentifiers
+    // both are GBIF datasets of the organisation: which one to replace isn't clear
     resource.getEml().getAlternateIdentifiers().add(registeredDigirResourceUUID);
-    // add the extra (unwanted) UUID to list of alternate identifiers - at most there should be 1 only before reg.
     resource.getEml().getAlternateIdentifiers().add(extraUUID);
+    stubDataset(registeredDigirResourceUUID, organisation.getKey(), false);
+    stubDataset(extraUUID, organisation.getKey(), false);
 
     // indicate resource is ready to be published, by setting its status to Public
     resource.setStatus(PublicationStatus.PUBLIC);
 
-    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt, baseAction));
+    assertEquals(RegistrationCheck.Outcome.BLOCKED,
+        manager.checkRegistration(resource, organisation, baseAction).getOutcome());
+    assertThrows(InvalidConfigException.class,
+        () -> manager.register(resource, organisation, ipt, UUID.fromString(extraUUID), baseAction));
   }
 
   @Test
-  public void testRegisterMigratedResourceWithBadUUID() throws Exception {
+  public void testRegisterMigratedResourceOfOtherOrganisation() throws Exception {
     ResourceManager mockResourceManger = mock(ResourceManager.class);
     ResourcePublicationManager manager = getResourcePublicationManagerImpl(mockResourceManger);
 
-    // supply random UUID in the resource's eml.alternateIdentifiers that won't match one of organisation's resources
+    // a GBIF dataset, but published by another organisation
+    String other = "0c4f3f0e-5d5e-4a39-9d2a-2a8f8e6b7c11";
     resource.getEml().getAlternateIdentifiers().clear();
-    resource.getEml().getAlternateIdentifiers().add(UUID.randomUUID().toString());
+    resource.getEml().getAlternateIdentifiers().add(other);
+    stubDataset(other, UUID.randomUUID(), false);
     // indicate resource is ready to be published, by setting its status to Public
     resource.setStatus(PublicationStatus.PUBLIC);
 
-    // mock returning list of resources that are associated to the Academy of Natural Sciences organization
-    when(mockRegistryManager.isResourceBelongsToOrganisation(anyString(), anyString())).thenReturn(false);
-
-    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt, baseAction));
+    RegistrationCheck check = manager.checkRegistration(resource, organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.BLOCKED, check.getOutcome());
+    assertEquals(other, check.getDataset().getKey().toString());
+    assertThrows(InvalidConfigException.class,
+        () -> manager.register(resource, organisation, ipt, UUID.fromString(other), baseAction));
   }
 
   @Test
@@ -365,14 +539,24 @@ public class ResourcePublicationManagerImplTest {
     resource.getEml().getAlternateIdentifiers().add(registeredDigirResourceUUID);
     // indicate resource is ready to be published, by setting its status to Public
     resource.setStatus(PublicationStatus.PUBLIC);
+    stubDataset(registeredDigirResourceUUID, organisation.getKey(), false);
 
     // ensure there is at least one public resource already having an alternate identifier with this UUID
     resourceManager.create("res1", Constants.DATASET_TYPE_METADATA_IDENTIFIER, creator);
     resourceManager.get("res1").getEml().getAlternateIdentifiers().add(registeredDigirResourceUUID);
     resourceManager.get("res1").setStatus(PublicationStatus.PUBLIC);
 
+    // the text names the case: the texts are their keys here
+    when(mockSimpleTextProvider.getText(any(), anyString(), any(), any(Object[].class)))
+        .thenAnswer(invocation -> invocation.getArgument(1));
+    RegistrationCheck check = manager.checkRegistration(resource, organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.BLOCKED, check.getOutcome());
+    assertTrue(check.getReason().contains("manage.resource.migrate.failed.pending"));
+    assertTrue(check.getReason().contains("manage.resource.migrate.failed.pending.help"));
+
     // should throw InvalidConfigException
-    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt, baseAction));
+    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt,
+        UUID.fromString(registeredDigirResourceUUID), baseAction));
   }
 
   @Test
@@ -387,42 +571,24 @@ public class ResourcePublicationManagerImplTest {
     resource.getEml().getAlternateIdentifiers().add(registeredDigirResourceUUID);
     // indicate resource is ready to be published, by setting its status to Public
     resource.setStatus(PublicationStatus.PUBLIC);
+    stubDataset(registeredDigirResourceUUID, organisation.getKey(), false);
 
     // ensure there is at least one registered resource already having this UUID
     resourceManager.create("res1", Constants.DATASET_TYPE_METADATA_IDENTIFIER, creator);
     resourceManager.get("res1").setKey(UUID.fromString(registeredDigirResourceUUID));
     resourceManager.get("res1").setStatus(PublicationStatus.REGISTERED);
 
+    // the text names the case: the texts are their keys here
+    when(mockSimpleTextProvider.getText(any(), anyString(), any(), any(Object[].class)))
+        .thenAnswer(invocation -> invocation.getArgument(1));
+    RegistrationCheck check = manager.checkRegistration(resource, organisation, baseAction);
+    assertEquals(RegistrationCheck.Outcome.BLOCKED, check.getOutcome());
+    assertTrue(check.getReason().contains("manage.resource.migrate.failed.registered"));
+    assertTrue(check.getReason().contains("manage.resource.migrate.failed.registered.help"));
+
     // should throw InvalidConfigException
-    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt, baseAction));
-  }
-
-  @Test
-  public void testDetectDuplicateUsesOfUUID() throws Exception {
-    ResourceManager resourceManager = getResourceManagerImpl();
-    ResourcePublicationManager manager = getResourcePublicationManagerImpl(resourceManager);
-
-    UUID candidate = UUID.fromString("f9b67ad0-9c9b-11d9-b9db-b8a03c50a862");
-
-    // ensure there is at least one public resource already having an alternate identifier with this UUID
-    resourceManager.create("res1", Constants.DATASET_TYPE_METADATA_IDENTIFIER, creator);
-    resourceManager.get("res1").getEml().getAlternateIdentifiers().add(candidate.toString());
-    resourceManager.get("res1").setStatus(PublicationStatus.PUBLIC);
-
-    // ensure there is at least one registered resource already having this UUID
-    resourceManager.create("res2", Constants.DATASET_TYPE_METADATA_IDENTIFIER, creator);
-    resourceManager.get("res2").setKey(UUID.fromString(candidate.toString()));
-    resourceManager.get("res2").setStatus(PublicationStatus.REGISTERED);
-
-    // create the resource that is to be registered
-    resourceManager.create("res3", Constants.DATASET_TYPE_METADATA_IDENTIFIER, creator);
-    resourceManager.get("res3").setKey(UUID.fromString(candidate.toString()));
-    resourceManager.get("res3").setStatus(PublicationStatus.PUBLIC);
-
-    // detect the number of duplicate usages of the UUID assigned to the resource about to get registered
-    List<String> names = manager.detectDuplicateUsesOfUUID(candidate, "res3");
-
-    assertEquals(2, names.size());
+    assertThrows(InvalidConfigException.class, () -> manager.register(resource, organisation, ipt,
+        UUID.fromString(registeredDigirResourceUUID), baseAction));
   }
 
   /**

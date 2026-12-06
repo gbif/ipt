@@ -94,6 +94,21 @@
 <#assign iconCheck><@icon name="check" class="text-gbif-success"/></#assign>
 <#assign iconError><@icon name="error" class="text-gbif-danger"/></#assign>
 <#function jsText key><#return action.getText(key)?js_string></#function>
+<#-- registration dialog: {0} in the replace texts is filled in by js/overview.js -->
+<#assign regTitle><@s.text name="manage.overview.confirm.registration.title"><@s.param>${resource.shortname}</@s.param></@s.text></#assign>
+<#assign regReplaceTitle><@s.text name="manage.overview.confirm.replace.title"><@s.param>${resource.shortname}</@s.param></@s.text></#assign>
+<#assign regBlockedTitle><@s.text name="manage.overview.confirm.registration.blocked.title"><@s.param>${resource.shortname}</@s.param></@s.text></#assign>
+<#-- a Camtrap DP names the dataset by its GBIF.org address in the related identifiers -->
+<#assign regIdentifiersSuffix = (resource.dataPackage && resource.coreType! == "camtrap-dp")?then(".camtrap", "")>
+<#assign regReplaceText><@s.text name="manage.overview.confirm.replace.text" + regIdentifiersSuffix><@s.param>{0}</@s.param><@s.param>{1}</@s.param><@s.param>{2}</@s.param></@s.text></#assign>
+<#assign regChecksMissing><@s.text name="manage.overview.sharing.checks.missing"><@s.param>{0}</@s.param><@s.param>{1}</@s.param></@s.text></#assign>
+<#assign regConnects><@s.text name="manage.overview.sharing.check.identifiers.connects"><@s.param>{0}</@s.param></@s.text></#assign>
+<#assign regReady><@icon name="check_circle" class="text-gbif-success"/> <@s.text name="manage.overview.sharing.checks.ready"/></#assign>
+<#assign regReadyUnchecked><@icon name="warning" class="ov-unchecked"/> <@s.text name="manage.overview.sharing.checks.readyUnchecked"/></#assign>
+<#assign regIconCheck><@icon name="check"/></#assign>
+<#assign regIconClose><@icon name="close"/></#assign>
+<#assign regIconWarning><@icon name="warning"/></#assign>
+<#assign regReplaceInstallation><@s.text name="manage.overview.confirm.replace.installation"><@s.param>{0}</@s.param></@s.text></#assign>
 <script>
     window.IPT_OVERVIEW = {
         baseURL: "${baseURL?js_string?no_esc}",
@@ -123,6 +138,38 @@
             sameName: "${jsText("manage.resource.addSource.sameName.confirm")?no_esc}",
             processingFile: "${jsText("manage.resource.addSource.processingFile")?no_esc}"
         },
+        registration: {
+            title: "${regTitle?markup_string?js_string?no_esc}",
+            text: "${jsText("manage.overview.confirm.registration.text")?no_esc}",
+            agreement: "${jsText("manage.overview.confirm.registration.agreement")?no_esc}",
+            register: "${jsText("button.register")?no_esc}",
+            replaceTitle: "${regReplaceTitle?markup_string?js_string?no_esc}",
+            replaceText: "${regReplaceText?markup_string?js_string?no_esc}",
+            replaceInstallation: "${regReplaceInstallation?markup_string?js_string?no_esc}",
+            replaceEffect: "${jsText("manage.overview.confirm.replace.effect")?no_esc}",
+            replace: "${jsText("manage.overview.confirm.replace.button")?no_esc}",
+            blockedTitle: "${regBlockedTitle?markup_string?js_string?no_esc}",
+            blockedHint: "${jsText("manage.overview.confirm.registration.blocked.hint")?no_esc}",
+            unavailable: "${jsText("manage.overview.confirm.registration.unavailable" + regIdentifiersSuffix)?no_esc}",
+            unavailableHint: "${jsText("manage.overview.confirm.registration.unavailable.hint")?no_esc}",
+            <#-- the identifiers row of the registration checklist (overview_sharing.ftl) -->
+            checksMissing: "${regChecksMissing?markup_string?js_string?no_esc}",
+            checksReady: "${regReady?markup_string?js_string?no_esc}",
+            checksReadyUnchecked: "${regReadyUnchecked?markup_string?js_string?no_esc}",
+            registerBlocked: "${jsText("manage.overview.sharing.registerBlocked")?no_esc}",
+            identifiersConnects: "${regConnects?markup_string?js_string?no_esc}",
+            identifiersUnavailable: "${jsText("manage.overview.sharing.check.identifiers.unavailable")?no_esc}",
+            iconCheck: "${regIconCheck?markup_string?js_string?no_esc}",
+            iconClose: "${regIconClose?markup_string?js_string?no_esc}",
+            iconWarning: "${regIconWarning?markup_string?js_string?no_esc}",
+            <#-- DwC-DP: the GBIF dataset type is chosen in the dialog -->
+            select: <#if resource.isDwcDp()>{
+                label: "${jsText("manage.overview.registration.datasetType")?no_esc}",
+                placeholder: "${jsText("manage.overview.registration.datasetType.select")?no_esc}",
+                target: "#dwcDpDatasetType",
+                options: [<#list action.getDwcDpRegistrationDatasetTypes() as datasetType>{value: "${datasetType.name()}", label: "${jsText("portal.resource.type." + datasetType.name()?lower_case?replace("_", ""))?no_esc}"}<#sep>, </#sep></#list>]
+            }<#else>null</#if>
+        },
         icons: {
             warning: "${iconWarning?markup_string?js_string?no_esc}",
             check: "${iconCheck?markup_string?js_string?no_esc}",
@@ -148,7 +195,6 @@
         <@publishConfirm cls="confirmPublishMajorVersion" textKey="manage.overview.publishing.doi.majorVersion.confirm" agreement=true/>
         <@publishConfirm cls="confirmPublishMajorVersionWithoutDOI" textKey="manage.overview.publishing.withoutDoi.majorVersion.confirm"/>
 
-        $('.confirmRegistration').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.registration.title'><@s.param>${resource.shortname}</@s.param></@s.text>", question: "<@s.text name='manage.overview.confirm.registration.text'/>", yesAnswer: "<@s.text name='button.register'/>", cancelAnswer: "${cancelText}", checkboxText: "<@s.text name='manage.overview.confirm.registration.agreement'/>",<#if resource.isDwcDp()> select: {label: "<@s.text name='manage.overview.registration.datasetType'/>", placeholder: "<@s.text name='manage.overview.registration.datasetType.select'/>", target: "#dwcDpDatasetType", options: [<#list action.getDwcDpRegistrationDatasetTypes() as datasetType>{value: "${datasetType.name()}", label: "<@s.text name='portal.resource.type.${datasetType.name()?lower_case?replace("_", "")}'/>"}<#sep>, </#sep></#list>]},</#if> buttonType: "primary", tone: "info", icon: "link", processing: true});
         $('.confirmDeletionFromIptOnly').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.delete.title'><@s.param>${resource.shortname}</@s.param></@s.text>", question: "<#if resource.isAlreadyAssignedDoi()><@s.text name='manage.resource.delete.confirm.doi'/><#else><@s.text name='manage.overview.confirm.delete.text'/></#if>", yesAnswer: "<@s.text name='button.delete'/>", cancelAnswer: "${cancelText}"});
         $('.confirmUndeletion').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.undelete.title'><@s.param>${resource.shortname}</@s.param></@s.text>", question: "<@s.text name='manage.overview.confirm.undelete.text'/>", yesAnswer: "<@s.text name='button.undelete'/>", cancelAnswer: "${cancelText}", buttonType: "primary", tone: "info", icon: "autorenew"});
 

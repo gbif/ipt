@@ -25,6 +25,7 @@ import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.KeyNamePair;
 import org.gbif.ipt.model.Organisation;
+import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.Vocabulary;
@@ -69,7 +70,6 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 
-import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.NameValuePair;
 import org.apache.http.auth.UsernamePasswordCredentials;
@@ -549,18 +549,11 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    * Returns the URI that will return a list of Resources associated to an Organization in JSON.
    *
    * @deprecated as of 2.6.4 due to inefficiency. Can be too many datasets in the organisation.
-   * Use {@link RegistryManagerImpl#getResourceBelongsToOrganisationUri(String, String)} instead
+   * Use {@link RegistryManagerImpl#getDataset(UUID)} instead
    */
   @Deprecated
   private String getOrganisationsResourcesUri(final String organisationKey) {
     return String.format("%s%s%s", cfg.getRegistryUrl(), "/registry/resource.json?organisationKey=", organisationKey);
-  }
-
-  /**
-   * Returns the URI that will return whether resource belongs to organisation with the key.
-   */
-  private String getResourceBelongsToOrganisationUri(final String resourceKey, final String organisationKey) {
-    return cfg.getRegistryUrl() + "/registry/resource/" + resourceKey + "/belongs/organisation/" + organisationKey;
   }
 
   /**
@@ -743,10 +736,69 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
   }
 
   @Override
-  public boolean isResourceBelongsToOrganisation(String key, String organisationKey) throws RegistryException {
-    String url = getResourceBelongsToOrganisationUri(key, organisationKey);
-    String rawContent = requestHttpGetFromRegistry(url).getContent();
-    return BooleanUtils.toBoolean(rawContent);
+  public RegistryDataset getDataset(UUID key) throws RegistryException {
+    JsonNode dataset = getFromApi(cfg.getApiUrl() + "/dataset/" + key);
+    if (dataset == null) {
+      return null;
+    }
+    UUID organisationKey = uuidField(dataset, "publishingOrganizationKey");
+    UUID installationKey = uuidField(dataset, "installationKey");
+    // the titles are only shown to the user: if they can't be had, they are left out
+    String organisationTitle = organisationKey == null ? null : titleOrNull("/organization/" + organisationKey);
+    String installationTitle = installationKey == null ? null : titleOrNull("/installation/" + installationKey);
+    return new RegistryDataset(key, textField(dataset, "title"), organisationKey, organisationTitle,
+        installationKey, installationTitle, textField(dataset, "deleted") != null);
+  }
+
+  /**
+   * GETs a JSON object from the GBIF API.
+   *
+   * @return the object, or null for 404 Not Found (also what the API answers for a malformed key)
+   */
+  private JsonNode getFromApi(String url) throws RegistryException {
+    ExtendedResponse resp = requestHttpGetFromRegistry(url, false);
+    int status = resp.getStatusCode();
+    if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+      return null;
+    }
+    if (status >= HttpURLConnection.HTTP_INTERNAL_ERROR) {
+      throw new RegistryException(Type.SITE_DOWN, url, "Registry responded with HTTP " + status);
+    }
+    if (status != HttpURLConnection.HTTP_OK || resp.getContent() == null) {
+      throw new RegistryException(Type.BAD_RESPONSE, url, "Registry responded with HTTP " + status);
+    }
+    try {
+      JsonNode node = JSON_MAPPER.readTree(resp.getContent());
+      if (node == null || !node.isObject()) {
+        throw new RegistryException(Type.BAD_RESPONSE, url, "Unexpected, non-parsable response format encountered.");
+      }
+      return node;
+    } catch (IOException e) {
+      throw new RegistryException(Type.BAD_RESPONSE, url, e);
+    }
+  }
+
+  private String titleOrNull(String path) {
+    try {
+      return textField(getFromApi(cfg.getApiUrl() + path), "title");
+    } catch (RegistryException e) {
+      LOG.warn("Couldn't get the title of {} from the GBIF API: {}", path, e.getMessage());
+      return null;
+    }
+  }
+
+  private static String textField(JsonNode node, String field) {
+    JsonNode value = node == null ? null : node.get(field);
+    return value == null || value.isNull() ? null : value.asText();
+  }
+
+  private static UUID uuidField(JsonNode node, String field) {
+    String value = textField(node, field);
+    try {
+      return value == null ? null : UUID.fromString(value);
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
   }
 
   /**

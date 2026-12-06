@@ -20,6 +20,7 @@ import org.gbif.ipt.model.PublicationOptions;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.PublicationException;
+import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.task.StatusReport;
 
 import java.io.File;
@@ -177,16 +178,36 @@ public interface ResourcePublicationManager {
   void removeArchiveVersion(String shortname, BigDecimal version);
 
   /**
-   * Registers the resource with the GBIF Registry. Instead of registering a new resource, the resource can instead
-   * update an existing registered resource if a UUID corresponding to an existing registered resource (owned by the
-   * specified organization) is found in the resource's alternate identifiers list.
+   * Works out what registering the resource will do: create a new GBIF dataset, take over the one dataset of the
+   * organisation whose key is among the resource's alternative identifiers, or nothing, with the reason. Changes
+   * nothing.
    *
-   * @param resource     the published resource
-   * @param organisation the organization that owns the resource
-   * @param ipt          the ipt that the resource will be published through
-   * @param action       Action used to show log messages on UI
+   * @param resource     the resource to register
+   * @param organisation the organisation it would be registered under
+   * @param action       action whose texts the reason is written in
+   *
+   * @throws RegistryException if the registry couldn't be asked about a UUID alternative identifier
    */
-  void register(Resource resource, Organisation organisation, Ipt ipt, BaseAction action) throws InvalidConfigException;
+  RegistrationCheck checkRegistration(Resource resource, Organisation organisation, BaseAction action)
+      throws RegistryException;
+
+  /**
+   * Registers the resource with the GBIF Registry. Instead of registering a new resource, the resource takes over an
+   * existing GBIF dataset if {@link #checkRegistration} finds one, but only if the user confirmed that very dataset.
+   *
+   * @param resource          the published resource
+   * @param organisation      the organization that owns the resource
+   * @param ipt               the ipt that the resource will be published through
+   * @param confirmedTakeover key of the GBIF dataset the user agreed to replace, or null if they were told a new
+   *                          dataset would be created
+   * @param action            Action used to show log messages on UI
+   *
+   * @throws InvalidConfigException (INVALID_RESOURCE_MIGRATION) if the check blocks registration, or its outcome is
+   *                                not what the user confirmed
+   * @throws RegistryException      if the registry couldn't be asked about the identifiers, or registering failed
+   */
+  void register(Resource resource, Organisation organisation, Ipt ipt, @Nullable UUID confirmedTakeover,
+      BaseAction action) throws InvalidConfigException, RegistryException;
 
   /**
    * Update the registration of the resource with the GBIF Registry. This is always done as part of a resource
@@ -294,8 +315,6 @@ public interface ResourcePublicationManager {
    * @return map of publication reports
    */
   Map<String, StatusReport> getProcessReports();
-
-  List<String> detectDuplicateUsesOfUUID(UUID candidate, String shortname);
 
   void updateNextPublishedDate(Date currentDate, Resource resource) throws PublicationException;
 }

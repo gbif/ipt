@@ -52,6 +52,14 @@
       </result>
     </action>
 
+    <!-- what registering the resource will do (new dataset, replace one, refused), asked by the registration checklist and dialog -->
+    <action name="registration-check" class="org.gbif.ipt.action.manage.RegistrationCheckAction">
+      <result name="success" type="json">
+        <param name="noCache">true</param>
+        <param name="root">check</param>
+      </result>
+    </action>
+
     <action name="installable" class="org.gbif.ipt.action.manage.InstallableAction">
       <result name="success" type="json">
         <param name="noCache">true</param>

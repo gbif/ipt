@@ -15,6 +15,7 @@
  *   typeToConfirm  a word (e.g. the shortname) that must be typed before the main button works
  *   summary        placeholder of an optional textarea; its text is returned as result.summary
  *   select         {label, placeholder, options: [{value, label}]}: a choice that must be made; result.select
+ *   blocked        why the action can't be done now (shown as the hint): the main button stays disabled
  *
  * The texts for Cancel and the hints, and the icon sprite's URL, come from data attributes on #dialog-confirm (inc/menu.ftl).
  */
@@ -129,7 +130,9 @@
         var hint = q("#" + id + "-hint");
         function update() {
             var why = null;
-            if (o.select && !q("#" + id + "-select").value) {
+            if (o.blocked) {
+                why = o.blocked;
+            } else if (o.select && !q("#" + id + "-select").value) {
                 why = text("hint-select", "Make a choice to continue");
             } else if (o.typeToConfirm && q("#" + id + "-type").value.trim() !== o.typeToConfirm) {
                 why = text("hint-type", "Type the name to continue");
@@ -163,7 +166,7 @@
             el.addEventListener("shown.bs.modal", function () {
                 // the field to fill if there is one; otherwise Cancel for destructive questions, the main action for the rest
                 var first = q("#" + id + "-select") || q("#" + id + "-type") || q("#" + id + "-summary") || q("#" + id + "-agree");
-                (first || (o.tone === "danger" ? cancelBtn : okBtn)).focus();
+                (first || (o.tone === "danger" || o.blocked ? cancelBtn : okBtn)).focus();
             });
             el.addEventListener("hidden.bs.modal", function () {
                 modal.dispose();

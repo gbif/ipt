@@ -34,7 +34,12 @@
             <#assign visibilityTitleInfo>
                 <@s.text name='manage.overview.visibility.description'/><br><br>
                 <@s.text name="manage.resource.status.intro.registration"/>
-                <#if !resource.dataPackage??><br><br><@s.text name='manage.resource.status.intro.public.migration'><@s.param><a href="${baseURL}/manage/metadata-citations.do?r=${resource.shortname}#s-alternative-identifiers"><@s.text name="submenu.citations"/></a></@s.param></@s.text></#if>
+                <#-- how to connect to an existing GBIF dataset: EML resources by key, Camtrap DP by GBIF.org address -->
+                <#if !resource.dataPackage>
+                    <br><br><@s.text name='manage.resource.status.intro.public.migration'><@s.param><a href="${baseURL}/manage/metadata-citations.do?r=${resource.shortname}#s-alternative-identifiers"><@s.text name="submenu.citations"/></a></@s.param></@s.text>
+                <#elseif resource.coreType! == "camtrap-dp">
+                    <br><br><@s.text name='manage.resource.status.intro.public.migration.camtrap'><@s.param><a href="${baseURL}/manage/camtrap-metadata-other.do?r=${resource.shortname}#s-related-identifiers"><@s.text name="submenu.datapackagemetadata.camtrap.other"/></a></@s.param></@s.text>
+                </#if>
                 <br><br><@s.text name='manage.resource.status.intro.public.gbifWarning'/>
             </#assign>
             <@popoverTextInfo visibilityTitleInfo true/>
@@ -55,6 +60,8 @@
                 <#if canRegister>
                     <form action="resource-registerResource.do" method="post">
                         <input name="r" type="hidden" value="${resource.shortname}"/>
+                        <#-- the GBIF dataset the dialog said would be replaced, set by js/overview.js -->
+                        <input name="replaceDatasetKey" type="hidden" value=""/>
                         <#if isDwcDp>
                             <input id="dwcDpDatasetType" name="dwcDpDatasetType" type="hidden" value=""/>
                         </#if>
@@ -98,12 +105,16 @@
     <#if resource.status == "PUBLIC" && !isDeleted && !isStatusPending>
         <#-- always collapsed: staying public without registering is fine. The greyed-out Register link opens it -->
         <#assign failedChecks = registerChecks?filter(c -> !c.ok)?size>
+        <#-- the identifiers row below is filled in after the page has loaded: until then nothing claims readiness -->
+        <#assign checkIdentifiers = !resource.dataPackage || resource.coreType! == "camtrap-dp">
         <details class="ov-checks-box" id="registration-checks">
             <summary>
-                <#if failedChecks == 0>
+                <#if failedChecks == 0 && checkIdentifiers>
+                    <@s.text name="manage.overview.sharing.check.identifiers.checking"/>
+                <#elseif failedChecks == 0>
                     <@icon name="check_circle" class="text-gbif-success"/> <@s.text name="manage.overview.sharing.checks.ready"/>
                 <#else>
-                    <@s.text name="manage.overview.sharing.checks.missing"><@s.param>${failedChecks}</@s.param><@s.param>${registerChecks?size}</@s.param></@s.text>
+                    <@s.text name="manage.overview.sharing.checks.missing"><@s.param>${failedChecks}</@s.param><@s.param>${registerChecks?size + checkIdentifiers?then(1, 0)}</@s.param></@s.text>
                 </#if>
             </summary>
         <ul class="ov-checks">
@@ -119,6 +130,17 @@
                     </span>
                 </li>
             </#list>
+            <#-- identifiers that name a GBIF dataset: checked with the registry after the page has loaded (js/overview.js),
+                 which fills in the row, and moves it up and counts it as missing if it stops registration -->
+            <#if checkIdentifiers>
+                <li id="identifiers-check" class="pending">
+                    <@icon name="hourglass_empty"/>
+                    <span>
+                        <@s.text name="manage.overview.sharing.req.identifiers" + resource.dataPackage?then(".camtrap", "")/>
+                        <span class="ov-small"><@s.text name="manage.overview.sharing.check.identifiers.checking"/></span>
+                    </span>
+                </li>
+            </#if>
         </ul>
         </details>
     </#if>

@@ -676,6 +676,175 @@ $(document).ready(function () {
 
     $("#show-visibility-disabled-modal").on('click', showVisibilityDisabledModal);
 
+    // Register: first asks what registering will do, as it depends on the alternative identifiers: create a new
+    // GBIF dataset, replace an existing one, or nothing (with the reason). The dialog then asks about exactly that,
+    // and the key of the dataset to replace goes with the form: registration refuses to replace any other.
+    $('.confirmRegistration').on('click', function (e) {
+        var button = this;
+        if (button.hasAttribute('data-confirmed')) {
+            button.removeAttribute('data-confirmed');
+            return;
+        }
+        e.preventDefault();
+        // the identifiers check stops registration: the checklist says why, as for the other requirements
+        if (button.hasAttribute('data-blocked')) {
+            openRegistrationChecks();
+            return;
+        }
+        if (button.getAttribute('aria-busy') === 'true') {
+            return;
+        }
+        button.setAttribute('aria-busy', 'true');
+        fetchRegistrationCheck()
+            .then(function (check) {
+                button.removeAttribute('aria-busy');
+                return IPT.confirm(registrationDialog(check)).then(function (result) {
+                    if (!result) {
+                        return;
+                    }
+                    button.form.querySelector('[name=replaceDatasetKey]').value =
+                        check.outcome === 'REPLACE' ? check.dataset.key : '';
+                    if (cfg.registration.select) {
+                        $(cfg.registration.select.target).val(result.select);
+                    }
+                    button.setAttribute('data-confirmed', 'true');
+                    button.click();
+                    displayProcessing();
+                });
+            });
+    });
+
+    function fetchRegistrationCheck() {
+        return fetch(cfg.baseURL + '/manager-api/registration-check?r=' + encodeURIComponent(cfg.shortname),
+            {headers: {'Accept': 'application/json'}})
+            .then(function (response) {
+                return response.ok ? response.json() : null;
+            })
+            .catch(function () {
+                return null;
+            })
+            .then(function (check) {
+                return check && check.outcome ? check : {outcome: 'UNAVAILABLE'};
+            });
+    }
+
+    function openRegistrationChecks() {
+        var checks = document.getElementById('registration-checks');
+        if (checks) {
+            checks.open = true;
+            checks.scrollIntoView({behavior: 'smooth', block: 'center'});
+        }
+    }
+
+    // the identifiers row of the registration checklist: the registry is asked after the page has loaded. If the
+    // identifiers stop registration, the row moves up with the reason, the summary counts it as missing and Register
+    // opens the checklist instead of the dialog. Without a publishing organisation there's nothing to check them
+    // against: the row goes, the organisation's row says what's missing
+    var identifiersRow = document.getElementById('identifiers-check');
+    if (identifiersRow) {
+        fetchRegistrationCheck().then(function (check) {
+            var t = cfg.registration;
+            var list = identifiersRow.parentNode;
+            var summary = document.querySelector('#registration-checks > summary');
+            var updateSummary = function () {
+                var failed = list.querySelectorAll('li.no').length;
+                if (summary) {
+                    if (failed) {
+                        summary.textContent = format(t.checksMissing, [failed, list.querySelectorAll('li').length]);
+                    } else if (list.querySelector('li.unavailable')) {
+                        // nothing missing, but the identifiers are unknown: Register checks them again
+                        summary.innerHTML = t.checksReadyUnchecked;
+                    } else {
+                        summary.innerHTML = t.checksReady;
+                    }
+                }
+            };
+            if (check.outcome === 'NO_ORGANISATION') {
+                identifiersRow.remove();
+                updateSummary();
+                return;
+            }
+            var detail = identifiersRow.querySelector('.ov-small');
+            var icon = identifiersRow.querySelector('.material-icon');
+            var setIcon = function (html) {
+                var wrap = document.createElement('span');
+                wrap.innerHTML = html;
+                icon.replaceWith(wrap.firstElementChild);
+            };
+            identifiersRow.classList.remove('pending');
+            if (check.outcome === 'NEW_DATASET') {
+                identifiersRow.classList.add('ok');
+                setIcon(t.iconCheck);
+                detail.remove();
+            } else if (check.outcome === 'REPLACE') {
+                identifiersRow.classList.add('ok');
+                setIcon(t.iconCheck);
+                detail.innerHTML = format(t.identifiersConnects, [datasetLink(check.dataset)]);
+            } else if (check.outcome === 'BLOCKED') {
+                identifiersRow.classList.add('no');
+                setIcon(t.iconClose);
+                detail.innerHTML = check.reason || '';
+                // failed checks first, as the page lists them
+                list.prepend(identifiersRow);
+                var register = document.getElementById('register-resource-button');
+                if (register) {
+                    register.setAttribute('data-blocked', 'true');
+                    register.classList.add('ov-blocked');
+                    register.title = t.registerBlocked;
+                }
+            } else {
+                identifiersRow.classList.add('pending', 'unavailable');
+                setIcon(t.iconWarning);
+                detail.textContent = t.identifiersUnavailable;
+            }
+            updateSummary();
+        });
+    }
+
+    function datasetLink(d) {
+        return '<a href="' + escapeHtml(cfg.portalUrl + '/dataset/' + d.key) + '" target="_blank" rel="noopener">'
+            + escapeHtml(d.title || d.key) + '</a>';
+    }
+
+    function registrationDialog(check) {
+        var t = cfg.registration;
+        if (check.outcome === 'NEW_DATASET') {
+            return {tone: 'info', icon: 'link', title: t.title, text: t.text, confirm: t.register,
+                agreement: t.agreement, select: t.select || undefined};
+        }
+        if (check.outcome === 'REPLACE') {
+            var d = check.dataset;
+            var link = datasetLink(d);
+            var text = format(t.replaceText,
+                ['<code>' + escapeHtml(d.key) + '</code>', link, escapeHtml(d.publishingOrganizationTitle || '')]);
+            if (d.installationTitle) {
+                text += ' ' + format(t.replaceInstallation, [escapeHtml(d.installationTitle)]);
+            }
+            text += '<br><br>' + t.replaceEffect;
+            return {tone: 'warn', icon: 'autorenew', title: t.replaceTitle, text: text, confirm: t.replace,
+                agreement: t.agreement, select: t.select || undefined};
+        }
+        if (check.outcome === 'BLOCKED') {
+            return {tone: 'warn', icon: 'block', title: t.blockedTitle, text: check.reason || '',
+                confirm: t.register, blocked: t.blockedHint};
+        }
+        return {tone: 'warn', icon: 'warning', title: t.blockedTitle, text: t.unavailable, confirm: t.register,
+            blocked: t.unavailableHint};
+    }
+
+    // {0}, {1} in a translated text replaced by the values, which are HTML already
+    function format(text, values) {
+        return String(text).replace(/\{(\d+)\}/g, function (match, i) {
+            return values[i] !== undefined ? values[i] : match;
+        });
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+            return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"}[c];
+        });
+    }
+
     // networks come from the registry, which can be slow: fetched after the page has loaded, not while it is
     // built. The row in the sharing section lists the resource's networks, the dialog the others.
     var networksUrl = cfg.baseURL + '/manager-api/networks?r=' + encodeURIComponent(cfg.shortname);

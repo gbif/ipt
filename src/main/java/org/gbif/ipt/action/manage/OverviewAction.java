@@ -206,6 +206,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
   private boolean unpublish = false;
   // GBIF dataset type selected when registering a DwC-DP resource
   private String dwcDpDatasetType;
+  // key of the GBIF dataset the registration dialog said would be replaced; null if it said a new one is created
+  private UUID replaceDatasetKey;
   private boolean reserveDoi = false;
   private boolean deleteDoi = false;
   private boolean undelete = false;
@@ -1722,7 +1724,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
             }
 
             // perform registration
-            resourcePublicationManager.register(resource, org, registrationManager.getIpt(), this);
+            resourcePublicationManager.register(resource, org, registrationManager.getIpt(), replaceDatasetKey, this);
 
             // associate resource with the default IPT network
             org.gbif.ipt.model.Network defaultIptNetwork = registrationManager.getNetwork();
@@ -1739,7 +1741,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
             if (e.getType() == InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION) {
               String msg = getText("manage.resource.migrate.failed");
               // concatenate reason
-              msg = StringUtils.isBlank(msg) ? e.getMessage() : msg + ": " + e.getMessage();
+              msg = StringUtils.isBlank(msg) ? e.getMessage() : msg + " " + e.getMessage();
               addActionError(msg);
               LOG.error(msg);
             } else {
@@ -1965,6 +1967,20 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
    */
   public List<DatasetType> getDwcDpRegistrationDatasetTypes() {
     return Resource.DWC_DP_REGISTRATION_DATASET_TYPES;
+  }
+
+  /**
+   * The GBIF dataset the user agreed to replace in the registration dialog: registration refuses to replace another,
+   * or any if this is empty.
+   */
+  @StrutsParameter
+  public void setReplaceDatasetKey(String replaceDatasetKey) {
+    try {
+      this.replaceDatasetKey = StringUtils.isBlank(replaceDatasetKey) ? null : UUID.fromString(replaceDatasetKey.trim());
+    } catch (IllegalArgumentException e) {
+      // not a key the dialog sends: no takeover was confirmed
+      this.replaceDatasetKey = null;
+    }
   }
 
   /**

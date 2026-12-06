@@ -19,6 +19,7 @@ import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.KeyNamePair;
 import org.gbif.ipt.model.Organisation;
+import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.Vocabulary;
 import org.gbif.ipt.service.RegistryException;
@@ -201,7 +202,7 @@ public interface RegistryManager {
    * Retrieves a list of all registered Resources associated to an Organization. If the name and UUID of the resource
    * cannot be populated, it isn't returned with the list.
    * @deprecated as of 2.6.4 due to inefficiency.
-   * Use {@link RegistryManager#isResourceBelongsToOrganisation(String, String)} instead
+   * Use {@link RegistryManager#getDataset(UUID)} instead
    *
    * @param key organization key (UUID in String format)
    *
@@ -214,16 +215,15 @@ public interface RegistryManager {
   List<Resource> getOrganisationsResources(String key) throws RegistryException;
 
   /**
-   * Checks whether resource belongs to (published by) the organisation with the key.
+   * Looks up a dataset in the GBIF Registry, with the titles of its publishing organisation and installation.
    *
-   * @param key resource key (UUID in String format)
-   * @param organisationKey organization key (UUID in String format)
+   * @param key dataset key
    *
-   * @return true/false
+   * @return the dataset, deleted ones included, or null if the registry has no dataset with this key
    *
-   * @throws RegistryException if resource or organisation key are wrong
+   * @throws RegistryException if the registry couldn't be reached or gave an answer that can't be read
    */
-  boolean isResourceBelongsToOrganisation(String key, String organisationKey) throws RegistryException;
+  RegistryDataset getDataset(UUID key) throws RegistryException;
 
   /**
    * Retrieves a list of Networks for the resource from the Registry.

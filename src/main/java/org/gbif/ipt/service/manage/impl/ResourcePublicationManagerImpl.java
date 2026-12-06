@@ -27,6 +27,7 @@ import org.gbif.ipt.model.InferredEmlMetadata;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.PublicationOptions;
+import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.Source;
 import org.gbif.ipt.model.User;
@@ -43,6 +44,7 @@ import org.gbif.ipt.service.PublicationException;
 import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.manage.InferredMetadataManager;
+import org.gbif.ipt.service.manage.RegistrationCheck;
 import org.gbif.ipt.service.manage.ResourceDoiService;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.ResourcePublicationManager;
@@ -95,8 +97,10 @@ import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
@@ -108,14 +112,15 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.zip.ZipFile;
+
+import javax.annotation.Nullable;
 
 import jakarta.inject.Inject;
 import jakarta.mail.MessagingException;
 import jakarta.validation.constraints.NotNull;
 
-import org.apache.commons.collections4.ListValuedMap;
-import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.Level;
@@ -839,65 +844,139 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   }
 
   @Override
-  public void register(Resource resource, Organisation organisation, Ipt ipt, BaseAction action)
+  public RegistrationCheck checkRegistration(Resource resource, Organisation organisation, BaseAction action)
       throws RegistryException {
+    // only keys of GBIF datasets count: any other UUID is just one of the resource's identifiers. A deleted dataset
+    // counts only if it's the organisation's own, e.g. one deleted from GBIF.org by mistake while being moved here.
+    // Sorted, so the messages list them the same way every time
+    List<RegistryDataset> datasets = new ArrayList<>();
+    for (UUID candidate : new TreeSet<>(collectCandidateResourceUUIDsFromAlternateIds(resource))) {
+      RegistryDataset dataset = registryManager.getDataset(candidate);
+      if (dataset != null && (!dataset.isDeleted() || isPublishedBy(dataset, organisation))) {
+        datasets.add(dataset);
+      }
+    }
+    if (datasets.isEmpty()) {
+      return RegistrationCheck.newDataset();
+    }
+
+    // the reason is HTML (alert, dialog, registration checklist): what's wrong, then on its own line what to do.
+    // Datasets are named by their linked title; values from the registry and resource titles are escaped
+    // at most one dataset can be taken over
+    if (datasets.size() > 1) {
+      String links = datasets.stream().map(this::datasetLink).collect(Collectors.joining(", "));
+      return RegistrationCheck.blocked(null, reason(action, resource, "manage.resource.migrate.failed.multipleUUIDs",
+          "manage.resource.migrate.failed.help", links));
+    }
+
+    RegistryDataset dataset = datasets.get(0);
+    // a resource of this IPT that is registered as the dataset already publishes it
+    String other = resourceManager.list().stream()
+        .filter(r -> !r.getShortname().equalsIgnoreCase(resource.getShortname()))
+        .filter(r -> r.getStatus() == PublicationStatus.REGISTERED && dataset.getKey().equals(r.getKey()))
+        .map(Resource::getTitleAndShortname).findFirst().orElse(null);
+    if (other != null) {
+      return RegistrationCheck.blocked(dataset, reason(action, resource, "manage.resource.migrate.failed.registered",
+          "manage.resource.migrate.failed.registered.help", datasetLink(dataset), BaseAction.escapeHtml(other)));
+    }
+    // and only one of the public resources naming it can be connected to it
+    String pending = resourceManager.list().stream()
+        .filter(r -> !r.getShortname().equalsIgnoreCase(resource.getShortname()))
+        .filter(r -> r.getStatus() == PublicationStatus.PUBLIC
+            && collectCandidateResourceUUIDsFromAlternateIds(r).contains(dataset.getKey()))
+        .map(r -> BaseAction.escapeHtml(r.getTitleAndShortname())).collect(Collectors.joining(", "));
+    if (!pending.isEmpty()) {
+      return RegistrationCheck.blocked(dataset, reason(action, resource, "manage.resource.migrate.failed.pending",
+          "manage.resource.migrate.failed.pending.help", datasetLink(dataset), pending));
+    }
+
+    // only the publishing organisation's own datasets can be taken over
+    if (!isPublishedBy(dataset, organisation)) {
+      String owner = StringUtils.defaultIfBlank(dataset.getPublishingOrganizationTitle(),
+          String.valueOf(dataset.getPublishingOrganizationKey()));
+      String ours = organisation == null ? "" : StringUtils.defaultString(organisation.getName());
+      return RegistrationCheck.blocked(dataset, reason(action, resource,
+          "manage.resource.migrate.failed.otherOrganisation", "manage.resource.migrate.failed.help",
+          datasetLink(dataset), BaseAction.escapeHtml(owner), BaseAction.escapeHtml(ours)));
+    }
+
+    // a deleted dataset isn't taken over, nor silently replaced by a new one: GBIF has to restore it first
+    if (dataset.isDeleted()) {
+      return RegistrationCheck.blocked(dataset, reason(action, resource, "manage.resource.migrate.failed.deleted",
+          "manage.resource.migrate.failed.deleted.help", datasetLink(dataset)));
+    }
+
+    return RegistrationCheck.replace(dataset);
+  }
+
+  /**
+   * Why registration is refused, as HTML: the problem, then on its own line what to do. Both texts are taken in their
+   * Camtrap DP version where the resource is one (see {@link #identifiersText}).
+   *
+   * @param args values for both texts, already HTML
+   */
+  private static String reason(BaseAction action, Resource resource, String problemKey, String helpKey,
+      String... args) {
+    return action.getText(identifiersText(resource, problemKey), args) + "<br>"
+        + action.getText(identifiersText(resource, helpKey), args);
+  }
+
+  /**
+   * A dataset for a reason text: its title (its key if it has none), linked to its page on GBIF.org.
+   */
+  private String datasetLink(RegistryDataset dataset) {
+    String title = StringUtils.defaultIfBlank(dataset.getTitle(), dataset.getKey().toString());
+    return "<a href=\"" + BaseAction.escapeHtml(cfg.getPortalUrl() + "/dataset/" + dataset.getKey())
+        + "\" target=\"_blank\" rel=\"noopener\">" + BaseAction.escapeHtml(title) + "</a>";
+  }
+
+  /**
+   * The text about the identifiers that name the dataset: a Camtrap DP has GBIF.org addresses in its related
+   * identifiers (see {@link #collectCandidateResourceUUIDsFromAlternateIds}), other resources keys in their
+   * alternative identifiers.
+   */
+  private static String identifiersText(Resource resource, String key) {
+    return resource.isDataPackage() && CAMTRAP_DP.equals(resource.getCoreType()) ? key + ".camtrap" : key;
+  }
+
+  private static boolean isPublishedBy(RegistryDataset dataset, @Nullable Organisation organisation) {
+    return organisation != null && organisation.getKey() != null
+        && organisation.getKey().equals(dataset.getPublishingOrganizationKey());
+  }
+
+  @Override
+  public void register(Resource resource, Organisation organisation, Ipt ipt, @Nullable UUID confirmedTakeover,
+      BaseAction action) throws RegistryException {
     ActionLogger alog = new ActionLogger(this.LOG, action);
 
     if (PublicationStatus.REGISTERED != resource.getStatus() && PublicationStatus.PUBLIC == resource.getStatus()) {
 
-      // Check: is there a chance this resource is meant to update an existing registered resource?
-      // Populate set of UUIDs from eml.alternateIdentifiers that could represent existing registered resource UUIDs
-      Set<UUID> candidateResourceUUIDs = collectCandidateResourceUUIDsFromAlternateIds(resource);
-
-      // there can be max 1 candidate UUID. This safeguards against migration errors
-      if (candidateResourceUUIDs.size() > 1) {
-        String reason =
-            action.getText("manage.resource.migrate.failed.multipleUUIDs", new String[]{organisation.getName()});
-        String help = action.getText("manage.resource.migrate.failed.help");
-        throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, reason + " " + help);
+      // Check: is this resource meant to take over an existing GBIF dataset, named in its alternative identifiers?
+      RegistrationCheck check = checkRegistration(resource, organisation, action);
+      if (check.getOutcome() == RegistrationCheck.Outcome.BLOCKED) {
+        throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, check.getReason());
       }
-      // resource migration can happen if a single UUID corresponding to the resource UUID of an existing registered
-      // resource owned by the specified organization has been found in the resource's alternate ids
-      else if (candidateResourceUUIDs.size() == 1) {
 
-        // there cannot be any public res with the same alternate identifier UUID, or registered res with the same UUID
-        UUID candidate = candidateResourceUUIDs.iterator().next();
-        List<String> duplicateUses = detectDuplicateUsesOfUUID(candidate, resource.getShortname());
-        if (duplicateUses.isEmpty()) {
-          if (organisation.getKey() != null && organisation.getName() != null) {
-            // check in the registry resource with the provided key has this publishing organisation
-            boolean matched =
-                registryManager.isResourceBelongsToOrganisation(candidate.toString(), organisation.getKey().toString());
+      // the user must have been told what happens: the identifiers may have changed since the dialog opened
+      UUID takeover = check.getOutcome() == RegistrationCheck.Outcome.REPLACE ? check.getDataset().getKey() : null;
+      if (!Objects.equals(takeover, confirmedTakeover)) {
+        throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION,
+            action.getText(identifiersText(resource, "manage.resource.migrate.failed.notConfirmed")));
+      }
 
-            if (matched) {
-              LOG.debug("Resource matched to existing registered resource, UUID={}", organisation.getKey());
+      if (takeover != null) {
+        LOG.debug("Resource {} takes over GBIF dataset {}", resource.getShortname(), takeover);
 
-              // fill in registration info - we've found the original resource being migrated to the IPT
-              resource.setStatus(PublicationStatus.REGISTERED);
-              resource.setKey(candidate);
-              resource.setOrganisation(organisation);
+        // fill in registration info - we've found the original resource being migrated to the IPT
+        resource.setStatus(PublicationStatus.REGISTERED);
+        resource.setKey(takeover);
+        resource.setOrganisation(organisation);
 
-              // display update about migration to user
-              alog.info("manage.resource.migrate", new String[]{organisation.getKey().toString(), organisation.getName()});
+        // display update about migration to user
+        alog.info("manage.resource.migrate", new String[] {takeover.toString()});
 
-              // update the resource, adding the new service(s)
-              updateRegistration(resource, action);
-            }
-            // if no match was ever found, this is considered a failed resource migration
-            else {
-              String reason =
-                  action.getText("manage.resource.migrate.failed.badUUID", new String[]{organisation.getName()});
-              String help = action.getText("manage.resource.migrate.failed.help");
-              throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, reason + " " + help);
-            }
-          }
-        } else {
-          String reason = action.getText("manage.resource.migrate.failed.duplicate",
-              new String[]{candidate.toString(), duplicateUses.toString()});
-          String help1 = action.getText("manage.resource.migrate.failed.help");
-          String help2 = action.getText("manage.resource.migrate.failed.duplicate.help");
-          throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, reason + " " + help1 + " " + help2);
-        }
+        // update the resource, adding the new service(s)
+        updateRegistration(resource, action);
       } else {
         UUID key = registryManager.register(resource, organisation, ipt);
         if (key == null) {
@@ -1509,43 +1588,6 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
 
     return sourcesModified != null
         && (lastPublished == null || sourcesModified.after(lastPublished));
-  }
-
-  /**
-   * For a candidate UUID, find out:
-   * -how many public resources have a matching alternate identifier UUID
-   * -how many registered resources have the same UUID
-   *
-   * @param candidate UUID
-   * @param shortname shortname of resource to exclude from matching
-   * @return list of names of resources that have matched candidate UUID
-   */
-  @Override
-  public List<String> detectDuplicateUsesOfUUID(UUID candidate, String shortname) {
-    ListValuedMap<UUID, String> duplicateUses = new ArrayListValuedHashMap<>();
-    for (Resource other : resourceManager.list()) {
-      // only resources having a different shortname should be matched against
-      if (!other.getShortname().equalsIgnoreCase(shortname)) {
-        // are there public resources with this alternate identifier?
-        if (other.getStatus().equals(PublicationStatus.PUBLIC)) {
-          Set<UUID> otherCandidateUUIDs = collectCandidateResourceUUIDsFromAlternateIds(other);
-          if (!otherCandidateUUIDs.isEmpty()) {
-            for (UUID otherCandidate : otherCandidateUUIDs) {
-              if (otherCandidate.equals(candidate)) {
-                duplicateUses.put(candidate, other.getTitleAndShortname());
-              }
-            }
-          }
-        }
-        // are there registered resources with this UUID?
-        else if (other.getStatus().equals(PublicationStatus.REGISTERED)) {
-          if (other.getKey().equals(candidate)) {
-            duplicateUses.put(candidate, other.getTitleAndShortname());
-          }
-        }
-      }
-    }
-    return duplicateUses.get(candidate);
   }
 
   /**

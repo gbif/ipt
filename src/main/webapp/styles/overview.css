@@ -219,6 +219,11 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-checks li.ok .material-icon { color: rgb(var(--color-gbif-success)); }
 .ov-checks li.no { grid-column: 1 / -1; }
 .ov-checks li.no .material-icon { color: rgb(var(--color-gbif-danger)); }
+/* the identifiers row while it's being checked, or when the registry couldn't say */
+.ov-checks li.pending { color: #6c757d; }
+.ov-checks li.pending .material-icon { color: #adb5bd; }
+.ov-checks li.pending.unavailable .material-icon { color: rgb(var(--alert-warning-icon-color)); }
+.ov-checks-box > summary .ov-unchecked { color: rgb(var(--alert-warning-icon-color)); }
 .ov-checks .ov-small { margin-top: 1px; }
 
 /* versions */
