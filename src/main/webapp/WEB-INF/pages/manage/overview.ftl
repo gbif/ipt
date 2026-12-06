@@ -136,7 +136,9 @@
             fileNameInvalid: "${jsText("manage.overview.source.file.name.invalid")?no_esc}",
             fileTooBig: "${jsText("manage.overview.source.file.too.big")?no_esc}",
             sameName: "${jsText("manage.resource.addSource.sameName.confirm")?no_esc}",
-            processingFile: "${jsText("manage.resource.addSource.processingFile")?no_esc}"
+            processingFile: "${jsText("manage.resource.addSource.processingFile")?no_esc}",
+            uploadTooLarge: "${jsText("manage.resource.addSource.tooLarge")?no_esc}",
+            uploadInterrupted: "${jsText("manage.resource.addSource.interrupted")?no_esc}"
         },
         registration: {
             title: "${regTitle?markup_string?js_string?no_esc}",

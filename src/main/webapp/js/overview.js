@@ -1383,6 +1383,22 @@ $(document).ready(function () {
             var fileDoneIcon = fileItem.querySelector(".fileDoneIcon");
             var fileWarningIcon = fileItem.querySelector(".fileWarningIcon");
             var fileStatus = fileItem.querySelector(".fileStatus");
+            var failed = false;
+
+            // the message under the file, with the warning icon instead of the done icon
+            function showFileError(message) {
+                failed = true;
+                var fileError = document.createElement("div");
+                fileError.className = "fileError";
+                fileError.setAttribute('data-index', fileIndex);
+                fileError.innerText = message;
+                fileMeta.appendChild(fileError);
+
+                fileDoneIcon.style.visibility = "hidden";
+                fileDoneIcon.style.display = "none";
+                fileWarningIcon.style.visibility = "visible";
+                fileWarningIcon.style.display = "block";
+            }
 
             var formData = new FormData();
             formData.append("r", cfg.shortname);
@@ -1417,27 +1433,18 @@ $(document).ready(function () {
                         return;
                     }
 
-                    // Process the error response: the message of a rejected file, or any other failed request
-                    // (e.g. 403 for a missing CSRF token), which has no message of its own
+                    // Process the error response: the message of a rejected file, a file too large for a proxy in
+                    // front of the IPT (413, #2838), or any other failed request (e.g. 403 for a missing CSRF
+                    // token), which has no message of its own
                     var errorMessage = xhr.getResponseHeader("X-Error-Message");
-                    if (!errorMessage && xhr.status !== 200) {
+                    if (!errorMessage && xhr.status === 413) {
+                        errorMessage = cfg.text.uploadTooLarge;
+                    } else if (!errorMessage && xhr.status !== 200) {
                         errorMessage = cfg.text.error + ' (' + xhr.status + ')';
                     }
 
                     if (errorMessage) {
-                        // file error div
-                        var fileError = document.createElement("div");
-                        fileError.className = "fileError";
-                        fileError.setAttribute('data-index', fileIndex);
-                        fileError.innerText = errorMessage;
-
-                        fileMeta.appendChild(fileError)
-
-                        fileDoneIcon.style.visibility = "hidden";
-                        fileDoneIcon.style.display = "none";
-                        fileWarningIcon.style.visibility = "visible";
-                        fileWarningIcon.style.display = "block";
-
+                        showFileError(errorMessage);
                         reject(new Error(errorMessage)); // Reject with the error message
                         return;
                     }
@@ -1468,8 +1475,11 @@ $(document).ready(function () {
                 }
             };
 
+            // No response at all: the connection was dropped, which is how a proxy often refuses a file that is
+            // too large (#2838) before the browser has sent all of it
             xhr.onerror = function () {
                 console.error("An error occurred during the request:", xhr.status, xhr.statusText);
+                showFileError(cfg.text.uploadInterrupted);
                 reject(new Error("An error occurred during the request: " + xhr.status + " " + xhr.statusText));
             };
 
@@ -1516,9 +1526,8 @@ $(document).ready(function () {
                     fileProgressBarWrapper.classList.add("d-none");
                 }
 
-                // Display done icon
-                var fileDoneIcon = document.querySelector('.fileItem[data-file-index="' + fileIndex + '"] .fileDoneIcon');
-                if (fileDoneIcon) {
+                // Display done icon, unless the upload failed (the warning icon is shown instead)
+                if (!failed) {
                     fileDoneIcon.style.visibility = "visible";
                 }
 
