@@ -431,14 +431,27 @@ table {
     fill: rgb(var(--color-gbif-primary)) !important;
 }
 
+/* the menu bar and its dropdowns follow the bar's breakpoint; other dropdowns keep theirs */
+@media (min-width: 992px) {
+    header, header .dropdown-menu {
+        font-size: 1rem !important;
+    }
+}
+
+@media (max-width: 991px) {
+    header, header .dropdown-menu {
+        font-size: 0.875rem !important;
+    }
+}
+
 @media (min-width: 1200px) {
-    header, .dropdown-menu {
+    .dropdown-menu {
         font-size: 1rem !important;
     }
 }
 
 @media (max-width: 1199px) {
-    header, .dropdown-menu {
+    .dropdown-menu {
         font-size: 0.875rem !important;
     }
 }
@@ -522,9 +535,10 @@ table {
     border-color: rgb(var(--navbar-link-color));
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 992px) {
+    /* narrower below 1200px, so the links and a wide custom logo still fit beside each other */
     .custom-nav-link {
-        padding: 1.25rem 2rem !important;
+        padding: 1.25rem 1rem !important;
     }
 
     /* keep the height of a menu link when there are none (logged-out visitors) */
@@ -535,6 +549,46 @@ table {
     header.shrink .main-nav > .container-fluid {
         min-height: calc(2rem + 1.5em);
     }
+
+    /* three columns: the sides are equal while they fit, so the menu links sit in the middle of the page;
+       a wide logo widens its own column and pushes the links aside instead of running into them */
+    .main-nav > .container-fluid {
+        display: grid;
+        grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+        align-items: stretch;
+    }
+
+    .main-nav .navbar-collapse {
+        display: contents !important;
+    }
+
+    .main-nav-start {
+        display: flex;
+        align-items: center;
+    }
+
+    .main-nav .main-nav-links {
+        grid-column: 2;
+        white-space: nowrap;
+    }
+
+    .main-nav-end {
+        grid-column: 3;
+        justify-self: end;
+        align-self: center;
+    }
+}
+
+@media (min-width: 1200px) {
+    .custom-nav-link {
+        padding: 1.25rem 2rem !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .main-nav-start {
+        display: contents;
+    }
 }
 
 .navbar-dark .navbar-nav .nav-link, .navbar-dark .nav-link {
@@ -542,7 +596,7 @@ table {
     color: rgb(var(--navbar-link-color));
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 992px) {
     .nav-item:has(a.nav-link.active) {
         border-bottom: 3px solid rgb(var(--navbar-active-tab-color));
     }
@@ -602,7 +656,7 @@ table {
     background: rgb(var(--color-gbif-danger));
 }
 
-@media (max-width: 1199.98px) {
+@media (max-width: 991.98px) {
     .health-link.health-warn::after, .health-link.health-bad::after {
         left: 18px;
         right: auto;
@@ -1706,14 +1760,14 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 
 
 /* Utilities */
-@media (min-width: 1200px) {
-    .show-xl-smaller {
+@media (min-width: 992px) {
+    .show-lg-smaller {
         display: none;
     }
 }
 
-@media (max-width: 1199px) {
-    .show-xl-bigger {
+@media (max-width: 991px) {
+    .show-lg-bigger {
         display: none;
     }
 }
@@ -2165,7 +2219,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     display: none;
 }
 
-@media (max-width: 1199px) {
+@media (max-width: 991px) {
     body {
         padding-top: 80px;
     }

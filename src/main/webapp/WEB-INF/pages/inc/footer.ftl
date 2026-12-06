@@ -10,13 +10,14 @@
                 <a class="footer-link" href="https://www.gbif.org/ipt"><small><@s.text name="footer.projectHome"/></small></a>
             </li>
             <li class="list-inline-item ipt-footer-item">
-                <a class="footer-link" href="https://ipt.gbif.org/manual/" target="_blank"><small><@s.text name="footer.useManual"/></small></a>
+                <a class="footer-link" href="https://ipt.gbif.org/manual/" target="_blank" rel="noopener"><small><@s.text name="footer.useManual"/></small></a>
             </li>
             <li class="list-inline-item ipt-footer-item">
-                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new" target="_blank"><small><@s.text name="footer.bugReport"/></small></a>
+                <#-- labels are applied only for people who can triage; the version helps whoever reads the report -->
+                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=bug&amp;body=${("IPT version: " + (cfg.version)!"")?url}" target="_blank" rel="noopener"><small><@s.text name="footer.bugReport"/></small></a>
             </li>
             <li class="list-inline-item">
-                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new" target="_blank"><small><@s.text name="footer.featureRequest"/></small></a>
+                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=Type-NewFeature" target="_blank" rel="noopener"><small><@s.text name="footer.featureRequest"/></small></a>
             </li>
         </ul>
     </div>

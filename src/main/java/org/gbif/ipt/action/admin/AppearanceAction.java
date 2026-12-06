@@ -15,7 +15,6 @@ package org.gbif.ipt.action.admin;
 
 import org.gbif.ipt.action.POSTAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.IptColorScheme;
 import org.gbif.ipt.service.admin.RegistrationManager;
@@ -31,7 +30,6 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -189,13 +187,6 @@ public class AppearanceAction extends POSTAction implements UploadedFilesAware {
    */
   public boolean isColorSchemeReplaced() {
     return getCfg().isColorSchemeReplaced();
-  }
-
-  /**
-   * @return true when an administrator uploaded a logo, checked the way AppFileAction serves it
-   */
-  public boolean isCustomLogo() {
-    return Arrays.stream(Constants.IMAGE_TYPES).anyMatch(type -> dataDir.appLogoFile(type).exists());
   }
 
   @Override

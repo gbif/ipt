@@ -16,7 +16,6 @@ package org.gbif.ipt.action.admin;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
-import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.IptColorScheme;
@@ -32,7 +31,6 @@ import org.gbif.ipt.struts2.SimpleTextProvider;
 
 import jakarta.inject.Inject;
 import java.io.Serial;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
@@ -52,7 +50,6 @@ public class HomeAction extends BaseAction {
   private final UserAccountManager userManager;
   private final ExtensionManager extensionManager;
   private final DataPackageSchemaManager schemaManager;
-  private final DataDir dataDir;
 
   private int failedResourcesCount;
   private int resourcesWithNoticesCount;
@@ -76,14 +73,12 @@ public class HomeAction extends BaseAction {
       ResourceManager resourceManager,
       UserAccountManager userManager,
       ExtensionManager extensionManager,
-      DataPackageSchemaManager schemaManager,
-      DataDir dataDir) {
+      DataPackageSchemaManager schemaManager) {
     super(textProvider, cfg, registrationManager);
     this.resourceManager = resourceManager;
     this.userManager = userManager;
     this.extensionManager = extensionManager;
     this.schemaManager = schemaManager;
-    this.dataDir = dataDir;
   }
 
   @Override
@@ -219,12 +214,5 @@ public class HomeAction extends BaseAction {
    */
   public boolean isColorSchemeReplaced() {
     return cfg.isColorSchemeReplaced();
-  }
-
-  /**
-   * @return true when an administrator uploaded a logo, checked the way AppFileAction serves it
-   */
-  public boolean isCustomLogo() {
-    return Arrays.stream(Constants.IMAGE_TYPES).anyMatch(type -> dataDir.appLogoFile(type).exists());
   }
 }

@@ -183,6 +183,13 @@ public class BaseAction extends ActionSupport
   }
 
   /**
+   * For templates: whether an administrator uploaded a logo, so pages request appLogo.do only then.
+   */
+  public boolean isCustomLogo() {
+    return cfg.isCustomLogo();
+  }
+
+  /**
    * @return the colour scheme in use, never null (the defaults before the data directory is set up)
    */
   private IptColorScheme colorScheme() {

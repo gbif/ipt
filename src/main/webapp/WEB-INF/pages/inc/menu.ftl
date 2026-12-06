@@ -18,17 +18,23 @@
     }
 </script>
 <script>
-    // Check if the public URL is correct, otherwise display the fallback page
+    // Check that the public URL works, otherwise show the fallback page. Pages opened through the public URL load
+    // its styles already, so only pages opened another way (an IP address, a proxy) ask for them again.
     document.addEventListener("DOMContentLoaded", function() {
+        var baseUrl = "${baseURL?js_string?no_esc}";
+        var fallbackUrl = "${(request.contextPath)!""}/fallback.do";
+        if (window.location.href.indexOf(baseUrl + "/") === 0 || window.location.href === baseUrl) {
+            return;
+        }
         var xhr = new XMLHttpRequest();
-        xhr.open("HEAD", "${baseURL}/styles/main.css");
+        xhr.open("HEAD", baseUrl + "/styles/main.css");
         xhr.onload = function() {
             if (xhr.status !== 200) {
-                window.location.href = "/fallback.do";
+                window.location.href = fallbackUrl;
             }
         };
         xhr.onerror = function() {
-            window.location.href = "/fallback.do";
+            window.location.href = fallbackUrl;
         };
         xhr.send();
     });
@@ -37,6 +43,8 @@
 <body class="bg-body d-flex flex-column h-100">
 
 [#assign currentLocale = .vars["locale"]!"en"/]
+[#-- without an action to ask, request the custom logo and fall back to the IPT logo when there is none --]
+[#assign customLogo = (action.customLogo)!true/]
 [#assign resourceTypeLowerCase = (resource.coreType?lower_case)!"other"]
 [#assign resourceSubtypeLowerCase = (resource.subtype?lower_case)!""]
 [#if !cfg.devMode() && cfg.getRegistryType()?has_content && cfg.getRegistryType()=='PRODUCTION']
@@ -48,24 +56,29 @@
 [/#if]
 
 <header>
-    <nav class="main-nav navbar navbar-expand-xl navbar-dark ${navbarClass} fixed-top py-0 border-bottom">
+    <nav class="main-nav navbar navbar-expand-lg navbar-dark ${navbarClass} fixed-top py-0 border-bottom">
         <div class="container-fluid">
-            <a href="${logoRedirectURL}" rel="home" title="Logo" class="navbar-brand" >
-                <svg id="gbif-logo" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 539.7 523.9" style="enable-background:new 0 0 539.7 523.9;" xml:space="preserve">
+            [#-- logo and test badge: one column of the wide-screen grid, plain items of the collapsed bar --]
+            <div class="main-nav-start">
+            <a href="${logoRedirectURL}" rel="home" class="navbar-brand" aria-label="[@s.text name='menu.home'/]">
+                <svg id="gbif-logo"[#if !customLogo] style="display: inline-block;"[/#if] aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 539.7 523.9" xml:space="preserve">
                     <path class="ipt-icon-piece" d="M230.7,255.5c0-102.2,49.9-190.7,198.4-190.7C429.1,167.2,361.7,255.5,230.7,255.5"/>
                     <path class="ipt-icon-piece" d="M468.6,523.9c27.8,0,49.2-4,71.1-12c0-80.9-48.3-138.7-133.5-180.4c-65.2-32.7-145.5-49.7-218.8-49.7C219.5,185.4,196.1,65.7,165,0c-34.5,68.8-56,186.8-22.9,282.8C77,287.6,25.4,315.9,3.6,353.3c-1.6,2.8-5,8.9-3,10c1.6,0.8,4.1-1.7,5.6-3.1c23.5-21.8,54.6-32.4,84.5-32.4c69.1,0,117.8,57.3,152.3,91.7C317.1,493.5,389.4,524.1,468.6,523.9"/>
                 </svg>
-                <img id="gbif-logo-custom" src="${baseURL}/appLogo.do" onerror="handleCustomLogoError()" />
+                [#if customLogo]
+                <img id="gbif-logo-custom" src="${baseURL}/appLogo.do" alt="" onerror="handleCustomLogoError()" />
+                [/#if]
             </a>
             [#if isTest]
             <span class="mode-badge mode-badge-test">TEST MODE</span>
             [/#if]
+            </div>
             <button class="navbar-toggler my-2" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
                 <svg class="navbar-toggler-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="rgba(var(--navbar-link-color), 0.75)" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"/></svg>
             </button>
             <div class="collapse navbar-collapse ps-2" id="navbarCollapse">
                 <!-- Navbar -->
-                <ul class="navbar-nav mx-auto mb-md-0">
+                <ul class="navbar-nav main-nav-links mx-auto mb-md-0">
                     [#-- only next to Manage: a lone Home looks odd, the logo leads home (with a custom logo link, the login page links it) --]
                     [#if managerRights]
                     <li class="nav-item nav-item-border-bottom">
@@ -84,7 +97,7 @@
                     [/#if]
                 </ul>
 
-                <div class="d-xl-flex align-content-between">
+                <div class="main-nav-end d-lg-flex align-content-between">
                     <!-- Health -->
                     <div class="navbar-nav nav-item-border-bottom">
                       [#-- admins only: a dot when a check failed, red if the IPT can't work properly, orange otherwise --]
@@ -104,11 +117,12 @@
 
                     <!-- Login, account -->
                     [#if (Session.curr_user)??]
-                        <ul class="navbar-nav show-xl-bigger">
-                            <li class="nav-item dropdown d-xl-flex align-content-xl-center">
-                                <a class="navbar-button btn btn-sm menu-link m-xl-auto" id="accountDropdownLink" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    ${Session.curr_user.initials!"A"}
-                                </a>
+                        <ul class="navbar-nav show-lg-bigger">
+                            <li class="nav-item dropdown d-lg-flex align-content-lg-center">
+                                <button type="button" class="navbar-button btn btn-sm menu-link m-lg-auto" id="accountDropdownLink" data-bs-toggle="dropdown" aria-expanded="false" title="[@s.text name='menu.account'/]">
+                                    <span aria-hidden="true">${Session.curr_user.initials!"A"}</span>
+                                    <span class="visually-hidden">[@s.text name='menu.account'/]</span>
+                                </button>
                                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-light text-light fs-smaller" aria-labelledby="accountDropdownLink">
                                     <li>
                                         <a class="dropdown-item menu-link" href="${baseURL}/account.do">
@@ -136,20 +150,20 @@
                                 </ul>
                             </li>
                         </ul>
-                        <div class="show-xl-smaller d-flex nav-item-border-top">
-                            <a class="nav-link ps-0 show-xl-smaller" href="${baseURL}/logout.do" data-post>
+                        <div class="show-lg-smaller d-flex gap-3 nav-item-border-top">
+                            <a class="nav-link ps-0 show-lg-smaller" href="${baseURL}/logout.do" data-post>
                                 [@s.text name="menu.logout"/]
                             </a>
-                            <a href="${baseURL}/account.do" class="nav-link show-xl-smaller nav-link-account">
+                            <a href="${baseURL}/account.do" class="nav-link show-lg-smaller nav-link-account">
                                 ${Session.curr_user.email}
                             </a>
                         </div>
                     [#else]
-                        <form action="${baseURL}/login.do" method="post" class="d-xl-flex align-content-xl-center">
-                            <button id="login-button" class="btn btn-sm m-xl-auto navbar-button text-capitalize show-xl-bigger" type="submit" name="login-submit">
+                        <form action="${baseURL}/login.do" method="post" class="d-lg-flex align-content-lg-center">
+                            <button id="login-button" class="btn btn-sm m-lg-auto navbar-button text-capitalize show-lg-bigger" type="submit" name="login-submit">
                                 [@s.text name="portal.login"/]
                             </button>
-                            <div class="navbar-nav show-xl-smaller nav-item-border-top">
+                            <div class="navbar-nav show-lg-smaller nav-item-border-top">
                                 <a href="javascript:{}" class="nav-link text-capitalize" onclick="this.closest('form').submit();return false;">
                                     [@s.text name="portal.login"/]
                                 </a>

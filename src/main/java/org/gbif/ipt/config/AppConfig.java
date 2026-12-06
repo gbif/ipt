@@ -770,6 +770,13 @@ public class AppConfig {
     return StringUtils.trimToNull(properties.getProperty(LOGO_REDIRECT_URL));
   }
 
+  /**
+   * @return true when an administrator uploaded a logo, checked the way AppFileAction serves it
+   */
+  public boolean isCustomLogo() {
+    return Arrays.stream(Constants.IMAGE_TYPES).anyMatch(type -> dataDir.appLogoFile(type).exists());
+  }
+
   // public to be accessible by ConfigManager
   public void saveConfig() throws IOException {
     // save property config file
