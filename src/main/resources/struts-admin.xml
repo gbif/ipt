@@ -11,6 +11,14 @@
   <package name="ipt-admin-api" extends="ipt-api,ipt-default" namespace="/admin-api">
     <default-interceptor-ref name="adminStack"/>
 
+    <!-- the end of the admin log (warnings and errors), read by the logs page; end= for the part before it -->
+    <action name="log" class="org.gbif.ipt.action.admin.LogsAction" method="tail">
+      <result name="success" type="json">
+        <param name="noCache">true</param>
+        <param name="root">tail</param>
+      </result>
+    </action>
+
     <action name="publication-report" class="org.gbif.ipt.action.admin.PublishingStatusApiAction">
       <result name="success" type="json">
         <param name="noCache">true</param>

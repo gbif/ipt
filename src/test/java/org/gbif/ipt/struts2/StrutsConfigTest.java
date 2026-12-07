@@ -75,6 +75,8 @@ public class StrutsConfigTest {
           // JSON of the people in the user's other resources, and the source log as a file
           "suggest-people", "sourcelog-download"),
       "/struts-admin.xml", Set.of("users", "extensions", "dataPackages", "logfile", "organisations",
+          // the end of the admin log as JSON for the logs page
+          "log",
           // show the page on GET and only import or retry on POST
           "usersImportUpload", "usersImportRevalidate", "usersImportConfirm", "retryFailedResource",
           // shows what a schema update would change, the update itself is updateDataPackage

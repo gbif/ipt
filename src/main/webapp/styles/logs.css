@@ -1,0 +1,22 @@
+/* Logs admin page (admin/logs.ftl, js/logs.js). Builds on overview.css (.ov-table, .ov-pill) and extensions.css
+   (.ext-section, .ext-sec-head, .ext-toolbar, .ex-chips, .ex-empty). */
+
+/* the entries: icon, then time, source and how often on one line, the message under it and the folded details */
+.lg-list:not(:empty) { border-top: 1px solid #f1f3f5; }
+.lg-entry { display: flex; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #f1f3f5; font-size: 0.8125rem; }
+.lg-entry > .material-icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
+.lg-body { flex: 1; min-width: 0; }
+.lg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: #6c757d; font-size: 0.75rem; }
+.lg-time { font-variant-numeric: tabular-nums; }
+.lg-rep { background: #f1f3f5; color: #495057; border-radius: 10px; padding: 0 7px; }
+.lg-msg { color: #212529; margin-top: 2px; overflow-wrap: anywhere; }
+.lg-detail > summary { width: fit-content; margin-top: 2px; color: #6c757d; font-size: 0.75rem; cursor: pointer; }
+.lg-detail > summary:hover { color: #212529; }
+.lg-detail > pre { margin: 6px 0 0; padding: 8px 10px; max-height: 320px; overflow: auto; background: #f8f9fa; border-radius: 6px; font-size: 0.72rem; }
+
+.lg-foot { margin-top: 12px; text-align: center; }
+.lg-foot:has(> [hidden]:only-child) { display: none; }
+
+/* the files */
+.lg-files .lg-name { font-family: var(--bs-font-monospace); white-space: nowrap; }
+.lg-files .lg-name .material-icon { vertical-align: -0.15em; }
