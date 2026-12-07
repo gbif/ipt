@@ -450,7 +450,8 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
         new FilebasedResource(
             tableSchema.getName(),
             Collections.singleton(new File(fn)),
-            dataPackageFolder);
+            dataPackageFolder,
+            StandardCharsets.UTF_8);
     packageResource.setProfile(Profile.PROFILE_TABULAR_DATA_RESOURCE);
     packageResource.setFormat(io.frictionlessdata.datapackage.resource.Resource.FORMAT_CSV);
     if (tableSchema.getUrl() != null) {
