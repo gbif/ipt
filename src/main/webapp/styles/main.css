@@ -431,15 +431,15 @@ table {
     fill: rgb(var(--color-gbif-primary)) !important;
 }
 
-/* the menu bar and its dropdowns follow the bar's breakpoint; other dropdowns keep theirs */
+/* the menu bar follows its own breakpoint; its dropdowns (language, account) are fs-smaller */
 @media (min-width: 992px) {
-    header, header .dropdown-menu {
+    header {
         font-size: 1rem !important;
     }
 }
 
 @media (max-width: 991px) {
-    header, header .dropdown-menu {
+    header {
         font-size: 0.875rem !important;
     }
 }
