@@ -96,7 +96,17 @@ public class RequireManagerInterceptorTest {
   @Test
   public void managerWithoutRightsOnResourceIsRejected() throws Exception {
     session.put(Constants.SESSION_USER, otherManager);
-    assertEquals(BaseAction.NOT_ALLOWED, interceptor.intercept(invocation));
+    assertEquals(BaseAction.FORBIDDEN, interceptor.intercept(invocation));
+    verify(invocation, never()).invoke();
+  }
+
+  /**
+   * A logged-in user without the manager role is forbidden, not asked to log in (#3376).
+   */
+  @Test
+  public void userWithoutManagerRoleIsForbidden() throws Exception {
+    session.put(Constants.SESSION_USER, user("user@example.org", User.Role.User));
+    assertEquals(BaseAction.FORBIDDEN_MANAGER, interceptor.intercept(invocation));
     verify(invocation, never()).invoke();
   }
 

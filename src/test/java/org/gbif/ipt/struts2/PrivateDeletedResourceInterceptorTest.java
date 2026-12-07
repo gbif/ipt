@@ -87,4 +87,18 @@ public class PrivateDeletedResourceInterceptorTest {
     assertEquals(BaseAction.NOT_ALLOWED, intercept());
     verify(invocation, never()).invoke();
   }
+
+  /**
+   * A logged-in user without rights on the private resource is forbidden, not asked to log in (#3376).
+   */
+  @Test
+  public void privateResourceParamIsForbiddenForOtherUser() throws Exception {
+    User other = new User();
+    other.setEmail("other@example.org");
+    other.setRole(User.Role.Manager);
+    session.put(Constants.SESSION_USER, other);
+    params.put(Constants.REQ_PARAM_RESOURCE, PRIVATE);
+    assertEquals(BaseAction.FORBIDDEN, intercept());
+    verify(invocation, never()).invoke();
+  }
 }

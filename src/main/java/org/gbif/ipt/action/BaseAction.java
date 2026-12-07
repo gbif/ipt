@@ -78,8 +78,12 @@ public class BaseAction extends ActionSupport
   public static final String NOT_FOUND = "404";
   /** An address that isn't a page, unlike {@link #NOT_FOUND}, which packages show as an unknown resource. */
   public static final String PAGE_NOT_FOUND = "404-page";
+  /** No logged-in user: logging in may help. */
   public static final String NOT_ALLOWED = "401";
-  public static final String NOT_ALLOWED_MANAGER = "401-manager";
+  /** A logged-in user without the rights for the page. */
+  public static final String FORBIDDEN = "403";
+  /** A logged-in user without the manager role on a manager page. */
+  public static final String FORBIDDEN_MANAGER = "403-manager";
   public static final String LOGIN = "login";
   public static final String HOME = "home";
   public static final String LOCKED = "locked";

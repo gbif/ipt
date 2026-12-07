@@ -28,7 +28,8 @@ import org.apache.struts2.interceptor.AbstractInterceptor;
 import static org.apache.struts2.StrutsStatics.HTTP_REQUEST;
 
 /**
- * An Interceptor that makes sure an admin user is currently logged in and returns a notAllowed otherwise.
+ * An Interceptor that makes sure an admin user is currently logged in. Without a logged-in user it does what
+ * {@link LoginRedirect} says; other logged-in users get a 403.
  */
 public class RequireAdminInterceptor extends AbstractInterceptor {
 
@@ -51,7 +52,7 @@ public class RequireAdminInterceptor extends AbstractInterceptor {
     if (user.hasAdminRights()) {
       return invocation.invoke();
     }
-    return BaseAction.NOT_ALLOWED;
+    return BaseAction.FORBIDDEN;
   }
 
 }

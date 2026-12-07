@@ -226,6 +226,23 @@ public class ResourceActionTest extends IptBaseTest {
   }
 
   /**
+   * A logged-in user without rights on the resource is forbidden, not asked to log in (#3376).
+   */
+  @Test
+  public void testDetailForPublishedPrivateVersionOtherUser() {
+    User other = new User();
+    other.setEmail("other@example.org");
+    other.setRole(User.Role.User);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, other);
+    action.withSession(session);
+
+    assertEquals(BaseAction.FORBIDDEN, action.detail());
+    action.setVersion(RESOURCE_VERSION_ONE);
+    assertEquals(BaseAction.FORBIDDEN, action.detail());
+  }
+
+  /**
    * When manager is not logged in, ensure specific published PUBLIC versions are shown publicly.
    */
   @Test

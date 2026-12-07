@@ -36,8 +36,9 @@ import org.apache.struts2.interceptor.AbstractInterceptor;
 import static org.apache.struts2.StrutsStatics.HTTP_REQUEST;
 
 /**
- * An Interceptor that makes sure a user with manager rights (=admin or manager role) is currently logged in and
- * returns a notAllowed otherwise. Locked resources are checked by {@link ResourceLockedInterceptor}.
+ * An Interceptor that makes sure a user with manager rights (=admin or manager role) is currently logged in. Without a
+ * logged-in user it does what {@link LoginRedirect} says; other logged-in users get a 403. Locked resources are checked
+ * by {@link ResourceLockedInterceptor}.
  * If a resource is requested, it also checks that the logged-in user has permissions to manage that specific resource.
  * Actions working on a single resource (see {@link ManagerBaseAction#requiresResource()}) get a 400 without the
  * resource parameter, and a 404 if the resource doesn't exist.
@@ -108,13 +109,13 @@ public class RequireManagerInterceptor extends AbstractInterceptor {
         }
         // authorized?
         if (!isAuthorized(user, resource)) {
-          return BaseAction.NOT_ALLOWED;
+          return BaseAction.FORBIDDEN;
         }
       }
       return invocation.invoke();
     }
 
-    return BaseAction.NOT_ALLOWED_MANAGER;
+    return BaseAction.FORBIDDEN_MANAGER;
   }
 
   @Inject

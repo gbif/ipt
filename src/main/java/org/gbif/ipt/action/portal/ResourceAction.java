@@ -786,7 +786,7 @@ public class ResourceAction extends PortalBaseAction {
         if (version == null) {
           version = findLatestPublishedPublicVersion(resource);
           if (version == null) {
-            return NOT_ALLOWED;
+            return getCurrentUser() == null ? NOT_ALLOWED : FORBIDDEN;
           }
         }
         // if a specific version was requested, ensure it was public (or registered)
@@ -794,7 +794,7 @@ public class ResourceAction extends PortalBaseAction {
           VersionHistory history = resource.findVersionHistory(version);
           if (history == null || history.getPublicationStatus().equals(PublicationStatus.PRIVATE) || history
             .getPublicationStatus().equals(PublicationStatus.DELETED)) {
-            return NOT_ALLOWED;
+            return getCurrentUser() == null ? NOT_ALLOWED : FORBIDDEN;
           }
         }
       }

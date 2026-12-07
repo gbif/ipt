@@ -197,9 +197,14 @@
         <param name="status">401</param>
         <param name="location">/WEB-INF/pages/error/401.ftl</param>
       </result>
-      <result name="401-manager" type="freemarkerWithStatus">
-        <param name="status">401</param>
-        <param name="location">/WEB-INF/pages/error/401-manager.ftl</param>
+      <!-- a logged-in user without the rights for the page (#3376); 401 only when logging in may help -->
+      <result name="403" type="freemarkerWithStatus">
+        <param name="status">403</param>
+        <param name="location">/WEB-INF/pages/error/403.ftl</param>
+      </result>
+      <result name="403-manager" type="freemarkerWithStatus">
+        <param name="status">403</param>
+        <param name="location">/WEB-INF/pages/error/403-manager.ftl</param>
       </result>
       <result name="403-csrf" type="freemarkerWithStatus">
         <param name="status">403</param>

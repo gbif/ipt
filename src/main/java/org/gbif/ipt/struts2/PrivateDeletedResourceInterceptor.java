@@ -77,7 +77,7 @@ public class PrivateDeletedResourceInterceptor extends AbstractInterceptor {
           if (history.getPublicationStatus() == PublicationStatus.PRIVATE) {
             // user authorised?
             if (user == null || !isAuthorized(user, resource)) {
-              return BaseAction.NOT_ALLOWED;
+              return user == null ? BaseAction.NOT_ALLOWED : BaseAction.FORBIDDEN;
             }
           } else if (history.getPublicationStatus() == PublicationStatus.DELETED) {
             // user authorised?
@@ -105,7 +105,7 @@ public class PrivateDeletedResourceInterceptor extends AbstractInterceptor {
       if (PublicationStatus.PRIVATE == resourceStatus) {
         // user authorised?
         if (user == null || !isAuthorized(user, resource)) {
-          return BaseAction.NOT_ALLOWED;
+          return user == null ? BaseAction.NOT_ALLOWED : BaseAction.FORBIDDEN;
         }
       }
     }
