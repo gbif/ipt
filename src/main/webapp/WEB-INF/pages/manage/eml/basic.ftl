@@ -538,8 +538,7 @@
         var titleHint = document.getElementById("title-hint");
         var hints = {
             fileName: "${action.getText('manage.metadata.basic.titleHint.fileName')?js_string?no_esc}",
-            caps: "${action.getText('manage.metadata.basic.titleHint.caps')?js_string?no_esc}",
-            short: "${action.getText('manage.metadata.basic.titleHint.short')?js_string?no_esc}"
+            caps: "${action.getText('manage.metadata.basic.titleHint.caps')?js_string?no_esc}"
         };
         function checkTitle() {
             var value = title.value.trim();
@@ -550,8 +549,6 @@
                 hint = hints.fileName;
             } else if (value.length > 8 && value === value.toUpperCase() && value !== value.toLowerCase()) {
                 hint = hints.caps;
-            } else if (value.split(/\s+/).length < 3) {
-                hint = hints.short;
             }
             titleHint.hidden = !hint;
             titleHint.querySelector("span").textContent = hint || "";
