@@ -4,7 +4,7 @@
      code: the HTTP status shown above the title
      title: the page title, already translated
      menu: the navbar item to highlight ("manage" on manager pages)
-     area: where the main button leads: "home" (the IPT home page) or "manage" (Manage Resources)
+     area: where the main button leads: "home" (the IPT home page), "manage" (Manage Resources) or "admin" (Administration)
      login: true on pages a login can fix; logged-out visitors then get Log in as the main button
      The nested content is the explanation. -->
 <#macro errorPage code title menu="" area="home" login=false>
@@ -37,6 +37,8 @@
                     <#assign mainClass><#if login && !loggedIn>btn-outline-secondary<#else>btn-outline-gbif-primary</#if></#assign>
                     <#if area == "manage">
                         <a href="${baseURL}/manage/" class="btn btn-sm ${mainClass} top-button"><@s.text name="menu.manage"/></a>
+                    <#elseif area == "admin">
+                        <a href="${baseURL}/admin/" class="btn btn-sm ${mainClass} top-button"><@s.text name="menu.admin"/></a>
                     <#else>
                         <a href="${baseURL}/" class="btn btn-sm ${mainClass} top-button"><@s.text name="menu.home"/></a>
                     </#if>

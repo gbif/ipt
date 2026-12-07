@@ -83,6 +83,11 @@ public class HomeAction extends BaseAction {
 
   @Override
   public String execute() {
+    // the default action of the package: an unknown address in it is not this page (#3374)
+    if (isUnknownActionName()) {
+      return PAGE_NOT_FOUND;
+    }
+
     failedResourcesCount = resourceManager.listLoadFailures().size();
     resourcesWithNoticesCount = resourceManager.listWithLoadNotices().size();
 

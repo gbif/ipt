@@ -30,6 +30,14 @@
       <result>/WEB-INF/pages/portal/home.ftl</result>
     </action>
 
+    <!-- the area roots typed without their slash; any other unknown name is a 404 (#3374) -->
+    <action name="manage">
+      <result type="redirect">${baseURL}/manage/</result>
+    </action>
+    <action name="admin">
+      <result type="redirect">${baseURL}/admin/</result>
+    </action>
+
     <action name="resource" class="org.gbif.ipt.action.portal.ResourceAction" method="detail">
       <result>/WEB-INF/pages/portal/resource.ftl</result>
     </action>

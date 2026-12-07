@@ -31,15 +31,20 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import org.apache.struts2.ActionContext;
+import org.apache.struts2.ActionInvocation;
+import org.apache.struts2.ActionProxy;
+import org.apache.struts2.config.entities.ActionConfig;
 import org.apache.struts2.inject.Container;
 import org.apache.struts2.locale.LocaleProvider;
 import org.apache.struts2.locale.LocaleProviderFactory;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -184,5 +189,68 @@ public class BaseActionTest extends IptBaseTest {
 
     assertEquals("<strong>&lt;b&gt;Birds&lt;/b&gt;</strong> in a&amp;b.csv", action.getAlertText("alert.key", "<b>Birds</b>", "a&b.csv"));
     assertEquals("<strong>x</strong> in y", action.getAlertText("alert.key", "x", "y"));
+  }
+
+  /**
+   * Runs the check as Struts would for the given address name, with "home" as the package's default action.
+   */
+  private boolean unknownActionName(String requestedName) {
+    ActionProxy proxy = mock(ActionProxy.class);
+    when(proxy.getActionName()).thenReturn(requestedName);
+    when(proxy.getConfig()).thenReturn(new ActionConfig.Builder("portal", "home", HomeActionStub.class.getName()).build());
+    ActionInvocation invocation = mock(ActionInvocation.class);
+    when(invocation.getProxy()).thenReturn(proxy);
+    ActionContext.bind(ActionContext.of(new HashMap<>()).withActionInvocation(invocation));
+    try {
+      return new BaseAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class))
+          .isUnknownActionName();
+    } finally {
+      ActionContext.clear();
+    }
+  }
+
+  private static class HomeActionStub {
+  }
+
+  /**
+   * The default action runs for unknown names too (#3374): those are unknown, its own name and the area root aren't.
+   */
+  @Test
+  public void testIsUnknownActionName() {
+    assertTrue(unknownActionName("unknown"));
+    assertTrue(unknownActionName("foo/bar"));
+    assertFalse(unknownActionName("home"));
+    assertFalse(unknownActionName(""));
+    // outside a Struts request
+    assertFalse(new BaseAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class))
+        .isUnknownActionName());
+  }
+
+  private String areaFor(String namespace) {
+    ActionProxy proxy = mock(ActionProxy.class);
+    when(proxy.getNamespace()).thenReturn(namespace);
+    ActionInvocation invocation = mock(ActionInvocation.class);
+    when(invocation.getProxy()).thenReturn(proxy);
+    ActionContext.bind(ActionContext.of(new HashMap<>()).withActionInvocation(invocation));
+    try {
+      return new BaseAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class))
+          .getArea();
+    } finally {
+      ActionContext.clear();
+    }
+  }
+
+  /**
+   * The area of a request, as shared pages like the 404 page use it for the menu and their way back (#3374).
+   */
+  @Test
+  public void testGetArea() {
+    assertEquals("manage", areaFor("/manage"));
+    assertEquals("admin", areaFor("/admin"));
+    assertEquals("home", areaFor("/"));
+    assertEquals("home", areaFor("/inventory"));
+    // outside a Struts request
+    assertEquals("home", new BaseAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class))
+        .getArea());
   }
 }

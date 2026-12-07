@@ -188,6 +188,11 @@
         <param name="status">404</param>
         <param name="location">/WEB-INF/pages/error/404.ftl</param>
       </result>
+      <!-- an unknown address, not an unknown resource: packages override 404 with resource wording (#3374) -->
+      <result name="404-page" type="freemarkerWithStatus">
+        <param name="status">404</param>
+        <param name="location">/WEB-INF/pages/error/404.ftl</param>
+      </result>
       <result name="401" type="freemarkerWithStatus">
         <param name="status">401</param>
         <param name="location">/WEB-INF/pages/error/401.ftl</param>

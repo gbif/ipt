@@ -50,6 +50,7 @@ import org.apache.struts2.action.ServletRequestAware;
 import org.apache.struts2.action.ServletResponseAware;
 import org.apache.struts2.action.SessionAware;
 import org.apache.struts2.ActionContext;
+import org.apache.struts2.ActionProxy;
 import org.apache.struts2.ActionSupport;
 import org.apache.struts2.Preparable;
 import org.apache.struts2.interceptor.parameter.StrutsParameter;
@@ -75,6 +76,8 @@ public class BaseAction extends ActionSupport
   public static final String NOT_MODIFIED = "304";
   public static final String BAD_REQUEST = "400";
   public static final String NOT_FOUND = "404";
+  /** An address that isn't a page, unlike {@link #NOT_FOUND}, which packages show as an unknown resource. */
+  public static final String PAGE_NOT_FOUND = "404-page";
   public static final String NOT_ALLOWED = "401";
   public static final String NOT_ALLOWED_MANAGER = "401-manager";
   public static final String LOGIN = "login";
@@ -157,6 +160,47 @@ public class BaseAction extends ActionSupport
 
   public String getBaseURL() {
     return cfg.getBaseUrl();
+  }
+
+  /**
+   * Struts runs a package's default action for every name it can't match: true when this action runs for such an
+   * unknown name, so it can answer 404 instead of showing its page. The area root ("/", "/manage/", "/admin/") comes
+   * with an empty name and isn't unknown.
+   */
+  protected boolean isUnknownActionName() {
+    ActionProxy proxy = currentActionProxy();
+    if (proxy == null) {
+      return false;
+    }
+    String name = proxy.getActionName();
+    return StringUtils.isNotEmpty(name) && proxy.getConfig() != null && !name.equals(proxy.getConfig().getName());
+  }
+
+  /**
+   * For shared templates like the 404 page: the area of the IPT this request is in, from its namespace.
+   *
+   * @return "manage", "admin" or "home"
+   */
+  @JSON(serialize = false)
+  public String getArea() {
+    ActionProxy proxy = currentActionProxy();
+    String namespace = proxy != null ? proxy.getNamespace() : null;
+    if ("/manage".equals(namespace)) {
+      return "manage";
+    }
+    if ("/admin".equals(namespace)) {
+      return "admin";
+    }
+    return "home";
+  }
+
+  /**
+   * @return the proxy of the action Struts is running, null outside a Struts request
+   */
+  @Nullable
+  private static ActionProxy currentActionProxy() {
+    ActionContext context = ActionContext.getContext();
+    return context != null && context.getActionInvocation() != null ? context.getActionInvocation().getProxy() : null;
   }
 
   /**
