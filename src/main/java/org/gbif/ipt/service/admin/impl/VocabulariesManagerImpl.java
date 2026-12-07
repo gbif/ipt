@@ -75,6 +75,8 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
   private final Map<String, Vocabulary> unresolvedByFileName = new HashMap<>();
   public static final String CONFIG_FOLDER = ".vocabularies";
   public static final String VOCAB_FILE_SUFFIX = ".vocab";
+  // the schemes a vocabulary URL is compared without, see withoutHttpScheme(String)
+  private static final List<String> HTTP_SCHEMES = Arrays.asList("http", "https");
   private VocabularyFactory vocabFactory;
   private final HttpClient downloader;
   private final RegistryManager registryManager;
@@ -143,26 +145,28 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
   @Override
   public Vocabulary get(URL url) {
     Objects.requireNonNull(url);
+    // http and https name the same vocabulary: extensions and the Registry don't always use the same one
+    String wanted = withoutHttpScheme(url.toString());
     for (Vocabulary v : list()) {
-      if (v.getUriResolvable() != null) {
-        try {
-          if (v.getUriResolvable().compareTo(url.toURI()) == 0) {
-            return v;
-          }
-        } catch (URISyntaxException e) {
-          LOG.error("Getting vocabulary by URL failed", e);
-        }
+      if (v.getUriResolvable() != null && wanted.equals(withoutHttpScheme(v.getUriResolvable().toString()))) {
+        return v;
       }
     }
-    // loaded without the Registry: the file name is made from the URL
+    // loaded without the Registry: the file name is made from the URL, with either scheme if it's http or https
+    List<String> candidates = wanted.equals(url.toString())
+        ? List.of(wanted)
+        : HTTP_SCHEMES.stream().map(scheme -> scheme + ":" + wanted).toList();
     synchronized (this) {
-      Vocabulary v = unresolvedByFileName.remove(IptFileUtils.getSuffixedFileName(url.toString(), VOCAB_FILE_SUFFIX));
-      if (v != null && v == vocabulariesById.get(v.getUriString())) {
-        try {
-          v.setUriResolvable(url.toURI());
-          return v;
-        } catch (URISyntaxException e) {
-          LOG.error("Getting vocabulary by URL failed", e);
+      for (String candidate : candidates) {
+        Vocabulary v = unresolvedByFileName.remove(IptFileUtils.getSuffixedFileName(candidate, VOCAB_FILE_SUFFIX));
+        if (v != null && v == vocabulariesById.get(v.getUriString())) {
+          try {
+            // the URL of its file, so uninstalling finds the file
+            v.setUriResolvable(new URI(candidate));
+            return v;
+          } catch (URISyntaxException e) {
+            LOG.error("Getting vocabulary by URL failed", e);
+          }
         }
       }
     }
@@ -372,14 +376,15 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
       try {
         Vocabulary v = loadFromFile(vf);
         if (fileNameToVocabulary != null) {
-          Vocabulary registered = fileNameToVocabulary.get(vf.getName());
+          Vocabulary registered = fileNameToVocabulary.get(withoutHttpScheme(vf.getName()));
           if (registered == null) {
             LOG.warn("An invalid vocabulary has been encountered and will be deleted: {}", vf.getAbsolutePath());
             FileUtils.deleteQuietly(vf);
             continue;
           }
-          // populate vocabulary's resolvable URI (needed in order to properly uninstall vocabulary later)
-          v.setUriResolvable(registered.getUriResolvable());
+          // populate vocabulary's resolvable URI (needed in order to properly uninstall vocabulary later),
+          // with the scheme of its file name: an extension may have installed it with the other one
+          v.setUriResolvable(withSchemeOfFile(registered.getUriResolvable(), vf.getName()));
         } else {
           // known from an earlier load, if that one had the Registry's list or found it since
           Vocabulary before = vocabulariesById.get(v.getUriString());
@@ -447,7 +452,8 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
 
   /**
    * Iterate through all registered vocabularies and populate a map where each key is the name of the file if it were
-   * persisted, and the value is the Vocabulary object.
+   * persisted, without its http or https scheme (see {@link #withoutHttpScheme(String)}), and the value is the
+   * Vocabulary object.
    *
    * @param problems gets why the Registry couldn't be reached
    * @return map containing all registered vocabularies, or null if the Registry couldn't be reached or listed none
@@ -460,7 +466,7 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
         if (v.getUriString() != null && v.getUriResolvable() != null) {
           String filename =
             IptFileUtils.getSuffixedFileName(v.getUriResolvable().toString(), VOCAB_FILE_SUFFIX);
-          map.put(filename, v);
+          map.put(withoutHttpScheme(filename), v);
         }
       }
       reached = true;
@@ -691,5 +697,39 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
   @Override
   public boolean isDefault(String uri) {
     return uri != null && DEFAULT_VOCABS.contains(uri);
+  }
+
+  /**
+   * A vocabulary URL, or a file name made from one, without its http or https scheme: "https://rs.gbif.org/a.xml"
+   * gives "//rs.gbif.org/a.xml" and "http_rs_gbif_org_a_xml.vocab" gives "rs_gbif_org_a_xml.vocab". Extensions and the
+   * Registry don't always use the same scheme for a vocabulary.
+   *
+   * @param urlOrFileName vocabulary URL or file name
+   *
+   * @return the URL or file name without its http or https scheme
+   */
+  static String withoutHttpScheme(String urlOrFileName) {
+    return urlOrFileName.replaceFirst("^(?i)https?[:_]", "");
+  }
+
+  /**
+   * The resolvable URL of a vocabulary file: the registered URL, with the scheme its file name was made with.
+   *
+   * @param registered URL the Registry gives
+   * @param fileName name of the vocabulary file
+   *
+   * @return the URL the file name is made from
+   */
+  private URI withSchemeOfFile(URI registered, String fileName) {
+    for (String scheme : HTTP_SCHEMES) {
+      if (fileName.toLowerCase().startsWith(scheme + "_") && !scheme.equalsIgnoreCase(registered.getScheme())) {
+        try {
+          return new URI(scheme + ":" + withoutHttpScheme(registered.toString()));
+        } catch (URISyntaxException e) {
+          LOG.error("Changing the scheme of vocabulary URL {} failed", registered, e);
+        }
+      }
+    }
+    return registered;
   }
 }

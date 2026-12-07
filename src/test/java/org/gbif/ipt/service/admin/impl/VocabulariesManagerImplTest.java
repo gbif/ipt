@@ -313,6 +313,78 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
         offline.get("http://rs.gbif.org/vocabulary/gbif/rank").getUriResolvable().toString());
   }
 
+  /**
+   * A vocabulary an extension installed with https, while the Registry lists it with http, is kept on load and found
+   * by either URL. It used to be deleted on every start and downloaded again.
+   */
+  @Test
+  public void testLoadOtherScheme() throws Exception {
+    File vocabDir = new File(TMP_DIR, "other-scheme");
+    assertTrue(vocabDir.mkdir());
+    File httpsFile = new File(vocabDir, "https_rs_gbif_org_vocabulary_gbif_rank_xml.vocab");
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"), httpsFile);
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+
+    assertEquals(1, manager.load());
+    assertTrue(httpsFile.exists());
+    Vocabulary rank = manager.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    // the URL of its file, so uninstalling finds the file
+    assertEquals("https://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+    assertSame(rank, manager.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    assertSame(rank, manager.get(new URL("http://rs.gbif.org/vocabulary/gbif/rank.xml")));
+  }
+
+  /**
+   * Without the Registry, an extension asking with the other scheme finds the file too.
+   */
+  @Test
+  public void testLoadWithoutRegistryOtherScheme() throws Exception {
+    vocabDirWithRank("offline-other-scheme");
+    RegistryManager registry = mock(RegistryManager.class);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    VocabulariesManagerImpl offline = new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), mock(HttpClient.class), registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
+
+    assertEquals(1, offline.load());
+    Vocabulary rank = offline.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertSame(rank, offline.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    // the URL of its file (http), not the one asked with
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+  }
+
+  /**
+   * Without the Registry, a URL that's neither http nor https finds its file by the URL as it is.
+   */
+  @Test
+  public void testLoadWithoutRegistryOtherProtocol() throws Exception {
+    File vocabDir = new File(TMP_DIR, "offline-file-url");
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"),
+        new File(vocabDir, "file_vocabularies_rank_xml.vocab"));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    RegistryManager registry = mock(RegistryManager.class);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    VocabulariesManagerImpl offline = new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), mock(HttpClient.class), registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
+
+    assertEquals(1, offline.load());
+    Vocabulary rank = offline.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertSame(rank, offline.get(new URL("file:/vocabularies/rank.xml")));
+    assertEquals("file:/vocabularies/rank.xml", rank.getUriResolvable().toString());
+  }
+
+  @Test
+  public void testWithoutHttpScheme() {
+    assertEquals("//rs.gbif.org/a.xml", VocabulariesManagerImpl.withoutHttpScheme("https://rs.gbif.org/a.xml"));
+    assertEquals("//rs.gbif.org/a.xml", VocabulariesManagerImpl.withoutHttpScheme("http://rs.gbif.org/a.xml"));
+    assertEquals("rs_gbif_org_a_xml.vocab", VocabulariesManagerImpl.withoutHttpScheme("https_rs_gbif_org_a_xml.vocab"));
+    assertEquals("rs_gbif_org_a_xml.vocab", VocabulariesManagerImpl.withoutHttpScheme("http_rs_gbif_org_a_xml.vocab"));
+  }
+
   // TODO: 20/09/2021 empty test
   @Test
   public void testUpdateIfChanged() {

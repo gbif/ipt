@@ -37,7 +37,8 @@ public interface VocabulariesManager {
   Vocabulary get(String uri);
 
   /**
-   * Retrieves an installed vocabulary by its URL.
+   * Retrieves an installed vocabulary by its URL. An http URL also finds a vocabulary installed with https, and the
+   * other way round.
    *
    * @param url url to the xml vocabulary definition
    *
