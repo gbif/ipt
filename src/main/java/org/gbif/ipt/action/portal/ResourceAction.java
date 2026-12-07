@@ -311,6 +311,21 @@ public class ResourceAction extends PortalBaseAction {
   }
 
   /**
+   * Whether a version was requested that the resource never published. Resources published before IPT 2.2 have no
+   * version history; their versions can't be checked and count as known.
+   *
+   * @param resource resource
+   * @param version  version requested, null for the latest
+   *
+   * @return true if the version is not in the resource's version history
+   */
+  private static boolean isUnknownVersion(Resource resource, @Nullable BigDecimal version) {
+    return version != null
+        && !resource.getVersionHistory().isEmpty()
+        && resource.findVersionHistory(version) == null;
+  }
+
+  /**
    * Return the latest published version regardless of its visibility (e.g. public or private).
    * </br>
    * Important, VersionHistory goes from the latest published (first index) to the earliest published (last index).
@@ -747,6 +762,10 @@ public class ResourceAction extends PortalBaseAction {
       return NOT_FOUND;
     }
     String name = resource.getShortname();
+    // a version the resource never had: not found, for everyone (not a login prompt, #3375)
+    if (isUnknownVersion(resource, version)) {
+      return NOT_FOUND;
+    }
     try {
       // resource managers can see all published versions regardless of whether they were public or private
       if (getCurrentUser() != null && RequireManagerInterceptor.isAuthorized(getCurrentUser(), resource)) {

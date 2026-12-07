@@ -246,6 +246,40 @@ public class ResourceActionTest extends IptBaseTest {
   }
 
   /**
+   * A version the resource never published is not found, not a login prompt (#3375).
+   */
+  @Test
+  public void testDetailForUnknownVersion() {
+    action.setVersion(new BigDecimal("999"));
+    assertEquals(BaseAction.NOT_FOUND, action.detail());
+  }
+
+  /**
+   * For a manager too, an unknown version is not found, without the "not public" warning of private versions.
+   */
+  @Test
+  public void testDetailForUnknownVersionLoggedInManager() {
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, MANAGER);
+    action.withSession(session);
+
+    action.setVersion(new BigDecimal("999"));
+    assertEquals(BaseAction.NOT_FOUND, action.detail());
+    assertTrue(action.getActionWarnings().isEmpty());
+  }
+
+  /**
+   * Resources published before IPT 2.2 have no version history, so a requested version can't be checked: it isn't
+   * reported as unknown.
+   */
+  @Test
+  public void testDetailForVersionWithoutVersionHistory() {
+    action.getResource().getVersionHistory().clear();
+    action.setVersion(new BigDecimal("999"));
+    assertEquals(BaseAction.NOT_ALLOWED, action.detail());
+  }
+
+  /**
    * No resource parameter: a resource stored in the session, e.g. by IPT versions up to 3.3.7, must not be used
    * instead.
    */
