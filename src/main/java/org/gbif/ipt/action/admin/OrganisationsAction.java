@@ -256,7 +256,7 @@ public class OrganisationsAction extends POSTAction {
       addActionError(escapeHtml(e.getMessage()));
       return INPUT;
     } catch (AlreadyExistingException e) {
-      addActionError(getAlertText("admin.organisation.exists", new String[]{id}));
+      addActionError(getAlertText("admin.organisation.exists", id));
       return INPUT;
     }
   }

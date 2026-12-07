@@ -477,7 +477,7 @@ public class ResourceAction extends PortalBaseAction {
     // deleted which means that archival mode was not turned on when the proceeding version was published
     if (metadataOnly && recordsPublishedForVersion > 0 && !resource.isDwcDp()) {
       addActionWarning(getAlertText("portal.resource.version.notArchived.count",
-        new String[] {String.valueOf(recordsPublishedForVersion)}));
+        String.valueOf(recordsPublishedForVersion)));
     }
 
     // now prepare organized taxonomic coverages, facilitating UI display
@@ -586,12 +586,12 @@ public class ResourceAction extends PortalBaseAction {
       LOG.error("Metadata file version #{} for resource {} not found", getStringVersion(), shortname);
       return NOT_FOUND;
     } catch (IOException e) {
-      String msg = getAlertText("portal.resource.metadata.error.load", new String[] {getStringVersion(), shortname});
+      String msg = getAlertText("portal.resource.metadata.error.load", getStringVersion(), shortname);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
     } catch (SAXException | ParserConfigurationException e) {
-      String msg = getAlertText("portal.resource.eml.error.parse", new String[] {getStringVersion(), shortname});
+      String msg = getAlertText("portal.resource.eml.error.parse", getStringVersion(), shortname);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
@@ -621,7 +621,7 @@ public class ResourceAction extends PortalBaseAction {
       LOG.error("Metadata file version #{} for resource {} not found", getStringVersion(), shortname);
       return NOT_FOUND;
     } catch (IOException e) {
-      String msg = getAlertText("portal.resource.metadata.error.load", new String[] {getStringVersion(), shortname});
+      String msg = getAlertText("portal.resource.metadata.error.load", getStringVersion(), shortname);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
@@ -774,10 +774,10 @@ public class ResourceAction extends PortalBaseAction {
         PublicationStatus versionStatus = getPublishedVersionsPublicationStatus(resource, version);
         if (versionStatus.equals(PublicationStatus.PRIVATE)) {
           String status = getText("resource.status.private");
-          addActionWarning(getAlertText("portal.resource.warning.notPublic", new String[] {status.toLowerCase()}));
+          addActionWarning(getAlertText("portal.resource.warning.notPublic", status.toLowerCase()));
         } else if (resource.getStatus().equals(PublicationStatus.DELETED)) {
           String status = getText("resource.status.deleted");
-          addActionWarning(getAlertText("portal.resource.warning.notPublic", new String[] {status.toLowerCase()}));
+          addActionWarning(getAlertText("portal.resource.warning.notPublic", status.toLowerCase()));
         }
       }
       // otherwise, only published public versions can be shown
@@ -803,7 +803,7 @@ public class ResourceAction extends PortalBaseAction {
       if (resource.getLastPublishedVersionsVersion() != null
           && version.compareTo(resource.getLastPublishedVersionsVersion()) != 0) {
         addActionWarning(getAlertText("portal.resource.warning.notLatest",
-            new String[] {cfg.getBaseUrl() + "/resource?r=" + resource.getShortname()}));
+            cfg.getBaseUrl() + "/resource?r=" + resource.getShortname()));
       }
 
       if (resource.isDataPackage()) {
@@ -827,12 +827,12 @@ public class ResourceAction extends PortalBaseAction {
       LOG.error("Metadata file version #{} for resource {} not found", getStringVersion(), name);
       return NOT_FOUND;
     } catch (IOException e) {
-      String msg = getAlertText("portal.resource.metadata.error.load", new String[] {getStringVersion(), name});
+      String msg = getAlertText("portal.resource.metadata.error.load", getStringVersion(), name);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
     } catch (SAXException | ParserConfigurationException e) {
-      String msg = getAlertText("portal.resource.eml.error.parse", new String[] {getStringVersion(), name});
+      String msg = getAlertText("portal.resource.eml.error.parse", getStringVersion(), name);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;

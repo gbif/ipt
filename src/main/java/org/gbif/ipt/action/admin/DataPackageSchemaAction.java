@@ -221,7 +221,7 @@ public class DataPackageSchemaAction extends POSTAction {
   public String delete() throws Exception {
     DataPackageSchema schema = schemaManager.get(id);
     if (schema == null) {
-      addActionWarning(getAlertText("admin.dataPackages.delete.error", new String[]{id}));
+      addActionWarning(getAlertText("admin.dataPackages.delete.error", id));
       return SUCCESS;
     }
 
@@ -238,9 +238,9 @@ public class DataPackageSchemaAction extends POSTAction {
       }
 
       schemaManager.uninstall(schema.getIdentifier());
-      addActionMessage(getAlertText("admin.dataPackages.delete.success", new String[]{id}));
+      addActionMessage(getAlertText("admin.dataPackages.delete.success", id));
     } catch (DeletionNotAllowedException | InvalidConfigException e) {
-      addActionWarning(getAlertText("admin.dataPackages.delete.error", new String[]{id}));
+      addActionWarning(getAlertText("admin.dataPackages.delete.error", id));
       addActionExceptionWarning(e);
     }
     return SUCCESS;
@@ -267,10 +267,10 @@ public class DataPackageSchemaAction extends POSTAction {
         updateResourcesAfterSchemaUpdate(replacedSchema, latestCompatibleSchema);
       }
 
-      addActionMessage(getAlertText("admin.dataPackages.update.success", new String[]{id}));
+      addActionMessage(getAlertText("admin.dataPackages.update.success", id));
     } catch (Exception e) {
       LOG.error(e);
-      addActionWarning(getAlertText("admin.dataPackages.update.error", new String[]{e.getMessage()}), e);
+      addActionWarning(getAlertText("admin.dataPackages.update.error", e.getMessage()), e);
     }
     return SUCCESS;
   }
@@ -292,7 +292,7 @@ public class DataPackageSchemaAction extends POSTAction {
       DataPackageSchema update = schemaManager.getUpdate(id);
       if (update == null) {
         addActionMessage(getAlertText("admin.dataPackages.update.none",
-            new String[]{Objects.toString(installed.getTitle(), installed.getName())}));
+            Objects.toString(installed.getTitle(), installed.getName())));
         return INPUT;
       }
 
@@ -302,7 +302,7 @@ public class DataPackageSchemaAction extends POSTAction {
       updateImpact = DataPackageSchemaUpdateImpact.of(installed, update, resources);
     } catch (Exception e) {
       LOG.error("Failed to get the update of data schema {}", id, e);
-      addActionWarning(getAlertText("admin.dataPackages.update.impact.error", new String[]{id}), e);
+      addActionWarning(getAlertText("admin.dataPackages.update.impact.error", id), e);
       return INPUT;
     }
     return SUCCESS;
@@ -370,7 +370,7 @@ public class DataPackageSchemaAction extends POSTAction {
       // saving the resource fails with an InvalidConfigException, and saving the metadata with a runtime exception
       LOG.error("Failed to save resource {} after updating data schema {}", resource.getShortname(), id, e);
       addActionWarning(getAlertText("admin.dataPackages.update.resource.save.error",
-          new String[]{resource.getShortname()}), e);
+          resource.getShortname()), e);
     }
   }
 
@@ -414,13 +414,13 @@ public class DataPackageSchemaAction extends POSTAction {
       if (wrappedSchema.isPresent()) {
         schemaManager.install(wrappedSchema.get());
       } else {
-        addActionWarning(getAlertText("admin.dataPackages.install.error", new String[]{id}));
+        addActionWarning(getAlertText("admin.dataPackages.install.error", id));
       }
 
-      addActionMessage(getAlertText("admin.dataPackages.install.success", new String[]{id}));
+      addActionMessage(getAlertText("admin.dataPackages.install.success", id));
     } catch (Exception e) {
       LOG.error(e);
-      addActionWarning(getAlertText("admin.dataPackages.install.error", new String[]{id}), e);
+      addActionWarning(getAlertText("admin.dataPackages.install.error", id), e);
     }
     return SUCCESS;
   }

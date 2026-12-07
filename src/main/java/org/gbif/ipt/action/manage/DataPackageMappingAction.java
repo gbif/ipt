@@ -159,7 +159,7 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
         UnresolvedFieldResult result = applyUnresolvedFieldAction(unresolved, action, fields);
         if (result == UnresolvedFieldResult.TARGET_MAPPED) {
           addActionWarning(getAlertText("manage.mapping.unresolved.targetMapped",
-              new String[] {fieldName, StringUtils.removeStart(action, UNRESOLVED_MOVE_TO_PREFIX)}));
+              fieldName, StringUtils.removeStart(action, UNRESOLVED_MOVE_TO_PREFIX)));
         }
         if (result == UnresolvedFieldResult.KEPT || result == UnresolvedFieldResult.TARGET_MAPPED) {
           savedFields.add(unresolved);
@@ -329,7 +329,7 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
         columns = sourceManager.columns(src);
       }
       if (columns.isEmpty() && src.getName() != null) {
-        addActionWarning(getAlertText("manage.mapping.source.no.columns", new String[]{src.getName()}));
+        addActionWarning(getAlertText("manage.mapping.source.no.columns", src.getName()));
       }
     }
   }
@@ -481,7 +481,7 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
       saveResource();
     }
 
-    addActionMessage(getAlertText("manage.mapping.multiple.created", new String[]{String.valueOf(newMappingsNumber)}));
+    addActionMessage(getAlertText("manage.mapping.multiple.created", String.valueOf(newMappingsNumber)));
 
     return SUCCESS;
   }
@@ -585,7 +585,7 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
         if (automapped > 0 && !isHttpPost()) {
           // the page is shown with fields that aren't saved: it starts with its save bar (js/mapping.js)
           automappedFields = automapped;
-          addActionMessage(getAlertText("manage.mapping.automaped.unsaved", new String[]{String.valueOf(automapped)}));
+          addActionMessage(getAlertText("manage.mapping.automaped.unsaved", String.valueOf(automapped)));
         }
       }
     }
@@ -910,13 +910,13 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
         .orElse("unknown");
 
     if (resource.deleteMapping(mapping)) {
-      addActionMessage(getAlertText("manage.mapping.deleted", new String[]{sourceName + " → " + tableSchemaName}));
+      addActionMessage(getAlertText("manage.mapping.deleted", sourceName + " → " + tableSchemaName));
       // set mappings modified date
       resource.setMappingsModified(new Date());
       // save resource
       saveResource();
     } else {
-      addActionMessage(getAlertText("manage.mapping.couldnt.delete", new String[]{sourceName + " → " + tableSchemaName}));
+      addActionMessage(getAlertText("manage.mapping.couldnt.delete", sourceName + " → " + tableSchemaName));
     }
     return SUCCESS;
   }

@@ -175,7 +175,7 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
       }
       // report columns that have been translated multiple times
       for (String columnName : v.getMultipleTranslationsForSameColumn()) {
-        addActionError(getAlertText("validation.column.multipleTranslations", new String[]{columnName}));
+        addActionError(getAlertText("validation.column.multipleTranslations", columnName));
       }
     }
   }
@@ -247,13 +247,13 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
       return NOT_FOUND;
     }
     if (resource.deleteMapping(mapping)) {
-      addActionMessage(getAlertText("manage.mapping.deleted", new String[]{id}));
+      addActionMessage(getAlertText("manage.mapping.deleted", id));
       // set mappings modified date
       resource.setMappingsModified(new Date());
       // save resource
       saveResource();
     } else {
-      addActionMessage(getAlertText("manage.mapping.couldnt.delete", new String[]{id}));
+      addActionMessage(getAlertText("manage.mapping.couldnt.delete", id));
     }
     return SUCCESS;
   }
@@ -408,7 +408,7 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
           // cancel() removes it when it has no fields
           if (mapping.getFields().isEmpty()) {
             addActionMessage(getAlertText("manage.mapping.unfinished.removed",
-                new String[] {StringUtils.defaultString(mapping.getExtension().getTitle())}));
+                StringUtils.defaultString(mapping.getExtension().getTitle())));
           }
           cancel = true;
           validate = false;
@@ -484,11 +484,11 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
         if (filled > 0 && sourceChosenNow) {
           // the "Add mapping" dialog posts the source here: save() keeps these fields, and the message goes along
           // with its redirect
-          addActionMessage(getAlertText("manage.mapping.automaped", new String[]{String.valueOf(filled)}));
+          addActionMessage(getAlertText("manage.mapping.automaped", String.valueOf(filled)));
         } else if (filled > 0 && !isHttpPost()) {
           // the page is shown with fields that aren't saved (other POSTs redirect, and the message would go along)
           automappedFields = filled;
-          addActionMessage(getAlertText("manage.mapping.automaped.unsaved", new String[]{String.valueOf(filled)}));
+          addActionMessage(getAlertText("manage.mapping.automaped.unsaved", String.valueOf(filled)));
         }
       }
 
@@ -535,10 +535,10 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
           columns = sourceManager.columns(src);
         }
         if (columns.isEmpty() && src.getName() != null) {
-          addActionWarning(getAlertText("manage.mapping.source.no.columns", new String[]{src.getName()}));
+          addActionWarning(getAlertText("manage.mapping.source.no.columns", src.getName()));
         }
       } catch (Exception e) {
-        addActionError(getAlertText("manage.mapping.source.read.failed", new String[]{src.getName()}));
+        addActionError(getAlertText("manage.mapping.source.read.failed", src.getName()));
       }
     }
   }

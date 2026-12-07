@@ -77,11 +77,11 @@ public class FailedResourcesAction extends BaseAction {
     }
     try {
       Resource resource = resourceManager.retryLoad(r, getCurrentUser());
-      addActionMessage(getAlertText("admin.failedResources.retry.success", new String[]{resource.getShortname()}));
+      addActionMessage(getAlertText("admin.failedResources.retry.success", resource.getShortname()));
     } catch (IllegalArgumentException e) {
-      addActionError(getAlertText("admin.failedResources.retry.notFound", new String[]{r}));
+      addActionError(getAlertText("admin.failedResources.retry.notFound", r));
     } catch (InvalidConfigException e) {
-      addActionError(getAlertText("admin.failedResources.retry.failed", new String[]{r}));
+      addActionError(getAlertText("admin.failedResources.retry.failed", r));
     }
     return execute();
   }

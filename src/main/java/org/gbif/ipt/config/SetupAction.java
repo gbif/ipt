@@ -248,7 +248,7 @@ public class SetupAction extends BaseAction {
       } catch (InvalidConfigException e) {
         LOG.warn("Failed to setup datadir: {}", e.getMessage(), e);
         if (e.getType() == InvalidConfigException.TYPE.NON_WRITABLE_DATA_DIR) {
-          addActionError(getAlertText("admin.config.setup.datadir.writable", new String[] {dataDirPath}));
+          addActionError(getAlertText("admin.config.setup.datadir.writable", dataDirPath));
         } else {
           addActionError(getText("admin.config.setup.datadir.error"));
         }
@@ -306,7 +306,7 @@ public class SetupAction extends BaseAction {
         }
       } catch (IOException e) {
         LOG.error(e);
-        addActionError(getAlertText("admin.config.setup2.failed", new String[] {e.getMessage()}));
+        addActionError(getAlertText("admin.config.setup2.failed", e.getMessage()));
       } catch (AlreadyExistingException e) {
         addFieldError("user.email", getText("admin.config.setup2.nonadmin"));
       }
@@ -455,7 +455,7 @@ public class SetupAction extends BaseAction {
         configManager.loadDataDirConfig();
         logIn(setupUser);
       } catch (InvalidConfigException e) {
-        String msg = getAlertText("admin.vocabulary.couldnt.install.defaults", new String[]{e.getMessage()});
+        String msg = getAlertText("admin.vocabulary.couldnt.install.defaults", e.getMessage());
         LOG.error(msg, e);
         addActionWarning(msg, e);
       } catch (RegistryException e) {
@@ -499,7 +499,7 @@ public class SetupAction extends BaseAction {
         registrationManager.save();
       } catch (Exception e) {
         LOG.error(e);
-        addActionWarning(getAlertText("admin.error.invalidConfiguration", new String[]{e.getMessage()}), e);
+        addActionWarning(getAlertText("admin.error.invalidConfiguration", e.getMessage()), e);
       }
     }
     return INPUT;

@@ -307,14 +307,14 @@ public class UserAccountsAction extends POSTAction {
         if (Reason.LAST_ADMIN == e.getReason()) {
           addActionError(getText("admin.user.deleted.lastadmin"));
         } else if (Reason.LAST_RESOURCE_MANAGER == e.getReason()) {
-          addActionError(getAlertText("admin.user.deleted.lastmanager", new String[]{e.getMessage()}));
+          addActionError(getAlertText("admin.user.deleted.lastmanager", e.getMessage()));
         } else if (Reason.IS_RESOURCE_CREATOR == e.getReason()) {
-          addActionError(getAlertText("admin.user.deleted.error.creator", new String[]{e.getMessage()}));
+          addActionError(getAlertText("admin.user.deleted.error.creator", e.getMessage()));
         } else {
           addActionError(getText("admin.user.deleted.error"));
         }
       } catch (IOException e) {
-        addActionError(getAlertText("admin.user.cantSave", new String[]{e.getMessage()}));
+        addActionError(getAlertText("admin.user.cantSave", e.getMessage()));
       }
     }
     return INPUT;
@@ -446,10 +446,10 @@ public class UserAccountsAction extends POSTAction {
 
         if (deactivate) {
           LOG.info("User {} has been deactivated by {}", id, currentUser.getEmail());
-          addActionMessage(getAlertText("admin.user.deactivated", new String[]{id}));
+          addActionMessage(getAlertText("admin.user.deactivated", id));
         } else {
           LOG.info("User {} has been activated by {}", id, currentUser.getEmail());
-          addActionMessage(getAlertText("admin.user.activated", new String[]{id}));
+          addActionMessage(getAlertText("admin.user.activated", id));
         }
       } else {
         User currentStateUser = userManager.get(user.getEmail());
@@ -490,7 +490,7 @@ public class UserAccountsAction extends POSTAction {
       return INPUT;
     } catch (AlreadyExistingException e) {
       LOG.error("User with the email address {} already exists", user.getEmail(), e);
-      addActionError(getAlertText("admin.user.exists", new String[]{user.getEmail()}));
+      addActionError(getAlertText("admin.user.exists", user.getEmail()));
       // resetting user
       user = new User();
       return INPUT;

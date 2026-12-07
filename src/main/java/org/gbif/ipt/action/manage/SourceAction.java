@@ -179,7 +179,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       // check not found
       if (responseCode == 404) {
         LOG.error("Can't read URL {} : Not Found", url);
-        addActionError(getAlertText("manage.source.url.notFound", new String[]{url}));
+        addActionError(getAlertText("manage.source.url.notFound", url));
         return ERROR;
       }
 
@@ -196,13 +196,13 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
         // check a mime type
         if (!URLUtils.VALID_CONTENT_TYPES.contains(contentType)) {
           LOG.error("Not allowed content type: {}", contentType);
-          addActionError(getAlertText("manage.source.url.invalidExtension", new String[]{url, extension}));
+          addActionError(getAlertText("manage.source.url.invalidExtension", url, extension));
           return ERROR;
         }
       }
     } catch (IOException | MimeTypeParseException e) {
       LOG.error("Failed to create a URL source: {}", e.getMessage());
-      addActionError(getAlertText("manage.source.url.invalid", new String[]{url}));
+      addActionError(getAlertText("manage.source.url.invalid", url));
       return ERROR;
     }
 
@@ -240,7 +240,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
               : null;
 
           List<File> files = CompressionUtil.decompressFile(tmpDir, content, unzippedFileName);
-          addActionMessage(getAlertText("manage.source.compressed.files", new String[]{String.valueOf(files.size())}));
+          addActionMessage(getAlertText("manage.source.compressed.files", String.valueOf(files.size())));
 
           // import each file from the archive
           for (File f : files) {
@@ -257,7 +257,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
         } catch (IOException e) {
           LOG.error(e);
           addErrorHeader("manage.source.filesystem.error");
-          addActionError(getAlertText("manage.source.filesystem.error", new String[]{e.getMessage()}));
+          addActionError(getAlertText("manage.source.filesystem.error", e.getMessage()));
           return ERROR;
         } catch (UnsupportedCompressionType e) {
           LOG.error(e);
@@ -306,9 +306,9 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     }
 
     if (createdSourceNames.size() == 1) {
-      addActionMessage(getAlertText("manage.overview.source.created", new String[]{createdSourceNames.get(0)}));
+      addActionMessage(getAlertText("manage.overview.source.created", createdSourceNames.get(0)));
     } else {
-      addActionMessage(getAlertText("manage.overview.sources.created", new String[]{String.join(", ", createdSourceNames)}));
+      addActionMessage(getAlertText("manage.overview.sources.created", String.join(", ", createdSourceNames)));
     }
 
     return SUCCESS;
@@ -368,10 +368,10 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       id = source.getName();
 
       if (replaced) {
-        addActionMessage(getAlertText("manage.source.replaced.existing", new String[]{source.getName()}));
+        addActionMessage(getAlertText("manage.source.replaced.existing", source.getName()));
         alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(), existingSource.getColumns());
       } else {
-        addActionMessage(getAlertText("manage.source.added.new", new String[]{source.getName()}));
+        addActionMessage(getAlertText("manage.source.added.new", source.getName()));
       }
       alertEmbeddedLineBreaksRemoved(source);
       alertProblems(source);
@@ -434,17 +434,17 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       id = source.getName();
 
       if (replaced) {
-        addActionMessage(getAlertText("manage.source.replaced.existing", new String[] {source.getName()}));
+        addActionMessage(getAlertText("manage.source.replaced.existing", source.getName()));
         // alert user if the number of columns changed
         alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(),
             existingSource.getColumns());
       } else {
-        addActionMessage(getAlertText("manage.source.added.new", new String[] {source.getName()}));
+        addActionMessage(getAlertText("manage.source.added.new", source.getName()));
       }
     } catch (ImportException e) {
       // even though we have problems with this source we'll keep it for manual corrections
       LOG.error("Cannot add URL source {}", url, e);
-      addActionError(getAlertText("manage.source.cannot.add", new String[]{sourceName, e.getMessage()}));
+      addActionError(getAlertText("manage.source.cannot.add", sourceName, e.getMessage()));
     }
   }
 
@@ -489,9 +489,9 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       // one problem fits in the warning with how to fix it, more are listed on the source page
       if (problems.size() == 1) {
         addActionWarning(getAlertText("manage.source.problem.found",
-          new String[] {source.getName(), problemMessage(source, problems.get(0), false)}));
+          source.getName(), problemMessage(source, problems.get(0), false)));
       } else if (problems.size() > 1) {
-        addActionWarning(getAlertText("manage.source.problems.found", new String[] {source.getName()}));
+        addActionWarning(getAlertText("manage.source.problems.found", source.getName()));
       }
     }
   }
@@ -566,7 +566,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     if (sourceIsMapped) {
       if (originalNumber != number) {
         addActionWarning(getAlertText("manage.source.numColumns.changed",
-          new String[] {source.getName(), String.valueOf(originalNumber), String.valueOf(number)}));
+          source.getName(), String.valueOf(originalNumber), String.valueOf(number)));
       return true;
       }
     }
@@ -580,12 +580,12 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       return NOT_FOUND;
     }
     if (sourceManager.delete(resource, resource.getSource(id))) {
-      addActionMessage(getAlertText("manage.source.deleted", new String[] {id}));
+      addActionMessage(getAlertText("manage.source.deleted", id));
       // set sources modified date
       resource.setSourcesModified(new Date());
       saveResource();
     } else {
-      addActionMessage(getAlertText("manage.source.deleted.couldnt", new String[] {id}));
+      addActionMessage(getAlertText("manage.source.deleted.couldnt", id));
     }
     return SUCCESS;
   }
@@ -695,14 +695,14 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
           } else if (source instanceof SqlSource) {
             // only the statement is tried, so there's no source log
             addActionMessage(getAlertText("manage.source.analyzed.sql",
-              new String[] {String.valueOf(source.getColumns())}));
+              String.valueOf(source.getColumns())));
           } else if (readingSettingsChanged && !this.analyze) {
             addActionMessage(getText("manage.source.analyzed.settingsChanged"));
           } else {
             addActionMessage(getText("manage.source.analyzed"));
           }
         } else {
-          addActionError(getAlertText("manage.source.analyzed.problem", new String[] {problem}));
+          addActionError(getAlertText("manage.source.analyzed.problem", problem));
         }
       } else {
         result = SUCCESS;

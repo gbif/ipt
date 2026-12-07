@@ -147,9 +147,9 @@ public class ExtensionsAction extends POSTAction {
         }
       }
       extensionManager.uninstallSafely(id);
-      addActionMessage(getAlertText("admin.extension.delete.success", new String[]{id}));
+      addActionMessage(getAlertText("admin.extension.delete.success", id));
     } catch (DeletionNotAllowedException e) {
-      addActionWarning(getAlertText("admin.extension.delete.error", new String[]{id}));
+      addActionWarning(getAlertText("admin.extension.delete.error", id));
       addActionExceptionWarning(e);
     }
     return SUCCESS;
@@ -200,14 +200,14 @@ public class ExtensionsAction extends POSTAction {
 
       String title = latestVersion != null ? latestVersion.getTitle() : id;
       if (migrated.isEmpty()) {
-        addActionMessage(getAlertText("admin.extension.update.success", new String[]{title}));
+        addActionMessage(getAlertText("admin.extension.update.success", title));
       } else {
         String names = migrated.stream().map(this::titleOf).collect(Collectors.joining(", "));
-        addActionMessage(getAlertText("admin.extension.update.success.resources", new String[]{title, names}));
+        addActionMessage(getAlertText("admin.extension.update.success.resources", title, names));
       }
     } catch (Exception e) {
       LOG.error(e);
-      addActionWarning(getAlertText("admin.extension.update.error", new String[]{e.getMessage()}), e);
+      addActionWarning(getAlertText("admin.extension.update.error", e.getMessage()), e);
     }
     return SUCCESS;
   }
@@ -232,7 +232,7 @@ public class ExtensionsAction extends POSTAction {
         if (e instanceof RegistryException) {
           errorMsg = RegistryException.logRegistryException(((RegistryException) e), this);
         }
-        addActionWarning(getAlertText("admin.extensions.synchronise.error", new String[]{errorMsg}));
+        addActionWarning(getAlertText("admin.extensions.synchronise.error", errorMsg));
         LOG.error(e);
       }
     }
@@ -533,10 +533,10 @@ public class ExtensionsAction extends POSTAction {
   public String save() {
     try {
       extensionManager.install(new URL(url));
-      addActionMessage(getAlertText("admin.extension.install.success", new String[]{url}));
+      addActionMessage(getAlertText("admin.extension.install.success", url));
     } catch (Exception e) {
       LOG.error(e);
-      addActionWarning(getAlertText("admin.extension.install.error", new String[]{url}), e);
+      addActionWarning(getAlertText("admin.extension.install.error", url), e);
     }
     return SUCCESS;
   }
