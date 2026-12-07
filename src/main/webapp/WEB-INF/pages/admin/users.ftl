@@ -7,6 +7,7 @@
     <title><@s.text name="admin.home.manageUsers"/></title>
     <script src="${baseURL}/js/jconfirmation.jquery.js"></script>
     <script src="${baseURL}/js/dataTables/dataTables-3.1.5.min.js"></script>
+    <script src="${baseURL}/js/dataTables/dataTables.responsive-4.1.1.min.js"></script>
     <#assign currentMenu = "admin"/>
     <#include "/WEB-INF/pages/inc/menu.ftl">
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
@@ -54,6 +55,8 @@
                 pageLength: 20,
                 lengthChange: false,
                 order: [[0, "asc"]],
+                // on a narrow screen role, resources and last login fold into a row under the name (the arrow opens it)
+                responsive: true,
                 layout: {
                     topStart: document.getElementById("us-count"),
                     topEnd: [document.getElementById("us-toolbar"), "search"].filter(Boolean),
@@ -71,6 +74,9 @@
                     }
                 },
                 columnDefs: [
+                    // name and the row menu always stay: the folded row is a copy, and a copy of the menu would lose
+                    // the confirm dialogs bound to its links
+                    {targets: [0, 4], className: "all"},
                     {targets: [2, 3], orderSequence: ["desc", "asc"]},
                     {targets: [4], orderable: false, searchable: false}
                 ]
@@ -157,7 +163,7 @@
                 </div>
             </#if>
 
-            <div class="table-responsive text-smaller pt-2">
+            <div class="text-smaller pt-2">
             <table id="rtable" class="display dataTable mh-table us-table w-100">
                 <thead>
                 <tr>
