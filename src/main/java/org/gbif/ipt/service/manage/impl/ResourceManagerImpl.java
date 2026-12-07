@@ -4010,18 +4010,22 @@ public class ResourceManagerImpl extends BaseManager implements ResourceManager,
     if (cfg.isArchivalMode() && cfg.getArchivalLimit() != null && cfg.getArchivalLimit() > 0) {
       LOG.info("Archival mode is ON with a limit of {} elements)", cfg.getArchivalLimit());
       LOG.info("Clean archive versions, if needed, for resource: {}", resource.getShortname());
-      List<VersionHistory> history = resource.getVersionHistory();
-      if (history.size() > cfg.getArchivalLimit()) {
-        for (int i = cfg.getArchivalLimit(); i < history.size(); i++) {
-          VersionHistory oldVersion = history.get(i);
-          try {
-            BigDecimal version = new BigDecimal(oldVersion.getVersion());
-            LOG.info("Deleting archive version {} for resource: {}", version, resource.getShortname());
-            removeArchiveVersion(resource.getShortname(), version);
-          } catch (Exception e) {
-            LOG.error("Cannot delete old archive versions for resource: {}", resource.getShortname(), e);
-            return;
-          }
+      int retained = 0;
+      for (VersionHistory oldVersion : resource.getVersionHistory()) {
+        if (oldVersion.getDoi() != null) {
+          continue;
+        }
+        if (retained < cfg.getArchivalLimit()) {
+          retained++;
+          continue;
+        }
+        try {
+          BigDecimal version = new BigDecimal(oldVersion.getVersion());
+          LOG.info("Deleting archive version {} for resource: {}", version, resource.getShortname());
+          removeArchiveVersion(resource.getShortname(), version);
+        } catch (Exception e) {
+          LOG.error("Cannot delete old archive versions for resource: {}", resource.getShortname(), e);
+          return;
         }
       }
     }
