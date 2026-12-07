@@ -14,7 +14,6 @@
 package org.gbif.ipt.struts2;
 
 import org.gbif.ipt.action.manage.CamtrapMetadataAction;
-import org.gbif.ipt.action.manage.DataPackageMetadataAction;
 import org.gbif.ipt.action.manage.ManagerBaseAction;
 import org.gbif.ipt.action.manage.MetadataAction;
 import org.gbif.ipt.config.DataDir;
@@ -35,7 +34,7 @@ import org.apache.struts2.interceptor.AbstractInterceptor;
 /**
  * Discards the values of a metadata form that failed to save.
  * <p>
- * The metadata forms (EML, Camtrap DP and other data package metadata) edit the resource's metadata in memory: Struts
+ * The metadata forms (EML and Camtrap DP metadata) edit the resource's metadata in memory: Struts
  * sets the submitted values on it before they are validated. When the save fails (validation errors, or content
  * removed by {@link SanitizeHtmlFilter}), the form is shown again with the submitted values and the errors, but the
  * values would stay in memory and be written to disk by the next successful save of any section.
@@ -71,7 +70,7 @@ public class DiscardFailedMetadataEditsInterceptor extends AbstractInterceptor {
           LOG.debug("Metadata of resource {} not saved, reloading it from eml.xml", shortname);
           resourceMetadataLoader.loadEml(resource);
         }
-      } else if (action instanceof CamtrapMetadataAction || action instanceof DataPackageMetadataAction) {
+      } else if (action instanceof CamtrapMetadataAction) {
         if (dataDir.resourceDatapackageMetadataFile(shortname, resource.getCoreType()).exists()) {
           LOG.debug("Data package metadata of resource {} not saved, reloading it", shortname);
           resourceMetadataLoader.loadDatapackageMetadata(resource);

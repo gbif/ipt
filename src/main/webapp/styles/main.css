@@ -1932,19 +1932,10 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     text-decoration: none;
 }
 
-.metadata-action-link:has(.link-icon-danger) {
-    color: rgb(var(--color-gbif-danger));
-    text-decoration: none;
-}
-
 .metadata-action-link:hover {
     background-color: rgba(var(--link-color), 0.05);
     text-decoration: none !important;
     filter: brightness(0.85);
-}
-
-.metadata-action-link:hover:has(.link-icon-danger) {
-    background-color: rgba(var(--color-gbif-danger), 0.05);
 }
 
 .metadata-action-link:hover:has(.link-icon-primary) {
@@ -2195,10 +2186,6 @@ code {
     fill: rgb(var(--link-color));
     height: 1em;
     vertical-align: -0.125em !important;
-}
-
-.link-icon-danger {
-    fill: rgb(var(--color-gbif-danger)) !important;
 }
 
 .link-icon-primary {

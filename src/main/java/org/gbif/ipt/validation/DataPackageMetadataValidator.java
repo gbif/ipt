@@ -22,7 +22,6 @@ import org.gbif.ipt.model.datapackage.metadata.camtrap.Taxonomic;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.voc.CamtrapMetadataSection;
 import org.gbif.ipt.model.voc.DataPackageMetadataSection;
-import org.gbif.ipt.model.voc.FrictionlessMetadataSection;
 import org.gbif.ipt.service.InvalidMetadataException;
 
 import java.util.ArrayList;
@@ -90,7 +89,7 @@ public class DataPackageMetadataValidator {
         }
       }
     } else {
-      validateFrictionless(action, metadata, null);
+      validateFrictionless(action, metadata);
       // only highlight first section has errors
       if ((action.hasActionErrors() || action.hasFieldErrors()) && !problemsEncountered) {
         problemsEncountered = true;
@@ -119,7 +118,7 @@ public class DataPackageMetadataValidator {
    *
    * @param action   BaseAction
    * @param resource resource
-   * @param section  EML document section name
+   * @param section  Camtrap DP section, or null for all; other data packages are always validated whole
    */
   public void validate(BaseAction action, Resource resource, @Nullable DataPackageMetadataSection section) {
     if (resource != null) {
@@ -128,9 +127,9 @@ public class DataPackageMetadataValidator {
       if (CAMTRAP_DP.equals(resource.getCoreType())) {
         validateCamtrap(action, (CamtrapMetadata) metadata, ((CamtrapMetadataSection) section));
       } else if (DWC_DP.equals(resource.getCoreType())) {
-        validateDwcDp(action, metadata, ((FrictionlessMetadataSection) section));
+        validateDwcDp(action, metadata);
       } else {
-        validateFrictionless(action, metadata, ((FrictionlessMetadataSection) section));
+        validateFrictionless(action, metadata);
       }
     }
   }
@@ -239,62 +238,45 @@ public class DataPackageMetadataValidator {
   }
 
   // TODO: consider making title, description and license optional in FrictionlessMetadata
-  public void validateDwcDp(BaseAction action, DataPackageMetadata metadata, FrictionlessMetadataSection section) {
-    // set default
-    if (section == null) {
-      section = FrictionlessMetadataSection.BASIC_SECTION;
-    }
+  public void validateDwcDp(BaseAction action, DataPackageMetadata metadata) {
+    Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
+        = validator.validate(metadata, BasicMetadata.class);
 
-    if (section == FrictionlessMetadataSection.BASIC_SECTION) {
-      Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
-          = validator.validate(metadata, BasicMetadata.class);
+    for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
+      String path = violation.getPropertyPath().toString();
 
-      for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
-        String path = violation.getPropertyPath().toString();
-
-        // Skip title, description, and licenses - they are sourced from EML for DwC-DP
-        if (path.equals("title") || path.equals("description") || path.startsWith("licenses")) {
-          continue;
-        }
-
-        addDefaultFieldError(action, violation);
+      // Skip title, description, and licenses - they are sourced from EML for DwC-DP
+      if (path.equals("title") || path.equals("description") || path.startsWith("licenses")) {
+        continue;
       }
+
+      addDefaultFieldError(action, violation);
     }
   }
 
   /**
-   * Validate Frictionless metadata, optionally only a part of it.
-   * </br>
-   * For each section, validation only proceeds if at least one field in the section's form has been entered.
+   * Validate Frictionless metadata (its basic part, the only one there is).
    *
    * @param action   BaseAction
    * @param metadata data package metadata
-   * @param section  EML document section name
    */
-  public void validateFrictionless(BaseAction action, DataPackageMetadata metadata, @Nullable FrictionlessMetadataSection section) {
-    // set default
-    if (section == null) {
-      section = FrictionlessMetadataSection.BASIC_SECTION;
-    }
+  public void validateFrictionless(BaseAction action, DataPackageMetadata metadata) {
+    Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
+        = validator.validate(metadata, BasicMetadata.class);
 
-    if (section == FrictionlessMetadataSection.BASIC_SECTION) {
-      Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
-          = validator.validate(metadata, BasicMetadata.class);
-
-      for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
-        if (Strings.CS.equalsAny(violation.getPropertyPath().toString(), "licenses", "licenses.name", "contributors", "sources")) {
-          action.addActionError(action.getText(violation.getMessage()));
+    for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
+      if (Strings.CS.equalsAny(violation.getPropertyPath().toString(), "licenses", "licenses.name", "contributors", "sources")) {
+        action.addActionError(action.getText(violation.getMessage()));
+      } else {
+        if (violation.getMessage().equals("validation.datapackage.metadata.license.name.required")) {
+          // remove all characters, we need the index
+          String index = RegExUtils.removeAll(violation.getPropertyPath().toString(), "[a-zA-z.\\[\\]]*");
+          action.addFieldError(
+              "metadata.licenses[" + index + "].name",
+              action.getText(action.getText(violation.getMessage()))
+          );
         } else {
-          if (violation.getMessage().equals("validation.datapackage.metadata.license.name.required")) {
-            // remove all characters, we need the index
-            String index = RegExUtils.removeAll(violation.getPropertyPath().toString(), "[a-zA-z.\\[\\]]*");
-            action.addFieldError(
-                "metadata.licenses[" + index + "].name",
-                action.getText(action.getText(violation.getMessage()))
-            );
-          } else {
-            addDefaultFieldError(action, violation);
-          }
+          addDefaultFieldError(action, violation);
         }
       }
     }

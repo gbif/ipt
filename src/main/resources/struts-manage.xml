@@ -184,13 +184,6 @@
       <result name="success" type="redirect">${baseURL}/manage/camtrap-metadata-${next}.do?r=%{#parameters.r}</result>
     </action>
 
-    <action name="datapackage-metadata-*" class="org.gbif.ipt.action.manage.DataPackageMetadataAction">
-      <interceptor-ref name="discardFailedMetadataEdits"/>
-      <interceptor-ref name="managerStack"/>
-      <result name="input">/WEB-INF/pages/manage/dp-metadata/frictionless/{1}.ftl</result>
-      <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
-    </action>
-
     <action name="source" class="org.gbif.ipt.action.manage.SourceAction">
       <result name="input">/WEB-INF/pages/manage/source.ftl</result>
       <result name="analyze" type="redirect">${baseURL}/manage/source.do?r=%{#parameters.r}&amp;id=%{#parameters.id}</result>

@@ -14,7 +14,6 @@
 package org.gbif.ipt.struts2;
 
 import org.gbif.ipt.action.manage.CamtrapMetadataAction;
-import org.gbif.ipt.action.manage.DataPackageMetadataAction;
 import org.gbif.ipt.action.manage.MetadataAction;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.Resource;
@@ -58,8 +57,6 @@ public class DiscardFailedMetadataEditsInterceptorTest {
   @Mock
   private CamtrapMetadataAction camtrapAction;
   @Mock
-  private DataPackageMetadataAction dataPackageAction;
-  @Mock
   private ResourceMetadataLoader loader;
   @Mock
   private DataDir dataDir;
@@ -85,7 +82,6 @@ public class DiscardFailedMetadataEditsInterceptorTest {
     when(invocation.getAction()).thenReturn(action);
     when(action.getResource()).thenReturn(resource);
     when(camtrapAction.getResource()).thenReturn(resource);
-    when(dataPackageAction.getResource()).thenReturn(resource);
     when(dataDir.resourceEmlFile("res")).thenReturn(emlFile);
     when(dataDir.resourceDatapackageMetadataFile("res", "camtrap-dp")).thenReturn(dataPackageFile);
     when(request.getMethod()).thenReturn("POST");
@@ -150,20 +146,10 @@ public class DiscardFailedMetadataEditsInterceptorTest {
   }
 
   @Test
-  public void failedDataPackageSaveReloadsDataPackageMetadata() throws Exception {
-    when(invocation.getAction()).thenReturn(dataPackageAction);
-    when(invocation.invoke()).thenReturn(Action.INPUT);
-    when(dataPackageAction.hasErrors()).thenReturn(true);
-
-    interceptor.intercept(invocation);
-    verify(loader).loadDatapackageMetadata(resource);
-  }
-
-  @Test
   public void neverSavedDataPackageMetadataIsKept() throws Exception {
-    when(invocation.getAction()).thenReturn(dataPackageAction);
+    when(invocation.getAction()).thenReturn(camtrapAction);
     when(invocation.invoke()).thenReturn(Action.INPUT);
-    when(dataPackageAction.hasErrors()).thenReturn(true);
+    when(camtrapAction.hasErrors()).thenReturn(true);
     Files.delete(dataPackageFile.toPath());
 
     interceptor.intercept(invocation);
