@@ -107,6 +107,8 @@
                           <svg class="gbif-heartbeat-icon [#if currentMenu=='health']active[/#if]" height="20" width="20" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="-356 246.5 90 77.6"  xml:space="preserve">
                               <path d="M-277.2,286.2h-22.9l-5,11l-10.1-43.8l-10.9,32.8h-18.6c-1.8,0-3.2,1.4-3.2,3.2c0,1.8,1.4,3.2,3.2,3.2h23.3l5.2-15.5l9.2,40l11.1-24.5h18.7c1.8,0,3.2-1.4,3.2-3.2C-274,287.7-275.4,286.2-277.2,286.2z"/>
                           </svg>
+                          [#-- in the collapsed (phone) menu the icon gets its name next to it --]
+                          <span class="d-lg-none ms-2">[@s.text name="portal.health.title"/]</span>
                           [#if healthLevel == "bad"]<span class="visually-hidden">[@s.text name="portal.health.problems"/]</span>[#elseif healthLevel == "warn"]<span class="visually-hidden">[@s.text name="portal.health.warnings"/]</span>[/#if]
                       </a>
                     </div>
@@ -147,12 +149,15 @@
                                 </ul>
                             </li>
                         </ul>
-                        <div class="show-lg-smaller d-flex gap-3 nav-item-border-top">
-                            <a class="nav-link ps-0 show-lg-smaller" href="${baseURL}/logout.do" data-post>
-                                [@s.text name="menu.logout"/]
+                        [#-- collapsed (phone) menu: account and log out as entries with icon and name, like health and language --]
+                        <div class="show-lg-smaller nav-item-border-top">
+                            <a href="${baseURL}/account.do" class="nav-link nav-link-account d-flex align-items-center py-2">
+                                [@icon name="account_circle" class="nav-menu-icon"/]
+                                <span class="ms-2">[@s.text name="menu.account"/]<small class="d-block text-muted">${Session.curr_user.email}</small></span>
                             </a>
-                            <a href="${baseURL}/account.do" class="nav-link show-lg-smaller nav-link-account">
-                                ${Session.curr_user.email}
+                            <a class="nav-link d-flex align-items-center py-2" href="${baseURL}/logout.do" data-post>
+                                [@icon name="logout" class="nav-menu-icon"/]
+                                <span class="ms-2">[@s.text name="menu.logout"/]</span>
                             </a>
                         </div>
                     [#else]

@@ -145,25 +145,28 @@
                         <span><@s.text name="admin.vocabulary.usedBy.desc"/></span>
                     </div>
                     <#if usedBy?has_content>
-                        <table class="ov-table ext-usage">
-                            <thead>
-                            <tr>
-                                <th><@s.text name="admin.extension.title"/></th>
-                                <th><@s.text name="admin.extensions.col.terms"/></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <#list usedBy as u>
+                        <#-- scrolls sideways on a phone instead of widening the page -->
+                        <div class="table-responsive">
+                            <table class="ov-table ext-usage">
+                                <thead>
                                 <tr>
-                                    <td>
-                                        <a class="resource-table-link" href="${baseURL}/${vocabularyArea}/extension.do?id=${u.extension.rowType?url}">${u.extension.title}</a>
-                                        <div class="ext-shortname">${u.extension.rowType}</div>
-                                    </td>
-                                    <td><#list u.terms as p><a href="${baseURL}/${vocabularyArea}/extension.do?id=${u.extension.rowType?url}#${p.qualname?url}">${p.name}</a><#sep>, </#sep></#list></td>
+                                    <th><@s.text name="admin.extension.title"/></th>
+                                    <th><@s.text name="admin.extensions.col.terms"/></th>
                                 </tr>
-                            </#list>
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                <#list usedBy as u>
+                                    <tr>
+                                        <td>
+                                            <a class="resource-table-link" href="${baseURL}/${vocabularyArea}/extension.do?id=${u.extension.rowType?url}">${u.extension.title}</a>
+                                            <div class="ext-shortname">${u.extension.rowType}</div>
+                                        </td>
+                                        <td><#list u.terms as p><a href="${baseURL}/${vocabularyArea}/extension.do?id=${u.extension.rowType?url}#${p.qualname?url}">${p.name}</a><#sep>, </#sep></#list></td>
+                                    </tr>
+                                </#list>
+                                </tbody>
+                            </table>
+                        </div>
                     <#else>
                         <p class="ex-muted text-smaller mb-0"><#if isDefault><@s.text name="admin.extensions.usedBy.ipt"/><#else><@s.text name="admin.extensions.usedBy.noExtension"/></#if></p>
                     </#if>

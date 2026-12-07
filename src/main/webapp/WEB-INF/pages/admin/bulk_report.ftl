@@ -108,55 +108,58 @@
             </div>
         </div>
 
-        <table class="ov-table bp-table bp-runtable">
-            <thead>
-            <tr>
-                <th><@s.text name="admin.bulk.col.resource"/></th>
-                <th><@s.text name="admin.bulk.col.result"/></th>
-                <th class="bp-hide-md"><@s.text name="admin.bulk.col.visibility"/></th>
-                <th><span class="visually-hidden"><@s.text name="admin.bulk.col.actions"/></span></th>
-            </tr>
-            </thead>
-            <tbody>
-            <#compress>
-            <#list runPage.items as item>
-                    <#assign st = item.state?string/>
-                    <#assign logOpen = openLogs?seq_contains(item.shortname)/>
-                    <tr class="bp-row" data-sn="${item.shortname}" data-state="${action.getText('admin.bulk.state.' + st)}"
-                        data-version="<#if st == "PUBLISHED">${item.nextVersion}<#else>${item.previousVersion!}</#if>" data-error="${item.error!}">
-                        <td class="bp-name">
-                            <a class="resource-table-link" href="${baseURL}/manage/resource.do?r=${item.shortname?url('UTF-8')}" target="_blank">${item.title}</a>
-                            <span class="bp-sn">${item.shortname}</span>
-                        </td>
-                        <td>
-                            <@result item/>
-                            <#if logOpen>
-                                <ol class="pub-log-list bp-log">
-                                    <#list item.messages as msg>
-                                        <li class="${msg.level}"><span class="pub-tm">${msg.date?time?string("HH:mm:ss")}</span><span class="pub-lv">${msg.level}</span><span>${msg.message}</span></li>
-                                    <#else>
-                                        <li><span></span><span></span><span><@s.text name="admin.bulk.log.empty"/></span></li>
-                                    </#list>
-                                </ol>
-                            </#if>
-                        </td>
-                        <td class="bp-hide-md">
-                            <span class="text-nowrap fs-smaller-2 status-pill status-${item.status?string?lower_case}">
-                                <@icon name=(item.status?string == "PUBLIC" || item.status?string == "PRIVATE")?then("radio_button_unchecked", "circle")/><span><@s.text name="manage.home.visible.${item.status?string?lower_case}"/></span>
-                            </span>
-                        </td>
-                        <td>
-                            <div class="bp-acts">
-                                <#if item.messages?has_content>
-                                    <button type="button" class="ex-act" data-log="${item.shortname}" aria-expanded="${logOpen?c}"><@s.text name="admin.bulk.log"/></button>
+        <#-- scrolls sideways on a phone instead of widening the page -->
+        <div class="table-responsive">
+            <table class="ov-table bp-table bp-runtable">
+                <thead>
+                <tr>
+                    <th><@s.text name="admin.bulk.col.resource"/></th>
+                    <th><@s.text name="admin.bulk.col.result"/></th>
+                    <th class="bp-hide-md"><@s.text name="admin.bulk.col.visibility"/></th>
+                    <th><span class="visually-hidden"><@s.text name="admin.bulk.col.actions"/></span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <#compress>
+                <#list runPage.items as item>
+                        <#assign st = item.state?string/>
+                        <#assign logOpen = openLogs?seq_contains(item.shortname)/>
+                        <tr class="bp-row" data-sn="${item.shortname}" data-state="${action.getText('admin.bulk.state.' + st)}"
+                            data-version="<#if st == "PUBLISHED">${item.nextVersion}<#else>${item.previousVersion!}</#if>" data-error="${item.error!}">
+                            <td class="bp-name">
+                                <a class="resource-table-link" href="${baseURL}/manage/resource.do?r=${item.shortname?url('UTF-8')}" target="_blank">${item.title}</a>
+                                <span class="bp-sn">${item.shortname}</span>
+                            </td>
+                            <td>
+                                <@result item/>
+                                <#if logOpen>
+                                    <ol class="pub-log-list bp-log">
+                                        <#list item.messages as msg>
+                                            <li class="${msg.level}"><span class="pub-tm">${msg.date?time?string("HH:mm:ss")}</span><span class="pub-lv">${msg.level}</span><span>${msg.message}</span></li>
+                                        <#else>
+                                            <li><span></span><span></span><span><@s.text name="admin.bulk.log.empty"/></span></li>
+                                        </#list>
+                                    </ol>
                                 </#if>
-                            </div>
-                        </td>
-                    </tr>
-            </#list>
-            </#compress>
-            </tbody>
-        </table>
+                            </td>
+                            <td class="bp-hide-md">
+                                <span class="text-nowrap fs-smaller-2 status-pill status-${item.status?string?lower_case}">
+                                    <@icon name=(item.status?string == "PUBLIC" || item.status?string == "PRIVATE")?then("radio_button_unchecked", "circle")/><span><@s.text name="manage.home.visible.${item.status?string?lower_case}"/></span>
+                                </span>
+                            </td>
+                            <td>
+                                <div class="bp-acts">
+                                    <#if item.messages?has_content>
+                                        <button type="button" class="ex-act" data-log="${item.shortname}" aria-expanded="${logOpen?c}"><@s.text name="admin.bulk.log"/></button>
+                                    </#if>
+                                </div>
+                            </td>
+                        </tr>
+                </#list>
+                </#compress>
+                </tbody>
+            </table>
+        </div>
         <nav class="bp-pager" id="bp-run-pager" aria-label="${action.getText('portal.home.pages')}"></nav>
     </div>
 </#if>

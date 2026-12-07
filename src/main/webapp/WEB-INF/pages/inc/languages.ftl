@@ -23,6 +23,8 @@
     <li class="nav-item dropdown">
         <a class="nav-link" href="#" id="languageDropdownLink" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="[@s.text name='portal.language.title'/]">
             [@icon name="translate" class="gbif-translate-icon"/]
+            [#-- in the collapsed (phone) menu the icon gets its name next to it --]
+            <span class="d-lg-none ms-2">[@s.text name='portal.language.title'/]</span>
         </a>
         <ul class="dropdown-menu dropdown-menu-end dropdown-menu-light text-light fs-smaller" aria-labelledby="languageDropdownLink">
             [#list interfaceLanguges as lang, name]

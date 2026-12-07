@@ -112,62 +112,65 @@
                         <input type="search" id="bp-q" class="form-control form-control-sm" placeholder="${action.getText('admin.bulk.search')}" aria-label="${action.getText('admin.bulk.search')}" autocomplete="off">
                     </div>
 
-                    <table class="ov-table bp-table">
-                        <thead>
-                        <tr>
-                            <th class="bp-ck"><span class="visually-hidden"><@s.text name="admin.bulk.col.include"/></span></th>
-                            <th><@s.text name="admin.bulk.col.resource"/></th>
-                            <th class="bp-hide-md"><@s.text name="admin.bulk.col.visibility"/></th>
-                            <th><@s.text name="admin.bulk.col.changes"/></th>
-                            <th><@s.text name="admin.bulk.col.version"/></th>
-                            <th><@s.text name="admin.bulk.col.ready"/></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <#-- compressed and flags only when true: IPTs can have hundreds of resources -->
-                        <#compress>
-                        <#list rows as row>
-                            <tr class="bp-row" data-sn="${row.shortname}"<#if row.changed> data-changed</#if><#if !row.notReady??> data-ready</#if><#if row.status == "REGISTERED"> data-registered</#if><#if row.autoPublishing?has_content> data-auto</#if><#if row.liveSources> data-live</#if>>
-                                <td class="bp-ck"><input type="checkbox" class="form-check-input" data-ck aria-labelledby="bp-t${row?index}"></td>
-                                <td class="bp-name">
-                                    <a class="resource-table-link" id="bp-t${row?index}" href="${baseURL}/manage/resource.do?r=${row.shortname?url('UTF-8')}" target="_blank">${row.title}</a>
-                                    <@formatPill row.format/>
-                                    <#if row.autoPublishing?has_content><span class="bp-auto" title="${action.getText('manage.home.autoPublishing')}"><@icon name="autorenew"/> ${row.autoPublishing?lower_case}</span></#if>
-                                    <span class="bp-sn">${row.shortname}</span>
-                                </td>
-                                <td class="bp-hide-md"><@statusPill status=row.status?string pending=(row.pendingStatus!"")?string/></td>
-                                <td class="bp-chg">
-                                    <#if row.neverPublished>
-                                        <span class="bp-dot yes"></span><@s.text name="admin.bulk.changes.never"/>
-                                    <#elseif row.pendingStatus??>
-                                        <span class="bp-dot yes"></span><@s.text name="admin.bulk.changes.visibility"><@s.param><@s.text name="resource.status.${row.pendingStatus?lower_case}"/></@s.param></@s.text>
-                                    <#elseif row.changes?has_content>
-                                        <span class="bp-dot yes"></span><@s.text name="admin.bulk.changes.changed"/>: <#list row.changes as c><@s.text name="admin.bulk.changes.${c}"/><#sep>, </#sep></#list>
-                                    <#elseif row.liveSources>
-                                        <span class="bp-dot live"></span><@s.text name="admin.bulk.changes.live"/>
-                                        <small class="bp-sub"><@s.text name="admin.bulk.changes.live.help"/></small>
-                                    <#else>
-                                        <span class="bp-dot"></span><@s.text name="admin.bulk.changes.none"><@s.param>${row.lastPublished?date?string["d MMM yyyy"]}</@s.param></@s.text>
-                                    </#if>
-                                </td>
-                                <td class="bp-ver">
-                                    <#if row.lastVersion?has_content>${row.lastVersion}<#else>–</#if><span class="bp-next"> <@icon name="arrow_forward"/> <b>${row.nextVersion}</b></span>
-                                </td>
-                                <td class="bp-ready">
-                                    <#if row.notReady??>
-                                        <span class="bp-bad"><@icon name=(row.notReady.kind == "LOCKED")?then("lock", "error")/> <#list row.notReady.textKeys as key><@s.text name=key/><#sep>, </#list></span>
-                                        <#if row.notReady.kind != "DELETED">
-                                            <small class="bp-sub"><a href="${baseURL}/manage/resource.do?r=${row.shortname?url('UTF-8')}" target="_blank"><@s.text name="admin.bulk.openResource"/></a></small>
-                                        </#if>
-                                    <#else>
-                                        <span class="bp-ok"><@icon name="check"/> <@s.text name="admin.bulk.ready"/></span>
-                                    </#if>
-                                </td>
+                    <#-- scrolls sideways on a phone instead of widening the page -->
+                    <div class="table-responsive">
+                        <table class="ov-table bp-table">
+                            <thead>
+                            <tr>
+                                <th class="bp-ck"><span class="visually-hidden"><@s.text name="admin.bulk.col.include"/></span></th>
+                                <th><@s.text name="admin.bulk.col.resource"/></th>
+                                <th class="bp-hide-md"><@s.text name="admin.bulk.col.visibility"/></th>
+                                <th><@s.text name="admin.bulk.col.changes"/></th>
+                                <th><@s.text name="admin.bulk.col.version"/></th>
+                                <th><@s.text name="admin.bulk.col.ready"/></th>
                             </tr>
-                        </#list>
-                        </#compress>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                            <#-- compressed and flags only when true: IPTs can have hundreds of resources -->
+                            <#compress>
+                            <#list rows as row>
+                                <tr class="bp-row" data-sn="${row.shortname}"<#if row.changed> data-changed</#if><#if !row.notReady??> data-ready</#if><#if row.status == "REGISTERED"> data-registered</#if><#if row.autoPublishing?has_content> data-auto</#if><#if row.liveSources> data-live</#if>>
+                                    <td class="bp-ck"><input type="checkbox" class="form-check-input" data-ck aria-labelledby="bp-t${row?index}"></td>
+                                    <td class="bp-name">
+                                        <a class="resource-table-link" id="bp-t${row?index}" href="${baseURL}/manage/resource.do?r=${row.shortname?url('UTF-8')}" target="_blank">${row.title}</a>
+                                        <@formatPill row.format/>
+                                        <#if row.autoPublishing?has_content><span class="bp-auto" title="${action.getText('manage.home.autoPublishing')}"><@icon name="autorenew"/> ${row.autoPublishing?lower_case}</span></#if>
+                                        <span class="bp-sn">${row.shortname}</span>
+                                    </td>
+                                    <td class="bp-hide-md"><@statusPill status=row.status?string pending=(row.pendingStatus!"")?string/></td>
+                                    <td class="bp-chg">
+                                        <#if row.neverPublished>
+                                            <span class="bp-dot yes"></span><@s.text name="admin.bulk.changes.never"/>
+                                        <#elseif row.pendingStatus??>
+                                            <span class="bp-dot yes"></span><@s.text name="admin.bulk.changes.visibility"><@s.param><@s.text name="resource.status.${row.pendingStatus?lower_case}"/></@s.param></@s.text>
+                                        <#elseif row.changes?has_content>
+                                            <span class="bp-dot yes"></span><@s.text name="admin.bulk.changes.changed"/>: <#list row.changes as c><@s.text name="admin.bulk.changes.${c}"/><#sep>, </#sep></#list>
+                                        <#elseif row.liveSources>
+                                            <span class="bp-dot live"></span><@s.text name="admin.bulk.changes.live"/>
+                                            <small class="bp-sub"><@s.text name="admin.bulk.changes.live.help"/></small>
+                                        <#else>
+                                            <span class="bp-dot"></span><@s.text name="admin.bulk.changes.none"><@s.param>${row.lastPublished?date?string["d MMM yyyy"]}</@s.param></@s.text>
+                                        </#if>
+                                    </td>
+                                    <td class="bp-ver">
+                                        <#if row.lastVersion?has_content>${row.lastVersion}<#else>–</#if><span class="bp-next"> <@icon name="arrow_forward"/> <b>${row.nextVersion}</b></span>
+                                    </td>
+                                    <td class="bp-ready">
+                                        <#if row.notReady??>
+                                            <span class="bp-bad"><@icon name=(row.notReady.kind == "LOCKED")?then("lock", "error")/> <#list row.notReady.textKeys as key><@s.text name=key/><#sep>, </#list></span>
+                                            <#if row.notReady.kind != "DELETED">
+                                                <small class="bp-sub"><a href="${baseURL}/manage/resource.do?r=${row.shortname?url('UTF-8')}" target="_blank"><@s.text name="admin.bulk.openResource"/></a></small>
+                                            </#if>
+                                        <#else>
+                                            <span class="bp-ok"><@icon name="check"/> <@s.text name="admin.bulk.ready"/></span>
+                                        </#if>
+                                    </td>
+                                </tr>
+                            </#list>
+                            </#compress>
+                            </tbody>
+                        </table>
+                    </div>
                     <nav class="bp-pager" id="bp-setup-pager" aria-label="${action.getText('portal.home.pages')}"></nav>
                     <p class="bp-empty" id="bp-nomatch" hidden><@s.text name="admin.bulk.noMatch"/></p>
                 <#else>

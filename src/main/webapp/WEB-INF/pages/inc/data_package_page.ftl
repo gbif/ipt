@@ -226,24 +226,27 @@
                         <span><#if resourceCount gt 0><@s.text name="admin.extensions.usedBy.count"><@s.param>${resourceCount}</@s.param></@s.text> · </#if><@s.text name="admin.dataPackage.usedBy.desc"/></span>
                     </div>
                     <#if usage?has_content>
-                        <table class="ov-table ext-usage">
-                            <thead>
-                            <tr>
-                                <th><@s.text name="admin.extension.col.resource"/></th>
-                                <th><@s.text name="admin.dataPackage.col.tablesMapped"/></th>
-                                <th class="text-end"><@s.text name="admin.dataPackage.col.fieldsMapped"/></th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <#list usage as u>
-                                <tr<#if u?index gte 5> class="ext-more-row" hidden</#if>>
-                                    <td><a class="resource-table-link" href="${baseURL}/manage/resource.do?r=${u.resource.shortname?url}">${action.titleOf(u.resource)}</a><div class="ext-shortname">${u.resource.shortname}</div></td>
-                                    <td class="dp-usage-tables"><#if u.tables?has_content><#list u.tables as t><a href="#anchor-ext-group-${t.name}">${t.title!t.name}</a><#sep>, </#sep></#list><#else><span class="ex-muted"><@s.text name="admin.extensions.usedBy.none"/></span></#if></td>
-                                    <td class="ext-n">${u.fieldsMapped}</td>
+                        <#-- scrolls sideways on a phone instead of widening the page -->
+                        <div class="table-responsive">
+                            <table class="ov-table ext-usage">
+                                <thead>
+                                <tr>
+                                    <th><@s.text name="admin.extension.col.resource"/></th>
+                                    <th><@s.text name="admin.dataPackage.col.tablesMapped"/></th>
+                                    <th class="text-end"><@s.text name="admin.dataPackage.col.fieldsMapped"/></th>
                                 </tr>
-                            </#list>
-                            </tbody>
-                        </table>
+                                </thead>
+                                <tbody>
+                                <#list usage as u>
+                                    <tr<#if u?index gte 5> class="ext-more-row" hidden</#if>>
+                                        <td><a class="resource-table-link" href="${baseURL}/manage/resource.do?r=${u.resource.shortname?url}">${action.titleOf(u.resource)}</a><div class="ext-shortname">${u.resource.shortname}</div></td>
+                                        <td class="dp-usage-tables"><#if u.tables?has_content><#list u.tables as t><a href="#anchor-ext-group-${t.name}">${t.title!t.name}</a><#sep>, </#sep></#list><#else><span class="ex-muted"><@s.text name="admin.extensions.usedBy.none"/></span></#if></td>
+                                        <td class="ext-n">${u.fieldsMapped}</td>
+                                    </tr>
+                                </#list>
+                                </tbody>
+                            </table>
+                        </div>
                         <#if resourceCount gt 5>
                             <button type="button" class="ex-link-btn ext-usage-all" id="ext-usage-all"><@s.text name="admin.extension.usedBy.showAll"/>: ${resourceCount}<@icon name="expand_more" class="ex-chev"/></button>
                         </#if>

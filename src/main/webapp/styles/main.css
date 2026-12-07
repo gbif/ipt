@@ -855,6 +855,17 @@ footer a {
     margin: 0 5px;
 }
 
+/* phone: the links wrap, so space them instead of separators left at a line's end */
+@media (max-width: 575.98px) {
+    .ipt-footer-item:after {
+        content: none;
+    }
+
+    footer .list-inline-item {
+        margin: 0 8px;
+    }
+}
+
 .footer-gbif-logo {
     width: 55px;
 }
@@ -1079,6 +1090,64 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     text-decoration: underline !important;
 }
 /* Custom alerts colors END */
+
+/* the messages above a page heading (inc/action_alerts.ftl, and the overview's own in .ov-alerts) in the page-state
+   banners' look (overview.css .ov-banner): a light tint with a border, small text, the icon and a small close button
+   centred on the text */
+#action-alerts .alert, .ov-alerts > .alert {
+    padding: 12px 14px;
+    margin-bottom: 16px;
+    font-size: .875rem;
+    color: #212529;
+    border-radius: 8px;
+    gap: 12px;
+    align-items: center;
+}
+#action-alerts .alert > .me-3, .ov-alerts > .alert > .me-3 {
+    margin: 0 !important;
+    line-height: 1;
+}
+#action-alerts .alert > .me-3 > .material-icon, .ov-alerts > .alert > .me-3 > .material-icon {
+    margin: 0 !important;
+    width: 20px;
+    height: 20px;
+}
+#action-alerts .alert > .overflow-x-hidden, .ov-alerts > .alert > .overflow-x-hidden {
+    padding-top: 0 !important;
+    flex: 1;
+    min-width: 0;
+}
+#action-alerts .alert-success, .ov-alerts > .alert-success {
+    background: rgba(var(--alert-success-icon-color), .05);
+    border: 1px solid rgba(var(--alert-success-icon-color), .4);
+}
+#action-alerts .alert-warning, .ov-alerts > .alert-warning {
+    background: rgba(var(--alert-warning-icon-color), .05);
+    border: 1px solid rgba(var(--alert-warning-icon-color), .4);
+}
+#action-alerts .alert-danger, .ov-alerts > .alert-danger {
+    background: rgba(var(--color-gbif-danger), .05);
+    border: 1px solid rgba(var(--color-gbif-danger), .4);
+}
+#action-alerts .alert a, .ov-alerts > .alert a {
+    color: inherit !important;
+}
+#action-alerts .alert-dismissible, .ov-alerts > .alert-dismissible {
+    padding-right: 14px;
+}
+#action-alerts .alert-dismissible .btn-close, .ov-alerts > .alert-dismissible .btn-close {
+    position: static;
+    flex: none;
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    margin: 0;
+    background-size: 12px;
+    opacity: .45;
+}
+#action-alerts .alert-dismissible .btn-close:hover, .ov-alerts > .alert-dismissible .btn-close:hover {
+    opacity: .8;
+}
 
 
 /* GBIF gray colored outline button START */
@@ -1710,6 +1779,13 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 .material-icon.account-dropdown-icon {
     fill: rgb(var(--color-gbif-primary));
     margin-right: 8px;
+}
+
+/* account and log out in the collapsed (phone) menu, as big as the heartbeat and language icons above them */
+.material-icon.nav-menu-icon {
+    width: 20px;
+    height: 20px;
+    fill: rgb(var(--navbar-link-color));
 }
 
 /* the language menu's icon in the navbar, as big as the heartbeat icon next to it */
@@ -2727,6 +2803,30 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     .main-content-container {
         padding-right: 0 !important;
         padding-left: 0 !important;
+    }
+}
+
+/* phone: the alerts above a page heading (container px-0, as wide as the heading box on wider screens) get the 12px the
+   heading box is inset by, instead of running from screen edge to screen edge; !important beats Bootstrap's px-0 */
+@media (max-width: 575.98px) {
+    /* not the public resource page's preview bar, which pads itself */
+    :not(.rp-preview-sticky) > .container.px-0 {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+}
+
+/* phone: a boxed page (manage + portal home, users, organisations, scheduled) is as wide as the screen, so its border would
+   show as lines above and below the content only; !important beats Bootstrap's .border, .rounded, .mt-4 and .py-4 */
+@media (max-width: 575.98px) {
+    .main-content-container.border {
+        border: 0 !important;
+        border-radius: 0 !important;
+        margin-top: 16px !important;
+    }
+    /* without the border, the box's own top padding is only a gap under the heading */
+    .main-content-container.border > :first-child {
+        padding-top: 0 !important;
     }
 }
 

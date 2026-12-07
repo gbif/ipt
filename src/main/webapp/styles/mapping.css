@@ -107,6 +107,18 @@
 .mp-fhead-acts .ov-link-btn { font-size: 0.75rem; color: #6c757d; }
 .mp-fhead-acts .ov-link-btn:hover { color: rgb(var(--color-gbif-primary)); }
 .mp-seg .mp-count:empty { display: none; }
+
+/* phone: the section description on its own line, the toolbar's filter as a 2 x 2 grid and a full-width search */
+@media (max-width: 575.98px) {
+    .mp-sec-head > span { order: 3; flex-basis: 100%; }
+    .mp-sec-head > .mp-seg { margin-left: auto; }
+    .mp-toolbar > .mp-seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .mp-toolbar > .mp-seg[hidden] { display: none; }
+    .mp-toolbar > .mp-seg button { justify-content: center; padding: 5px 8px; }
+    .mp-toolbar > .mp-seg button:nth-child(2n) { border-right: 0; }
+    .mp-toolbar > .mp-seg button:nth-child(-n+2) { border-bottom: 1px solid #dee2e6; }
+    .mp-toolbar input[type=search] { width: 100%; }
+}
 .mp-group { border: 1px solid #dee2e6; border-radius: 8px; margin-bottom: 10px; scroll-margin-top: calc(var(--ov-bars-height) + 54px + 10px); }
 .mp-group[hidden] { display: none; }
 .mp-group-h { display: flex; gap: 10px; align-items: center; padding: 8px 12px; cursor: pointer; background: #fafafa; border: 0; border-radius: 8px; width: 100%; text-align: left; }

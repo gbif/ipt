@@ -64,3 +64,14 @@ table.dataTable.mh-table { --dt-column-ordering_alpha: 0; --dt-row_alpha-stripe:
 
 /* messages above the table: the box below already has its own top margin */
 #action-alerts .alert:last-child { margin-bottom: 0; }
+
+/* phone: DataTables stacks and centres the top row; instead the count on the left, the organization filter full width,
+   the search taking what the Create new button leaves */
+@media (max-width: 575.98px) {
+    #rtable_wrapper div.dt-layout-row:first-child div.dt-layout-start { text-align: left; }
+    #rtable_wrapper div.dt-layout-end { justify-content: flex-start; text-align: left; }
+    #rtable_wrapper div.dt-layout-end > .mh-toolbar { flex-basis: 100%; margin: 0; }
+    .mh-toolbar .select2-container { max-width: none; width: 100% !important; }
+    #rtable_wrapper div.dt-layout-end > .dt-search { flex: 1; margin: 0; }
+    #rtable_wrapper div.dt-layout-end > .dt-search input.dt-input { width: 100%; }
+}

@@ -88,7 +88,12 @@
     </#if>
     <#local shownVersion><#if version??>${version.toPlainString()}<#else>${latestVersion}</#if></#local>
     <#local shownVersion = shownVersion?markup_string/>
-    <#local isLatest = shownVersion == latestVersion/>
+    <#-- a data package's latest version comes as 49.0, its versions as 49: compared without a trailing .0 (not as
+         numbers, 1.10 and 1.1 are different versions), and shown without it when the versions have none -->
+    <#local isLatest = shownVersion?replace("\\.0$", "", "r") == latestVersion?replace("\\.0$", "", "r")/>
+    <#if !shownVersion?contains(".")>
+        <#local latestVersion = latestVersion?replace("\\.0$", "", "r")/>
+    </#if>
     <#local dateHtml>
         <#if pubDate?is_date><span property="dc:issued">${pubDate?date?string.long}</span><#elseif pubDateText?has_content><span property="dc:issued">${pubDateText}</span></#if>
     </#local>

@@ -21,8 +21,10 @@
 .ov-head-left .ov-acts .top-button.ov-more-btn { min-width: 0; min-height: 0; height: calc(1.5em + 10px); padding: 0 8px !important; }
 /* a long resource title in the breadcrumb is cut to about the width of a short page title; the full title is in its title attribute */
 .ov-head-left .breadcrumb { flex-wrap: nowrap; }
-.ov-head-left .breadcrumb-item { min-width: 0; white-space: nowrap; }
-.ov-head-left .breadcrumb-item.ov-crumb-resource { max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
+/* only the resource name is shortened when the crumbs don't fit; the others keep their width, else "Manage" is squeezed
+   under its text and runs into the next crumb's "/" */
+.ov-head-left .breadcrumb-item { min-width: 0; white-space: nowrap; flex-shrink: 0; }
+.ov-head-left .breadcrumb-item.ov-crumb-resource { flex-shrink: 1; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
 .ov-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ov-acts form { display: inline-block; margin: 0; }
 .ov-acts .top-button.ov-more-btn { min-width: calc(1.75em + 14px); min-height: calc(1.75em + 14px); display: inline-flex; align-items: center; justify-content: center; }

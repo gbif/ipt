@@ -228,3 +228,12 @@ a.ext-tag-voc:hover { text-decoration: underline; }
 .dpu-unaffected { font-size: 0.8rem; }
 /* narrow screens: table names wrap at their hyphens, not inside words */
 @media (max-width: 767.98px) { .dpu-table td.ext-mono { width: auto; white-space: normal; overflow-wrap: normal; } }
+
+/* phone: each row of the extensions and data packages lists as one block: name, version, used by, actions */
+@media (max-width: 575.98px) {
+    .ex-table thead { display: none; }
+    .ex-table, .ex-table tbody, .ex-table tr, .ex-table td { display: block; width: 100%; }
+    .ex-table tr { border-bottom: 1px solid #f1f3f5; padding: 6px 0; }
+    .ex-table td { border-bottom: 0; padding: 2px 8px; }
+    .ex-table td.ex-hide-md, .ex-table td:empty { display: none; }
+}

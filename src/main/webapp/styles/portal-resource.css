@@ -34,8 +34,9 @@
 .rp-bar i { display: block; height: 100%; min-width: 2px; background: rgb(var(--color-gbif-primary)); border-radius: 5px; }
 .rp-bar-n { text-align: end; font-variant-numeric: tabular-nums; }
 @media (max-width: 575.98px) {
-    .rp-bars { grid-template-columns: minmax(0, 1fr) auto; }
-    .rp-bar { grid-column: 1 / -1; order: 1; }
+    /* label and count on one line, the bar under them: dense packing puts the count back next to its label */
+    .rp-bars { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row dense; }
+    .rp-bar { grid-column: 1 / -1; margin-bottom: 6px; }
 }
 
 /* versions as a timeline */
@@ -56,6 +57,11 @@
 /* the version line under the heading (macro versionLine) */
 .rp-version-line { font-size: .8125rem; color: #6c757d; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 0 6px; }
 .rp-version-line .rp-sep { color: #adb5bd; }
+/* phone: one part per line instead of separators left at a line's start or end */
+@media (max-width: 575.98px) {
+    .rp-version-line { flex-direction: column; align-items: flex-start; }
+    .rp-version-line .rp-sep { display: none; }
+}
 
 /* coverage */
 .rp-coverage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }

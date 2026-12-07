@@ -195,25 +195,28 @@
                             <span><#if resourceCount gt 0><@s.text name="admin.extensions.usedBy.count"><@s.param>${resourceCount}</@s.param></@s.text> · </#if><@s.text name="admin.extension.usedBy.desc"/></span>
                         </div>
                         <#if usage?has_content>
-                            <table class="ov-table ext-usage">
-                                <thead>
-                                <tr>
-                                    <th><@s.text name="admin.extension.col.resource"/></th>
-                                    <th><@s.text name="admin.extension.col.termsMapped"/></th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <#list usage as u>
-                                    <tr<#if u?index gte 5> class="ext-more-row" hidden</#if>>
-                                        <td><a class="resource-table-link" href="${baseURL}/manage/resource.do?r=${u.resource.shortname?url}">${action.titleOf(u.resource)}</a><div class="ext-shortname">${u.resource.shortname}</div></td>
-                                        <td class="ext-mapped">
-                                            <span class="ext-bar"><i style="width:${(properties?size > 0)?then(u.termsMapped * 100 / properties?size, 0)?c}%"></i></span>
-                                            <span class="ext-n">${u.termsMapped} / ${properties?size}</span>
-                                        </td>
+                            <#-- scrolls sideways on a phone instead of widening the page -->
+                            <div class="table-responsive">
+                                <table class="ov-table ext-usage">
+                                    <thead>
+                                    <tr>
+                                        <th><@s.text name="admin.extension.col.resource"/></th>
+                                        <th><@s.text name="admin.extension.col.termsMapped"/></th>
                                     </tr>
-                                </#list>
-                                </tbody>
-                            </table>
+                                    </thead>
+                                    <tbody>
+                                    <#list usage as u>
+                                        <tr<#if u?index gte 5> class="ext-more-row" hidden</#if>>
+                                            <td><a class="resource-table-link" href="${baseURL}/manage/resource.do?r=${u.resource.shortname?url}">${action.titleOf(u.resource)}</a><div class="ext-shortname">${u.resource.shortname}</div></td>
+                                            <td class="ext-mapped">
+                                                <span class="ext-bar"><i style="width:${(properties?size > 0)?then(u.termsMapped * 100 / properties?size, 0)?c}%"></i></span>
+                                                <span class="ext-n">${u.termsMapped} / ${properties?size}</span>
+                                            </td>
+                                        </tr>
+                                    </#list>
+                                    </tbody>
+                                </table>
+                            </div>
                             <#if resourceCount gt 5>
                                 <button type="button" class="ex-link-btn ext-usage-all" id="ext-usage-all"><@s.text name="admin.extension.usedBy.showAll"/>: ${resourceCount}<@icon name="expand_more" class="ex-chev"/></button>
                             </#if>
