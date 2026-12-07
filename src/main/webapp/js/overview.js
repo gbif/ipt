@@ -1349,15 +1349,15 @@ $(document).ready(function () {
             }
         });
 
-        // icon for the remove button
+        // icon for the remove button: the Material delete icon from the sprite (its URL is on #dialog-confirm, inc/menu.ftl)
         var xIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        var xIconPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        var xIconUse = document.createElementNS("http://www.w3.org/2000/svg", "use");
+        var sprite = (document.getElementById("dialog-confirm") || {getAttribute: function () { return null; }}).getAttribute("data-icons");
         xIcon.setAttribute("class", "icon-button-svg");
         xIcon.setAttribute("focusable", "false");
         xIcon.setAttribute("aria-hidden", "true");
-        xIcon.setAttribute("viewBox", "0 0 24 24");
-        xIconPath.setAttribute("d", "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z");
-        xIcon.appendChild(xIconPath);
+        xIconUse.setAttribute("href", (sprite || "") + "#delete");
+        xIcon.appendChild(xIconUse);
 
         removeButton.appendChild(xIcon);
 

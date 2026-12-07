@@ -30,9 +30,6 @@
         <#return action.getText(key)/>
     </#function>
 
-    <#macro icn path>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
-    </#macro>
 
     <#--
       One method step. The script numbers the cards and sets the textarea id/name (eml.methodSteps[i]) after every add,
@@ -44,14 +41,14 @@
         <div class="ms-step<#if posted?has_content> invalid</#if>" data-step>
             <div class="ms-step-head">
                 <span class="party-grip" title="${t('eml.party.dragToReorder')}" aria-hidden="true">
-                    <@icn "M9 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-6 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>
+                    <@icon "drag_indicator"/>
                 </span>
                 <label class="ms-step-title" for="${name}" data-step-title><#if index?has_content>${t('manage.metadata.methods.step')?replace('{0}', (index + 1)?c)}</#if></label>
                 <span class="party-order">
-                    <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}"><@icn "M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></button>
-                    <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}"><@icn "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></button>
+                    <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}"><@icon "keyboard_arrow_up"/></button>
+                    <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}"><@icon "keyboard_arrow_down"/></button>
                 </span>
-                <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('manage.metadata.methods.removeStep')}" title="${t('manage.metadata.methods.removeStep')}"><@icn "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></button>
+                <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('manage.metadata.methods.removeStep')}" title="${t('manage.metadata.methods.removeStep')}"><@icon "delete"/></button>
             </div>
             <textarea class="form-control" rows="4" id="${name}" name="${name}">${value}</textarea>
             <#if posted?has_content>

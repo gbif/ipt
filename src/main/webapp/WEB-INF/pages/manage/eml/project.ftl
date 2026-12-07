@@ -60,15 +60,9 @@
         <#return directory + identifier/>
     </#function>
 
-    <#macro icn path>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
-    </#macro>
-    <#assign binPath = "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-    <#assign copyPath = "M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
-    <#assign plusPath = "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
 
     <#macro removeValueButton>
-        <button type="button" class="party-icon-btn party-icon-danger" data-act="rm-rep" aria-label="${t('eml.party.removeValue')}" title="${t('eml.party.removeValue')}"><@icn binPath/></button>
+        <button type="button" class="party-icon-btn party-icon-danger" data-act="rm-rep" aria-label="${t('eml.party.removeValue')}" title="${t('eml.party.removeValue')}"><@icon "delete"/></button>
     </#macro>
 
     <#-- a plain text input; name is the full form name, path its part inside the card (data-name) -->
@@ -113,7 +107,7 @@
         <div class="party-summary" data-act="toggle" tabindex="0" role="button" aria-expanded="false">
             <#if grip>
                 <span class="party-grip" title="${t('eml.party.dragToReorder')}" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M9 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-6 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>
+                    <@icon name="drag_indicator"/>
                 </span>
             </#if>
             <span class="party-who">
@@ -122,12 +116,12 @@
             </span>
             <span class="party-chips" data-summary-chips></span>
             <span class="party-order">
-                <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}"><@icn "M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></button>
-                <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}"><@icn "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></button>
+                <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}"><@icon "keyboard_arrow_up"/></button>
+                <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}"><@icon "keyboard_arrow_down"/></button>
             </span>
             <#nested>
-            <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('eml.party.remove')}" title="${t('eml.party.remove')}"><@icn binPath/></button>
-            <span class="party-icon-btn party-chev" aria-hidden="true"><@icn "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></span>
+            <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('eml.party.remove')}" title="${t('eml.party.remove')}"><@icon "delete"/></button>
+            <span class="party-icon-btn party-chev" aria-hidden="true"><@icon "keyboard_arrow_down"/></span>
         </div>
     </#macro>
 
@@ -139,12 +133,12 @@
         <#if nested>
         <div class="party-add-bar">
             <button type="button" class="metadata-action-link custom-link" data-act="add">
-                <span><svg viewBox="0 0 24 24" class="link-icon link-icon-primary" aria-hidden="true"><path d="${plusPath}"/></svg></span>
+                <span><@icon name="add" class="link-icon link-icon-primary"/></span>
                 <span><@s.text name="eml.project.personnel.add"/></span>
             </button>
             <span class="dropdown">
                 <button type="button" class="metadata-action-link custom-link" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span><svg viewBox="0 0 24 24" class="link-icon link-icon-primary" aria-hidden="true"><path d="${copyPath}"/></svg></span>
+                    <span><@icon name="content_copy" class="link-icon link-icon-primary"/></span>
                     <span><@s.text name="eml.party.copyFrom"/></span>
                 </button>
                 <div class="dropdown-menu party-menu" data-copy-menu></div>
@@ -152,9 +146,9 @@
         </div>
         <#else>
         <div class="add-area">
-            <button type="button" data-act="add"><@icn plusPath/><span><@s.text name="eml.project.personnel.add"/></span></button>
+            <button type="button" data-act="add"><@icon "add"/><span><@s.text name="eml.project.personnel.add"/></span></button>
             <span class="dropdown">
-                <button type="button" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false"><@icn copyPath/><span><@s.text name="eml.party.copyFrom"/></span></button>
+                <button type="button" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false"><@icon "content_copy"/><span><@s.text name="eml.party.copyFrom"/></span></button>
                 <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>
             </span>
         </div>
@@ -172,7 +166,7 @@
         <div class="party-card<#if hasErrors> open has-errors</#if>" data-item data-kind="person">
             <@cardHeader grip=!nested>
                 <span class="dropdown">
-                    <button type="button" class="party-icon-btn" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('eml.party.copyFrom.title')}" title="${t('eml.party.copyFrom')}"><@icn copyPath/></button>
+                    <button type="button" class="party-icon-btn" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('eml.party.copyFrom.title')}" title="${t('eml.party.copyFrom')}"><@icon "content_copy"/></button>
                     <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>
                 </span>
             </@cardHeader>
@@ -364,7 +358,7 @@
                                 </div>
                                 <div class="party-empty" data-empty hidden><@s.text name="eml.project.award.empty"/></div>
                                 <div class="add-area">
-                                    <button type="button" data-act="add"><@icn plusPath/><span><@s.text name="eml.project.award.add"/></span></button>
+                                    <button type="button" data-act="add"><@icon "add"/><span><@s.text name="eml.project.award.add"/></span></button>
                                 </div>
                             </div>
                         </div>
@@ -379,7 +373,7 @@
                                 </div>
                                 <div class="party-empty" data-empty hidden><@s.text name="eml.project.relatedProject.empty"/></div>
                                 <div class="add-area">
-                                    <button type="button" data-act="add"><@icn plusPath/><span><@s.text name="eml.project.relatedProject.add"/></span></button>
+                                    <button type="button" data-act="add"><@icon "add"/><span><@s.text name="eml.project.relatedProject.add"/></span></button>
                                 </div>
                             </div>
                         </div>

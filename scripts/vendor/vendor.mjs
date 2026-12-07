@@ -53,6 +53,7 @@ const LIBRARIES = {
 const ICONS_PACKAGE = '@material-design-icons/svg';
 const ICONS_STYLE = 'filled';
 const ICONS = [
+  'account_circle',
   'add',
   'arrow_forward',
   'article',
@@ -69,6 +70,7 @@ const ICONS = [
   'content_copy',
   'delete',
   'download',
+  'drag_indicator',
   'edit',
   'error',
   'event',
@@ -81,9 +83,12 @@ const ICONS = [
   'hourglass_empty',
   'info',
   'key',
+  'keyboard_arrow_down',
+  'keyboard_arrow_up',
   'layers',
   'link',
   'lock',
+  'logout',
   'mail',
   'more_horiz',
   'open_in_new',
@@ -98,6 +103,7 @@ const ICONS = [
   'subscript',
   'superscript',
   'title',
+  'translate',
   'undo',
   'update',
   'upload',

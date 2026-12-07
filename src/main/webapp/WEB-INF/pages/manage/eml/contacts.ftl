@@ -83,7 +83,7 @@
     <#-- remove button of a repeatable value -->
     <#macro removeValueButton>
         <button type="button" class="party-icon-btn party-icon-danger" data-act="rm-rep" aria-label="${t('eml.party.removeValue')}" title="${t('eml.party.removeValue')}">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+            <@icon name="delete"/>
         </button>
     </#macro>
 
@@ -169,7 +169,7 @@
 
             <div class="party-summary" data-act="toggle" tabindex="0" role="button" aria-expanded="${hasErrors?c}">
                 <span class="party-grip" title="${t('eml.party.dragToReorder')}" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M9 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-6 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>
+                    <@icon name="drag_indicator"/>
                 </span>
                 <span class="party-who">
                     <span class="party-name" data-summary-name></span>
@@ -190,23 +190,23 @@
                 </span>
                 <span class="party-order">
                     <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg>
+                        <@icon name="keyboard_arrow_up"/>
                     </button>
                     <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+                        <@icon name="keyboard_arrow_down"/>
                     </button>
                 </span>
                 <span class="dropdown">
                     <button type="button" class="party-icon-btn" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('eml.party.copyFrom.title')}" title="${t('eml.party.copyFrom')}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                        <@icon name="content_copy"/>
                     </button>
                     <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>
                 </span>
                 <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('eml.party.remove')}" title="${t('eml.party.remove')}">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                    <@icon name="delete"/>
                 </button>
                 <span class="party-icon-btn party-chev" aria-hidden="true">
-                    <svg viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+                    <@icon name="keyboard_arrow_down"/>
                 </span>
             </div>
 
@@ -425,12 +425,12 @@
 
                                 <div class="add-area">
                                     <button type="button" data-act="add">
-                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                                        <@icon name="add"/>
                                         <span data-add-label><@s.text name="eml.party.add"/></span>
                                     </button>
                                     <span class="dropdown">
                                         <button type="button" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                                            <@icon name="content_copy"/>
                                             <span><@s.text name="eml.party.copyFrom"/></span>
                                         </button>
                                         <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>

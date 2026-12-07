@@ -9,9 +9,6 @@
       <#if part == "template"> one card with TPL names </#if>
   </@cardList>
 -->
-<#macro ecIcon path>
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>
-</#macro>
 
 <#macro cardList base titleKey addKey emptyKey>
     <div class="ec-list" data-cards="${base}" data-title="${action.getText(titleKey)}"
@@ -24,7 +21,7 @@
             <ul class="list-unstyled text-gbif-danger small mb-0 mt-1"><#list listErrors as message><li>${message}</li></#list></ul>
         </#if>
         <div class="add-area">
-            <button type="button" data-act="add"><@ecIcon "M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/><span><@s.text name=addKey/></span></button>
+            <button type="button" data-act="add"><@icon "add"/><span><@s.text name=addKey/></span></button>
         </div>
         <template data-template><#nested "template"></template>
     </div>
@@ -37,7 +34,7 @@
 <#macro cardHead titleKey index=-1 inline=false>
     <div class="ms-step-head">
         <span class="party-grip" title="${action.getText('eml.party.dragToReorder')}" aria-hidden="true">
-            <@ecIcon "M9 4a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM9 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm-6 6a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm6 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>
+            <@icon "drag_indicator"/>
         </span>
         <#if inline>
             <div class="ec-inline-field"><#nested></div>
@@ -45,9 +42,9 @@
             <span class="ms-step-title" data-card-title><#if (index >= 0)>${action.getText(titleKey)?replace('{0}', (index + 1)?c)}</#if></span>
         </#if>
         <span class="party-order">
-            <button type="button" class="party-icon-btn" data-act="up" aria-label="${action.getText('eml.party.moveUp')}" title="${action.getText('eml.party.moveUp')}"><@ecIcon "M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></button>
-            <button type="button" class="party-icon-btn" data-act="down" aria-label="${action.getText('eml.party.moveDown')}" title="${action.getText('eml.party.moveDown')}"><@ecIcon "M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></button>
+            <button type="button" class="party-icon-btn" data-act="up" aria-label="${action.getText('eml.party.moveUp')}" title="${action.getText('eml.party.moveUp')}"><@icon "keyboard_arrow_up"/></button>
+            <button type="button" class="party-icon-btn" data-act="down" aria-label="${action.getText('eml.party.moveDown')}" title="${action.getText('eml.party.moveDown')}"><@icon "keyboard_arrow_down"/></button>
         </span>
-        <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${action.getText('eml.party.remove')}" title="${action.getText('eml.party.remove')}"><@ecIcon "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></button>
+        <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${action.getText('eml.party.remove')}" title="${action.getText('eml.party.remove')}"><@icon "delete"/></button>
     </div>
 </#macro>

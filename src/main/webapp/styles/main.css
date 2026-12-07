@@ -1707,11 +1707,16 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     font-size: 0.875rem !important;
 }
 
-.account-dropdown-icon {
-    width: 1em;
-    height: 1em;
+.material-icon.account-dropdown-icon {
     fill: rgb(var(--color-gbif-primary));
     margin-right: 8px;
+}
+
+/* the language menu's icon in the navbar, as big as the heartbeat icon next to it */
+.material-icon.gbif-translate-icon {
+    width: 20px;
+    height: 20px;
+    fill: rgb(var(--navbar-link-color));
 }
 
 #account-dropdown-email {
