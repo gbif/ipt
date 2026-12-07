@@ -81,7 +81,7 @@ class StaticResourceCacheFilterTest {
     "/js/global.js",
     "/js/docbook/docbook-editor.js",
     "/images/GBIF-2015-standard-ipt.png",
-    "/styles/bootstrap-icons/font/fonts/bootstrap-icons.woff2"
+    "/images/icons/material-icons.svg"
   })
   void otherFilesAreRevalidated(String path) throws Exception {
     request(path, true);

@@ -5,7 +5,7 @@
     [#list actionMessages as message]
         <div class="alert alert-success alert-dismissible fade show d-flex" role="alert">
             <div class="me-3">
-                [@alertIcon "check_circle" "bi-check2-circle alert-green-2"/]
+                [@alertIcon "check_circle" "alert-green-2"/]
             </div>
             <div class="overflow-x-hidden pt-1">
                 [#if message?has_content]

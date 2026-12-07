@@ -31,7 +31,6 @@
     <#assign currentMenu="manage"/>
     <#assign currentMetadataPage = "project"/>
     <#assign savebarAction = "camtrap-metadata-project"/>
-    <#assign materialHelpIcons = true/>
     <#include "/WEB-INF/pages/inc/menu.ftl">
     <#include "/WEB-INF/pages/macros/forms.ftl"/>
 

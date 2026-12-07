@@ -29,7 +29,6 @@ Pages show Material Icons (filled, a few outlined) with the `icon` macro from `W
 The icon is 1em square and takes the text colour. To use a new icon, add its name to `ICONS` in `vendor.mjs` and run `npm run vendor`.
 For the outlined style add it to `ICONS_OUTLINED` instead and use it with an `_outlined` suffix, e.g. `<@icon "dns_outlined"/>`.
 Names are those of the [Material Icons](https://fonts.google.com/icons?icon.set=Material+Icons) set.
-Bootstrap Icons (`<i class="bi bi-…">`) are being replaced by these.
 
 Renovate opens upgrade PRs for `package.json`, but doesn't merge them automatically.
 Check out the PR branch, run `npm ci && npm run vendor`, test the affected pages, and push the result.

@@ -154,7 +154,6 @@
 <#include "/WEB-INF/pages/macros/popover.ftl"/>
 <#assign currentLocale = .vars["locale"]/>
 <#-- field help icons as Material outlined, see macros/help_icon.ftl -->
-<#assign materialHelpIcons = true/>
 
 <#-- the mappings that read this source, with a link to each -->
 <#assign usedBy = []>

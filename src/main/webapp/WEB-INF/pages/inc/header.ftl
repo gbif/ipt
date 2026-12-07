@@ -14,9 +14,6 @@
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/dataTables/dataTables-3.1.5.min.css" />
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/dataTables/responsive.dataTables-4.1.1.min.css" />
 
-    <!-- Bootstrap icons -->
-    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap-icons/font/bootstrap-icons.css" />
-
     <!-- Google fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

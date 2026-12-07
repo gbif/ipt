@@ -42,7 +42,7 @@
                 </#if>
                 <br><br><@s.text name='manage.resource.status.intro.public.gbifWarning'/>
             </#assign>
-            <@popoverTextInfo visibilityTitleInfo true/>
+            <@popoverTextInfo visibilityTitleInfo/>
             <@s.text name="manage.overview.sharing.title"/>
         </h2>
         <span class="ov-sp"></span>
@@ -176,7 +176,7 @@
             </#if>
             <div class="ov-r">
                 <span>
-                    <@popoverPropertyInfo "manage.overview.networks.description" true/>
+                    <@popoverPropertyInfo "manage.overview.networks.description"/>
                     <@s.text name="manage.overview.networks.title"/>
                 </span>
                 <span>

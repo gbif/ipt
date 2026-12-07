@@ -31,7 +31,7 @@
                     </@s.text>
                 </#if>
             </#assign>
-            <@popoverTextInfo metadataHeaderInfo true/>
+            <@popoverTextInfo metadataHeaderInfo/>
             <@s.text name='manage.overview.metadata'/>
         </h2>
         <#if missingBasicMetadata>

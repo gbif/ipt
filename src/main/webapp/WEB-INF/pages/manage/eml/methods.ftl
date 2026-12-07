@@ -20,7 +20,6 @@
     <#assign currentMetadataPage = "methods"/>
     <#assign currentMenu="manage"/>
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
-    <#assign materialHelpIcons = true/>
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
     <link rel="stylesheet" href="${baseURL}/styles/eml.css">

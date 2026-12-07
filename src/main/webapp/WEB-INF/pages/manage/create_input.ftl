@@ -6,7 +6,6 @@
 <#include "/WEB-INF/pages/macros/forms.ftl"/>
 <#include "/WEB-INF/pages/macros/popover.ftl">
 <#-- field help icons as Material outlined, see macros/help_icon.ftl -->
-<#assign materialHelpIcons = true/>
 <link rel="stylesheet" href="${baseURL}/styles/overview.css">
 <link rel="stylesheet" href="${baseURL}/styles/select2/select2-4.0.13.min.css">
 <link rel="stylesheet" href="${baseURL}/styles/select2/select2-bootstrap4.min.css">
@@ -647,7 +646,7 @@
 
                     <div class="col-md-6" id="typeField">
                         <div class="d-flex text-smaller">
-                            <@popoverPropertyInfo propertyName="manage.resource.create.coreType.help" material=true/>
+                            <@popoverPropertyInfo propertyName="manage.resource.create.coreType.help"/>
                             <label for="resourceType" class="form-label px-1">
                                 <@s.text name='resource.coreType'/> <span class="text-gbif-danger">*</span>
                             </label>

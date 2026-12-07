@@ -1008,46 +1008,6 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     background-color: #4E565F;
 }
 
-.bg-blue {
-    background-color: #2196f3;
-}
-
-.bg-light-blue {
-    background-color: #4fc3f7;
-}
-
-.bg-red {
-    background-color: #ef5350;
-}
-
-.bg-teal {
-    background-color: #009688;
-}
-
-.bg-cyan {
-    background-color: #00bcd4;
-}
-
-.bg-purple {
-    background-color: #6f42c1;
-}
-
-.bg-indigo {
-    background-color: #3f51b5;
-}
-
-.bg-orange {
-    background-color: #ff9800;
-}
-
-.bg-amber {
-    background-color: #ffc107;
-}
-
-.bg-yellow {
-    background-color: #ffeb3b;
-}
-
 /* Custom alerts colors START */
 .simple-alert {
     color: rgb(var(--color-gbif-danger)) !important;
@@ -2874,6 +2834,13 @@ span.contact-citation-banner {
     line-height: 1.5;
 }
 
+/* Material icons have more space around the glyph than the Bootstrap ones they replaced: 16px like the help icons */
+.ipt-dbe-button .material-icon {
+    width: 16px;
+    height: 16px;
+    vertical-align: -3px;
+}
+
 .ipt-dbe-button:hover:not(:disabled) {
     background-color: #e9ecef;
 }
@@ -3096,7 +3063,7 @@ span.contact-citation-banner {
     font-size: .8125rem;
 }
 
-/* Material info icon of the help popovers (macros/help_icon.ftl, pages that set materialHelpIcons) */
+/* Material info icon of the help popovers (macros/help_icon.ftl) */
 .help-icon-m { width: 16px; height: 16px; margin: 0 4px 0 2px; vertical-align: -3px; }
 /* in section headings (forms.ftl textinline): as big as the heading text */
 .textinline .help-icon-m { width: 1em; height: 1em; margin: 0 6px 0 0; vertical-align: -0.125em; }

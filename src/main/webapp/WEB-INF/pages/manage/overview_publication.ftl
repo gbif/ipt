@@ -45,7 +45,7 @@
                     <@s.text name="manage.overview.published.description.noDoiAccount"/>
                 </#if>
             </#assign>
-            <@popoverTextInfo overviewTitleInfo true/>
+            <@popoverTextInfo overviewTitleInfo/>
             <@s.text name='manage.overview.published'/>
         </h2>
         <#-- the one status of this card -->
@@ -235,7 +235,7 @@
 <section class="ov-card section" id="managers">
     <div class="ov-ch">
         <h2>
-            <@popoverPropertyInfo "manage.overview.resource.managers.description" true/>
+            <@popoverPropertyInfo "manage.overview.resource.managers.description"/>
             <@s.text name="manage.overview.resource.managers"/>
         </h2>
         <span class="ov-sp"></span>

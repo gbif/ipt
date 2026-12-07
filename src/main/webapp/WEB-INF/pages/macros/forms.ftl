@@ -1,4 +1,6 @@
 <#ftl output_format="HTML">
+<#-- the help icons (help_icon.ftl) need the icon macro -->
+<#include "/WEB-INF/pages/macros/icon.ftl"/>
 
     <#macro input name value="" i18nkey="" errorfield="" type="text" size=-1 disabled=false help="" helpOptions=[] date=false requiredField=false maxlength=-1 withLabel=true tabindex=-1 placeholder="">
         <div>

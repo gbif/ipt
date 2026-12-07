@@ -29,6 +29,23 @@
 (function (global) {
     'use strict';
 
+    // the Material icon sprite, images/icons/material-icons.svg, found from this script's own address
+    const iconSprite = String((document.currentScript && document.currentScript.src) || '')
+        .replace(/js\/docbook\/[^/]*$/, 'images/icons/material-icons.svg');
+
+    // a Material icon from the sprite (like macros/icon.ftl), hidden from screen readers
+    function icon(name, className) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('class', 'material-icon' + (className ? ' ' + className : ''));
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        const use = document.createElementNS(ns, 'use');
+        use.setAttribute('href', iconSprite + '#' + name);
+        svg.appendChild(use);
+        return svg;
+    }
+
     if (!global.PM) {
         console.error('IptDocBookEditor: ProseMirror bundle (window.PM) is not loaded');
         return;
@@ -572,18 +589,18 @@
         };
 
         const tools = [
-            {icon: 'bi-type-bold', label: labels.bold, keys: 'Mod-B', run: toggleMark(M.emphasis), active: s => isMarkActive(s, M.emphasis)},
-            {icon: 'bi-subscript', label: labels.subscript, keys: 'Mod-,', run: toggleMark(M.subscript), active: s => isMarkActive(s, M.subscript)},
-            {icon: 'bi-superscript', label: labels.superscript, keys: 'Mod-.', run: toggleMark(M.superscript), active: s => isMarkActive(s, M.superscript)},
-            {icon: 'bi-link-45deg', label: labels.link, keys: 'Mod-K', run: (s, d) => (d ? openLink(s) : canLink(s)), active: s => !!linkRange(s)},
+            {icon: 'format_bold', label: labels.bold, keys: 'Mod-B', run: toggleMark(M.emphasis), active: s => isMarkActive(s, M.emphasis)},
+            {icon: 'subscript', label: labels.subscript, keys: 'Mod-,', run: toggleMark(M.subscript), active: s => isMarkActive(s, M.subscript)},
+            {icon: 'superscript', label: labels.superscript, keys: 'Mod-.', run: toggleMark(M.superscript), active: s => isMarkActive(s, M.superscript)},
+            {icon: 'link', label: labels.link, keys: 'Mod-K', run: (s, d) => (d ? openLink(s) : canLink(s)), active: s => !!linkRange(s)},
             'separator',
-            {icon: 'bi-type-h1', label: labels.heading, keys: 'Mod-Alt-1', run: toggleBlock(N.heading), active: s => isBlockActive(s, N.heading)},
-            {icon: 'bi-list-ul', label: labels.bulletList, run: toggleList(N.bullet_list), active: s => isListActive(s, N.bullet_list)},
-            {icon: 'bi-list-ol', label: labels.orderedList, run: toggleList(N.ordered_list), active: s => isListActive(s, N.ordered_list)},
-            {icon: 'bi-code-square', label: labels.codeBlock, keys: 'Mod-Alt-C', run: toggleBlock(N.code_block), active: s => isBlockActive(s, N.code_block)},
+            {icon: 'title', label: labels.heading, keys: 'Mod-Alt-1', run: toggleBlock(N.heading), active: s => isBlockActive(s, N.heading)},
+            {icon: 'format_list_bulleted', label: labels.bulletList, run: toggleList(N.bullet_list), active: s => isListActive(s, N.bullet_list)},
+            {icon: 'format_list_numbered', label: labels.orderedList, run: toggleList(N.ordered_list), active: s => isListActive(s, N.ordered_list)},
+            {icon: 'code', label: labels.codeBlock, keys: 'Mod-Alt-C', run: toggleBlock(N.code_block), active: s => isBlockActive(s, N.code_block)},
             'separator',
-            {icon: 'bi-arrow-counterclockwise', label: labels.undo, keys: 'Mod-Z', run: undo},
-            {icon: 'bi-arrow-clockwise', label: labels.redo, keys: isMac ? 'Mod-Shift-Z' : 'Mod-Y', run: redo}
+            {icon: 'undo', label: labels.undo, keys: 'Mod-Z', run: undo},
+            {icon: 'redo', label: labels.redo, keys: isMac ? 'Mod-Shift-Z' : 'Mod-Y', run: redo}
         ];
 
         const toolbar = el('div', {class: 'ipt-dbe-toolbar', role: 'toolbar'});
@@ -594,7 +611,7 @@
             }
             const title = tool.keys ? tool.label + ' (' + shortcut(tool.keys) + ')' : tool.label;
             const button = el('button', {type: 'button', class: 'btn btn-sm ipt-dbe-button', title, 'aria-label': tool.label},
-                [el('i', {class: 'bi ' + tool.icon, 'aria-hidden': 'true'})]);
+                [icon(tool.icon)]);
             // keep the editor selection when clicking a button
             button.addEventListener('mousedown', e => e.preventDefault());
             button.addEventListener('click', () => {
@@ -866,6 +883,7 @@
         splitLanguages,
         joinLanguages,
         pickLanguage,
+        icon,
         setLabels: custom => {
             labels = Object.assign({}, labels, custom);
         },

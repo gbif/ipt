@@ -11,7 +11,6 @@
     <#assign currentMenu="manage"/>
     <#assign currentMetadataPage = "geographic"/>
     <#assign savebarAction = "camtrap-metadata-geographic"/>
-    <#assign materialHelpIcons = true/>
     <#include "/WEB-INF/pages/inc/menu.ftl">
     <#include "/WEB-INF/pages/macros/forms.ftl"/>
     <#include "scope_macros.ftl"/>

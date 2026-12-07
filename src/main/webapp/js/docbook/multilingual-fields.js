@@ -161,7 +161,7 @@
                         });
                         if (lang === defaultLang) {
                             tab.title = labels.metadataLanguage;
-                            tab.prepend(el('i', {class: 'bi bi-star-fill me-1 ipt-ml-default', 'aria-hidden': 'true'}));
+                            tab.prepend(global.IptDocBookEditor.icon('star', 'me-1 ipt-ml-default'));
                         }
                         tab.addEventListener('click', () => activate(lang, field));
                         const group = el('span', {class: 'ipt-ml-tabgroup d-inline-flex'}, [tab]);
@@ -170,7 +170,7 @@
                             const close = el('button', {
                                 type: 'button', class: 'btn btn-sm ipt-ml-remove' + (selected ? ' active' : ''),
                                 title: label, 'aria-label': label
-                            }, [el('i', {class: 'bi bi-x', 'aria-hidden': 'true'})]);
+                            }, [global.IptDocBookEditor.icon('close')]);
                             close.addEventListener('click', () => remove(lang));
                             group.appendChild(close);
                         }

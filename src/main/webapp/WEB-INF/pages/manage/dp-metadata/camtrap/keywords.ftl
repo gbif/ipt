@@ -8,7 +8,6 @@
     <#assign currentMenu="manage"/>
     <#assign currentMetadataPage = "keywords"/>
     <#assign savebarAction = "camtrap-metadata-keywords"/>
-    <#assign materialHelpIcons = true/>
     <#include "/WEB-INF/pages/inc/menu.ftl">
     <#include "/WEB-INF/pages/macros/forms.ftl"/>
 
