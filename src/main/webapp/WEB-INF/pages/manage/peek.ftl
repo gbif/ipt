@@ -4,10 +4,10 @@
      preview, the action didn't run: RequireManagerInterceptor returned a 400 (no r parameter) or a 404 (unknown
      resource) -->
 <#if badRequestBody?? || notFoundBody??>
-    <div class="alert alert-danger fs-smaller-2" role="alert">${badRequestBody!notFoundBody}</div>
+    <div class="alert alert-danger fs-smaller-2" role="alert"><#if badRequestBody??>${badRequestBody}<#if badRequestHint??> ${badRequestHint}</#if><#else>${notFoundBody}</#if></div>
 <#elseif !report?? && !peek??>
     <div class="alert alert-danger fs-smaller-2" role="alert">
-        <#if (Parameters.r!"")?trim?has_content><@s.text name="manage.404.body"/><#else><@s.text name="manage.400.body"/></#if>
+        <#if (Parameters.r!"")?trim?has_content><@s.text name="manage.404.body"/><#else><@s.text name="manage.400.body"/> <@s.text name="manage.400.hint"/></#if>
     </div>
 </#if>
 

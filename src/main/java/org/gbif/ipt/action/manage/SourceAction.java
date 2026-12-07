@@ -625,7 +625,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     }
     // without an id, prepare() created a new, unsaved SQL source, which can't be previewed
     if (id == null) {
-      return badRequest("manage.400.source.body", resource.getShortname());
+      return badRequest("manage.400.source.body", "manage.400.source.hint", resource.getShortname());
     }
     peek = sourceManager.peek(source, peekRows);
     columns = sourceManager.columns(source);

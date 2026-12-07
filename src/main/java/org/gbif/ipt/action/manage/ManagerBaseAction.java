@@ -48,9 +48,11 @@ public class ManagerBaseAction extends POSTAction implements ParameterNameAware 
   private String notFoundTitle;
   @Getter
   private String notFoundBody;
-  // shown on the 400 page instead of the generic "missing resource parameter" text
+  // shown on the 400 page instead of the generic "missing resource parameter" text, with what to do
   @Getter
   private String badRequestBody;
+  @Getter
+  private String badRequestHint;
 
   @Inject
   public ManagerBaseAction(
@@ -91,12 +93,14 @@ public class ManagerBaseAction extends POSTAction implements ParameterNameAware 
   /**
    * Sets the text the 400 page shows instead of the default one, which is about a missing resource parameter.
    *
-   * @param bodyKey i18n key of the 400 page text
+   * @param bodyKey i18n key of the 400 page text, saying what is wrong
+   * @param hintKey i18n key of the line under it, saying what to do
    * @param args arguments of the text
    * @return the 400 result
    */
-  protected String badRequest(String bodyKey, String... args) {
+  protected String badRequest(String bodyKey, String hintKey, String... args) {
     badRequestBody = getText(bodyKey, args);
+    badRequestHint = getText(hintKey);
     return BAD_REQUEST;
   }
 

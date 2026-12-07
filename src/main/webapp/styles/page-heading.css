@@ -28,3 +28,7 @@
 .ov-acts .top-button.ov-more-btn { min-width: calc(1.75em + 14px); min-height: calc(1.75em + 14px); display: inline-flex; align-items: center; justify-content: center; }
 .ov-acts .dropdown-menu { min-width: 260px; text-align: left; }
 .ov-acts .dropdown-item small { display: block; color: #6c757d; font-size: 0.75rem; white-space: normal; }
+
+/* error pages (macros/error_page.ftl): the explanation under the heading */
+.ep-body pre { white-space: pre-wrap; word-break: break-word; font-size: 0.8125rem; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px; }
+.ep-body details summary { cursor: pointer; color: #4e565f; }
