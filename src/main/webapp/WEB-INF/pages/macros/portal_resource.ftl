@@ -193,7 +193,7 @@
             <#if shownVersions?has_content>
                 <ol class="rp-versions list-unstyled">
                     <#list shownVersions as v>
-                        <li class="rp-version<#if v.version == currentVersion> rp-version-current</#if><#if (v?index >= 5)> rp-version-more</#if>"<#if (v?index >= 5)> hidden</#if>>
+                        <li class="rp-version<#if v.version == currentVersion> rp-version-current</#if><#if (v?index >= 5)> rp-version-more</#if>"<#if (v?index >= 5) && v.version != currentVersion> hidden</#if>>
                             <div class="rp-version-head">
                                 <#if v.version == currentVersion>
                                     <b>${v.version}</b>

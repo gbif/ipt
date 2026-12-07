@@ -98,11 +98,7 @@ public class VersionHistoryAction extends ManagerBaseAction {
       }
     }
     addActionError("The change summary for this version could not be updated. Please refresh the page and try again.");
-    return ERROR;
-  }
-
-  public String back() {
-    return SUCCESS;
+    return INPUT;
   }
 
   /**
