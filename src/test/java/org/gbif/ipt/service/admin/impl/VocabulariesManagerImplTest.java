@@ -38,6 +38,10 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
@@ -60,6 +64,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.when;
@@ -385,9 +390,86 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
     assertEquals("rs_gbif_org_a_xml.vocab", VocabulariesManagerImpl.withoutHttpScheme("http_rs_gbif_org_a_xml.vocab"));
   }
 
-  // TODO: 20/09/2021 empty test
+  /**
+   * An update keeps the vocabulary's URL, so extensions still find it, and replaces its installed file, even when
+   * that file has the other scheme than the Registry's URL.
+   */
   @Test
-  public void testUpdateIfChanged() {
+  public void testUpdateIfChanged() throws Exception {
+    File vocabDir = new File(TMP_DIR, "update");
+    // installed by an extension with https, without an issued date: any registered version is newer
+    VocabulariesManagerImpl updating = updatingManager(vocabDir, "https_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "http://rs.gbif.org/vocabulary/gbif/rank.xml");
 
+    assertEquals(1, updating.load());
+    assertNull(updating.get("http://rs.gbif.org/vocabulary/gbif/rank").getIssued());
+    updating.updateIfChanged();
+
+    Vocabulary rank = updating.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertEquals(UPDATE_ISSUED, rank.getIssued());
+    assertTrue(rank.isLatest());
+    assertEquals("https://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+    assertSame(rank, updating.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    // the installed file replaced, no second one
+    assertEquals(List.of("https_rs_gbif_org_vocabulary_gbif_rank_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  /**
+   * A newer version registered at another URL replaces the installed file with its own.
+   */
+  @Test
+  public void testUpdateIfChangedOtherUrl() throws Exception {
+    File vocabDir = new File(TMP_DIR, "update-other-url");
+    // the installed version is registered too, so the load keeps it
+    Vocabulary installed = new Vocabulary();
+    installed.setUriString("http://rs.gbif.org/vocabulary/gbif/rank");
+    installed.setUriResolvable(new URI("http://rs.gbif.org/vocabulary/gbif/rank.xml"));
+    VocabulariesManagerImpl updating = updatingManager(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "http://rs.gbif.org/vocabulary/gbif/rank_2015-04-24.xml", installed);
+
+    assertEquals(1, updating.load());
+    updating.updateIfChanged();
+
+    Vocabulary rank = updating.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertEquals(UPDATE_ISSUED, rank.getIssued());
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank_2015-04-24.xml", rank.getUriResolvable().toString());
+    assertEquals(List.of("http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  private static final Date UPDATE_ISSUED = Date.from(LocalDate.of(2015, 4, 24).atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+  /**
+   * A manager with rank.xml (no issued date) installed in the given file, and the Registry offering
+   * rank_2015-04-24.xml at the given URL as the latest version, besides any other registered vocabularies given.
+   */
+  private VocabulariesManagerImpl updatingManager(File vocabDir, String installedFileName, String registeredUrl,
+      Vocabulary... alsoRegistered) throws Exception {
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"),
+        new File(vocabDir, installedFileName));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    when(dataDir.configFile(startsWith(VocabulariesManagerImpl.CONFIG_FOLDER + "/"))).thenAnswer(
+        inv -> new File(vocabDir, inv.getArgument(0, String.class).substring(
+            VocabulariesManagerImpl.CONFIG_FOLDER.length() + 1)));
+
+    Vocabulary registered = new Vocabulary();
+    registered.setUriString("http://rs.gbif.org/vocabulary/gbif/rank");
+    registered.setUriResolvable(new URI(registeredUrl));
+    registered.setIssued(UPDATE_ISSUED);
+    registered.setLatest(true);
+    RegistryManager registry = mock(RegistryManager.class);
+    // first: with no issued date installed, the update takes the first registered version of the vocabulary
+    List<Vocabulary> vocabularies = new ArrayList<>(List.of(registered));
+    vocabularies.addAll(List.of(alsoRegistered));
+    when(registry.getVocabularies()).thenReturn(vocabularies);
+    HttpClient client = mock(HttpClient.class);
+    when(client.downloadIfChanged(any(URL.class), any(File.class))).thenAnswer(inv -> {
+      org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank_2015-04-24.xml"),
+          inv.getArgument(1, File.class));
+      return true;
+    });
+    return new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), client, registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
   }
 }

@@ -677,12 +677,27 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
           LOG.error("Matched vocabulary {} doesn't have a URI", installed.getUriString());
         } else {
           LOG.debug("Found matching vocabulary {}", matched.getUriString());
-          File vocabFile = getVocabFile(matched.getUriResolvable());
+          // the Registry's URL with the scheme of the installed file, so the update replaces that file
+          URI resolvable = installed.getUriResolvable() == null
+              ? matched.getUriResolvable()
+              : withSchemeOfFile(matched.getUriResolvable(),
+                  IptFileUtils.getSuffixedFileName(installed.getUriResolvable().toString(), VOCAB_FILE_SUFFIX));
+          File vocabFile = getVocabFile(resolvable);
           boolean downloadResult = downloader.downloadIfChanged(matched.getUriResolvable().toURL(), vocabFile);
 
           if (downloadResult) {
             LOG.debug("Downloaded vocabulary {}", matched.getUriString());
             Vocabulary result = loadFromFile(vocabFile);
+            // not in the file: without it, extensions don't find the vocabulary by URL until the next load
+            result.setUriResolvable(resolvable);
+            result.setLatest(matched.isLatest());
+            // a newer version at another URL: its file replaces the installed one
+            if (installed.getUriResolvable() != null) {
+              File installedFile = getVocabFile(installed.getUriResolvable());
+              if (!installedFile.equals(vocabFile)) {
+                FileUtils.deleteQuietly(installedFile);
+              }
+            }
 
             // update vocabulary in local lookup
             vocabulariesById.replace(result.getUriString(), result);
