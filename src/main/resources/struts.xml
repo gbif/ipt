@@ -82,11 +82,8 @@
       <!-- maps exceptions to the exception result (the error page), like the exception interceptor in defaultStack and
            i18nStack. Those run after IPT's own interceptors (setupAndCancel, csrf, the role, resource and lock checks),
            so this one runs first in every stack, otherwise an exception there gives a bare servlet container 500.
-           Logged, as these exceptions are not caught anywhere else -->
-      <interceptor name="iptException" class="org.apache.struts2.interceptor.ExceptionMappingInterceptor">
-        <param name="logEnabled">true</param>
-        <param name="logLevel">ERROR</param>
-      </interceptor>
+           Not logged here: the exception result logs every exception it shows (FreemarkerWithStatusResult) -->
+      <interceptor name="iptException" class="org.apache.struts2.interceptor.ExceptionMappingInterceptor"/>
 
       <!-- runs before the role and resource checks, so the pages they return (400, 401, 404, 410) get the session,
            the CSRF token and the user's language like any other page. It sets no action parameters and doesn't call
@@ -236,6 +233,8 @@
     <global-exception-mappings>
       <exception-mapping result="exception" exception="java.lang.RuntimeException"/>
       <exception-mapping result="exception" exception="org.gbif.ipt.service.InvalidConfigException"/>
+      <!-- a template that fails to render: checked, so not a RuntimeException -->
+      <exception-mapping result="exception" exception="freemarker.template.TemplateException"/>
     </global-exception-mappings>
 
     <action name="setupDataDirectory" class="org.gbif.ipt.config.SetupAction" method="setupDataDirectory">

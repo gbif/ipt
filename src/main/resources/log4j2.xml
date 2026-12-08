@@ -28,6 +28,8 @@
     <Logger name="org.apache.struts2" level="WARN"/>
     <Logger name="org.apache.struts2.result.StreamResult" level="ERROR"/>
     <Logger name="freemarker" level="WARN"/>
+    <!-- a template error is logged with the error page it leads to (FreemarkerWithStatusResult) -->
+    <Logger name="org.apache.struts2.views.freemarker.FreemarkerResult" level="OFF"/>
     <Logger name="org.apache.commons.beanutils" level="ERROR"/>
     <Logger name="org.apache.http" level="ERROR"/>
     <Logger name="org.apache.commons.digester" level="ERROR"/>
