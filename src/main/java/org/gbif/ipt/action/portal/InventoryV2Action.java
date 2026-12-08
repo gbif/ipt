@@ -41,6 +41,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.struts2.json.annotations.JSON;
 import org.apache.struts2.ActionSupport;
+import org.apache.struts2.interceptor.parameter.StrutsParameter;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -61,9 +62,7 @@ public class InventoryV2Action extends ActionSupport {
   private final ResourceManager resourceManager;
   @Setter
   private List<DatasetItemV2> inventory = new ArrayList<>();
-  @Setter
   private String status;
-  @Setter
   private String type;
 
   @Inject
@@ -87,6 +86,8 @@ public class InventoryV2Action extends ActionSupport {
                 return Optional.empty();
               }
             })
+            // the inventory is public: private and deleted resources are never listed
+            .filter(s -> s == PublicationStatus.PUBLIC || s == PublicationStatus.REGISTERED)
             .orElse(null);
 
     boolean statusIsPresent = parsedStatus != null;
@@ -113,10 +114,21 @@ public class InventoryV2Action extends ActionSupport {
     return switch (t) {
       case "camtrap", "camtrapdp", "camtrap-dp" -> "camtrap-dp".equalsIgnoreCase(archiveType);
       case "coldp" -> "coldp".equalsIgnoreCase(archiveType);
+      case "dwc-dp", "dwcdp" -> Constants.DWC_DP.equalsIgnoreCase(archiveType);
       case "dwca" -> dp == null && resource.getCoreRowType() != null;
-      case "datapackage" -> "camtrap-dp".equalsIgnoreCase(dp) || "coldp".equalsIgnoreCase(dp);
+      case "datapackage" -> dp != null;
       default -> false;
     };
+  }
+
+  @StrutsParameter
+  public void setStatus(String status) {
+    this.status = status;
+  }
+
+  @StrutsParameter
+  public void setType(String type) {
+    this.type = type;
   }
 
   @JSON(name = "resources")
@@ -159,11 +171,11 @@ public class InventoryV2Action extends ActionSupport {
   }
 
   public enum ResourceFormatType {
-    DWCA, METADATA, CAMTRAP_DP, COLDP
+    DWCA, METADATA, CAMTRAP_DP, COLDP, DWC_DP
   }
 
   public enum ArchiveFormatType {
-    DWCA, CAMTRAP_DP, COLDP
+    DWCA, CAMTRAP_DP, COLDP, DWC_DP
   }
 
   public enum MetadataFormatType {
@@ -315,14 +327,26 @@ public class InventoryV2Action extends ActionSupport {
       archives.add(archiveInfo);
       item.setArchive(archives);
       item.setFormat(ResourceFormatType.COLDP);
+    } else if (Constants.DWC_DP.equalsIgnoreCase(r.getCoreType())) {
+      archiveInfo.setType(ArchiveFormatType.DWC_DP);
+      archiveInfo.setUrl(cfg.getResourceArchiveUrl(shortname));
+      archives.add(archiveInfo);
+      item.setArchive(archives);
+      item.setFormat(ResourceFormatType.DWC_DP);
     } else {
       LOG.warn("Unsupported archive type {}", r.getCoreType());
     }
 
+    // EML is the metadata of a DwC-DP resource, datapackage.json that of the other data packages
     List<InventoryMetadataInfo> metadataList = new ArrayList<>();
     InventoryMetadataInfo metadata = new InventoryMetadataInfo();
-    metadata.setType(MetadataFormatType.FRICTIONLESS);
-    metadata.setUrl(cfg.getResourceDataPackageMetadataUrl(shortname));
+    if (Constants.DWC_DP.equalsIgnoreCase(r.getCoreType())) {
+      metadata.setType(MetadataFormatType.EML);
+      metadata.setUrl(cfg.getResourceEmlUrl(shortname));
+    } else {
+      metadata.setType(MetadataFormatType.FRICTIONLESS);
+      metadata.setUrl(cfg.getResourceDataPackageMetadataUrl(shortname));
+    }
     metadataList.add(metadata);
     item.setMetadata(metadataList);
 
