@@ -166,7 +166,7 @@
 </#function>
 <#function dwcLevel r>
     <#if (r.m.source)?? && !r.m.source.readable><#return "error"></#if>
-    <#if r.m.fields?size == 0 || !r.ext.latest><#return "warning"></#if>
+    <#if r.m.fields?size == 0 || !r.ext.latest || r.undefined?has_content><#return "warning"></#if>
     <#return "">
 </#function>
 
@@ -198,7 +198,7 @@
 
 <#-- what makes a row need attention -->
 <#function dwcProblem r>
-    <#return ((r.m.source)?? && !r.m.source.readable) || r.m.fields?size == 0 || !r.ext.latest>
+    <#return ((r.m.source)?? && !r.m.source.readable) || r.m.fields?size == 0 || !r.ext.latest || r.undefined?has_content>
 </#function>
 <#function dpProblem m>
     <#local tableName = (m.dataPackageTableSchemaName.name)!"?">
@@ -360,7 +360,7 @@
         </#list>
         <#assign classGroups = classGroups?filter(g -> g.core) + classGroups?filter(g -> !g.core && g.problem) + classGroups?filter(g -> !g.core && !g.problem)>
 
-        <@dataTools rowCount=classRows?size + unmappedSources?size anyChanged=(showChangedTags && classRows?filter(r -> isMappingChanged(r.m))?has_content) || changedSources?has_content anyProblem=emptyMappings?has_content || outdatedRows?has_content || unreadableSources?has_content/>
+        <@dataTools rowCount=classRows?size + unmappedSources?size anyChanged=(showChangedTags && classRows?filter(r -> isMappingChanged(r.m))?has_content) || changedSources?has_content anyProblem=emptyMappings?has_content || outdatedRows?has_content || undefinedTermRows?has_content || unreadableSources?has_content/>
 
         <#-- deleting the only core mapping deletes the extension mappings too (Resource.deleteMapping) -->
         <#if (classRows?filter(r -> r.core)?size == 1) && (classRows?size > 1)>
@@ -428,10 +428,14 @@
                     "cls": "peekBtn", "name": r.ext.title + (m.source??)?then(" \x2190 " + (m.source.name)!"", "")},
                 {"icon": "delete", "text": "manage.overview.data.deleteMapping", "href": "delete-mapping.do?r=${resource.shortname}&id=${r.ext.rowType?url}&mid=${r.mid}",
                     "del": r.core?then(deleteCoreMappingClass, "delete-mapping"), "name": r.ext.title}]>
-            <#local termsLine><@s.text name="manage.overview.data.termsMapped"><@s.param>${m.fields?size}</@s.param><@s.param>${(r.ext.properties)!?size}</@s.param></@s.text></#local>
+            <#local termsLine><@s.text name="manage.overview.data.termsMapped"><@s.param>${m.fields?size - r.undefinedCount}</@s.param><@s.param>${(r.ext.properties)!?size}</@s.param></@s.text></#local>
             <a href="${editUrl}" class="ov-name fw-semibold">${r.ext.title}</a><#if rowTags && isMappingChanged(m)><@changedTag/></#if><@nameActions id="dwc-mapping-menu-" + r.mid?c + "-" + r.ext.rowType?url items=items titleKey="manage.overview.data.mappingActions"/>
             <div class="ov-small">${termsLine}</div>
             <#if m.fields?size == 0><@problemNote "manage.overview.data.status.noTerms" "warning"/></#if>
+            <#-- left out when publishing; the mapping page lists them with their columns (#3382) -->
+            <#if r.undefined?has_content>
+                <span class="ov-small warn"><@icon name="warning"/> <@s.text name="manage.overview.data.status.undefinedTerms"><@s.param>${r.undefined?join(", ")}</@s.param></@s.text></span>
+            </#if>
             <#if firstOfClass && !r.ext.latest>
                 <@problemNote "manage.overview.data.status.outdatedExtension" "warning"> <#if currentUser.hasAdminRights()><a href="${baseURL}/admin/extensions.do"><@s.text name="manage.overview.data.status.outdatedExtension.update"/></a><#else><@s.text name="manage.overview.data.status.outdatedExtension.askAdmin"/></#if></@problemNote>
             </#if>

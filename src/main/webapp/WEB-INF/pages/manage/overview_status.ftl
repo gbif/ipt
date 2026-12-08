@@ -61,7 +61,10 @@
 <#if !isDataPackage>
     <#list resource.getMappedExtensions() as ext>
         <#list resource.getMappings(ext.rowType) as m>
-            <#assign classRows = classRows + [{"m": m, "mid": m_index, "ext": ext, "core": ext.rowType == (resource.coreRowType)!""}]>
+            <#-- undefined: mapped terms the installed extension doesn't define, left out when publishing (#3382); worked out
+                 once per mapping, as every field is looked up in the extension -->
+            <#assign classRows = classRows + [{"m": m, "mid": m_index, "ext": ext, "core": ext.rowType == (resource.coreRowType)!"",
+                "undefined": m.undefinedTermNames, "undefinedCount": m.undefinedFields?size}]>
         </#list>
     </#list>
     <#assign classRows = classRows?filter(r -> r.core) + classRows?filter(r -> !r.core)>
@@ -69,6 +72,8 @@
 <#assign emptyMappings = classRows?filter(r -> r.m.fields?size == 0)>
 <#-- mapped to an extension the registry has a newer version of: the administrator updates it on the Extensions page -->
 <#assign outdatedRows = classRows?filter(r -> !r.ext.latest)>
+<#-- mapped to terms the installed extension doesn't define, e.g. removed in a newer version: left out when publishing (#3382) -->
+<#assign undefinedTermRows = classRows?filter(r -> r.undefined?has_content)>
 <#assign hasCoreMapping = classRows?filter(r -> r.core)?has_content>
 <#assign dataPackageMappingsWithIssues = (isDataPackage)?then(resource.dataPackageMappings!?filter(m -> dataPackageMappingHasIssues(m)), [])>
 
@@ -179,6 +184,12 @@
             <#assign attention = attention + [["bad", t]]>
         </#if>
     </#if>
+    <#if undefinedTermRows?has_content>
+        <#assign undefinedTermNames = []>
+        <#list undefinedTermRows as r><#list r.undefined as n><#if !undefinedTermNames?seq_contains(n)><#assign undefinedTermNames = undefinedTermNames + [n]></#if></#list></#list>
+        <#assign t><@s.text name="manage.overview.attention.undefinedTerms"><@s.param>${undefinedTermNames?join(", ")}</@s.param></@s.text></#assign>
+        <#assign attention = attention + [["warn", t]]>
+    </#if>
     <#if dataPackageMappingsWithIssues?has_content>
         <#assign t><@s.text name="manage.overview.attention.mappingIssues"><@s.param>${dataPackageMappingsWithIssues?size}</@s.param></@s.text></#assign>
         <#assign attention = attention + [["warn", t]]>
@@ -221,7 +232,7 @@
     <#assign dataStatus = "off">
 <#elseif unreadableSources?has_content || (isDataPackage && (dataPackageMappingsMissing || !allRequiredFieldsMappedDataPackage || dataPackageMappingsWithMissingTable?has_content))>
     <#assign dataStatus = "bad">
-<#elseif emptyMappings?has_content || outdatedRows?has_content || dataPackageMappingsWithIssues?has_content || (!isDataPackage && !hasCoreMapping)>
+<#elseif emptyMappings?has_content || outdatedRows?has_content || undefinedTermRows?has_content || dataPackageMappingsWithIssues?has_content || (!isDataPackage && !hasCoreMapping)>
     <#assign dataStatus = "warn">
 <#else>
     <#assign dataStatus = "ok">

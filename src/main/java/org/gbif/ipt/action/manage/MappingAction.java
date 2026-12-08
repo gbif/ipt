@@ -648,6 +648,54 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
   }
 
   /**
+   * A mapped term the installed core / extension doesn't define, e.g. one removed in a newer version, for the mapping
+   * page (#3382). The page doesn't show it as a field, publishing leaves it out and saving the page removes it.
+   *
+   * @param name the term's name, e.g. materialSampleID
+   * @param qualifiedName the term's URI
+   * @param column the source column's header, or its number if the source has no such column; null if none
+   * @param constant the constant value, null if none
+   */
+  public record UndefinedTerm(String name, String qualifiedName, String column, String constant) {
+    // getters for Freemarker, which doesn't see record accessors
+    public String getName() {
+      return name;
+    }
+
+    public String getQualifiedName() {
+      return qualifiedName;
+    }
+
+    public String getColumn() {
+      return column;
+    }
+
+    public String getConstant() {
+      return constant;
+    }
+  }
+
+  /**
+   * @return the mapped terms the installed core / extension doesn't define, in column order (#3382)
+   */
+  public List<UndefinedTerm> getUndefinedTerms() {
+    List<UndefinedTerm> undefined = new ArrayList<>();
+    if (mapping == null || mapping.getExtension() == null) {
+      return undefined;
+    }
+    for (PropertyMapping f : mapping.getUndefinedFields()) {
+      String column = null;
+      if (f.getIndex() != null && f.getIndex() >= 0) {
+        column = f.getIndex() < columns.size() && columns.get(f.getIndex()) != null
+            ? columns.get(f.getIndex()) : String.valueOf(f.getIndex() + 1);
+      }
+      undefined.add(new UndefinedTerm(ExtensionMapping.termName(f.getTerm()), f.getTerm().qualifiedName(), column,
+          StringUtils.trimToNull(f.getDefaultValue())));
+    }
+    return undefined;
+  }
+
+  /**
    * How a core mapping sets the record ID, for the mapping page: an extension shows it next to its link to the core and
    * checks its own suffix against it, a core mapping checks it doesn't repeat the line numbers of another one.
    *

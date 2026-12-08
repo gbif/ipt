@@ -14,6 +14,7 @@
 package org.gbif.ipt.action.manage;
 
 import org.gbif.dwc.terms.DwcTerm;
+import org.gbif.dwc.terms.UnknownTerm;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
@@ -221,6 +222,44 @@ public class MappingActionTest extends IptBaseTest {
     List<String> nonMapped = action.getNonMappedColumns();
     assertEquals(1, nonMapped.size());
     assertEquals("unknown", nonMapped.get(0));
+  }
+
+  /**
+   * Mapped terms the extension doesn't define are listed in column order with the column header, the column number
+   * when the source has no such column, or the constant; defined terms aren't listed (#3382).
+   */
+  @Test
+  public void testGetUndefinedTerms() {
+    ExtensionMapping mapping = action.getMapping();
+    PropertyMapping occurrenceId = new PropertyMapping();
+    occurrenceId.setTerm(DwcTerm.occurrenceID);
+    occurrenceId.setIndex(3);
+    mapping.getFields().add(occurrenceId);
+    PropertyMapping beyondColumns = new PropertyMapping();
+    beyondColumns.setTerm(DwcTerm.materialEntityID);
+    beyondColumns.setIndex(7);
+    mapping.getFields().add(beyondColumns);
+    // as read from resource.xml: an UnknownTerm, whose simple name is the whole URI
+    PropertyMapping inColumn = new PropertyMapping();
+    inColumn.setTerm(UnknownTerm.build(DwcTerm.materialSampleID.qualifiedName(), DwcTerm.materialSampleID.qualifiedName()));
+    inColumn.setIndex(2);
+    mapping.getFields().add(inColumn);
+    PropertyMapping constant = new PropertyMapping();
+    constant.setTerm(DwcTerm.sex);
+    constant.setDefaultValue("female");
+    mapping.getFields().add(constant);
+
+    List<MappingAction.UndefinedTerm> undefined = action.getUndefinedTerms();
+
+    assertEquals(3, undefined.size());
+    assertEquals("materialSampleID", undefined.get(0).getName());
+    assertEquals(DwcTerm.materialSampleID.qualifiedName(), undefined.get(0).getQualifiedName());
+    assertEquals("unknown", undefined.get(0).getColumn());
+    assertNull(undefined.get(0).getConstant());
+    assertEquals("8", undefined.get(1).getColumn());
+    assertEquals("sex", undefined.get(2).getName());
+    assertNull(undefined.get(2).getColumn());
+    assertEquals("female", undefined.get(2).getConstant());
   }
 
   @Test
