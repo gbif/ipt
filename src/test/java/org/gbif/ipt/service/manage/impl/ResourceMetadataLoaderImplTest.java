@@ -201,6 +201,19 @@ public class ResourceMetadataLoaderImplTest {
   }
 
   @Test
+  public void testLoadDatapackageMetadataHoldingNullIsUnreadable() throws Exception {
+    Files.writeString(datapackageFile.toPath(), "null");
+    when(metadataReader.readValue(datapackageFile, FrictionlessMetadata.class)).thenReturn(null);
+    Resource resource = resource(DWC_DP, "http://rs.tdwg.org/dwc-dp/1.0");
+
+    loader.loadDatapackageMetadata(resource);
+
+    // never left without metadata: its version is read from it
+    assertInstanceOf(FrictionlessMetadata.class, resource.getDataPackageMetadata());
+    assertEquals(List.of(new ResourceLoadNotice(Type.METADATA_UNREADABLE, null)), resource.getLoadNotices());
+  }
+
+  @Test
   public void testLoadUnreadableDatapackageMetadataFallsBackToPublishedVersion() throws Exception {
     Files.createFile(datapackageFile.toPath());
     File publishedFile = tempDir.resolve("datapackage-2.json").toFile();

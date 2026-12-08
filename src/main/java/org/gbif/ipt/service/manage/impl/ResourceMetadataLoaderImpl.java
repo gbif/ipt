@@ -28,6 +28,7 @@ import org.gbif.metadata.eml.ipt.model.Eml;
 
 import jakarta.inject.Inject;
 import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Locale;
 
@@ -118,8 +119,7 @@ public class ResourceMetadataLoaderImpl implements ResourceMetadataLoader {
     File metadataFile = dataDir.resourceDatapackageMetadataFile(resource.getShortname(), resource.getCoreType());
     if (metadataFile != null && metadataFile.exists() && !metadataFile.isDirectory()) {
       try {
-        resource.setDataPackageMetadata(
-            metadataReader.readValue(metadataFile, metadataClassForType(resource.getCoreType())));
+        resource.setDataPackageMetadata(readNonNull(metadataFile, resource.getCoreType()));
         resource.removeDataPackageMetadataLoadNotices();
         return;
       } catch (Exception e) {
@@ -132,8 +132,7 @@ public class ResourceMetadataLoaderImpl implements ResourceMetadataLoader {
         File publishedFile =
             dataDir.resourceDatapackageMetadataFile(resource.getShortname(), resource.getCoreType(), version);
         try {
-          resource.setDataPackageMetadata(
-              metadataReader.readValue(publishedFile, metadataClassForType(resource.getCoreType())));
+          resource.setDataPackageMetadata(readNonNull(publishedFile, resource.getCoreType()));
           resource.addLoadNotice(new ResourceLoadNotice(Type.METADATA_FROM_PUBLISHED, version.toPlainString()));
           LOG.warn("Using the published metadata version {} of resource {}",
               version.toPlainString(), resource.getShortname());
@@ -150,6 +149,18 @@ public class ResourceMetadataLoaderImpl implements ResourceMetadataLoader {
       ((FrictionlessMetadata<?, ?, ?>) metadata).setName(resource.getShortname());
     }
     resource.setDataPackageMetadata(metadata);
+  }
+
+  /**
+   * Reads a data package metadata file. A file holding only {@code null} reads as no metadata, which the resource
+   * can't be without: it's unreadable too.
+   */
+  private DataPackageMetadata readNonNull(File file, String coreType) throws IOException {
+    DataPackageMetadata metadata = metadataReader.readValue(file, metadataClassForType(coreType));
+    if (metadata == null) {
+      throw new IOException("No metadata in " + file.getName());
+    }
+    return metadata;
   }
 
   @Override
