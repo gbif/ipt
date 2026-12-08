@@ -16,6 +16,7 @@ package org.gbif.ipt.action.portal;
 import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
+import org.gbif.ipt.model.MetadataFiles;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.voc.PublicationStatus;
@@ -278,12 +279,16 @@ public class InventoryV2Action extends ActionSupport {
     String shortname = r.getShortname();
     VersionHistory versionHistory = r.getLastPublishedVersion();
     DOI doi = Optional.ofNullable(versionHistory).map(VersionHistory::getDoi).orElse(null);
-    File versionedDatapackageFile = cfg.getDataDir().resourceDatapackageMetadataFile(shortname, r.getCoreType(), version);
+    // DwC-DP versions are reconstructed from their EML, other data packages from their datapackage.json
+    MetadataFiles metadataFiles = MetadataFiles.builder()
+        .eml(cfg.getDataDir().resourceEmlFile(shortname, version))
+        .datapackage(cfg.getDataDir().resourceDatapackageMetadataFile(shortname, r.getCoreType(), version))
+        .build();
     UUID gbifKey = r.getKey();
 
     Resource lastPublished = ResourceUtils.reconstructVersion(
         version, shortname, r.getCoreType(), r.getDataPackageIdentifier(), doi, r.getOrganisation(),
-        versionHistory, versionedDatapackageFile, gbifKey
+        versionHistory, metadataFiles, gbifKey
     );
 
     // populate DatasetItem representing last published version of the registered dataset
