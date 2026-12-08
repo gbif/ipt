@@ -13,6 +13,8 @@
  */
 package org.gbif.ipt.service.manage.impl;
 
+import org.gbif.dwc.ArchiveField;
+import org.gbif.dwc.terms.UnknownTerm;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
@@ -21,10 +23,12 @@ import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.ExtensionMapping;
+import org.gbif.ipt.model.ExtensionProperty;
 import org.gbif.ipt.model.FileSource;
 import org.gbif.ipt.model.InferredCamtrapMetadata;
 import org.gbif.ipt.model.InferredEmlMetadata;
 import org.gbif.ipt.model.InferredMetadata;
+import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.ResourceLoadNotice;
 import org.gbif.ipt.model.SqlSource;
@@ -65,6 +69,7 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -72,6 +77,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -799,5 +805,133 @@ public class ResourceLoaderImplTest {
     resource.setShortname("res");
     resource.setDataPackageIdentifier(dataPackageIdentifier);
     return resource;
+  }
+
+  /**
+   * The core ID term a DwC-A import added to an extension without it is removed on load (#3379), other terms the
+   * extension doesn't define stay, and the core ID term stays in an extension that defines it.
+   */
+  @Test
+  public void testRemoveUndefinedCoreIdTerms() {
+    Extension occurrence = extension(Constants.DWC_ROWTYPE_OCCURRENCE, Constants.DWC_OCCURRENCE_ID);
+    Extension image = extension("http://rs.gbif.org/terms/1.0/Image", "http://purl.org/dc/terms/identifier");
+    Extension identification = extension("http://rs.gbif.org/terms/1.0/Identification", Constants.DWC_OCCURRENCE_ID);
+
+    ExtensionMapping core = mapping(occurrence, 0, Constants.DWC_OCCURRENCE_ID);
+    ExtensionMapping imageMapping = mapping(image, 0, "http://purl.org/dc/terms/identifier");
+    imageMapping.getFields().add(unknown(Constants.DWC_OCCURRENCE_ID, 0));
+    imageMapping.getFields().add(unknown("http://rs.tdwg.org/dwc/terms/materialSampleID", 2));
+    ExtensionMapping identificationMapping = mapping(identification, 0, Constants.DWC_OCCURRENCE_ID);
+    // a core type used as an extension
+    Extension taxon = extension(Constants.DWC_ROWTYPE_TAXON, Constants.DWC_TAXON_ID);
+    ExtensionMapping taxonMapping = mapping(taxon, 0, Constants.DWC_TAXON_ID);
+    taxonMapping.getFields().add(unknown(Constants.DWC_OCCURRENCE_ID, 0));
+
+    Resource resource = new Resource();
+    resource.setShortname("res");
+    resource.setMappings(new ArrayList<>(List.of(core, imageMapping, identificationMapping, taxonMapping)));
+
+    assertTrue(ResourceLoaderImpl.removeUndefinedCoreIdTerms(resource));
+    assertNull(imageMapping.getField(Constants.DWC_OCCURRENCE_ID));
+    assertNotNull(imageMapping.getField("http://rs.tdwg.org/dwc/terms/materialSampleID"));
+    assertEquals(2, imageMapping.getFields().size());
+    assertNotNull(identificationMapping.getField(Constants.DWC_OCCURRENCE_ID));
+    assertNotNull(core.getField(Constants.DWC_OCCURRENCE_ID));
+    assertNull(taxonMapping.getField(Constants.DWC_OCCURRENCE_ID));
+    assertEquals(1, taxonMapping.getFields().size());
+
+    // nothing left to remove
+    assertFalse(ResourceLoaderImpl.removeUndefinedCoreIdTerms(resource));
+  }
+
+  /**
+   * The core ID term on another column than the coreId column wasn't added by the import: it stays.
+   */
+  @Test
+  public void testRemoveUndefinedCoreIdTermsKeepsOtherColumn() {
+    Extension occurrence = extension(Constants.DWC_ROWTYPE_OCCURRENCE, Constants.DWC_OCCURRENCE_ID);
+    Extension image = extension("http://rs.gbif.org/terms/1.0/Image", "http://purl.org/dc/terms/identifier");
+    ExtensionMapping imageMapping = mapping(image, 0, "http://purl.org/dc/terms/identifier");
+    imageMapping.getFields().add(unknown(Constants.DWC_OCCURRENCE_ID, 3));
+
+    Resource resource = new Resource();
+    resource.setShortname("res");
+    resource.setMappings(new ArrayList<>(List.of(mapping(occurrence, 0, Constants.DWC_OCCURRENCE_ID), imageMapping)));
+
+    assertFalse(ResourceLoaderImpl.removeUndefinedCoreIdTerms(resource));
+    assertNotNull(imageMapping.getField(Constants.DWC_OCCURRENCE_ID));
+  }
+
+  /**
+   * Loading saves the resource after removing the core ID term, and still loads it when the save fails (#3379).
+   */
+  @Test
+  public void testLoadSavesAfterRemovingCoreIdTerm() {
+    Resource stored = resourceWithImportedCoreIdTerm();
+    when(resourcePersister.load(any(InputStream.class))).thenReturn(stored);
+
+    Resource loaded = loader.load(resourceDir, null, alog, callbacks);
+
+    assertSame(stored, loaded);
+    assertNull(loaded.getMapping("http://rs.gbif.org/terms/1.0/Image", 0).getField(Constants.DWC_OCCURRENCE_ID));
+    verify(callbacks).save(stored);
+  }
+
+  @Test
+  public void testLoadWhenSaveAfterRemovingCoreIdTermFails() {
+    Resource stored = resourceWithImportedCoreIdTerm();
+    when(resourcePersister.load(any(InputStream.class))).thenReturn(stored);
+    doThrow(new InvalidConfigException(InvalidConfigException.TYPE.CONFIG_WRITE, "read-only"))
+        .when(callbacks).save(stored);
+
+    assertSame(stored, loader.load(resourceDir, null, alog, callbacks));
+  }
+
+  @Test
+  public void testLoadDoesNotSaveWithoutCoreIdTermToRemove() {
+    Extension occurrence = extension(Constants.DWC_ROWTYPE_OCCURRENCE, Constants.DWC_OCCURRENCE_ID);
+    when(extensionManager.get(Constants.DWC_ROWTYPE_OCCURRENCE)).thenReturn(occurrence);
+    Resource stored = new Resource();
+    stored.setCreator(user("creator@example.org"));
+    stored.setMappings(new ArrayList<>(List.of(mapping(occurrence, 0, Constants.DWC_OCCURRENCE_ID))));
+    when(resourcePersister.load(any(InputStream.class))).thenReturn(stored);
+
+    loader.load(resourceDir, null, alog, callbacks);
+
+    verify(callbacks, never()).save(any());
+  }
+
+  private Resource resourceWithImportedCoreIdTerm() {
+    Extension occurrence = extension(Constants.DWC_ROWTYPE_OCCURRENCE, Constants.DWC_OCCURRENCE_ID);
+    Extension image = extension("http://rs.gbif.org/terms/1.0/Image", "http://purl.org/dc/terms/identifier");
+    when(extensionManager.get(Constants.DWC_ROWTYPE_OCCURRENCE)).thenReturn(occurrence);
+    when(extensionManager.get("http://rs.gbif.org/terms/1.0/Image")).thenReturn(image);
+    ExtensionMapping imageMapping = mapping(image, 0, "http://purl.org/dc/terms/identifier");
+    imageMapping.getFields().add(unknown(Constants.DWC_OCCURRENCE_ID, 0));
+    Resource resource = new Resource();
+    resource.setCreator(user("creator@example.org"));
+    resource.setMappings(new ArrayList<>(List.of(mapping(occurrence, 0, Constants.DWC_OCCURRENCE_ID), imageMapping)));
+    return resource;
+  }
+
+  private static Extension extension(String rowType, String... terms) {
+    Extension extension = new Extension();
+    extension.setRowType(rowType);
+    for (String term : terms) {
+      extension.addProperty(new ExtensionProperty(term));
+    }
+    return extension;
+  }
+
+  private static ExtensionMapping mapping(Extension extension, int idColumn, String term) {
+    ExtensionMapping mapping = new ExtensionMapping();
+    mapping.setExtension(extension);
+    mapping.setIdColumn(idColumn);
+    mapping.getFields().add(new PropertyMapping(new ArchiveField(idColumn, extension.getProperty(term))));
+    return mapping;
+  }
+
+  private static PropertyMapping unknown(String term, int index) {
+    return new PropertyMapping(new ArchiveField(index, UnknownTerm.build(term, term)));
   }
 }

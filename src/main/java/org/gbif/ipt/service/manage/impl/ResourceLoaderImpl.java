@@ -268,6 +268,16 @@ public class ResourceLoaderImpl implements ResourceLoader {
           }
         }
 
+        // resources created from a DwC-A: drop the core ID term the import added to extensions without it (#3379)
+        if (!resource.isDataPackage() && removeUndefinedCoreIdTerms(resource)) {
+          try {
+            callbacks.save(resource);
+          } catch (Exception e) {
+            // the resource still loads, the cleanup is repeated on the next start
+            LOG.warn("Could not save resource {} after removing core ID terms from its mappings", shortname, e);
+          }
+        }
+
         // clean up data package mappings (remove dangling field mappings)
         // backfill data package version if not set
         if (resource.isDataPackage()) {
@@ -302,6 +312,38 @@ public class ResourceLoaderImpl implements ResourceLoader {
     try (InputStream input = new FileInputStream(cfgFile)) {
       return resourcePersister.load(input);
     }
+  }
+
+  /**
+   * Removes the core ID term from extension mappings whose extension doesn't define it. Creating a resource from a
+   * DwC-A added it to every extension mapping, reading the extension's coreId column (#1229, #3379), e.g. occurrenceID
+   * to Multimedia. Only that mapping is removed: the term on the coreId column; any other term the extension doesn't
+   * have (e.g. one removed in a newer extension version) is the publisher's and stays.
+   *
+   * @return true if a mapping was removed
+   */
+  static boolean removeUndefinedCoreIdTerms(Resource resource) {
+    String coreRowType = resource.getCoreRowType();
+    if (coreRowType == null || !AppConfig.isCore(coreRowType)) {
+      return false;
+    }
+    String coreIdTerm = AppConfig.coreIdTerm(coreRowType);
+    boolean removed = false;
+    for (ExtensionMapping mapping : resource.getMappings()) {
+      // the core mapping defines the term, so it's skipped here too
+      if (mapping.getExtension() == null || mapping.getIdColumn() == null
+          || mapping.getExtension().getProperty(coreIdTerm) != null) {
+        continue;
+      }
+      if (mapping.getFields().removeIf(f -> f.getTerm() != null
+          && coreIdTerm.equals(f.getTerm().qualifiedName())
+          && mapping.getIdColumn().equals(f.getIndex()))) {
+        LOG.info("Removed {} from the {} mapping of resource {}, the extension doesn't define it", coreIdTerm,
+            mapping.getExtension().getRowType(), resource.getShortname());
+        removed = true;
+      }
+    }
+    return removed;
   }
 
   /**

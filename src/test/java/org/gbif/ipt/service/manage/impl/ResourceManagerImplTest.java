@@ -86,8 +86,10 @@ import org.gbif.utils.file.CompressionUtil;
 import org.gbif.utils.file.FileUtils;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -101,6 +103,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import javax.xml.parsers.SAXParserFactory;
 import jakarta.inject.Provider;
 
@@ -894,6 +898,69 @@ public class ResourceManagerImplTest extends IptBaseTest {
     assertNotNull(coreIdTermPropertyMapping);
     assertNotNull(coreIdTermPropertyMapping.getIndex());
     assertEquals(Integer.valueOf(16), coreIdTermPropertyMapping.getIndex());
+  }
+
+  /**
+   * Test resource creation from a zipped occurrence DwC-A with an Image extension, which doesn't define occurrenceID.
+   * The core ID term must not be added to the extension mapping: it couldn't be read back on load (#3379).
+   */
+  @Test
+  public void testCoreIdTermNotAddedToExtensionWithoutIt() throws Exception {
+    ResourceManager resourceManager = getResourceManagerImpl();
+
+    File tmpDir = FileUtils.createTempDir();
+    File occurrenceFile = new File(tmpDir, "occurrence.txt");
+    Files.writeString(occurrenceFile.toPath(),
+        "id\toccurrenceID\tbasisOfRecord\no1\to1\tHumanObservation\n");
+    File imageFile = new File(tmpDir, "image.txt");
+    Files.writeString(imageFile.toPath(),
+        "coreid\tidentifier\no1\thttps://example.org/1.jpg\n");
+    String meta = """
+        <archive xmlns="http://rs.tdwg.org/dwc/text/">
+          <core encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" \
+        ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
+            <files><location>occurrence.txt</location></files>
+            <id index="0"/>
+            <field index="1" term="http://rs.tdwg.org/dwc/terms/occurrenceID"/>
+            <field index="2" term="http://rs.tdwg.org/dwc/terms/basisOfRecord"/>
+          </core>
+          <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" \
+        ignoreHeaderLines="1" rowType="http://rs.gbif.org/terms/1.0/Image">
+            <files><location>image.txt</location></files>
+            <coreid index="0"/>
+            <field index="1" term="http://purl.org/dc/terms/identifier"/>
+          </extension>
+        </archive>
+        """;
+    File dwca = new File(FileUtils.createTempDir(), "dwca-image.zip");
+    try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(dwca))) {
+      for (File f : new File[] {occurrenceFile, imageFile}) {
+        zip.putNextEntry(new ZipEntry(f.getName()));
+        zip.write(Files.readAllBytes(f.toPath()));
+        zip.closeEntry();
+      }
+      zip.putNextEntry(new ZipEntry("meta.xml"));
+      zip.write(meta.getBytes(StandardCharsets.UTF_8));
+      zip.closeEntry();
+    }
+
+    TextFileSource occurrenceSource = new TextFileSource();
+    occurrenceSource.setFile(occurrenceFile);
+    occurrenceSource.setName("occurrence.txt");
+    TextFileSource imageSource = new TextFileSource();
+    imageSource.setFile(imageFile);
+    imageSource.setName("image.txt");
+    when(mockSourceManager.add(any(Resource.class), any(File.class), anyString()))
+        .thenReturn(occurrenceSource)
+        .thenReturn(imageSource);
+
+    Resource resource = resourceManager.create("res-image", null, dwca, creator, baseAction);
+
+    ExtensionMapping imageMapping = resource.getMapping("http://rs.gbif.org/terms/1.0/Image", 0);
+    assertNotNull(imageMapping);
+    assertNull(imageMapping.getField(Constants.DWC_OCCURRENCE_ID));
+    assertEquals(1, imageMapping.getFields().size());
+    assertEquals(Integer.valueOf(0), imageMapping.getIdColumn());
   }
 
   /**

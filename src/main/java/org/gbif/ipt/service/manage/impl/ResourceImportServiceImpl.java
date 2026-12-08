@@ -1096,7 +1096,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
 
   /**
    * Method ensures an Extension's mapping:
-   * a) always contains the coreId term mapping (if it doesn't exist yet)
+   * a) contains the coreId term mapping (if it doesn't exist yet), when the extension defines the term (#3379)
    * b) coreId element's index is always the same as the coreId term's index (see issue #1229)
    *
    * @param mapping             an extension's mapping (ExtensionMapping)
@@ -1108,6 +1108,10 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     String coreIdTermQName = AppConfig.coreIdTerm(resourceCoreRowType);
     PropertyMapping coreIdTermPropertyMapping = mapping.getField(coreIdTermQName);
     if (coreIdTermPropertyMapping == null) {
+      // e.g. Multimedia has no occurrenceID: the term couldn't be read back when the resource loads
+      if (mapping.getExtension().getProperty(coreIdTermQName) == null) {
+        return;
+      }
       Term coreIdTerm = TERM_FACTORY.findTerm(coreIdTermQName);
       PropertyMapping coreIdTermMapping = new PropertyMapping(new ArchiveField(mapping.getIdColumn(), coreIdTerm));
       mapping.getFields().add(coreIdTermMapping);
