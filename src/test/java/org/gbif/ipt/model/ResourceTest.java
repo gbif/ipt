@@ -661,6 +661,35 @@ public class ResourceTest extends IptBaseTest {
     assertEquals("1.19", resource.getEml().getEmlVersion().toPlainString());
   }
 
+  /**
+   * Data packages: one major version after the highest version published, whatever the metadata's version says.
+   */
+  @Test
+  public void testGetNextVersionForDataPackage() {
+    Resource resource = new Resource();
+    resource.setCoreType(Constants.DWC_DP);
+    resource.setDataPackageIdentifier(Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER);
+
+    // never published: 1, even with the publisher's version in the metadata
+    resource.getDataPackageMetadata().setVersion("5");
+    assertEquals("1", resource.getNextVersion().toPlainString());
+
+    // published as 0 (publisher's version kept by older IPTs), metadata version lost afterwards
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("0"), new Date(), PublicationStatus.PUBLIC));
+    resource.setLastPublished(new Date());
+    resource.getDataPackageMetadata().setVersion(null);
+    assertEquals("1", resource.getNextVersion().toPlainString());
+
+    // highest published version counts, a minor part is ignored
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("3.0"), new Date(), PublicationStatus.PUBLIC));
+    resource.getDataPackageMetadata().setVersion("1");
+    assertEquals("4", resource.getNextVersion().toPlainString());
+
+    // a version being published (not released yet) doesn't count
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("4"), PublicationStatus.PUBLIC));
+    assertEquals("4", resource.getNextVersion().toPlainString());
+  }
+
   @Test
   public void testGetNextVersion() {
     Resource resource = new Resource();

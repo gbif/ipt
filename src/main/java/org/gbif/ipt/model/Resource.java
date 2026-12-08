@@ -54,7 +54,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -660,39 +659,31 @@ public class Resource implements Serializable, Comparable<Resource> {
     }
   }
 
+  /**
+   * The next major version after the highest version published, 1 if none was. Taken from the version history, not
+   * from the version in the metadata: that can be the publisher's own (e.g. 0) or missing.
+   */
   private BigDecimal getNextVersionForDataPackage() {
-    String versionAsString = Optional.ofNullable(getDataPackageMetadata())
-        .map(DataPackageMetadata::getVersion)
-        .orElse("1");
-    boolean isVersionContainsDot = versionAsString.contains(".");
+    int highestMajor = getVersionHistory().stream()
+        .filter(vh -> vh.getReleased() != null)
+        .map(VersionHistory::getVersion)
+        .map(Resource::majorVersion)
+        .filter(Objects::nonNull)
+        .max(Integer::compare)
+        .orElse(0);
+    return new BigDecimal(Math.max(highestMajor + 1, 1));
+  }
 
-    if (lastPublished == null) {
-      BigDecimal nextVersion;
-
-      try {
-        if (isVersionContainsDot) {
-          nextVersion = new BigDecimal(versionAsString.substring(0, versionAsString.indexOf(".")));
-        } else {
-          nextVersion = new BigDecimal(versionAsString);
-        }
-      } catch (NumberFormatException e) {
-        LOG.error("Invalid version number: {}. Setting version to 1", versionAsString);
-        nextVersion = new BigDecimal("1");
-      }
-
-      return nextVersion;
+  /**
+   * @return the major part of a version such as "2" or "2.0", null if it isn't a number
+   */
+  @Nullable
+  private static Integer majorVersion(@Nullable String version) {
+    try {
+      return version == null ? null : new BigDecimal(version.trim()).intValue();
+    } catch (NumberFormatException e) {
+      return null;
     }
-
-    int majorVersion;
-
-    // TODO: NumberFormatException - preserve versioning!
-    if (isVersionContainsDot) {
-      majorVersion = Integer.parseInt(versionAsString.substring(0, versionAsString.indexOf(".")));
-    } else {
-      majorVersion = Integer.parseInt(versionAsString);
-    }
-
-    return new BigDecimal(majorVersion + 1);
   }
 
   private BigDecimal getNextVersionForEml() {
