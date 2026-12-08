@@ -59,7 +59,9 @@ public class ConceptTermConverter implements Converter {
       t = extension.getProperty(reader.getValue());
     }
     if (t == null) {
-      LOG.warn("Cannot unmarshall the concept {}", reader.getValue());
+      // ResourceLoaderImpl logs one warning per mapping with the resource and the extension (#3382)
+      LOG.debug("Term {} isn't defined by extension {}", reader.getValue(),
+          extension == null ? null : extension.getRowType());
       t = UnknownTerm.build(reader.getValue(), reader.getValue());
     }
 

@@ -278,6 +278,11 @@ public class ResourceLoaderImpl implements ResourceLoader {
           }
         }
 
+        // terms the installed extensions don't define, e.g. removed in a newer version: the publisher's to fix (#3382)
+        if (!resource.isDataPackage()) {
+          logUndefinedTerms(resource);
+        }
+
         // clean up data package mappings (remove dangling field mappings)
         // backfill data package version if not set
         if (resource.isDataPackage()) {
@@ -344,6 +349,32 @@ public class ResourceLoaderImpl implements ResourceLoader {
       }
     }
     return removed;
+  }
+
+  /**
+   * Logs one warning per extension mapping that maps terms its installed extension doesn't define, naming the
+   * resource, the extension and the terms (#3382). The mappings are kept as they are.
+   *
+   * @return the number of mappings with undefined terms
+   */
+  static int logUndefinedTerms(Resource resource) {
+    int count = 0;
+    for (ExtensionMapping mapping : resource.getMappings()) {
+      Extension extension = mapping.getExtension();
+      if (extension == null) {
+        continue;
+      }
+      List<String> undefined = mapping.getUndefinedFields().stream()
+          .map(f -> f.getTerm().qualifiedName())
+          .distinct()
+          .toList();
+      if (!undefined.isEmpty()) {
+        LOG.warn("Resource {}: the {} mapping uses terms the installed extension doesn't define: {}",
+            resource.getShortname(), extension.getRowType(), String.join(", ", undefined));
+        count++;
+      }
+    }
+    return count;
   }
 
   /**

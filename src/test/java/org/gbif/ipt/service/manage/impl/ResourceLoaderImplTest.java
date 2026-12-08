@@ -863,6 +863,29 @@ public class ResourceLoaderImplTest {
   }
 
   /**
+   * One warning per mapping that maps terms its extension doesn't define; mappings without any aren't counted and
+   * nothing is removed (#3382).
+   */
+  @Test
+  public void testLogUndefinedTerms() {
+    Extension occurrence = extension(Constants.DWC_ROWTYPE_OCCURRENCE, Constants.DWC_OCCURRENCE_ID);
+    Extension image = extension("http://rs.gbif.org/terms/1.0/Image", "http://purl.org/dc/terms/identifier");
+    ExtensionMapping imageMapping = mapping(image, 0, "http://purl.org/dc/terms/identifier");
+    imageMapping.getFields().add(unknown("http://rs.tdwg.org/dwc/terms/measurementUnit", 2));
+    imageMapping.getFields().add(unknown("http://rs.tdwg.org/dwc/terms/measurementMethod", 3));
+
+    Resource resource = new Resource();
+    resource.setShortname("res");
+    resource.setMappings(new ArrayList<>(List.of(mapping(occurrence, 0, Constants.DWC_OCCURRENCE_ID), imageMapping)));
+
+    assertEquals(1, ResourceLoaderImpl.logUndefinedTerms(resource));
+    assertEquals(3, imageMapping.getFields().size());
+
+    imageMapping.getFields().removeIf(f -> f.getIndex() != null && f.getIndex() > 0);
+    assertEquals(0, ResourceLoaderImpl.logUndefinedTerms(resource));
+  }
+
+  /**
    * Loading saves the resource after removing the core ID term, and still loads it when the save fails (#3379).
    */
   @Test
