@@ -224,7 +224,8 @@ public class DataPackageMapping implements Serializable {
     }
     DataPackageTableSchema result = dataPackageSchema.tableSchemaByName(dataPackageTableSchemaName.getName());
     if (result == null) {
-      LOG.warn("No table schema found for name '{}'. Available: {}",
+      // called often, e.g. while the overview renders: the loader logs one warning per mapping (#3384)
+      LOG.debug("No table schema found for name '{}'. Available: {}",
           dataPackageTableSchemaName,
           dataPackageSchema.getTableSchemas().stream().map(DataPackageTableSchema::getName).toList());
     }

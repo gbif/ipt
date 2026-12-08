@@ -19,8 +19,12 @@ import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
+import org.gbif.ipt.model.DataPackageField;
+import org.gbif.ipt.model.DataPackageFieldMapping;
 import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.DataPackageSchema;
+import org.gbif.ipt.model.DataPackageTableSchema;
+import org.gbif.ipt.model.DataPackageTableSchemaName;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.ExtensionMapping;
 import org.gbif.ipt.model.ExtensionProperty;
@@ -59,6 +63,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import org.apache.logging.log4j.LogManager;
@@ -883,6 +888,55 @@ public class ResourceLoaderImplTest {
 
     imageMapping.getFields().removeIf(f -> f.getIndex() != null && f.getIndex() > 0);
     assertEquals(0, ResourceLoaderImpl.logUndefinedTerms(resource));
+  }
+
+  /**
+   * One warning per data package mapping whose table or mapped fields the installed schema doesn't define; unmapped
+   * fields aren't counted and nothing is removed (#3384).
+   */
+  @Test
+  public void testLogUnresolvedDataPackageFields() {
+    DataPackageTableSchema event = new DataPackageTableSchema();
+    event.setName("event");
+    event.setFields(List.of(dataPackageField("event_pk")));
+    DataPackageSchema schema = DataPackageSchema.builder().identifier(Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER)
+        .version("1.0").tableSchemas(Set.of(event)).build();
+
+    DataPackageMapping resolved = dataPackageMapping(schema, "event");
+    resolved.getFields().add(new DataPackageFieldMapping(0, event.getFields().get(0)));
+    resolved.getFields().add(new DataPackageFieldMapping(null, dataPackageField("unmappedOldField")));
+
+    DataPackageMapping renamed = dataPackageMapping(schema, "event");
+    renamed.getFields().add(new DataPackageFieldMapping(0, dataPackageField("eventID")));
+    renamed.getFields().add(new DataPackageFieldMapping(1, dataPackageField("parentEventID")));
+
+    DataPackageMapping removedTable = dataPackageMapping(schema, "removedTable");
+    removedTable.getFields().add(new DataPackageFieldMapping(0, dataPackageField("removedTableID")));
+
+    Resource resource = new Resource();
+    resource.setShortname("res");
+    resource.setDataPackageIdentifier(Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER);
+    resource.addDataPackageMapping(resolved);
+    assertEquals(0, ResourceLoaderImpl.logUnresolvedDataPackageFields(resource));
+
+    resource.addDataPackageMapping(renamed);
+    resource.addDataPackageMapping(removedTable);
+    assertEquals(2, ResourceLoaderImpl.logUnresolvedDataPackageFields(resource));
+    assertEquals(2, renamed.getFields().size());
+    assertEquals(2, resolved.getFields().size());
+  }
+
+  private static DataPackageMapping dataPackageMapping(DataPackageSchema schema, String table) {
+    DataPackageMapping mapping = new DataPackageMapping();
+    mapping.setDataPackageSchema(schema);
+    mapping.setDataPackageTableSchemaName(new DataPackageTableSchemaName(table));
+    return mapping;
+  }
+
+  private static DataPackageField dataPackageField(String name) {
+    DataPackageField field = new DataPackageField();
+    field.setName(name);
+    return field;
   }
 
   /**

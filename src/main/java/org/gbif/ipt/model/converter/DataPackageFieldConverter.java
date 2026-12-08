@@ -75,8 +75,9 @@ public class DataPackageFieldConverter implements Converter {
     }
 
     if (field == null) {
-      // not in the installed schema (anymore): keep its name, so the mapping isn't lost and can be reviewed
-      LOG.warn("Field {} of table schema {} not found in the installed schema", reader.getValue(), tableSchemaName);
+      // not in the installed schema (anymore): keep its name, so the mapping isn't lost and can be reviewed.
+      // The loader logs one warning per mapping for the mapped ones (#3384)
+      LOG.debug("Field {} of table schema {} not found in the installed schema", reader.getValue(), tableSchemaName);
       field = new DataPackageField();
       field.setName(reader.getValue());
     }

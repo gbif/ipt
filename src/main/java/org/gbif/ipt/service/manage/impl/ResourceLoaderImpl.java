@@ -290,6 +290,8 @@ public class ResourceLoaderImpl implements ResourceLoader {
             callbacks.save(resource);
           }
           cleanUpDataPackageMappings(resource);
+          // tables and fields the installed schema doesn't define, e.g. renamed in a newer version (#3384)
+          logUnresolvedDataPackageFields(resource);
           if (backfillDataPackageMappingVersions(resource, schemaManager)) {
             callbacks.save(resource);
           }
@@ -371,6 +373,32 @@ public class ResourceLoaderImpl implements ResourceLoader {
       if (!undefined.isEmpty()) {
         LOG.warn("Resource {}: the {} mapping uses terms the installed extension doesn't define: {}",
             resource.getShortname(), extension.getRowType(), String.join(", ", undefined));
+        count++;
+      }
+    }
+    return count;
+  }
+
+  /**
+   * Logs one warning per data package mapping whose table, or some of whose mapped fields, the installed schema doesn't
+   * define, naming the resource, the mapping and the fields (#3384). The mappings are kept: the mapping page lets the
+   * publisher review them.
+   *
+   * @return the number of mappings with an undefined table or undefined fields
+   */
+  static int logUnresolvedDataPackageFields(Resource resource) {
+    int count = 0;
+    for (DataPackageMapping mapping : resource.getDataPackageMappings()) {
+      if (mapping.isTableSchemaMissing()) {
+        LOG.warn("Resource {}: the {} mapping uses a table the installed schema doesn't define",
+            resource.getShortname(), mapping.getLabel());
+        count++;
+        continue;
+      }
+      List<String> unresolved = mapping.getUnresolvedFieldNames();
+      if (!unresolved.isEmpty()) {
+        LOG.warn("Resource {}: the {} mapping uses fields the installed schema doesn't define: {}",
+            resource.getShortname(), mapping.getLabel(), String.join(", ", unresolved));
         count++;
       }
     }
