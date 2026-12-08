@@ -19,7 +19,6 @@ import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
-import org.gbif.ipt.model.datapackage.metadata.FrictionlessMetadata;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.datapackage.metadata.col.FrictionlessColMetadata;
@@ -123,10 +122,8 @@ public class ResourceUtils {
     Resource resource = newResourceShell(version, shortname, coreTypeOrPackageType,
         dataPackageIdentifier, doi, organisation, versionHistory, key);
 
-    if (!isDataPackageResource) {
-      reconstructDwca(resource, versionMetadataFiles, shortname);
-    } else if (isDwcDp) {
-      reconstructDwcDp(resource, versionMetadataFiles, shortname);
+    if (!isDataPackageResource || isDwcDp) {
+      reconstructEml(resource, versionMetadataFiles, shortname);
     } else if (isColDP) {
       reconstructColDp(resource, versionMetadataFiles, shortname);
     } else {
@@ -136,33 +133,11 @@ public class ResourceUtils {
     return resource;
   }
 
-  // Plain DwC-A resource: EML only, no fallback.
-  private static void reconstructDwca(Resource resource, MetadataFiles versionMetadataFiles, String shortname) {
+  // DwC-A and DwC-DP resources: metadata is the version's EML.
+  private static void reconstructEml(Resource resource, MetadataFiles versionMetadataFiles, String shortname) {
     File emlFile = versionMetadataFiles.getEml();
     requireFile(emlFile, shortname);
     resource.setEml(EmlUtils.loadWithLocale(emlFile, Locale.US));
-  }
-
-  // DwC-DP: prefer EML, fall back to datapackage.json if EML is missing.
-  private static void reconstructDwcDp(Resource resource, MetadataFiles versionMetadataFiles, String shortname) {
-    File emlFile = versionMetadataFiles.getEml();
-    if (emlFile != null && emlFile.exists()) {
-      resource.setEml(EmlUtils.loadWithLocale(emlFile, Locale.US));
-      return;
-    }
-
-    File datapackageFile = versionMetadataFiles.getDatapackage();
-    if (datapackageFile == null || !datapackageFile.exists()) {
-      LOG.error("Failed to reconstruct DwC-DP resource {}: neither EML {} nor datapackage.json {} found!",
-          shortname, emlFile, datapackageFile);
-      throw new IllegalArgumentException(
-          "Failed to reconstruct resource: no valid metadata file found for " + shortname);
-    }
-
-    LOG.warn("DwC-DP resource {} does not have EML file {}, falling back to datapackage.json: {}",
-        shortname, emlFile, datapackageFile);
-    resource.setDataPackageMetadata(
-        readMetadata(datapackageFile, jsonMapper, getDataPackageClass(DWC_DP), shortname));
   }
 
   // COL-DP: datapackage.yaml/json parsed with the YAML mapper into ColMetadata.
@@ -227,8 +202,6 @@ public class ResourceUtils {
   private static Class<? extends DataPackageMetadata> getDataPackageClass(String dataPackageIdentifier) {
     if (dataPackageIdentifier.contains(CAMTRAP_DP)) {
       return CamtrapMetadata.class;
-    } else if (dataPackageIdentifier.contains(DWC_DP)) {
-      return FrictionlessMetadata.class;
     } else {
       return FrictionlessColMetadata.class;
     }
