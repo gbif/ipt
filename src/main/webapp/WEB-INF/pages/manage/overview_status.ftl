@@ -108,7 +108,9 @@
 </#macro>
 
 <#if isPublished>
-    <#assign currentLicense><#if isEmlBased><@shortLicense action.getLastPublishedVersionAssignedLicense(resource)!/><#else><@nextLicense/></#if></#assign>
+    <#-- unknown when the published version has no EML, e.g. DwC-DP versions published before DwC-DP wrote one -->
+    <#assign publishedLicenseUrl = isEmlBased?then(action.getLastPublishedVersionAssignedLicense(resource)!"?", "")>
+    <#assign currentLicense><#if !isEmlBased><@nextLicense/><#elseif publishedLicenseUrl == "?"><@s.text name="manage.overview.published.licenseUnknown"/><#else><@shortLicense publishedLicenseUrl/></#if></#assign>
 </#if>
 <#assign nextLicense><@nextLicense/></#assign>
 

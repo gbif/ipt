@@ -1880,7 +1880,8 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
   }
 
   /**
-   * @return license URL assigned to the last published version or null if none was assigned
+   * @return license URL assigned to the last published version, empty if it was published without one, null if that's
+   * unknown: e.g. DwC-DP versions published before DwC-DP wrote a versioned EML
    */
   public String getLastPublishedVersionAssignedLicense(Resource resource) {
     List<VersionHistory> history = resource.getVersionHistory();
@@ -1892,7 +1893,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         try (InputStream in = new FileInputStream(emlFile)) {
           LOG.debug("Loading EML from file: {}", emlFile.getAbsolutePath());
           Eml eml = EmlFactory.build(in);
-          return eml.parseLicenseUrl();
+          return StringUtils.defaultString(eml.parseLicenseUrl());
         } catch (Exception e) {
           LOG.error("Failed to check if last published version of resource has been assigned a GBIF-supported license: {}", e
               .getMessage(), e);

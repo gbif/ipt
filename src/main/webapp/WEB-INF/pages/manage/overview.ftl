@@ -60,7 +60,7 @@
     <#elseif licenseUrl?has_content>
         <@s.text name='manage.overview.noGBIFLicense'/>
     <#else>
-        -
+        <@s.text name='manage.overview.published.licenseNotSet'/>
     </#if>
 </#macro>
 <#include "/WEB-INF/pages/inc/header.ftl">
