@@ -50,6 +50,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -627,6 +628,44 @@ public class ResourceImportServiceImplTest {
         alog);
 
     assertEquals(installedProfile, copied.getProfile());
+  }
+
+  /**
+   * A Camtrap DP resource created from a metadata file alone gets its people's names from their titles, as one
+   * created from an archive does (#2307).
+   */
+  @Test
+  public void testCreateFromCamtrapPackageDescriptorInfersContributorNames() throws Exception {
+    File metadataFile = Files.writeString(tempDir.resolve("datapackage.json"), "{}").toFile();
+    CamtrapMetadata metadata = new CamtrapMetadata();
+    CamtrapContributor contact = contributor("Jane Mary Doe");
+    contact.setRole("contact");
+    CamtrapContributor noRole = contributor("Plato");
+    noRole.setRole(null);
+    CamtrapContributor publisher = contributor("Research Institute");
+    publisher.setRole("publisher");
+    CamtrapContributor named = contributor("Anna Maria Smith");
+    named.setRole("principalInvestigator");
+    named.setFirstName("Anna Maria");
+    named.setLastName("Smith");
+    metadata.setContributors(new ArrayList<>(Arrays.asList(contact, noRole, publisher, named, null)));
+    when(metadataReader.readValue(any(File.class), any())).thenReturn(metadata);
+
+    Resource resource = service.createFromPackageDescriptor(SHORTNAME, CAMTRAP_DP, metadataFile, creator, alog);
+
+    assertSame(metadata, resource.getDataPackageMetadata());
+    assertEquals("Jane", contact.getFirstName());
+    assertEquals("Mary Doe", contact.getLastName());
+    // a contributor without a role needs a last name too
+    assertEquals("Plato", noRole.getLastName());
+    // organisations aren't split
+    assertNull(publisher.getFirstName());
+    assertNull(publisher.getLastName());
+    // names already in the file are kept
+    assertEquals("Anna Maria", named.getFirstName());
+    assertEquals("Smith", named.getLastName());
+    // written with the names
+    verify(resourceManager).saveDatapackageMetadata(resource);
   }
 
   /**

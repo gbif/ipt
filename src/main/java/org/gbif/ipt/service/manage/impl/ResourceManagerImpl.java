@@ -27,8 +27,6 @@ import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
 import org.gbif.ipt.model.datapackage.metadata.FrictionlessMetadata;
-import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapContributor;
-import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationMode;
@@ -547,12 +545,6 @@ public class ResourceManagerImpl extends BaseManager implements ResourceManager 
       frictionlessMetadata.setCreated(null);
       frictionlessMetadata.getAdditionalProperties().clear();
       frictionlessMetadata.setVersion(resource.getDataPackageMetadata().getVersion());
-    }
-
-    if (metadata instanceof CamtrapMetadata camtrapMetadata) {
-      camtrapMetadata.getContributors().stream()
-          .filter(contributor -> CamtrapContributor.Role.CITATION_ROLES.contains(contributor.getRole()))
-          .forEach(resourceImportService::inferNameFieldsForCamtrapContributor);
     }
 
     resource.setDataPackageMetadata(metadata);

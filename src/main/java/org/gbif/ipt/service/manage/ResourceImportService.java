@@ -17,7 +17,6 @@ import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
-import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapContributor;
 import org.gbif.ipt.service.AlreadyExistingException;
 import org.gbif.ipt.service.ImportException;
 import org.gbif.ipt.service.InvalidFilenameException;
@@ -188,11 +187,4 @@ public interface ResourceImportService {
   DataPackageMetadata copyDatapackageMetadata(String shortname, File metadataFile, String datapackageType,
                                               ActionLogger alog)
       throws ImportException;
-
-  /**
-   * Infers firstName/lastName fields from a Camtrap contributor's title field and sets them.
-   *
-   * @param contributor Camtrap contributor
-   */
-  void inferNameFieldsForCamtrapContributor(CamtrapContributor contributor);
 }

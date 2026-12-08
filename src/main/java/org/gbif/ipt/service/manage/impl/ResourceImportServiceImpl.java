@@ -545,14 +545,6 @@ public class ResourceImportServiceImpl implements ResourceImportService {
           frictionlessMetadata.getAdditionalProperties().clear();
         }
 
-        if (metadata instanceof CamtrapMetadata camtrapMetadata) {
-          camtrapMetadata.getContributors().stream()
-              .filter(Objects::nonNull)
-              .map(contributor -> (CamtrapContributor) contributor)
-              .filter(contributor -> CamtrapContributor.Role.CITATION_ROLES.contains(contributor.getRole()))
-              .forEach(this::inferNameFieldsForCamtrapContributor);
-        }
-
         resource.setDataPackageMetadata(metadata);
         resource.setMetadataModified(lastModifiedDate);
         // do not automatically infer metadata
@@ -582,8 +574,30 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     return resource;
   }
 
-  @Override
-  public void inferNameFieldsForCamtrapContributor(CamtrapContributor contributor) {
+  /**
+   * Camtrap DP contributors have a title only, the IPT needs first and last names for people (contacts, principal
+   * investigators, contributors, also those without a role). Names already set, e.g. in a datapackage.json written by
+   * the IPT, are kept.
+   */
+  private void inferNameFieldsForCamtrapContributors(CamtrapMetadata metadata) {
+    if (metadata.getContributors() == null) {
+      return;
+    }
+    metadata.getContributors().stream()
+        .filter(Objects::nonNull)
+        .filter(contributor -> StringUtils.isBlank(contributor.getRole())
+            || CamtrapContributor.Role.CITATION_ROLES.contains(contributor.getRole()))
+        .filter(contributor -> StringUtils.isBlank(contributor.getFirstName())
+            && StringUtils.isBlank(contributor.getLastName()))
+        .forEach(this::inferNameFieldsForCamtrapContributor);
+  }
+
+  /**
+   * Infers firstName/lastName fields from a Camtrap contributor's title field and sets them.
+   *
+   * @param contributor Camtrap contributor
+   */
+  void inferNameFieldsForCamtrapContributor(CamtrapContributor contributor) {
     String title = StringUtils.trimToNull(contributor.getTitle());
 
     if (StringUtils.isNotEmpty(title)) {
@@ -698,6 +712,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       if (installedProfile != null) {
         camtrapMetadata.setProfile(installedProfile);
       }
+      inferNameFieldsForCamtrapContributors(camtrapMetadata);
     }
 
     File dataDirMetadataFile = dataDir.resourceDatapackageMetadataFile(shortname, datapackageType);
