@@ -1073,6 +1073,49 @@ public class ResourceTest extends IptBaseTest {
   }
 
   /**
+   * DwC-DP: occurrences, else events, else material entities, else the largest table; never all tables summed (#3298).
+   */
+  @Test
+  public void testCountRecordsPublishedDwcDp() {
+    Resource resource = new Resource();
+    resource.setCoreType(Constants.DWC_DP);
+    resource.setDataPackageIdentifier(Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER);
+
+    Map<String, Long> counts = new HashMap<>();
+    counts.put("agent", 1000L);
+    counts.put("media", 300L);
+    assertEquals(1000L, resource.countRecordsPublished(counts));
+    counts.put("material", 20L);
+    assertEquals(20L, resource.countRecordsPublished(counts));
+    counts.put("event", 50L);
+    assertEquals(50L, resource.countRecordsPublished(counts));
+    counts.put("occurrence", 0L);
+    assertEquals(50L, resource.countRecordsPublished(counts));
+    counts.put("occurrence", 100L);
+    assertEquals(100L, resource.countRecordsPublished(counts));
+
+    assertEquals(0L, resource.countRecordsPublished(new HashMap<>()));
+    assertEquals(0L, resource.countRecordsPublished(null));
+  }
+
+  @Test
+  public void testCountRecordsPublishedOtherTypes() {
+    Map<String, Long> counts = new HashMap<>();
+    counts.put(Constants.CAMTRAP_DP_OBSERVATIONS, 10L);
+    counts.put("media", 30L);
+
+    Resource camtrap = new Resource();
+    camtrap.setCoreType(Constants.CAMTRAP_DP);
+    camtrap.setDataPackageIdentifier(Constants.DATA_PACKAGE_CAMTRAP_DP_IDENTIFIER);
+    assertEquals(10L, camtrap.countRecordsPublished(counts));
+
+    Resource colDp = new Resource();
+    colDp.setCoreType(Constants.COL_DP);
+    colDp.setDataPackageIdentifier(Constants.DATA_PACKAGE_COLDP_IDENTIFIER);
+    assertEquals(40L, colDp.countRecordsPublished(counts));
+  }
+
+  /**
    * A source replaced by one of the same name (a file uploaded again, a URL source refreshed): DwC-A and data package
    * mappings both move to the new source. Otherwise a data package mapping is saved with a copy of the old source,
    * which has no file after the next load.

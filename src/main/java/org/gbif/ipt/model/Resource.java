@@ -246,7 +246,25 @@ public class Resource implements Serializable, Comparable<Resource> {
     if (publicationFailureEmails == null) {
       publicationFailureEmails = new ArrayList<>();
     }
+    // DwC-DP counts used to be the sum of all tables (#3298): recount the ones stored that way
+    if (isDwcDp()) {
+      recordsPublished = recountLegacyDwcDpRecords(recordsPublished, recordsByExtension);
+      for (VersionHistory vh : versionHistory) {
+        if (vh != null) {
+          vh.setRecordsPublished(recountLegacyDwcDpRecords(vh.getRecordsPublished(), vh.getRecordsByExtension()));
+        }
+      }
+    }
     return this;
+  }
+
+  /**
+   * Only a count equal to the sum of all tables is recounted: a count set to 0 (metadata-only publication, imported
+   * resource) keeps the table counts of an earlier publication and must stay 0.
+   */
+  private long recountLegacyDwcDpRecords(long stored, Map<String, Long> recordsByTable) {
+    long sum = recordsByTable.values().stream().filter(Objects::nonNull).mapToLong(Long::longValue).sum();
+    return stored > 0 && stored == sum ? countRecordsPublished(recordsByTable) : stored;
   }
 
   public void addManager(User manager) {
@@ -1500,6 +1518,47 @@ public class Resource implements Serializable, Comparable<Resource> {
       }
     }
     return result;
+  }
+
+  /**
+   * The number of records published, taken from the record counts by extension or data package table.
+   * <ul>
+   *   <li>DwC-A: the core's count</li>
+   *   <li>Camtrap DP: the observations</li>
+   *   <li>DwC-DP: the first table of occurrence, event, material that was published, else the largest table</li>
+   *   <li>other data packages: all tables together</li>
+   * </ul>
+   *
+   * @param recordsByExtension record counts (map value) by extension rowType or data package table name (map key)
+   * @return the number of records published, 0 if unknown
+   */
+  public long countRecordsPublished(@Nullable Map<String, Long> recordsByExtension) {
+    if (recordsByExtension == null || recordsByExtension.isEmpty()) {
+      return 0;
+    }
+    Long recordCount;
+    if (isDataPackage()) {
+      if (CAMTRAP_DP.equals(coreType)) {
+        recordCount = recordsByExtension.get(Constants.CAMTRAP_DP_OBSERVATIONS);
+      } else if (isDwcDp()) {
+        recordCount = Constants.DWC_DP_RECORD_TABLES.stream()
+            .map(recordsByExtension::get)
+            .filter(count -> count != null && count > 0)
+            .findFirst()
+            .orElseGet(() -> recordsByExtension.values().stream()
+                .filter(Objects::nonNull)
+                .max(Long::compare)
+                .orElse(0L));
+      } else {
+        recordCount = recordsByExtension.values().stream()
+            .filter(Objects::nonNull)
+            .mapToLong(Long::longValue)
+            .sum();
+      }
+    } else {
+      recordCount = recordsByExtension.get(StringUtils.trimToEmpty(getCoreRowType()));
+    }
+    return recordCount != null ? recordCount : 0;
   }
 
   /**

@@ -165,6 +165,64 @@ public class XStreamResourcePersisterTest {
     assertTrue(save(loaded).contains("<long>2407330766</long>"));
   }
 
+  /**
+   * DwC-DP counts used to be the sum of all tables: they are recounted from the counts by table on load (#3298).
+   */
+  @Test
+  public void testDwcDpRecordsRecountedOnLoad() {
+    String xml = "<resource>"
+        + "<coreType>dwc-dp</coreType>"
+        + "<dataPackageIdentifier>http://rs.tdwg.org/dwc/dwc-dp</dataPackageIdentifier>"
+        + "<recordsPublished>1150</recordsPublished>"
+        + "<recordsByExtension>"
+        + "<entry><string>event</string><long>50</long></entry>"
+        + "<entry><string>occurrence</string><long>100</long></entry>"
+        + "<entry><string>agent</string><long>1000</long></entry>"
+        + "</recordsByExtension>"
+        + "<versionHistory><versionhistory><version>1.0</version>"
+        + "<recordsPublished>1050</recordsPublished>"
+        + "<recordsByExtension>"
+        + "<entry><string>event</string><long>50</long></entry>"
+        + "<entry><string>agent</string><long>1000</long></entry>"
+        + "</recordsByExtension>"
+        + "</versionhistory></versionHistory>"
+        + "</resource>";
+
+    Resource loaded = load(xml);
+
+    assertEquals(100L, loaded.getRecordsPublished());
+    assertEquals(50L, loaded.getVersionHistory().get(0).getRecordsPublished());
+  }
+
+  /**
+   * A DwC-DP count that isn't the sum of all tables stays: 0 after a metadata-only publication keeps the earlier
+   * table counts, a count by the new rule is already right (#3298).
+   */
+  @Test
+  public void testDwcDpRecordsNotRecountedUnlessSummed() {
+    String xml = "<resource>"
+        + "<coreType>dwc-dp</coreType>"
+        + "<dataPackageIdentifier>http://rs.tdwg.org/dwc/dwc-dp</dataPackageIdentifier>"
+        + "<recordsPublished>0</recordsPublished>"
+        + "<recordsByExtension>"
+        + "<entry><string>occurrence</string><long>100</long></entry>"
+        + "<entry><string>agent</string><long>1000</long></entry>"
+        + "</recordsByExtension>"
+        + "<versionHistory><versionhistory><version>1.0</version>"
+        + "<recordsPublished>100</recordsPublished>"
+        + "<recordsByExtension>"
+        + "<entry><string>occurrence</string><long>100</long></entry>"
+        + "<entry><string>agent</string><long>1000</long></entry>"
+        + "</recordsByExtension>"
+        + "</versionhistory></versionHistory>"
+        + "</resource>";
+
+    Resource loaded = load(xml);
+
+    assertEquals(0L, loaded.getRecordsPublished());
+    assertEquals(100L, loaded.getVersionHistory().get(0).getRecordsPublished());
+  }
+
   @Test
   public void testAliases() throws Exception {
     Resource resource = new Resource();

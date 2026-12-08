@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -124,6 +125,10 @@ public final class Constants {
   public static final String DWC_DP = "dwc-dp";
   public static final String COL_DP = "coldp";
   public static final String CAMTRAP_DP_OBSERVATIONS = "observations";
+  /**
+   * DwC-DP tables counted as a resource's records, in order of preference: the first one published is used.
+   */
+  public static final List<String> DWC_DP_RECORD_TABLES = List.of("occurrence", "event", "material");
   public static final String DWC_ARCHIVE_NAME = "dwca";
   public static final String DWC_ARCHIVE_EXTENSION = ".zip";
   public static final String DATA_PACKAGE_NAME = "datapackage";

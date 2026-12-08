@@ -132,7 +132,6 @@ import com.lowagie.text.rtf.RtfWriter2;
 import lombok.Getter;
 
 import static org.gbif.ipt.config.Constants.CAMTRAP_DP;
-import static org.gbif.ipt.config.Constants.CAMTRAP_DP_OBSERVATIONS;
 import static org.gbif.ipt.config.Constants.COL_DP;
 import static org.gbif.ipt.model.Resource.CoreRowType.METADATA;
 
@@ -2172,39 +2171,11 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   }
 
   private long getResourceRecordsCount(Resource resource) {
-    Long recordCount;
-    if (resource.isDataPackage()) {
-      // take number of observations as number of records for Camtrap
-      // for the rest data packages - total number of all records
-      if (CAMTRAP_DP.equals(resource.getCoreType())) {
-        recordCount = resource.getRecordsByExtension().get(CAMTRAP_DP_OBSERVATIONS);
-      } else {
-        recordCount = resource.getRecordsByExtension().values().stream()
-            .mapToLong(Long::longValue)
-            .sum();
-      }
-    } else {
-      recordCount = resource.getRecordsByExtension().get(StringUtils.trimToEmpty(resource.getCoreRowType()));
-    }
-    return recordCount != null ? recordCount : 0;
+    return resource.countRecordsPublished(resource.getRecordsByExtension());
   }
 
   private long getResourceRecordsCount(Resource resource, Map<String, Long> publishedRecordsByExtension) {
-    Long recordCount;
-    if (resource.isDataPackage()) {
-      // take number of observations as number of records for Camtrap
-      // for the rest data packages - total number of all records
-      if (CAMTRAP_DP.equals(resource.getCoreType())) {
-        recordCount = publishedRecordsByExtension.get(CAMTRAP_DP_OBSERVATIONS);
-      } else {
-        recordCount = publishedRecordsByExtension.values().stream()
-            .mapToLong(Long::longValue)
-            .sum();
-      }
-    } else {
-      recordCount = publishedRecordsByExtension.get(StringUtils.trimToEmpty(resource.getCoreRowType()));
-    }
-    return recordCount != null ? recordCount : 0;
+    return resource.countRecordsPublished(publishedRecordsByExtension);
   }
 
   /**
