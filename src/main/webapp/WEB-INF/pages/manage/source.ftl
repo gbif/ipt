@@ -123,6 +123,11 @@
             $("#readingSettingsChanged").prop("hidden", !changed);
         });
 
+        // the advice to use a header row follows the field, before it's saved
+        $("#source\\.ignoreHeaderLines").on("input change", function () {
+            $("#noHeaderRow").prop("hidden", $.trim($(this).val()) !== "0");
+        });
+
         $("#rdbms").select2({
             placeholder: '',
             language: {
@@ -350,6 +355,13 @@
                     <#macro headerLines>
                         <@input name="source.ignoreHeaderLines" value=(source.ignoreHeaderLines)! help="i18n" helpOptions={"0":"None","1":"Single Header row"}/>
                     </#macro>
+                    <#-- the row under the header rows field (always second in its row), while there's no header row:
+                         unnamed columns can't be checked when a new file moves them (#3302) -->
+                    <#macro noHeaderRow>
+                        <div class="col-12" id="noHeaderRow"<#if ((source.ignoreHeaderLines)!1) != 0> hidden</#if>>
+                            <div class="ov-banner info compact" role="note"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.noHeaderRow"/></div></div>
+                        </div>
+                    </#macro>
                     <#-- shown when a setting that decides how the source is read changes -->
                     <#macro readingSettingsChanged>
                         <#if id?has_content>
@@ -417,6 +429,7 @@
                                     <@select name="source.sheetIdx" options=source.sheets() value="${source.sheetIdx}" i18nkey="excelSource.sheets" />
                                 </div>
                                 <div class="col-lg-6"><@headerLines/></div>
+                                <@noHeaderRow/>
                                 <@readingSettingsChanged/>
                                 <div class="col-lg-6"><@multivalue/></div>
 
@@ -424,6 +437,7 @@
                             <#elseif source.isFileSource()>
                                 <div class="col-lg-6"><@encoding/></div>
                                 <div class="col-lg-6"><@headerLines/></div>
+                                <@noHeaderRow/>
                                 <div class="col-lg-6">
                                     <@input name="fileSource.fieldsTerminatedByEscaped" value=fileSource.fieldsTerminatedByEscaped! help="i18n" helpOptions={"\\t":"[ \\t ] Tab",",":"[ , ] Comma",";":"[ ; ] Semicolon","|":"[ | ] Pipe"}/>
                                 </div>
@@ -437,6 +451,7 @@
                             <#else>
                                 <div class="col-lg-6"><@encoding/></div>
                                 <div class="col-lg-6"><@headerLines/></div>
+                                <@noHeaderRow/>
                                 <div class="col-lg-6">
                                     <@input name="source.fieldsTerminatedByEscaped" value=source.fieldsTerminatedByEscaped! i18nkey="fileSource.fieldsTerminatedByEscaped" help="i18n" helpOptions={"\\t":"[ \\t ] Tab",",":"[ , ] Comma",";":"[ ; ] Semicolon","|":"[ | ] Pipe"}/>
                                 </div>

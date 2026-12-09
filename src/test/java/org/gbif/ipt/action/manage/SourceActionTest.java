@@ -13,10 +13,13 @@
  */
 package org.gbif.ipt.action.manage;
 
+import org.gbif.dwc.terms.DwcTerm;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.config.JdbcSupport;
+import org.gbif.ipt.model.ExtensionMapping;
+import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.Source;
 import org.gbif.ipt.model.SourceFileProblem;
@@ -36,6 +39,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.TreeSet;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -78,6 +82,139 @@ public class SourceActionTest extends IptBaseTest {
     assertFalse(action.alertColumnNumberChange(true, 10, 10));
     assertTrue(action.alertColumnNumberChange(true, 1, 2));
     assertTrue(action.alertColumnNumberChange(true, 2, 1));
+  }
+
+  /**
+   * Mapped columns that are elsewhere or gone in a replaced file are reported by name, other columns aren't (#3302).
+   */
+  @Test
+  public void testAlertMovedColumns() throws Exception {
+    SimpleTextProvider textProvider = mock(SimpleTextProvider.class);
+    when(textProvider.getText(any(), anyString(), any(), any(Object[].class)))
+      .thenAnswer(i -> i.getArgument(1) + " " + Arrays.toString((Object[]) i.getArgument(3)));
+    action = new SourceAction(textProvider, mock(AppConfig.class), mock(RegistrationManager.class),
+      resourceManager, mock(SourceManager.class), mock(JdbcSupport.class), mock(DataDir.class));
+
+    Resource resource = new Resource();
+    resource.setShortname("res1");
+    TextFileSource src = new TextFileSource();
+    src.setName("occurrence");
+    src.setIgnoreHeaderLines(1);
+    resource.addSource(src, false);
+
+    // mapped: occurrenceID as the ID (0), scientificName (1), decimalLatitude (2); remarks (3) isn't
+    ExtensionMapping mapping = new ExtensionMapping();
+    mapping.setSource(src);
+    mapping.setIdColumn(0);
+    PropertyMapping name = new PropertyMapping();
+    name.setTerm(DwcTerm.scientificName);
+    name.setIndex(1);
+    PropertyMapping latitude = new PropertyMapping();
+    latitude.setTerm(DwcTerm.decimalLatitude);
+    latitude.setIndex(2);
+    mapping.setFields(new TreeSet<>(Arrays.asList(name, latitude)));
+    resource.setMappings(new ArrayList<>(List.of(mapping)));
+    when(resourceManager.get("res1")).thenReturn(resource);
+
+    HttpServletRequest req = mock(HttpServletRequest.class);
+    when(req.getParameter("r")).thenReturn("res1");
+    when(req.getParameter("id")).thenReturn("occurrence");
+    when(req.getMethod()).thenReturn("POST");
+    action.setServletRequest(req);
+    action.setSession(new HashMap<>());
+    action.prepare();
+
+    List<String> original = List.of("occurrenceID", "scientificName", "decimalLatitude", "remarks");
+
+    // same order, only an unmapped column moved, or a column added at the end
+    assertFalse(action.alertMovedColumns(original, original));
+    assertFalse(action.alertMovedColumns(original, List.of("occurrenceID", "scientificName", "decimalLatitude")));
+    assertFalse(action.alertMovedColumns(original, List.of("occurrenceID ", "scientificName", "decimalLatitude", "x")));
+    assertTrue(action.getActionWarnings().isEmpty());
+
+    // scientificName and decimalLatitude swapped, occurrenceID renamed
+    assertTrue(action.alertMovedColumns(original, List.of("id", "decimalLatitude", "scientificName", "remarks")));
+    assertEquals(Arrays.asList(
+        "manage.source.columns.moved [occurrence, manage.source.columns.moved.item [scientificName, 2, 3], "
+          + "manage.source.columns.moved.item [decimalLatitude, 3, 2]]",
+        "manage.source.columns.missing [occurrence, manage.source.columns.missing.item [occurrenceID, 1]]"),
+      new ArrayList<>(action.getActionWarnings()));
+    action.getActionWarnings().clear();
+
+    // not mapped before, or no header row: nothing to compare
+    assertFalse(action.alertMovedColumns(List.of(), List.of("remarks", "scientificName")));
+    src.setIgnoreHeaderLines(0);
+    assertFalse(action.alertMovedColumns(original, List.of("remarks", "scientificName")));
+    assertTrue(action.getActionWarnings().isEmpty());
+  }
+
+  /**
+   * Saving a mapped SQL source with a changed query reports the mapped columns it moved, instead of the number of
+   * columns (#3302).
+   */
+  @Test
+  public void testSqlQueryMovedColumns() throws Exception {
+    SimpleTextProvider textProvider = mock(SimpleTextProvider.class);
+    when(textProvider.getText(any(), anyString(), any(), any(Object[].class)))
+      .thenAnswer(i -> i.getArgument(1) + " " + Arrays.toString((Object[]) i.getArgument(3)));
+    SourceManager sourceManager = mock(SourceManager.class);
+    action = new SourceAction(textProvider, mock(AppConfig.class), mock(RegistrationManager.class),
+      resourceManager, sourceManager, mock(JdbcSupport.class), mock(DataDir.class));
+
+    Resource resource = new Resource();
+    resource.setShortname("res1");
+    SqlSource src = new SqlSource();
+    src.setName("db");
+    src.setHost("localhost");
+    src.setDatabase("occurrences");
+    src.setColumns(3);
+    resource.addSource(src, false);
+    // no extension, as when it isn't installed: finding the mapped source must not need it
+    ExtensionMapping mapping = new ExtensionMapping();
+    mapping.setSource(src);
+    mapping.setIdColumn(0);
+    PropertyMapping name = new PropertyMapping();
+    name.setTerm(DwcTerm.scientificName);
+    name.setIndex(1);
+    mapping.setFields(new TreeSet<>(List.of(name)));
+    resource.setMappings(new ArrayList<>(List.of(mapping)));
+    when(resourceManager.get("res1")).thenReturn(resource);
+
+    // the old query when the form is prepared, the new one when it's validated
+    when(sourceManager.columns(src)).thenReturn(List.of("occurrenceID", "scientificName", "country"))
+      .thenReturn(List.of("occurrenceID", "country", "scientificName", "year"));
+
+    HttpServletRequest req = mock(HttpServletRequest.class);
+    when(req.getParameter("r")).thenReturn("res1");
+    when(req.getParameter("id")).thenReturn("db");
+    when(req.getParameter("save")).thenReturn("save");
+    when(req.getMethod()).thenReturn("POST");
+    action.setServletRequest(req);
+    action.setSession(new HashMap<>());
+    action.prepare();
+    action.validateHttpPostOnly();
+
+    assertEquals(List.of("manage.source.columns.moved [db, manage.source.columns.moved.item [scientificName, 2, 3]]"),
+      new ArrayList<>(action.getActionWarnings()));
+  }
+
+  /**
+   * Only sources with column names can be checked for moved columns; the source page advises against the others.
+   */
+  @Test
+  public void testHasHeaderRow() {
+    TextFileSource text = new TextFileSource();
+    text.setIgnoreHeaderLines(0);
+    assertFalse(SourceAction.hasHeaderRow(text));
+    text.setIgnoreHeaderLines(1);
+    assertTrue(SourceAction.hasHeaderRow(text));
+
+    UrlSource url = new UrlSource();
+    url.setIgnoreHeaderLines(0);
+    assertFalse(SourceAction.hasHeaderRow(url));
+
+    assertTrue(SourceAction.hasHeaderRow(new SqlSource()));
+    assertFalse(SourceAction.hasHeaderRow(null));
   }
 
   @Test

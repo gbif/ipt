@@ -55,6 +55,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -505,18 +507,61 @@ public class Resource implements Serializable, Comparable<Resource> {
   }
 
   /**
-   * @return true if Source is mapped, false otherwise
+   * @return true if Source is mapped, by a Darwin Core or a data package mapping, false otherwise
    */
   public boolean hasMappedSource(Source src) {
     if (src != null) {
       for (ExtensionMapping em : new ArrayList<>(mappings)) {
         if (em.getSource() != null && src.equals(em.getSource())) {
-          LOG.debug("Source mapped to {}", em.getExtension().getTitle());
+          // not the extension's title: the extension is null when it isn't installed
+          LOG.debug("Source {} is mapped", src.getName());
+          return true;
+        }
+      }
+      for (DataPackageMapping dpm : new ArrayList<>(dataPackageMappings)) {
+        if (dpm.getSource() != null && src.equals(dpm.getSource())) {
           return true;
         }
       }
     }
     return false;
+  }
+
+  /**
+   * @return the positions (0-based) of the source's columns that its Darwin Core and data package mappings read: mapped
+   *         fields, the ID column, filter columns, and the list and pair columns of data package mappings
+   */
+  public SortedSet<Integer> mappedColumnIndexes(Source src) {
+    // null: no column; negative: a generated ID
+    List<Integer> read = new ArrayList<>();
+    if (src != null) {
+      for (ExtensionMapping em : new ArrayList<>(mappings)) {
+        if (em.getSource() != null && src.equals(em.getSource())) {
+          em.getFields().forEach(f -> read.add(f.getIndex()));
+          read.add(em.getIdColumn());
+          if (em.getFilter() != null) {
+            read.add(em.getFilter().getColumn());
+          }
+        }
+      }
+      for (DataPackageMapping dpm : new ArrayList<>(dataPackageMappings)) {
+        if (dpm.getSource() != null && src.equals(dpm.getSource())) {
+          for (DataPackageFieldMapping f : dpm.getFields()) {
+            read.add(f.getIndex());
+            if (f.getPairColumns() != null) {
+              read.addAll(f.getPairColumns());
+            }
+          }
+          if (dpm.getFilter() != null) {
+            read.add(dpm.getFilter().getColumn());
+          }
+          if (dpm.getSplitColumns() != null) {
+            read.addAll(dpm.getSplitColumns());
+          }
+        }
+      }
+    }
+    return read.stream().filter(i -> i != null && i >= 0).collect(Collectors.toCollection(TreeSet::new));
   }
 
   @Override

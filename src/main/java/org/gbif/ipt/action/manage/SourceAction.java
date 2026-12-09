@@ -21,6 +21,7 @@ import org.gbif.ipt.config.JdbcSupport;
 import org.gbif.ipt.model.ExcelFileSource;
 import org.gbif.ipt.model.Source;
 import org.gbif.ipt.model.SourceFileProblem;
+import org.gbif.ipt.model.SourceWithHeader;
 import org.gbif.ipt.model.SqlSource;
 import org.gbif.ipt.model.TextFileSource;
 import org.gbif.ipt.model.UrlSource;
@@ -116,6 +117,8 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   private boolean analyze = false;
   // how a text file source was read before the form changed it, see #readingSettings
   private List<Object> originalReadingSettings;
+  // the column names of a mapped SQL source before the form changed its query, see #alertMovedColumns
+  private List<String> originalSqlColumns = List.of();
   // preview
   @Getter
   private List<String> columns;
@@ -358,6 +361,10 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   private String addDataFileAndReturnSourceName(File f, String filename) throws InvalidFilenameException {
     Source existingSource = resource.getSource(filename);
     boolean replaced = existingSource != null;
+    // read before the new file overwrites the old one
+    List<String> originalColumns = replaced && resource.hasMappedSource(existingSource) && hasHeaderRow(existingSource)
+      ? sourceManager.columns(existingSource)
+      : List.of();
 
     try {
       source = sourceManager.add(resource, f, filename);
@@ -369,7 +376,11 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
 
       if (replaced) {
         addActionMessage(getAlertText("manage.source.replaced.existing", source.getName()));
-        alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(), existingSource.getColumns());
+        // moved or missing mapped columns say more than a different number of columns
+        if (!alertMovedColumns(originalColumns, sourceManager.columns(source))) {
+          alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(),
+            existingSource.getColumns());
+        }
       } else {
         addActionMessage(getAlertText("manage.source.added.new", source.getName()));
       }
@@ -573,6 +584,65 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     return false;
   }
 
+  /**
+   * Alert the publisher if columns the mappings read are elsewhere, or gone, in the source's new file or query.
+   * Mappings store column positions only, so they would read other data without any error. Compared by the column
+   * names, so files without a header row (no names) and columns without a name are skipped.
+   *
+   * @param originalColumns the column names before the file or the query was replaced, empty when the source isn't
+   *                        mapped or had no header row
+   * @param columns         the column names now
+   *
+   * @return true if an alert was sent, false otherwise
+   */
+  protected boolean alertMovedColumns(List<String> originalColumns, List<String> columns) {
+    if (originalColumns.isEmpty() || !hasHeaderRow(source)) {
+      return false;
+    }
+    List<String> moved = new ArrayList<>();
+    List<String> missing = new ArrayList<>();
+    for (Integer index : resource.mappedColumnIndexes(source)) {
+      String name = index < originalColumns.size() ? StringUtils.trimToNull(originalColumns.get(index)) : null;
+      if (name == null || (index < columns.size() && name.equals(StringUtils.trim(columns.get(index))))) {
+        continue;
+      }
+      int now = indexOfTrimmed(columns, name);
+      if (now >= 0) {
+        moved.add(getText("manage.source.columns.moved.item",
+          new String[] {name, String.valueOf(index + 1), String.valueOf(now + 1)}));
+      } else {
+        missing.add(getText("manage.source.columns.missing.item", new String[] {name, String.valueOf(index + 1)}));
+      }
+    }
+    if (!moved.isEmpty()) {
+      addActionWarning(getAlertText("manage.source.columns.moved", source.getName(), String.join(", ", moved)));
+    }
+    if (!missing.isEmpty()) {
+      addActionWarning(getAlertText("manage.source.columns.missing", source.getName(), String.join(", ", missing)));
+    }
+    return !moved.isEmpty() || !missing.isEmpty();
+  }
+
+  /**
+   * @return true if the source's columns have names: an SQL source, or a file (uploaded or from a URL) whose first line
+   *         is a header. Without names the IPT can't tell when columns move (see {@link #alertMovedColumns})
+   */
+  static boolean hasHeaderRow(Source source) {
+    if (source instanceof SourceWithHeader withHeader) {
+      return withHeader.getIgnoreHeaderLines() > 0;
+    }
+    return source instanceof SqlSource;
+  }
+
+  private static int indexOfTrimmed(List<String> columns, String name) {
+    for (int i = 0; i < columns.size(); i++) {
+      if (name.equals(StringUtils.trim(columns.get(i)))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   @Override
   @RequirePost
   public String delete() {
@@ -651,6 +721,16 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
         // store the original number of columns, in case they change, the user should be warned to update its mappings
         session.put(Constants.SESSION_FILE_NUMBER_COLUMNS, source.getColumns());
         originalReadingSettings = readingSettings(source);
+        // the query is run once more, only when the form is saved or analysed, and only if mappings read the source
+        if (source instanceof SqlSource && isHttpPost()
+            && (req.getParameter("save") != null || req.getParameter("analyze") != null)
+            && resource.hasMappedSource(source)) {
+          List<String> named = sourceManager.columns(source);
+          // a failed connection gives an error message instead of the columns
+          if (named.size() == source.getColumns()) {
+            originalSqlColumns = named;
+          }
+        }
       }
 
       // we don't display password after saving, store password internally
@@ -831,8 +911,11 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       // alert user if the number of columns changed
       Integer originalNumberColumns = (Integer) session.get(Constants.SESSION_FILE_NUMBER_COLUMNS);
       if (originalNumberColumns != null) {
-        alertColumnNumberChange(resource.hasMappedSource(source), sourceManager.columns(source).size(),
-          originalNumberColumns);
+        List<String> currentColumns = sourceManager.columns(source);
+        // moved or missing mapped columns say more than a different number of columns
+        if (!alertMovedColumns(originalSqlColumns, currentColumns)) {
+          alertColumnNumberChange(resource.hasMappedSource(source), currentColumns.size(), originalNumberColumns);
+        }
       }
     }
   }
