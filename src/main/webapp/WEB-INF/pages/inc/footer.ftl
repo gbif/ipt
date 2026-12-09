@@ -43,7 +43,6 @@
         const leaveButton = document.getElementById('leaveButton');
 
         if (!modalEl || !leaveButton) {
-            console.warn("Unsaved changes modal not found.");
             return;
         }
 
