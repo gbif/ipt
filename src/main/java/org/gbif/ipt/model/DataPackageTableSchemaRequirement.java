@@ -171,7 +171,6 @@ public class DataPackageTableSchemaRequirement {
         ValidationResult subResult = subRequirement.validate(schemas);
         if (subResult.isValid()) {
           numberOfValid = numberOfValid + 1;
-          System.out.println("valid: " + subRequirement.description);
         }
       }
 

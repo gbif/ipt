@@ -804,7 +804,7 @@ public class DataPackageSchemaManagerImpl extends BaseManager implements DataPac
       if (dataPackageSchema == null) {
         throw new InvalidConfigException(INVALID_DATA_SCHEMA, "Data package schema file is empty: " + localFile.getName());
       }
-      LOG.info("Successfully loaded data package schema file {}", dataPackageSchema.getIdentifier());
+      LOG.debug("Successfully loaded data package schema file {}", dataPackageSchema.getIdentifier());
       return dataPackageSchema;
     } catch (IOException | JsonParseException e) {
       LOG.error("Can't read local data package schema file ({})", localFile.getAbsolutePath(), e);
@@ -829,7 +829,7 @@ public class DataPackageSchemaManagerImpl extends BaseManager implements DataPac
       if (tableSchema == null) {
         throw new InvalidConfigException(INVALID_DATA_SCHEMA, "Table schema file is empty: " + localFile.getName());
       }
-      LOG.info("Successfully loaded table schema file {}", tableSchema.getName());
+      LOG.debug("Successfully loaded table schema file {}", tableSchema.getName());
       return tableSchema;
     } catch (IOException | JsonParseException e) {
       LOG.error("Can't read local table schema file ({})", localFile.getAbsolutePath(), e);

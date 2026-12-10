@@ -216,8 +216,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     LOG.info("Loading user accounts ...");
     userManager.load();
 
-    LOG.info("Loading vocabularies ...");
-    vocabManager.load();
+    LOG.info("Vocabularies loaded: {}", vocabManager.load());
 
     LOG.info("Ensure latest versions of default vocabularies are installed...");
     // a Registry failure is kept as a startup problem and tried again later, see the end
@@ -230,11 +229,9 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       FileUtils.deleteQuietly(deprecatedVocabFile);
     }
 
-    LOG.info("Loading extensions ...");
-    extensionManager.load();
+    LOG.info("Extensions loaded: {}", extensionManager.load());
 
-    LOG.info("Loading data package schemas ...");
-    schemaManager.load();
+    LOG.info("Data package schemas loaded: {}", schemaManager.load());
 
     LOG.info("Ensure supported versions of default schemas are installed...");
     schemaManager.installOrUpdateDefaults();

@@ -675,7 +675,7 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
       Extension extension = factory.build(fileIn);
       // normalise rowtype
       extension.setRowType(normalizeRowType(extension.getRowType()));
-      LOG.info("Successfully loaded extension {}", extension.getRowType());
+      LOG.debug("Successfully loaded extension {}", extension.getRowType());
       return extension;
     } catch (IOException e) {
       LOG.error("Can't access local extension file ({})", localFile.getAbsolutePath(), e);

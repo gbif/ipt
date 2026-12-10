@@ -595,7 +595,7 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
     try (InputStream fileIn = new FileInputStream(localFile)) {
       Vocabulary v = vocabFactory.build(fileIn);
       v.setModified(new Date(localFile.lastModified())); // filesystem date
-      LOG.info("Successfully loaded vocabulary: {}", v.getUriString());
+      LOG.debug("Successfully loaded vocabulary: {}", v.getUriString());
       return v;
     } catch (IOException e) {
       LOG.error("Can't access local vocabulary file ({})", localFile.getAbsolutePath(), e);
