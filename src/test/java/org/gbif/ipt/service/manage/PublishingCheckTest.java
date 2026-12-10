@@ -13,12 +13,20 @@
  */
 package org.gbif.ipt.service.manage;
 
+import org.gbif.dwc.terms.DwcTerm;
+import org.gbif.dwc.terms.Term;
+import org.gbif.ipt.config.Constants;
+import org.gbif.ipt.model.Extension;
+import org.gbif.ipt.model.ExtensionMapping;
+import org.gbif.ipt.model.PropertyMapping;
+import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.manage.PublishingCheck.Blocker;
 import org.gbif.ipt.service.manage.PublishingCheck.Confirmation;
 import org.gbif.ipt.service.manage.PublishingCheck.Facts;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -155,5 +163,59 @@ public class PublishingCheckTest {
     // a new DOI reserved for a private resource that already had one
     assertBlocked(List.of(Blocker.UNSUPPORTED_DOI_STATE), new Facts().published(true).alreadyAssignedDoi(true)
         .identifierStatus(IdentifierStatus.PUBLIC_PENDING_PUBLICATION).status(PublicationStatus.PRIVATE));
+  }
+
+  @Test
+  public void occurrencesWithoutIdsAreNotPublished() {
+    assertBlocked(List.of(Blocker.NO_OCCURRENCE_IDS), new Facts().occurrencesWithoutIds(true));
+    // only a rule for DwC-A
+    assertPublishable(Confirmation.PUBLISH, new Facts().dataPackage(true).occurrencesWithoutIds(true));
+  }
+
+  @Test
+  public void occurrencesNeedAnIdOrAllCatalogueCodes() {
+    // an ID column
+    assertFalse(PublishingCheck.hasOccurrencesWithoutIds(resource(Constants.DWC_ROWTYPE_OCCURRENCE, 0)));
+    // no ID, and none or only some of the catalogue codes
+    assertTrue(PublishingCheck.hasOccurrencesWithoutIds(resource(Constants.DWC_ROWTYPE_OCCURRENCE, null)));
+    assertTrue(PublishingCheck.hasOccurrencesWithoutIds(resource(Constants.DWC_ROWTYPE_OCCURRENCE,
+        ExtensionMapping.NO_ID, DwcTerm.institutionCode, DwcTerm.catalogNumber)));
+    // no ID, all three codes: catalogNumber from a column, the others constant values
+    assertFalse(PublishingCheck.hasOccurrencesWithoutIds(resource(Constants.DWC_ROWTYPE_OCCURRENCE, null,
+        DwcTerm.catalogNumber, DwcTerm.institutionCode, DwcTerm.collectionCode)));
+    // a constant catalogNumber gives every record the same three codes
+    assertTrue(PublishingCheck.hasOccurrencesWithoutIds(resource(Constants.DWC_ROWTYPE_OCCURRENCE, null,
+        DwcTerm.institutionCode, DwcTerm.collectionCode, DwcTerm.catalogNumber)));
+    // one core mapping without ID and codes is enough
+    Resource two = resource(Constants.DWC_ROWTYPE_OCCURRENCE, 0);
+    two.getMappings().add(resource(Constants.DWC_ROWTYPE_OCCURRENCE, null).getMappings().get(0));
+    assertTrue(PublishingCheck.hasOccurrencesWithoutIds(two));
+    // other cores keep their warning only
+    assertFalse(PublishingCheck.hasOccurrencesWithoutIds(resource(Constants.DWC_ROWTYPE_EVENT, null)));
+  }
+
+  /**
+   * A resource with one core mapping, with the given ID column and the terms mapped: the first to a column, the others
+   * to constant values.
+   */
+  private static Resource resource(String rowType, Integer idColumn, Term... mapped) {
+    Extension extension = new Extension();
+    extension.setRowType(rowType);
+    ExtensionMapping mapping = new ExtensionMapping();
+    mapping.setExtension(extension);
+    mapping.setIdColumn(idColumn);
+    for (int i = 0; i < mapped.length; i++) {
+      PropertyMapping pm = new PropertyMapping();
+      pm.setTerm(mapped[i]);
+      if (i == 0) {
+        pm.setIndex(1);
+      } else {
+        pm.setDefaultValue("value");
+      }
+      mapping.getFields().add(pm);
+    }
+    Resource resource = new Resource();
+    resource.setMappings(new ArrayList<>(List.of(mapping)));
+    return resource;
   }
 }

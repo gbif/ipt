@@ -16,7 +16,11 @@ package org.gbif.ipt.service.manage;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.gbif.dwc.terms.DwcTerm;
+import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.DataPackageMapping;
+import org.gbif.ipt.model.ExtensionMapping;
+import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.voc.IdentifierStatus;
@@ -27,6 +31,8 @@ import java.util.Collections;
 import java.util.List;
 
 import javax.annotation.Nullable;
+
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * Whether the next version of a resource can be published, and if so which confirmation the publish button asks for.
@@ -55,6 +61,9 @@ public final class PublishingCheck {
     REQUIRED_FIELDS_NOT_MAPPED("manage.overview.published.missing.requiredFields",
         "manage.overview.attention.requiredFields", "#anchor-data", "manage.overview.go.mappings", ""),
     MISSING_TABLES("manage.overview.published.missing.tables", "manage.overview.attention.missingTables",
+        "#anchor-data", "manage.overview.go.mappings", ""),
+    /** GBIF can't tell the occurrences apart: no occurrenceID, and not all catalogue codes mapped (#3109). */
+    NO_OCCURRENCE_IDS("manage.overview.published.missing.occurrenceIds", "manage.overview.attention.occurrenceIds",
         "#anchor-data", "manage.overview.go.mappings", ""),
     NO_GBIF_LICENSE("manage.overview.prevented.resource.publishing.noGBIFLicense",
         "manage.overview.attention.noGbifLicense", "metadata-basic.do?r={r}", "submenu.basic", ""),
@@ -119,6 +128,7 @@ public final class PublishingCheck {
     boolean dataPackageMappingsMissing;
     boolean allRequiredFieldsMapped = true;
     boolean mappingsWithMissingTable;
+    boolean occurrencesWithoutIds;
     boolean registered;
     boolean gbifSupportedLicense = true;
     boolean userHasRegistrationRights = true;
@@ -151,11 +161,51 @@ public final class PublishingCheck {
         .hasOrganisation(resource.getOrganisation() != null)
         .dataPackageMappingsMissing(dataPackage && mappings.isEmpty())
         .mappingsWithMissingTable(dataPackage && mappings.stream().anyMatch(DataPackageMapping::isTableSchemaMissing))
+        .occurrencesWithoutIds(!dataPackage && hasOccurrencesWithoutIds(resource))
         .registered(resource.isRegistered())
         .gbifSupportedLicense(resource.isAssignedGBIFSupportedLicense())
         .userHasRegistrationRights(user == null || user.hasRegistrationRights())
         .userManagesResource(user == null || resource.isManagedBy(user))
         .doiAccountActivated(doiAccountActivated);
+  }
+
+  /** What GBIF tells occurrences apart by when they have no occurrenceID. */
+  private static final List<DwcTerm> CATALOGUE_CODE_TERMS =
+      List.of(DwcTerm.institutionCode, DwcTerm.collectionCode, DwcTerm.catalogNumber);
+
+  /**
+   * True if an Occurrence core mapping has no record ID and doesn't map all of institutionCode, collectionCode and
+   * catalogNumber: GBIF couldn't tell its records apart, and publishing would fail validating them. The codes may be
+   * constant values, but catalogNumber must come from a column: as a constant, every record gets the same three.
+   */
+  static boolean hasOccurrencesWithoutIds(Resource resource) {
+    if (!Constants.DWC_ROWTYPE_OCCURRENCE.equalsIgnoreCase(resource.getCoreRowType())) {
+      return false;
+    }
+    return resource.getCoreMappings().stream()
+        .anyMatch(m -> !hasRecordIds(m) && !hasCatalogueCodes(m));
+  }
+
+  private static boolean hasCatalogueCodes(ExtensionMapping mapping) {
+    return CATALOGUE_CODE_TERMS.stream().allMatch(t -> isMapped(mapping, t))
+        && isMappedToColumn(mapping, DwcTerm.catalogNumber);
+  }
+
+  /** A column, line numbers or UUIDs; null and {@link ExtensionMapping#NO_ID} are no ID. */
+  private static boolean hasRecordIds(ExtensionMapping mapping) {
+    Integer id = mapping.getIdColumn();
+    return id != null && !id.equals(ExtensionMapping.NO_ID);
+  }
+
+  /** Mapped to a column, or a constant value. */
+  private static boolean isMapped(ExtensionMapping mapping, DwcTerm term) {
+    PropertyMapping pm = mapping.getField(term.qualifiedName());
+    return isMappedToColumn(mapping, term) || (pm != null && StringUtils.isNotBlank(pm.getDefaultValue()));
+  }
+
+  private static boolean isMappedToColumn(ExtensionMapping mapping, DwcTerm term) {
+    PropertyMapping pm = mapping.getField(term.qualifiedName());
+    return pm != null && pm.getIndex() != null && pm.getIndex() >= 0;
   }
 
   private final boolean deleted;
@@ -187,6 +237,9 @@ public final class PublishingCheck {
     }
     if (f.dataPackage && f.mappingsWithMissingTable) {
       found.add(Blocker.MISSING_TABLES);
+    }
+    if (!f.dataPackage && f.occurrencesWithoutIds) {
+      found.add(Blocker.NO_OCCURRENCE_IDS);
     }
     if (f.registered && !f.gbifSupportedLicense) {
       found.add(Blocker.NO_GBIF_LICENSE);

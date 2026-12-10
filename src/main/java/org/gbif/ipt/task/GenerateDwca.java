@@ -119,6 +119,13 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
   public static final Set<DwcTerm> DWC_MULTI_VALUE_TERMS;
 
   private static final Comparator<String> IGNORE_CASE_COMPARATOR = Comparator.nullsFirst(String::compareToIgnoreCase);
+  /**
+   * What GBIF tells occurrences apart by when they have no occurrenceID, in this order: catalogNumber last, the
+   * column the core file is sorted by to find duplicates.
+   */
+  private static final List<DwcTerm> CATALOGUE_CODE_TERMS =
+    List.of(DwcTerm.institutionCode, DwcTerm.collectionCode, DwcTerm.catalogNumber);
+  private static final String CATALOGUE_CODE_NAMES = "institutionCode, collectionCode and catalogNumber";
 
   static {
     Set<DwcTerm> dwcTermsInternal = new HashSet<>();
@@ -694,6 +701,10 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
    * Validate the Archive's core data file has an ID for each row, and that each ID is unique. Perform this check
    * only if the core record ID term (e.g. occurrenceID, taxonID, etc) has actually been mapped.
    * </br>
+   * An occurrence core without occurrenceID (and without extensions) must instead have institutionCode,
+   * collectionCode and catalogNumber mapped, present on each row and unique together: GBIF tells such occurrences
+   * apart by them.
+   * </br>
    * If the core has rowType occurrence, validate the core data file has a basisOfRecord for each row, and
    * that each basisOfRecord matches the DwC Type Vocabulary.
    * </br>
@@ -732,6 +743,31 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
       basisOfRecordIndex = coreFile.getField(basisOfRecord).getIndex();
     }
 
+    // without occurrenceIDs, GBIF tells occurrences apart by institutionCode + collectionCode + catalogNumber, so these
+    // must be mapped, present on every line and unique together. With extensions the core ID is required anyway, to
+    // link the extension records, and is validated below
+    boolean byCatalogueCodes = isOccurrenceFile(coreFile) && !coreFile.hasTerm(id) && !archiveHasExtensions;
+    int[] catalogueCodeIndexes = new int[0];
+    if (byCatalogueCodes) {
+      List<String> notMapped = CATALOGUE_CODE_TERMS.stream()
+        .filter(t -> !coreFile.hasTerm(t))
+        .map(Term::simpleName)
+        .toList();
+      if (!notMapped.isEmpty()) {
+        addMessage(Level.ERROR, "Archive validation failed, because the occurrence core has no " + id.simpleName()
+                                + ", and without it GBIF can only tell records apart by their " + CATALOGUE_CODE_NAMES
+                                + ". Not mapped: " + String.join(", ", notMapped));
+        throw new GeneratorException("Can't validate DwC-A for resource " + resource.getShortname()
+                                     + ". An occurrence core without " + id.simpleName() + " must have "
+                                     + CATALOGUE_CODE_NAMES + " mapped");
+      }
+      addMessage(Level.INFO, "? Validating the core " + CATALOGUE_CODE_NAMES + " are always present and unique "
+                             + "together, because the occurrence core has no " + id.simpleName() + ".");
+      catalogueCodeIndexes = CATALOGUE_CODE_TERMS.stream()
+        .mapToInt(t -> coreFile.getField(t).getIndex())
+        .toArray();
+    }
+
     // validate the core ID / record identifier (e.g. occurrenceID, taxonID) if it has been mapped
     if (coreFile.hasTerm(id) || archiveHasExtensions) {
       String msg = "? Validating the core ID field " + id.simpleName() + " is always present and unique.";
@@ -741,7 +777,7 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
       addMessage(Level.INFO, msg);
     }
 
-    if (!coreFile.hasTerm(id)) {
+    if (!coreFile.hasTerm(id) && !byCatalogueCodes) {
       addMessage(Level.WARN, coreFile.getTitle() + " does not have the core ID field " + id.simpleName()
           + ". The data cannot be indexed on GBIF.");
     }
@@ -751,8 +787,9 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
     currRecordsSkipped = 0;
     currExtension = coreFile.getTitle();
 
-    // create a new core data file sorted by ID column 0
-    File sortedCore = sortCoreDataFile(coreFile, ID_COLUMN_INDEX);
+    // create a new core data file sorted by ID column 0, or by catalogNumber to find duplicate catalogue codes
+    File sortedCore = sortCoreDataFile(coreFile,
+      byCatalogueCodes ? catalogueCodeIndexes[CATALOGUE_CODE_TERMS.size() - 1] : ID_COLUMN_INDEX);
 
     // create an iterator on the new sorted core data file
     CSVReader reader = CSVReaderFactory
@@ -765,8 +802,13 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
     AtomicLong recordsWithNoBasisOfRecord = new AtomicLong(0);
     AtomicLong recordsWithNonMatchingBasisOfRecord = new AtomicLong(0);
     AtomicLong recordsWithAmbiguousBasisOfRecord = new AtomicLong(0);
+    long recordsWithIncompleteCodes = 0;
+    long recordsWithDuplicateCodes = 0;
 
     String lastId = null;
+    // lines with the same catalogNumber follow each other: the institutionCode + collectionCode seen among them
+    String lastCatalogNumber = null;
+    Set<String> codesWithLastCatalogNumber = new HashSet<>();
     try {
       while (reader.hasNext()) {
         currRecords++;
@@ -787,6 +829,25 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
           // validate record id if it is mapped, or if archive has extensions (required to link core to extension)
           if (coreFile.hasTerm(id) || archiveHasExtensions) {
             lastId = validateIdentifier(record[ID_COLUMN_INDEX], lastId, recordsWithNoId, recordsWithDuplicateId);
+          }
+          if (byCatalogueCodes) {
+            String institutionCode = column(record, catalogueCodeIndexes[0]);
+            String collectionCode = column(record, catalogueCodeIndexes[1]);
+            String catalogNumber = column(record, catalogueCodeIndexes[2]);
+            if (StringUtils.isAnyBlank(institutionCode, collectionCode, catalogNumber)) {
+              recordsWithIncompleteCodes++;
+            } else {
+              if (!catalogNumber.equalsIgnoreCase(lastCatalogNumber)) {
+                lastCatalogNumber = catalogNumber;
+                codesWithLastCatalogNumber.clear();
+              }
+              // a tab can't be part of a value in a tab-delimited file
+              if (!codesWithLastCatalogNumber.add((institutionCode + "\t" + collectionCode).toLowerCase(Locale.ROOT))) {
+                writePublicationLogMessage("Duplicate " + CATALOGUE_CODE_NAMES + " found: " + institutionCode + ", "
+                                           + collectionCode + ", " + catalogNumber);
+                recordsWithDuplicateCodes++;
+              }
+            }
           }
           if (isOccurrenceFile(coreFile)) {
             validateBasisOfRecord(record[basisOfRecordIndex], currRecords, recordsWithNoBasisOfRecord,
@@ -817,6 +878,9 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
     // some final reporting..
     if (coreFile.hasTerm(id) || archiveHasExtensions) {
       summarizeIdentifierValidation(recordsWithNoId, recordsWithDuplicateId, id.simpleName());
+    }
+    if (byCatalogueCodes) {
+      summarizeCatalogueCodeValidation(recordsWithIncompleteCodes, recordsWithDuplicateCodes);
     }
     if (isOccurrenceFile(coreFile)) {
       summarizeBasisOfRecordValidation(recordsWithNoBasisOfRecord, recordsWithNonMatchingBasisOfRecord,
@@ -999,6 +1063,53 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
         "Can't validate DwC-A for resource " + resource.getShortname() + ". Each line must have a " + term
         + ", and each " + term + " must be unique (please note comparisons are case insensitive)");
     }
+  }
+
+  /**
+   * Report the validation of the catalogue codes, which tell occurrences without occurrenceID apart.
+   *
+   * @param recordsWithIncompleteCodes number of records missing one or more of the codes
+   * @param recordsWithDuplicateCodes  number of records having the same codes as another record
+   *
+   * @throws GeneratorException if any record misses a code or has duplicate codes
+   */
+  private void summarizeCatalogueCodeValidation(long recordsWithIncompleteCodes, long recordsWithDuplicateCodes)
+    throws GeneratorException {
+    if (recordsWithIncompleteCodes > 0) {
+      addMessage(Level.ERROR, recordsWithIncompleteCodes + " line(s) missing institutionCode, collectionCode or "
+                              + "catalogNumber");
+    } else {
+      writePublicationLogMessage("No lines are missing institutionCode, collectionCode or catalogNumber");
+    }
+
+    if (recordsWithDuplicateCodes > 0) {
+      addMessage(Level.ERROR, recordsWithDuplicateCodes + " line(s) having the same " + CATALOGUE_CODE_NAMES
+                              + " as another line (please note comparisons are case insensitive)");
+    } else {
+      writePublicationLogMessage("No lines have duplicate " + CATALOGUE_CODE_NAMES);
+    }
+
+    if (recordsWithIncompleteCodes == 0 && recordsWithDuplicateCodes == 0) {
+      addMessage(Level.INFO, "✓ Validated each line has an " + CATALOGUE_CODE_NAMES + ", and each combination "
+                             + "is unique");
+    } else {
+      addMessage(Level.ERROR, "Archive validation failed, because the occurrence core has no occurrenceID, and not "
+                              + "every line has a unique combination of " + CATALOGUE_CODE_NAMES
+                              + ", which GBIF needs to tell the records apart (please note comparisons are case "
+                              + "insensitive)");
+      throw new GeneratorException(
+        "Can't validate DwC-A for resource " + resource.getShortname() + ". Without occurrenceID, each line must have "
+        + "an " + CATALOGUE_CODE_NAMES + ", and each combination must be unique (please note comparisons are case "
+        + "insensitive)");
+    }
+  }
+
+  /**
+   * @return the value in the column, or null if the line is shorter
+   */
+  @Nullable
+  private static String column(String[] record, int index) {
+    return index >= 0 && index < record.length ? record[index] : null;
   }
 
   /**

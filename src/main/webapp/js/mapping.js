@@ -225,12 +225,13 @@
         var hasExtensions = $idSection.attr('data-has-extensions') === 'true';
         var isOccurrence = $idSection.attr('data-occurrence') === 'true';
         // without occurrenceIDs GBIF tells records apart by institutionCode + collectionCode + catalogNumber, so for an
-        // Occurrence core the "no ID" warning depends on those three being mapped
+        // Occurrence core the "no ID" warning depends on those three being mapped (PublishingCheck): the codes may be
+        // constant values, but catalogNumber must come from a column, or every record gets the same three
         function renderNoIdWarning() {
             if (!isOccurrence || idMode() !== 'none') return;
-            var triplet = ['dwc:institutionCode', 'dwc:collectionCode', 'dwc:catalogNumber'].every(function (t) {
+            var triplet = ['dwc:institutionCode', 'dwc:collectionCode'].every(function (t) {
                 return fields.some(function (f) { return f.term === t && isMapped(f); });
-            });
+            }) && fields.some(function (f) { return f.term === 'dwc:catalogNumber' && colOf(f) >= 0; });
             $idSection.find('.mp-id-none-warn').prop('hidden', true);
             $idSection.find('.mp-id-none-notriplet').prop('hidden', triplet);
             $idSection.find('.mp-id-none-triplet').prop('hidden', !triplet);

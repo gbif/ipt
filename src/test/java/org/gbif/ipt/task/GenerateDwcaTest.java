@@ -87,6 +87,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
@@ -345,10 +346,61 @@ public class GenerateDwcaTest extends IptBaseTest {
     iterator.close();
   }
 
+  /**
+   * An occurrence core without occurrenceID and without institutionCode, collectionCode and catalogNumber: GBIF
+   * can't tell the records apart, so it is expected to throw a GeneratorException (#3109).
+   */
+  @Test
+  public void testValidateCoreFromSingleSourceFileNoIdNoCatalogueCodes() throws Exception {
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_mapped.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_non_unique_ids.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    GeneratorException e = assertThrows(GeneratorException.class, () -> generateDwca.call());
+    assertTrue(e.getMessage().contains("catalogNumber"), e.getMessage());
+  }
+
+  /**
+   * An occurrence core without occurrenceID, whose catalogNumber is missing on a line, is expected to throw a
+   * GeneratorException (#3109).
+   */
+  @Test
+  public void testValidateCoreFromSingleSourceFileNoIdMissingCatalogNumber() throws Exception {
+    // catalogNumber comes from the id column
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_catalogue_codes_from_id.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_missing_ids.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    GeneratorException e = assertThrows(GeneratorException.class, () -> generateDwca.call());
+    assertTrue(e.getMessage().contains("catalogNumber"), e.getMessage());
+  }
+
+  /**
+   * An occurrence core without occurrenceID, with two lines having the same institutionCode, collectionCode and
+   * catalogNumber, is expected to throw a GeneratorException (#3109).
+   */
+  @Test
+  public void testValidateCoreFromSingleSourceFileNoIdDuplicateCatalogueCodes() throws Exception {
+    // catalogNumber comes from the id column, which has a duplicate value
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_catalogue_codes_from_id.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_non_unique_ids.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    GeneratorException e = assertThrows(GeneratorException.class, () -> generateDwca.call());
+    assertTrue(e.getMessage().contains("catalogNumber"), e.getMessage());
+  }
+
   @Test
   public void testGenerateCoreFromSingleSourceFileNoIdMapped() throws Exception {
-    // retrieve sample zipped resource XML configuration file, with no id mapped
-    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_mapped.xml");
+    // retrieve sample zipped resource XML configuration file, with no id mapped, but institutionCode and
+    // collectionCode as constant values and catalogNumber from the scientificName column, unique together
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_catalogue_codes.xml");
     // create resource from single source file with an id column with non unique values (mapped to individual ID).
     // since the non unique ids aren't mapped to the core record identifier (occurrenceID) validation isn't triggered.
     File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_non_unique_ids.txt");
@@ -377,13 +429,12 @@ public class GenerateDwcaTest extends IptBaseTest {
     Archive archive = DwcFiles.fromLocation(dir.toPath());
     assertEquals(DwcTerm.Occurrence, archive.getCore().getRowType());
     assertEquals(0, archive.getCore().getId().getIndex().intValue());
-    assertEquals(4, archive.getCore().getFieldsSorted().size());
-
     // confirm order of fields appear honors order of Occurrence Core Extension
-    assertEquals("basisOfRecord", archive.getCore().getFieldsSorted().get(0).getTerm().simpleName());
-    assertEquals("organismID", archive.getCore().getFieldsSorted().get(1).getTerm().simpleName());
-    assertEquals("scientificName", archive.getCore().getFieldsSorted().get(2).getTerm().simpleName());
-    assertEquals("kingdom", archive.getCore().getFieldsSorted().get(3).getTerm().simpleName());
+    List<String> fieldNames = archive.getCore().getFieldsSorted().stream()
+        .map(f -> f.getTerm().simpleName())
+        .toList();
+    assertEquals(List.of("institutionCode", "collectionCode", "basisOfRecord", "catalogNumber", "organismID",
+        "scientificName", "kingdom"), fieldNames);
 
     // confirm data written to file
     ArchiveFile coreFile = archive.getCore();
@@ -392,17 +443,18 @@ public class GenerateDwcaTest extends IptBaseTest {
     Record record = iterator.next();
     // no id was mapped, so the first column (ID column, index 0) is empty
     assertNull(record.column(0));
-    assertEquals("HumanObservation", record.column(1));
-    assertEquals("1", record.column(2));
-    assertEquals("puma concolor", record.column(3));
-    assertEquals("Animalia", record.column(4));
+    assertEquals("INST", record.column(1));
+    assertEquals("COLL", record.column(2));
+    assertEquals("HumanObservation", record.column(3));
+    assertEquals("puma concolor", record.column(4));
+    assertEquals("1", record.column(5));
+    assertEquals("puma concolor", record.column(6));
+    assertEquals("Animalia", record.column(7));
     // 2nd record
     record = iterator.next();
     assertNull(record.column(0));
-    assertEquals("HumanObservation", record.column(1));
-    assertEquals("2", record.column(2));
-    assertEquals("Panthera onca", record.column(3));
-    assertEquals("Animalia", record.column(4));
+    assertEquals("Panthera onca", record.column(4));
+    assertEquals("2", record.column(5));
     iterator.close();
   }
 

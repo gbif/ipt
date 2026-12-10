@@ -231,6 +231,8 @@ public class BulkPublicationManagerImplTest extends IptBaseTest {
     Set<PropertyMapping> fields = new HashSet<>();
     fields.add(pm);
     em.setFields(fields);
+    // the record ID column, which a saved mapping also writes to occurrenceID
+    em.setIdColumn(1);
     Extension extension = new Extension();
     extension.setRowType(Constants.DWC_ROWTYPE_OCCURRENCE);
     em.setExtension(extension);

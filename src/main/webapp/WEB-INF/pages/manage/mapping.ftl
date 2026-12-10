@@ -379,8 +379,9 @@
                             <div class="mp-id-nolink"><button type="button" class="ov-link-btn" data-set-idmode="none"><@s.text name="manage.mapping.id.noIds"/></button></div>
                             <div class="mp-id-none" hidden>
                                 <div class="mp-msg w mp-id-none-warn"><@s.text name="manage.mapping.id.none.warn"/></div>
-                                <#-- an Occurrence core: GBIF falls back to the catalogue triplet (js/mapping.js shows one of these) -->
-                                <div class="mp-msg w mp-id-none-notriplet" hidden><@s.text name="manage.mapping.id.none.tripletMissing"/></div>
+                                <#-- an Occurrence core: GBIF falls back to the catalogue triplet (js/mapping.js shows one of these); without all three
+                                     the resource can't be published (PublishingCheck.Blocker.NO_OCCURRENCE_IDS) -->
+                                <div class="mp-msg bad mp-id-none-notriplet" hidden><@s.text name="manage.mapping.id.none.tripletMissing"/></div>
                                 <div class="mp-msg mu mp-id-none-triplet" hidden><@s.text name="manage.mapping.id.none.triplet"/></div>
                                 <button type="button" class="ov-link-btn" data-set-idmode="column"><@s.text name="manage.mapping.id.useColumn"/></button>
                             </div>
