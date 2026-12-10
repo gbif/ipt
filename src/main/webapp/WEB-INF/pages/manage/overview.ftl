@@ -671,6 +671,13 @@
                     </div>
                 </div>
 
+                <#-- URL of a zip archive: a source for each of its data files, not only one (#3035) -->
+                <div id="url-source-each-archive-file-wrapper" class="form-check text-start mt-2" style="display: none;">
+                    <input id="eachArchiveFile" name="eachArchiveFile" type="checkbox" value="true" class="form-check-input">
+                    <label for="eachArchiveFile" class="form-check-label fs-smaller"><@s.text name="manage.source.url.eachArchiveFile"/></label>
+                    <div class="fs-smaller text-discreet"><@s.text name="manage.source.url.eachArchiveFile.help"/></div>
+                </div>
+
                 <input id="sourceType" type="hidden" name="sourceType" value="source-sql"/>
             </form>
         </div>

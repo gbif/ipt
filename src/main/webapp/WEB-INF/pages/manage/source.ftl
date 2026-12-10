@@ -233,6 +233,9 @@
                             </div>
                             <#if source.sourceType == 'URL' && (source.url)??>
                                 <div class="ov-meta sp-url"><span><@s.text name="manage.source.url"/>: <a href="${source.url}" target="_blank" rel="noopener">${source.url}</a></span></div>
+                                <#if (source.archiveFile)?has_content>
+                                    <div class="ov-meta"><span><@s.text name="manage.source.url.archiveFile"/>: ${source.archiveFile}</span></div>
+                                </#if>
                             </#if>
                             <div class="ov-meta">
                                 <span><@s.text name="manage.source.usedBy"/>: <#t>

@@ -21,16 +21,12 @@ import org.gbif.utils.file.csv.CSVReaderFactory;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 import java.io.Serial;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -72,6 +68,11 @@ public class UrlSource extends SourceBase implements RowIterable, SourceWithHead
   @Setter
   @Getter
   private List<SourceFileProblem> problems;
+  // the file the source reads when the URL is a zip archive, without the directories it's in. Null if the URL isn't
+  // one, or the source was added before it was kept: then the first file in the archive is read
+  @Setter
+  @Getter
+  private String archiveFile;
 
   public String getFieldsEnclosedByEscaped() {
     return escape(fieldsEnclosedBy);
@@ -129,55 +130,17 @@ public class UrlSource extends SourceBase implements RowIterable, SourceWithHead
     return null;
   }
 
-  public static InputStream decompressInputStream(InputStream inputStream) throws IOException {
-    // Increase buffer size to reduce blocking between threads.
-    PipedInputStream pipedInputStream = new PipedInputStream(8192);
-    PipedOutputStream pipedOutputStream = new PipedOutputStream(pipedInputStream);
-
-    Thread producerThread = new Thread(() -> {
-      try (ZipInputStream zipStream = new ZipInputStream(inputStream);
-           PipedOutputStream out = pipedOutputStream) {
-
-        ZipEntry firstEntry = zipStream.getNextEntry();
-        if (firstEntry == null) {
-          LOG.error("Exception while reading zipped URL source: no entries in the archive");
-          throw new IOException("Exception while reading zipped URL source: no entries in the archive");
-        }
-
-        LOG.debug("Reading file {} from archive", firstEntry.getName());
-
-        byte[] buffer = new byte[8192];
-        int bytesRead;
-        while ((bytesRead = zipStream.read(buffer)) != -1) {
-          out.write(buffer, 0, bytesRead);
-        }
-
-      } catch (IOException e) {
-        LOG.error("Exception during decompression", e);
-      } finally {
-        // Always close the output stream to signal the consumer that writing is complete.
-        try {
-          pipedOutputStream.close();
-          inputStream.close();
-        } catch (IOException e) {
-          LOG.error("Error closing PipedOutputStream", e);
-        }
-      }
-    });
-
-    producerThread.start();
-    return pipedInputStream; // The caller reads from this InputStream
-  }
-
   private CSVReader getReader() throws IOException {
-    InputStream input;
-    if (url.toString().endsWith("zip")) {
-      input = decompressInputStream(url.toURL().openStream());
-    } else {
-      input = url.toURL().openStream();
+    // when the URL is a zip archive, from the file the source reads in it
+    InputStream input = IptFileUtils.fileInZipArchive(url.toURL().openStream(), archiveFile);
+    try {
+      return CSVReaderFactory.build(IptFileUtils.withoutByteOrderMark(input, encoding), encoding,
+                                    fieldsTerminatedBy, getFieldQuoteChar(), ignoreHeaderLines);
+    } catch (IOException | RuntimeException e) {
+      // the reader reads the header lines when it's made, and closes the stream only once it's made
+      input.close();
+      throw e;
     }
-    return CSVReaderFactory.build(IptFileUtils.withoutByteOrderMark(input, encoding), encoding, fieldsTerminatedBy,
-                                  getFieldQuoteChar(), ignoreHeaderLines);
   }
 
   public List<String> columns() {

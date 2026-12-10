@@ -112,6 +112,8 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   // URL
   private String url;
   private String sourceName;
+  // whether to add a source for each data file when the URL is a zip archive
+  private boolean eachArchiveFile = false;
   // file upload
   private List<UploadedFile> uploadedFiles = new ArrayList<>();
   private boolean analyze = false;
@@ -439,7 +441,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     boolean replaced = existingSource != null;
 
     try {
-      source = sourceManager.add(resource, url, sourceName);
+      source = sourceManager.add(resource, url, sourceName, eachArchiveFile);
       resource.setSourcesModified(new Date());
       saveResource();
       id = source.getName();
@@ -829,6 +831,11 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   @StrutsParameter
   public void setUrl(String url) {
     this.url = url;
+  }
+
+  @StrutsParameter
+  public void setEachArchiveFile(boolean eachArchiveFile) {
+    this.eachArchiveFile = eachArchiveFile;
   }
 
   @StrutsParameter

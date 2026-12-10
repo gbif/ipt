@@ -16,6 +16,7 @@ package org.gbif.ipt.utils;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.UrlMetadata;
 
+import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
@@ -40,17 +41,22 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.text.NumberFormat;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
+import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
 import org.apache.commons.io.ByteOrderMark;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.input.BOMInputStream;
 import org.apache.commons.lang3.LocaleUtils;
 import org.apache.logging.log4j.LogManager;
@@ -69,6 +75,8 @@ public class IptFileUtils {
   private static final Logger LOG = LogManager.getLogger(IptFileUtils.class);
 
   public static final String UTF8 = "UTF8";
+  // what a zip archive starts with
+  private static final byte[] ZIP_START = {'P', 'K', 3, 4};
 
   // how often moveIntoPlace tries to replace the target, and how long it waits in between
   private static final int MOVE_ATTEMPTS = 5;
@@ -113,6 +121,35 @@ public class IptFileUtils {
       return in;
     }
     return BOMInputStream.builder().setInputStream(in).setByteOrderMarks(bom).get();
+  }
+
+  /**
+   * Reads a file of a zip archive from a stream, if the stream is a zip archive: what it starts with tells, not a file
+   * name. Any other stream is returned as it is. The stream is closed if the file isn't in the archive or it fails.
+   *
+   * @param name the file name, without the directories it's in; the first file in the archive when null
+   */
+  public static InputStream fileInZipArchive(InputStream in, @Nullable String name) throws IOException {
+    BufferedInputStream input = new BufferedInputStream(in);
+    try {
+      input.mark(ZIP_START.length);
+      byte[] start = input.readNBytes(ZIP_START.length);
+      input.reset();
+      if (!Arrays.equals(start, ZIP_START)) {
+        return input;
+      }
+      ZipInputStream zip = new ZipInputStream(input);
+      ZipEntry entry;
+      while ((entry = zip.getNextEntry()) != null) {
+        if (!entry.isDirectory() && (name == null || name.equals(FilenameUtils.getName(entry.getName())))) {
+          return zip;
+        }
+      }
+      throw new IOException(name == null ? "No file in the archive" : "The file " + name + " is not in the archive");
+    } catch (IOException | RuntimeException e) {
+      input.close();
+      throw e;
+    }
   }
 
   public static void copyStreams(InputStream in, OutputStream out) throws IOException {

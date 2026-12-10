@@ -67,10 +67,13 @@ import java.sql.SQLException;
 import java.sql.SQLWarning;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
@@ -78,6 +81,8 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+
+import javax.annotation.Nullable;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -87,7 +92,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import static org.gbif.ipt.service.file.MediaTypeAndFormatDetector.APPLICATION_ZIP;
+
 public class SourceManagerImpl extends BaseManager implements SourceManager {
+
+  // the key the core of an archive is also kept under in the files its descriptor describes
+  private static final String CORE_KEY = "";
 
   private static final ObjectMapper SOURCE_LOG_MAPPER =
     new ObjectMapper().setSerializationInclusion(JsonInclude.Include.NON_NULL)
@@ -590,7 +600,7 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
   }
 
   @Override
-  public UrlSource add(Resource resource, URI url, String sourceName) throws ImportException {
+  public UrlSource add(Resource resource, URI url, String sourceName, boolean eachArchiveFile) throws ImportException {
     LOG.debug("ADDING URL SOURCE {}", url);
 
     UrlSource src;
@@ -625,12 +635,15 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
     }
 
     // once the source is in the resource, so it's found when the download is done
-    downloadDataFromUrlAsync(resource, url, finalSourceName);
+    downloadDataFromUrlAsync(resource, url, finalSourceName, eachArchiveFile);
 
     return src;
   }
 
-  private void downloadDataFromUrlAsync(Resource resource, URI url, String sourceName) {
+  /**
+   * @param eachArchiveFile whether to add a source for each of the other data files when the URL is a zip archive
+   */
+  private void downloadDataFromUrlAsync(Resource resource, URI url, String sourceName, boolean eachArchiveFile) {
     LOG.info("Staring asynchronous download data from the URL {}", url);
     UUID key = UUID.randomUUID();
 
@@ -649,7 +662,7 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
               resultDataFile -> {
                 LOG.info(
                     "File has been downloaded and decompressed from URL {}, key {}", url, key);
-                processSuccessfulDownload(key, resource, sourceName, resultDataFile);
+                processSuccessfulDownload(key, resource, sourceName, resultDataFile, eachArchiveFile);
               },
               err -> {
                 LOG.error("Error processing file", err);
@@ -662,7 +675,8 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
     }
   }
 
-  private void processSuccessfulDownload(UUID key, Resource resource, String sourceName, DataFile dataFile) {
+  private void processSuccessfulDownload(UUID key, Resource resource, String sourceName, DataFile dataFile,
+                                         boolean eachArchiveFile) {
     LOG.info("Processing successful download {}", key);
     LOG.info("Data file: {}", dataFile);
 
@@ -676,52 +690,30 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
     }
 
     try (Stream<Path> paths = Files.list(downloadDir.toPath()).filter(Files::isRegularFile)) {
-      List<Path> files = paths.collect(Collectors.toList());
+      List<Path> files = paths.sorted().collect(Collectors.toList());
+      boolean archive = dataFile != null && APPLICATION_ZIP.equals(dataFile.getReceivedAsMediaType());
+      // how the archive's descriptor says its files are read, by file name
+      Map<String, ArchiveFile> described = archive ? describedFiles(downloadDir) : Collections.emptyMap();
+      List<Path> dataFiles = files.stream()
+        .filter(path -> !archive || !path.getFileName().toString().toLowerCase().endsWith(".xml"))
+        .collect(Collectors.toList());
 
-      // look for occurrence
-      Optional<Path> targetFile;
-      Optional<Path> matchingOccurrence = files.stream()
-          .filter(path -> {
-            String name = path.getFileName().toString().toLowerCase();
-            return name.contains("occurrence");
-          })
-          .findFirst();
-      targetFile = matchingOccurrence;
+      Path targetFile = archive && src.getArchiveFile() != null
+        ? archiveFile(dataFiles, src.getArchiveFile())
+        : chooseFile(dataFiles, described);
+      // the source is read from the same file when it's read from the URL; none if the URL isn't a zip archive anymore
+      src.setArchiveFile(archive ? targetFile.getFileName().toString() : null);
+      processFile(resource, targetFile, src, described.get(targetFile.getFileName().toString()));
 
-      if (matchingOccurrence.isEmpty()) {
-        // look for event
-        Optional<Path> matchingEvent = files.stream()
-            .filter(path -> {
-              String name = path.getFileName().toString().toLowerCase();
-              return name.contains("event");
-            })
-            .findFirst();
-        targetFile = matchingEvent;
-
-        if (matchingEvent.isEmpty()) {
-          // take largest
-          targetFile = files.stream()
-              .max(Comparator.comparingLong(path -> {
-                try {
-                  return Files.size(path);
-                } catch (IOException e) {
-                  return -1L;
-                }
-              }));
+      for (Path file : files) {
+        if (targetFile.equals(file)) {
+          continue;
         }
-      }
-
-      if (targetFile.isPresent()) {
-        processFile(resource, targetFile.get(), src);
-
-        // Log the rest as skipped
-        for (Path file : files) {
-          if (!targetFile.get().equals(file)) {
-            LOG.info("Skipped: {}", file.getFileName());
-          }
+        if (archive && eachArchiveFile && dataFiles.contains(file)) {
+          addArchiveFileSource(resource, src, file, described.get(file.getFileName().toString()));
+        } else {
+          LOG.info("Skipped: {}", file.getFileName());
         }
-      } else {
-        LOG.error("Failed to get file for processing. Resource {}, source {}", resource.getShortname(), sourceName);
       }
 
       FileUtils.deleteDirectory(downloadDir);
@@ -737,15 +729,133 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
   }
 
   /**
+   * The file in a downloaded zip archive that a URL source reads when it's analysed again, so what's mapped from it
+   * stays the same.
+   */
+  private static Path archiveFile(List<Path> dataFiles, String name) throws IOException {
+    return dataFiles.stream()
+      .filter(path -> path.getFileName().toString().equals(name))
+      .findFirst()
+      .orElseThrow(() -> new IOException("The file " + name + " is not in the archive"));
+  }
+
+  /**
+   * The file a URL source reads when it's added, or analysed again without one kept: the core of an archive whose
+   * descriptor describes it, otherwise an occurrence file, an event file or the largest file.
+   */
+  private static Path chooseFile(List<Path> files, Map<String, ArchiveFile> described) throws IOException {
+    ArchiveFile core = described.get(CORE_KEY);
+    if (core != null) {
+      String coreName = fileName(core);
+      Optional<Path> coreFile = files.stream()
+        .filter(path -> path.getFileName().toString().equals(coreName))
+        .findFirst();
+      if (coreFile.isPresent()) {
+        return coreFile.get();
+      }
+    }
+    for (String term : List.of("occurrence", "event")) {
+      Optional<Path> matching = files.stream()
+        .filter(path -> path.getFileName().toString().toLowerCase().contains(term))
+        .findFirst();
+      if (matching.isPresent()) {
+        return matching.get();
+      }
+    }
+    return files.stream()
+      .max(Comparator.comparingLong(path -> path.toFile().length()))
+      .orElseThrow(() -> new IOException("No data file was downloaded"));
+  }
+
+  /**
+   * @return how the descriptor (meta.xml) of a downloaded archive says its files are read, by file name, with the core
+   * also kept under {@link #CORE_KEY}; empty if there's no descriptor or it can't be read
+   */
+  private Map<String, ArchiveFile> describedFiles(File downloadDir) {
+    Map<String, ArchiveFile> described = new HashMap<>();
+    if (!new File(downloadDir, "meta.xml").isFile()) {
+      return described;
+    }
+    try {
+      Archive arch = DwcFiles.fromLocation(downloadDir.toPath());
+      List<ArchiveFile> archiveFiles = new ArrayList<>();
+      if (arch.getCore() != null) {
+        archiveFiles.add(arch.getCore());
+        described.put(CORE_KEY, arch.getCore());
+      }
+      archiveFiles.addAll(arch.getExtensions());
+      for (ArchiveFile af : archiveFiles) {
+        String name = fileName(af);
+        if (name != null) {
+          described.put(name, af);
+        }
+      }
+    } catch (Exception e) {
+      LOG.warn("Can't read the descriptor of the downloaded archive, its files are read as they're found", e);
+      described.clear();
+    }
+    return described;
+  }
+
+  @Nullable
+  private static String fileName(ArchiveFile af) {
+    return af.getLocationFiles().isEmpty() ? null : af.getLocationFiles().get(0).getName();
+  }
+
+  /**
+   * Adds a URL source for another data file of the zip archive a URL source was added from, named after both. One added
+   * for the same file of the same URL before is replaced, keeping its mappings; any other source with the name is kept,
+   * and the new one gets a number.
+   */
+  private void addArchiveFileSource(Resource resource, UrlSource from, Path file, @Nullable ArchiveFile described) {
+    String fileName = file.getFileName().toString();
+    String baseName = from.getName() + "-" + FilenameUtils.getBaseName(fileName);
+    String name = baseName;
+    for (int i = 2; resource.getSource(name) != null && !isSameArchiveFile(resource.getSource(name), from, fileName);
+         i++) {
+      name = baseName + "-" + i;
+    }
+
+    UrlSource src = new UrlSource();
+    src.setName(name);
+    src.setUrl(from.getUrl());
+    src.setArchiveFile(fileName);
+    src.setLastModified(new Date());
+    try {
+      resource.addSource(src, true);
+      processFile(resource, file, src, described);
+      LOG.info("Added source {} for the file {} of the archive at {}", name, file.getFileName(), from.getUrl());
+    } catch (AlreadyExistingException e) {
+      LOG.error("Can't add source {} for the file {} of the archive", name, file.getFileName(), e);
+    } catch (Exception e) {
+      // kept, so it can be fixed and analysed again
+      LOG.error("Failed to analyse source {} for the file {} of the archive", name, file.getFileName(), e);
+      src.setReadable(false);
+    }
+  }
+
+  private static boolean isSameArchiveFile(Source source, UrlSource from, String fileName) {
+    return source instanceof UrlSource urlSource
+      && from.getUrl().equals(urlSource.getUrl())
+      && fileName.equals(urlSource.getArchiveFile());
+  }
+
+  /**
    * Analyses the file downloaded for a URL source where it was downloaded: it's only read for the analysis, as the
    * source is read from the URL when it's previewed, mapped or published.
    */
-  private void processFile(Resource resource, Path targetFile, UrlSource src) throws IOException {
+  private void processFile(Resource resource, Path targetFile, UrlSource src, @Nullable ArchiveFile described)
+      throws IOException {
     LOG.info("Processing: {}", targetFile.getFileName());
     File file = targetFile.toFile();
-    // analyze individual files using the dwca reader
-    Archive arch = DwcFiles.fromLocation(targetFile);
-    copyArchiveFileProperties(arch.getCore(), src);
+    if (described != null) {
+      // as the archive's descriptor says it's read
+      copyArchiveFileProperties(described, src);
+    } else {
+      // how it's read is found by the dwca reader
+      Archive arch = DwcFiles.fromLocation(targetFile);
+      copyArchiveFileProperties(arch.getCore(), src);
+    }
 
     LOG.info("Start analyzing source file {}", file);
     // what was found before doesn't hold for the file as it's downloaded now
@@ -830,7 +940,7 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
     src.setProcessing(true);
 
     // download data from the URL and analyze it
-    downloadDataFromUrlAsync(src.getResource(), src.getUrl(), src.getName());
+    downloadDataFromUrlAsync(src.getResource(), src.getUrl(), src.getName(), false);
     return null;
   }
 

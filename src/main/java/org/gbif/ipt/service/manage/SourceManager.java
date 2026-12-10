@@ -52,18 +52,22 @@ public interface SourceManager {
     throws ImportException, InvalidFilenameException;
 
   /**
-   * Adds one text file as a URL source to a resource configuration.
-   * The file will be analyzed to detect the character encoding and delimiters.
+   * Adds a URL source to a resource configuration. It's downloaded and analysed asynchronously. When the URL is a zip
+   * archive, the source reads one data file in it: the core if the archive's descriptor describes it, otherwise an
+   * occurrence file, an event file or the largest file.
    *
-   * @param resource    resource
-   * @param url         the text source file (URL) to be added to this resource
-   * @param sourceName  name of the source
+   * @param resource        resource
+   * @param url             the URL of the text file or archive
+   * @param sourceName      name of the source
+   * @param eachArchiveFile whether to also add a source for each of the other data files when the URL is a zip
+   *                        archive, named after the source and the file
    *
    * @return URL source that has been added
    *
-   * @throws ImportException if the file can't be copied or read
+   * @throws ImportException if the source can't be added
    */
-  UrlSource add(Resource resource, URI url, @Nullable String sourceName) throws ImportException;
+  UrlSource add(Resource resource, URI url, @Nullable String sourceName, boolean eachArchiveFile)
+    throws ImportException;
 
   /**
    * Checks if a source is readable and analyzes its file size, number of rows and other source properties which will

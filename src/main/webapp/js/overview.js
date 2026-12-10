@@ -265,6 +265,7 @@ $(document).ready(function () {
             addButton.attr("value", cfg.text.add);
             addButton.hide();
             urlSourceInfoBlock.hide();
+            $("#url-source-each-archive-file-wrapper").hide();
 
             sourceNameInput.removeClass("is-invalid");
             urlInput.removeClass("is-invalid");
@@ -273,6 +274,7 @@ $(document).ready(function () {
         } else if (selectedTabId === 'tab-source-url') {
             sourceTypeInput.attr("value", "source-url");
             urlInput.show();
+            $("#url-source-each-archive-file-wrapper").show();
             sourceNameInput.show();
             chooseFilesButton.hide();
             sendButton.hide();
@@ -350,6 +352,7 @@ $(document).ready(function () {
         } else {
             sourceTypeInput.attr("value", "source-sql");
             chooseFilesButton.hide();
+            $("#url-source-each-archive-file-wrapper").hide();
             $(".progress-bar-container").hide();
             sourceNameInput.show();
             sendButton.hide();
@@ -463,6 +466,7 @@ $(document).ready(function () {
         $("#url").prop("value", "");
         $("#url-source-info-block").hide();
         $("#sourceName").prop("value", "");
+        $("#eachArchiveFile").prop("checked", false);
         $("#callout-source-exists").hide();
         $("#add").show();
     });

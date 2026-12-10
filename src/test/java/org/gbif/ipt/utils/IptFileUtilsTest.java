@@ -19,6 +19,7 @@ import org.gbif.ipt.service.admin.impl.VocabulariesManagerImpl;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,6 +33,8 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import javax.imageio.ImageIO;
 
@@ -44,11 +47,44 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 public class IptFileUtilsTest extends IptBaseTest {
+
+  @Test
+  public void testFileInZipArchive() throws IOException {
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+      zip.putNextEntry(new ZipEntry("dataset/"));
+      zip.closeEntry();
+      for (String name : new String[] {"event.txt", "occurrence.txt"}) {
+        zip.putNextEntry(new ZipEntry("dataset/" + name));
+        zip.write(name.getBytes(StandardCharsets.UTF_8));
+        zip.closeEntry();
+      }
+    }
+    byte[] archive = bytes.toByteArray();
+
+    assertEquals("occurrence.txt",
+      read(IptFileUtils.fileInZipArchive(new ByteArrayInputStream(archive), "occurrence.txt")));
+    // the first file, not the directory
+    assertEquals("event.txt", read(IptFileUtils.fileInZipArchive(new ByteArrayInputStream(archive), null)));
+    assertThrows(IOException.class,
+      () -> IptFileUtils.fileInZipArchive(new ByteArrayInputStream(archive), "taxon.txt"));
+    // not an archive, whatever the name
+    assertEquals("id\n1\n", read(IptFileUtils.fileInZipArchive(
+      new ByteArrayInputStream("id\n1\n".getBytes(StandardCharsets.UTF_8)), "occurrence.txt")));
+    assertEquals("", read(IptFileUtils.fileInZipArchive(new ByteArrayInputStream(new byte[0]), null)));
+  }
+
+  private static String read(InputStream in) throws IOException {
+    try (in) {
+      return IOUtils.toString(in, StandardCharsets.UTF_8);
+    }
+  }
 
   @Test
   void testGetSuffixedFileName() {

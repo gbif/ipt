@@ -30,15 +30,23 @@ import org.gbif.ipt.service.ImportException;
 import org.gbif.ipt.service.InvalidFilenameException;
 import org.gbif.ipt.service.file.DataFile;
 import org.gbif.ipt.service.file.FileStoreManager;
+import org.gbif.ipt.service.file.MediaTypeAndFormatDetector;
+import org.gbif.utils.file.ClosableReportingIterator;
 import org.gbif.utils.file.FileUtils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import com.sun.net.httpserver.HttpServer;
 
@@ -52,6 +60,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -296,7 +305,7 @@ public class SourceManagerImplTest extends IptBaseTest {
       + "3\tMalmö\t\"first\" and more\n");
     HttpServer server = startServer();
     try {
-      UrlSource src = manager.add(resource, url(server), null);
+      UrlSource src = manager.add(resource, url(server), null, false);
 
       assertEquals("occurrence", src.getName());
       assertFalse(src.isProcessing());
@@ -328,7 +337,7 @@ public class SourceManagerImplTest extends IptBaseTest {
     downloadsOnce(tmpDir, "id\tlocality\n1\tDragÃ¸r\n");
     HttpServer server = startServer();
     try {
-      UrlSource src = manager.add(resource, url(server), null);
+      UrlSource src = manager.add(resource, url(server), null, false);
       assertEquals(1, src.getProblems().size());
       assertTrue(logJsonFile.exists());
 
@@ -345,6 +354,161 @@ public class SourceManagerImplTest extends IptBaseTest {
     } finally {
       server.stop(0);
     }
+  }
+
+  private static final String META_XML =
+    "<archive xmlns=\"http://rs.tdwg.org/dwc/text/\">"
+    + "<core encoding=\"UTF-8\" fieldsTerminatedBy=\",\" linesTerminatedBy=\"\\n\" fieldsEnclosedBy=\"\" "
+    + "ignoreHeaderLines=\"1\" rowType=\"http://rs.tdwg.org/dwc/terms/Event\">"
+    + "<files><location>event.txt</location></files><id index=\"0\"/>"
+    + "<field index=\"1\" term=\"http://rs.tdwg.org/dwc/terms/eventDate\"/></core>"
+    + "<extension encoding=\"UTF-8\" fieldsTerminatedBy=\",\" linesTerminatedBy=\"\\n\" fieldsEnclosedBy=\"\" "
+    + "ignoreHeaderLines=\"1\" rowType=\"http://rs.tdwg.org/dwc/terms/Occurrence\">"
+    + "<files><location>occurrence.txt</location></files><coreid index=\"0\"/>"
+    + "<field index=\"1\" term=\"http://rs.tdwg.org/dwc/terms/occurrenceID\"/></extension></archive>";
+
+  // an event core with an occurrence extension, comma-delimited as the descriptor says
+  private static final Map<String, String> ARCHIVE = archiveFiles(
+    "meta.xml", META_XML,
+    "eml.xml", "<eml/>",
+    "event.txt", "id,eventDate\n1,2020-01-01\n2,2020-01-02\n",
+    "occurrence.txt", "id,occurrenceID\n1,o1\n1,o2\n2,o3\n");
+
+  @Test
+  public void testUrlArchiveSourceReadsCore(@TempDir File tmpDir) throws Exception {
+    downloadsArchiveOnce(tmpDir, ARCHIVE);
+    HttpServer server = startServer();
+    try {
+      UrlSource src = manager.add(resource, url(server), "dataset", false);
+
+      // the core, though there's an occurrence file
+      assertEquals("event.txt", src.getArchiveFile());
+      assertEquals(",", src.getFieldsTerminatedBy());
+      assertEquals(1, src.getIgnoreHeaderLines());
+      assertEquals(2, src.getRows());
+      assertEquals(1, resource.getSources().size());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  public void testUrlArchiveAddsSourceForEachFile(@TempDir File tmpDir) throws Exception {
+    // a name that's taken isn't replaced
+    SqlSource taken = new SqlSource();
+    taken.setName("dataset-occurrence");
+    resource.addSource(taken, false);
+    downloadsArchiveOnce(tmpDir, ARCHIVE);
+    HttpServer server = startServer();
+    try {
+      UrlSource src = manager.add(resource, url(server), "dataset", true);
+
+      assertEquals("event.txt", src.getArchiveFile());
+      assertEquals(3, resource.getSources().size());
+      assertTrue(resource.getSource("dataset-occurrence") instanceof SqlSource);
+      UrlSource occurrence = (UrlSource) resource.getSource("dataset-occurrence-2");
+      assertNotNull(occurrence);
+      assertEquals(src.getUrl(), occurrence.getUrl());
+      assertEquals("occurrence.txt", occurrence.getArchiveFile());
+      assertEquals(",", occurrence.getFieldsTerminatedBy());
+      assertTrue(occurrence.isReadable());
+      assertFalse(occurrence.isProcessing());
+      assertEquals(3, occurrence.getRows());
+      assertEquals(2, occurrence.getColumns());
+
+      // added again: the source for the same file is replaced, not added once more
+      downloadsArchiveOnce(tmpDir, ARCHIVE);
+      manager.add(resource, url(server), "dataset", true);
+      assertEquals(3, resource.getSources().size());
+      assertNotSame(occurrence, resource.getSource("dataset-occurrence-2"));
+      assertEquals("occurrence.txt", ((UrlSource) resource.getSource("dataset-occurrence-2")).getArchiveFile());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  public void testUrlSourceNoLongerArchiveAnalysedAgain(@TempDir File tmpDir) throws Exception {
+    UrlSource src = urlSource("dataset");
+    src.setArchiveFile("event.txt");
+    // the URL gives a text file now
+    downloadsOnce(tmpDir, "id\toccurrenceID\n1\to1\n");
+
+    manager.analyze(src);
+    assertNull(src.getArchiveFile());
+    assertEquals(1, src.getRows());
+  }
+
+  @Test
+  public void testUrlSourceReadsItsArchiveFile() throws Exception {
+    HttpServer server = startServer(zip(archiveFiles(
+      "meta.xml", META_XML, "occurrence.txt", "id\tname\na\tfirst\n", "event.txt", "id\tname\nb\tsecond\n")));
+    try {
+      UrlSource src = new UrlSource();
+      src.setName("dataset");
+      src.setUrl(url(server));
+      src.setIgnoreHeaderLines(1);
+
+      src.setArchiveFile("event.txt");
+      assertEquals(List.of("id", "name"), src.columns());
+      assertEquals("b", firstRow(src)[0]);
+
+      src.setArchiveFile("taxon.txt");
+      assertNull(src.rowIterator());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  // an archive without a descriptor
+  private static final Map<String, String> PLAIN_ARCHIVE = archiveFiles(
+    "event.txt", "id\teventDate\n1\t2020\n", "occurrence.txt", "id\toccurrenceID\n1\to1\n1\to2\n");
+
+  @Test
+  public void testUrlArchiveSourceAnalysedAgainKeepsItsFile(@TempDir File tmpDir) throws Exception {
+    UrlSource src = urlSource("dataset");
+    src.setArchiveFile("event.txt");
+    downloadsArchiveOnce(tmpDir, PLAIN_ARCHIVE);
+
+    manager.analyze(src);
+    // not the occurrence file a new source would read
+    assertEquals("event.txt", src.getArchiveFile());
+    assertEquals(1, src.getRows());
+  }
+
+  @Test
+  public void testUrlArchiveSourceWithoutFileAnalysedAgain(@TempDir File tmpDir) throws Exception {
+    // added before the file was kept: it's chosen as for a new source
+    UrlSource src = urlSource("dataset");
+    downloadsArchiveOnce(tmpDir, PLAIN_ARCHIVE);
+
+    manager.analyze(src);
+    assertEquals("occurrence.txt", src.getArchiveFile());
+    assertEquals(2, src.getRows());
+    assertEquals(1, resource.getSources().size());
+  }
+
+  @Test
+  public void testUrlSourceTellsArchiveByContent() throws Exception {
+    // the URL doesn't end in zip, and the source was added before the file was kept: the first file in the archive
+    HttpServer server = startServer(zip(PLAIN_ARCHIVE));
+    try {
+      UrlSource src = new UrlSource();
+      src.setName("dataset");
+      src.setUrl(url(server));
+      src.setIgnoreHeaderLines(1);
+      assertEquals(List.of("id", "eventDate"), src.columns());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  private UrlSource urlSource(String name) throws Exception {
+    UrlSource src = new UrlSource();
+    src.setName(name);
+    src.setUrl(URI.create("http://localhost/dataset.zip"));
+    resource.addSource(src, false);
+    return src;
   }
 
   @Test
@@ -404,6 +568,70 @@ public class SourceManagerImplTest extends IptBaseTest {
       return null;
     });
     return downloadDir;
+  }
+
+  @SuppressWarnings("unchecked")
+  private void downloadsArchiveOnce(File tmpDir, Map<String, String> files) throws IOException {
+    File downloadDir = new File(tmpDir, "download");
+    assertTrue(downloadDir.mkdir());
+    for (Map.Entry<String, String> file : files.entrySet()) {
+      java.nio.file.Files.write(new File(downloadDir, file.getKey()).toPath(),
+        file.getValue().getBytes(StandardCharsets.UTF_8));
+    }
+    when(mockDataDir.tmpFile(anyString())).thenReturn(downloadDir);
+    DataFile zip = DataFile.builder().receivedAsMediaType(MediaTypeAndFormatDetector.APPLICATION_ZIP).build();
+    // stubbed this way, it can be stubbed again in a test
+    doAnswer(i -> {
+      ((Consumer<DataFile>) i.getArgument(2)).accept(zip);
+      return null;
+    }).when(mockFileStoreManager).downloadDataFile(anyString(), anyString(), any(), any());
+  }
+
+  private static Map<String, String> archiveFiles(String... namesAndContents) {
+    Map<String, String> files = new LinkedHashMap<>();
+    for (int i = 0; i < namesAndContents.length; i += 2) {
+      files.put(namesAndContents[i], namesAndContents[i + 1]);
+    }
+    return files;
+  }
+
+  // a zip archive with the files in that order, in a directory as archives often have them
+  private static byte[] zip(Map<String, String> files) throws IOException {
+    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+    try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+      zip.putNextEntry(new ZipEntry("dataset/"));
+      zip.closeEntry();
+      for (Map.Entry<String, String> file : files.entrySet()) {
+        zip.putNextEntry(new ZipEntry("dataset/" + file.getKey()));
+        zip.write(file.getValue().getBytes(StandardCharsets.UTF_8));
+        zip.closeEntry();
+      }
+    }
+    return bytes.toByteArray();
+  }
+
+  private static String[] firstRow(UrlSource src) throws Exception {
+    try (ClosableReportingIterator<String[]> rows = src.rowIterator()) {
+      return rows.next();
+    }
+  }
+
+  /**
+   * @return a server serving the file for any URL
+   */
+  private static HttpServer startServer(byte[] content) throws IOException {
+    HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+    server.createContext("/", exchange -> {
+      if ("HEAD".equals(exchange.getRequestMethod())) {
+        exchange.sendResponseHeaders(200, -1);
+      } else {
+        exchange.sendResponseHeaders(200, content.length);
+        exchange.getResponseBody().write(content);
+      }
+      exchange.close();
+    });
+    server.start();
+    return server;
   }
 
   /**
