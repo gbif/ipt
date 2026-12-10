@@ -66,8 +66,8 @@
             pageLength: 10,
             lengthChange: false,
             layout: {
-                topStart: document.getElementById("mh-count"),
-                topEnd: [document.getElementById("mh-toolbar"), "search", document.getElementById("mh-create")].filter(Boolean),
+                topStart: [document.getElementById("mh-count"), document.getElementById("mh-create")].filter(Boolean),
+                topEnd: [document.getElementById("mh-toolbar"), "search"].filter(Boolean),
                 bottomStart: null,
                 bottomEnd: null,
                 bottom: {paging: {firstLast: false}}
@@ -160,7 +160,7 @@
         <#-- the count, the organisation filter and Create new are moved around the table by DataTables -->
         <span id="mh-count" class="mh-count" aria-live="polite"></span>
         <#if (organisations?size>0)>
-            <a id="mh-create" href="${baseURL}/manage/create.do" class="btn btn-sm btn-outline-gbif-primary text-nowrap"><@icon name="add" class="me-1"/><@s.text name="button.create.new"/></a>
+            <a id="mh-create" href="${baseURL}/manage/create.do" class="btn btn-sm btn-gbif-solid text-nowrap"><@icon name="add" class="me-1"/><@s.text name="button.create.new"/></a>
         </#if>
         <#if (resourceOrganisations?size > 1)>
             <div id="mh-toolbar" class="mh-toolbar">
