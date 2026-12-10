@@ -424,14 +424,14 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
       copyArchiveFileProperties(arch.getCore(), src);
     } catch (UnknownDelimitersException e) {
       // this file is invalid
-      LOG.warn(e.getMessage());
+      LOG.info("Couldn't find the delimiters of {}: {}", file.getName(), e.getMessage());
       throw new ImportException(e);
     } catch (IOException e) {
-      LOG.warn(e.getMessage());
+      LOG.warn("Couldn't read {}", file.getName(), e);
       throw new ImportException(e);
     } catch (UnsupportedArchiveException e) {
       // fine, cant read it with dwca library, but might still be a valid file for manual setup
-      LOG.warn(e.getMessage());
+      LOG.debug("Couldn't analyse {} with the DwC-A reader: {}", file.getName(), e.getMessage());
     }
     return src;
   }
@@ -613,7 +613,7 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
       UrlMetadata urlMetadata = IptFileUtils.fetchUrlMetadata(url.toString());
       src.setFileSize(urlMetadata.getContentLength());
     } catch (IOException e) {
-      LOG.error("Failed to read URL metadata from {}: {}", url.toString(), e.getMessage());
+      LOG.info("Failed to read URL metadata from {}: {}", url, e.getMessage());
     }
 
     try {

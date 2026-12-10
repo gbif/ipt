@@ -859,7 +859,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       alog.info("manage.resource.read.basic.metadata");
       return eml;
     } catch (Exception e) {
-      LOG.warn("Cant read basic archive metadata: {}", e.getMessage());
+      LOG.info("Can't read basic archive metadata: {}", e.getMessage(), e);
     }
     alog.warn("manage.resource.read.problem");
     return null;

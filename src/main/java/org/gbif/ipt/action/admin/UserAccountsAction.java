@@ -279,7 +279,7 @@ public class UserAccountsAction extends POSTAction {
     User currentUser = getCurrentUser();
     if (currentUser.getEmail().equalsIgnoreCase(id)) {
       // can't remove logged in user
-      LOG.error("Cannot remove an account {} when logged in to it", id);
+      LOG.info("Cannot remove an account {} when logged in to it", id);
       addActionError(getText("admin.user.deleted.current"));
     } else {
       try {
@@ -435,7 +435,7 @@ public class UserAccountsAction extends POSTAction {
       } else if (deactivate || activate) {
         // only the account status changes, any other submitted edits are ignored
         if (deactivate && id.equalsIgnoreCase(currentUser.getEmail())) {
-          LOG.error("Cannot deactivate an account {} when logged in to it", id);
+          LOG.info("Cannot deactivate an account {} when logged in to it", id);
           addActionError(getText("admin.user.deactivated.current"));
           return INPUT;
         }
@@ -465,7 +465,7 @@ public class UserAccountsAction extends POSTAction {
             && !currentStateUser.isDeactivated()
             && user.getRole() != Role.Admin
             && userManager.list(Role.Admin).stream().filter(u -> !u.isDeactivated()).count() < 2) {
-          LOG.error("Cannot change the role of the last administrator");
+          LOG.info("Cannot change the role of the last administrator");
           addActionError(getText("admin.user.changed.current"));
           return INPUT;
         }

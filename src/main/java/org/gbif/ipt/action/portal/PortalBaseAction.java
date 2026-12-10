@@ -79,7 +79,7 @@ public class PortalBaseAction extends BaseAction {
       try {
         setVersion(new BigDecimal(v));
       } catch (NumberFormatException e) {
-        LOG.error("Parameter version (v) was not a valid number: {}", v);
+        LOG.debug("Parameter version (v) was not a valid number: {}", v);
       }
     }
   }

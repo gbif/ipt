@@ -1578,21 +1578,18 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
           return SUCCESS;
         }
       } catch (PublicationException e) {
-        LOG.error("Exception while publishing", e);
         if (PublicationException.TYPE.LOCKED == e.getType()) {
           if (e.getAdditionalParameter("source") != null) {
-            LOG.error("Publication exception: {}", e.getMessage());
+            LOG.info("Resource {} not published: {}", resource.getShortname(), e.getMessage());
             addActionError(getAlertText("manage.overview.resource.source.being.processed",
                 (String) e.getAdditionalParameter("source")));
           } else {
-            LOG.error("Publication exception: resource {} is currently being published", resource.getShortname());
+            LOG.info("Resource {} not published: it is being published already", resource.getShortname());
             addActionError(getAlertText("manage.overview.resource.being.published",
                 resource.getTitleAndShortname()));
           }
         } else {
-          LOG.error("Publication exception: resource {} publication failed. Reason: {}",
-              resource.getShortname(),
-              e.getMessage());
+          LOG.error("Publication of resource {} failed", resource.getShortname(), e);
           // alert user publication failed
           addActionError(getAlertText("publishing.failed",
               String.valueOf(nextVersion), resource.getShortname(), e.getMessage()));

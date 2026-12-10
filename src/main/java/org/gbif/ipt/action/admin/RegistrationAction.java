@@ -332,7 +332,7 @@ public class RegistrationAction extends POSTAction {
         try {
           registryManager.updateResource(resource, ipt.getKey().toString());
         } catch (IllegalArgumentException e) {
-          LOG.error(e.getMessage());
+          LOG.error("Couldn't update the registration of resource {}: {}", resource.getShortname(), e.getMessage());
         }
       }
       LOG.info("Resource registrations updated successfully!");

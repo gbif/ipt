@@ -198,13 +198,13 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
 
         // check a mime type
         if (!URLUtils.VALID_CONTENT_TYPES.contains(contentType)) {
-          LOG.error("Not allowed content type: {}", contentType);
+          LOG.info("Not allowed content type: {}", contentType);
           addActionError(getAlertText("manage.source.url.invalidExtension", url, extension));
           return ERROR;
         }
       }
     } catch (IOException | MimeTypeParseException e) {
-      LOG.error("Failed to create a URL source: {}", e.getMessage());
+      LOG.info("Failed to create a URL source from {}: {}", url, e.getMessage());
       addActionError(getAlertText("manage.source.url.invalid", url));
       return ERROR;
     }

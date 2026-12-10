@@ -438,8 +438,8 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
 
       return jSON.get("latestCompatibleVersion");
     } catch (Exception e) {
-      LOG.error("Error retrieving latest compatible schema version.\nURL: {}\nContent: {}",
-          dataSchemaVersionURL, content, e);
+      LOG.error("Error retrieving latest compatible schema version from {}, response: {}",
+          dataSchemaVersionURL, StringUtils.abbreviate(content, 500), e);
       throw new RegistryException(Type.UNKNOWN, dataSchemaVersionURL, e);
     }
   }

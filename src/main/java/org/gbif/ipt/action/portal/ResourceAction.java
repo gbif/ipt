@@ -984,7 +984,7 @@ public class ResourceAction extends PortalBaseAction {
     boolean isEmptyFullName = StringUtils.isEmpty(agent.getFullName());
     boolean isEmptyOrganization = StringUtils.isEmpty(agent.getOrganisation());
     if (isEmptyFullName && isEmptyOrganization) {
-      LOG.error("Invalid contact: fullname and/or organization not present. Check the metadata");
+      LOG.debug("Contact without name and organisation left out of the contacts list");
     }
     return !isEmptyFullName || !isEmptyOrganization;
   }

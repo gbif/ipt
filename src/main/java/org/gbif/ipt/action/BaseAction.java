@@ -314,7 +314,7 @@ public class BaseAction extends ActionSupport
 
         return url.toString();
       } catch (RuntimeException e) {
-        LOG.warn("Failed to reconstruct requestURL from {}. Error: {}", req.getRequestURL(), e.getMessage());
+        LOG.warn("Failed to reconstruct requestURL from {}", req.getRequestURL(), e);
       }
     }
     return getBaseURL();

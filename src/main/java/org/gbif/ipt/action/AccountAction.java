@@ -137,23 +137,23 @@ public class AccountAction extends POSTAction {
       // all passwords must not be nulls
       if (trimmedCurrentPassword == null) {
         addFieldError("currentPassword", getText("validation.password.reentered"));
-        LOG.error("The current password entered is empty");
+        LOG.debug("The current password entered is empty");
       } else if (trimmedNewPassword == null) {
         addFieldError("newPassword", getText("validation.password.reentered"));
-        LOG.error("The new password entered is empty");
+        LOG.debug("The new password entered is empty");
       } else if (trimmedNewPasswordConfirmation == null) {
         addFieldError("password2", getText("validation.password.reentered"));
-        LOG.error("The new password confirmation entered is empty");
+        LOG.debug("The new password confirmation entered is empty");
       }
       // confirm current password is correct
       else if (!BCrypt.verifyer().verify(trimmedCurrentPassword.toCharArray(), currentUser.getPassword().toCharArray()).verified) {
         addFieldError("currentPassword", getText("validation.password.wrong"));
-        LOG.error("The password does not match");
+        LOG.info("User {} entered a wrong current password when changing it", currentUser.getEmail());
       }
       // passwords don't match?
       else if (!trimmedNewPassword.equals(trimmedNewPasswordConfirmation)) {
         addFieldError("password2", getText("validation.password2.wrong"));
-        LOG.error("The passwords entered do not match");
+        LOG.debug("The passwords entered do not match");
         password2 = null;
         // otherwise, set password if it's valid
       } else if (validator.validatePassword(this, newPassword)) {
