@@ -53,7 +53,6 @@ import org.apache.http.client.ClientProtocolException;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LoggerContext;
-import org.apache.logging.log4j.core.config.Configuration;
 
 public class ConfigManagerImpl extends BaseManager implements ConfigManager {
 
@@ -323,10 +322,9 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
 
     LoggingConfigFactory.useDebug = cfg.debug();
 
+    // starts the new configuration, then stops the old one
     LoggerContext context = (LoggerContext) LogManager.getContext(false);
-    Configuration newConfig = LoggingConfigFactory.newConfigurationBuilder().build(true);
-    context.setConfiguration(newConfig);
-    context.reconfigure();
+    context.setConfiguration(LoggingConfigFactory.createConfiguration(context));
 
     LOG.info("Reloaded Log4J2 for {}", (cfg.debug() ? "debugging" : "production"));
     LOG.info("Logging to {}", LoggingConfiguration.logDirectory);

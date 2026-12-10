@@ -3,7 +3,7 @@
  *
  * The page reads the end of admin.log from /admin-api/log.do (LogsAction#tail), up to 1 MB at a time; "Show older"
  * first shows more of what is loaded, then asks for the part before it (end=). A line in the log is
- * "LEVEL dd-MMM-yyyy HH:mm:ss [logger] - message" (LoggingConfiguration); the lines after it, e.g. a stack trace, are
+ * "LEVEL yyyy-MM-dd HH:mm:ss [logger] - message" (LoggingConfiguration); the lines after it, e.g. a stack trace, are
  * its details. The same message repeated in a row is shown once, with how often.
  */
 (function () {

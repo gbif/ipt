@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <Configuration>
   <!--
-     This is console only during development,
-     A running IPT adds a new data dir file based logger.
-     Users can switch from this to a production log4j2 definition in a running system
+     The debugging log setting: the IPT's own messages from DEBUG, libraries under org and com from INFO.
+     Console only until a running IPT adds the log files in the data directory (LoggingConfiguration.java).
+     Users can switch from this to log4j2-production.xml in a running system (Debugging Mode on the Settings page).
    -->
 
   <Appenders>
@@ -14,7 +14,6 @@
 
   <Loggers>
     <Logger name="org.apache.http.headers" level="info"/>
-    <Logger name="log4j.logger.org.apache.http" level="info"/>
 
     <Logger name="org" level="INFO"/>
     <Logger name="com" level="INFO"/>
@@ -36,7 +35,6 @@
     <Logger name="org.apache.commons.digester3" level="ERROR"/>
     <Logger name="org.gbif.common.parsers" level="ERROR"/>
 
-    <!-- This logger is referred to in LoggingConfiguration.java, don't remove it. -->
     <Logger name="org.gbif" level="DEBUG"/>
 
     <Logger name="org.gbif.dwc.terms.TermFactory" level="ERROR" />

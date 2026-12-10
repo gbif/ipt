@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <Configuration>
   <!--
-      This is the production minimal log setting.
-      A running IPT adds a new data dir file based logger.
-      Users can switch from this to a detailed developer log4j2.xml definition in a running system
+      The production log setting: the IPT's own messages from INFO, other libraries' from WARN.
+      A running IPT adds the log files in the data directory (LoggingConfiguration.java).
+      Users can switch from this to the detailed log4j2.xml in a running system (Debugging Mode on the Settings page).
   -->
 
   <Loggers>
@@ -11,8 +11,7 @@
     <Logger name="com.opensymphony.xwork2" level="ERROR"/>
     <Logger name="freemarker" level="ERROR"/>
 
-    <!-- This logger is referred to in LoggingConfiguration.java, don't remove it. -->
-    <Logger name="org.gbif"/>
+    <Logger name="org.gbif" level="INFO"/>
 
     <Logger name="org.hibernate.validator.internal" level="ERROR"/>
     <Logger name="org.hibernate.validator.messageinterpolation" level="ERROR"/>
@@ -27,6 +26,6 @@
     <Logger name="com.networknt.schema" level="ERROR" />
     <Logger name ="org.springframework" level="ERROR" />
 
-    <Root level="DEBUG"/>
+    <Root level="WARN"/>
   </Loggers>
 </Configuration>
