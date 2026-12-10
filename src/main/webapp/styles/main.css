@@ -333,9 +333,10 @@ table {
     width: 40px;
 }
 
+/* up to 60px high; a wide logo may use the card's width instead of shrinking to a sliver */
 #login-page-logo-custom {
     max-height: 60px;
-    max-width: 100px;
+    max-width: 100%;
 }
 
 .login-site-name {
@@ -421,6 +422,12 @@ table {
     transition: all .3s;
     overflow: hidden;
     vertical-align: middle;
+}
+
+/* a wide custom logo is scaled down to 300px wide (plus the padding), not cropped or stretched */
+#gbif-logo-custom {
+    max-width: 316px;
+    object-fit: contain;
 }
 
 .gbif-logo-icon {

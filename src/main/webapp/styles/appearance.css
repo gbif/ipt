@@ -8,9 +8,10 @@
 
 /* logo */
 .ap-logo { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
-.ap-logo-preview { width: 200px; height: 76px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid #dee2e6; border-radius: 8px; background: rgb(var(--navbar-color)); padding: 10px 16px; }
-.ap-logo-preview img { max-height: 54px; max-width: 100%; }
-.ap-mark { height: 46px; width: auto; display: block; }
+/* the logo at its menu-bar size (main.css #gbif-logo-custom): 38px high, at most 300px wide */
+.ap-logo-preview { min-width: 200px; max-width: 100%; overflow: hidden; height: 76px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid #dee2e6; border-radius: 8px; background: rgb(var(--navbar-color)); padding: 10px 16px; }
+.ap-logo-preview img { height: 38px; width: auto; max-width: 300px; object-fit: contain; }
+.ap-mark { height: 38px; width: auto; display: block; }
 .ap-mark path { fill: rgb(var(--navbar-gbif-logo-color)); }
 .ap-logo-input { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .ap-logo-input .form-control { max-width: 420px; }
