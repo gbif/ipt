@@ -221,6 +221,8 @@ public class GenerateDataPackageTest {
     assertEquals("custom", descriptor.get("customField").asText());
     assertEquals(1, descriptor.get("resources").size());
     assertEquals("deployments", descriptor.get("resources").get(0).get("name").asText());
+    // the tables are written as UTF-8, whatever the JVM's default charset
+    assertEquals("UTF-8", descriptor.get("resources").get(0).get("encoding").asText());
   }
 
   /**

@@ -524,13 +524,14 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
       throw new GeneratorException("Error writing header line to Data Resource", e);
     }
 
-    // create resource from file
+    // create resource from file; the file is written as UTF-8, so declare that rather than the JVM default
     @SuppressWarnings({"rawtypes"})
     io.frictionlessdata.datapackage.resource.Resource packageResource =
         new FilebasedResource(
             tableSchema.getName(),
             Collections.singleton(new File(fn)),
-            dataPackageFolder);
+            dataPackageFolder,
+            StandardCharsets.UTF_8);
     packageResource.setProfile(Profile.PROFILE_TABULAR_DATA_RESOURCE);
     packageResource.setFormat(io.frictionlessdata.datapackage.resource.Resource.FORMAT_CSV);
     if (tableSchema.getUrl() != null) {
