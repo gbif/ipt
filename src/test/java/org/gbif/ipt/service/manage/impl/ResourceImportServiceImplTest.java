@@ -903,22 +903,50 @@ public class ResourceImportServiceImplTest {
   public void testValidateDatapackageMetadataFileWithInvalidMetadata() throws Exception {
     File metadataFile = Files.writeString(tempDir.resolve("datapackage.json"), "{}").toFile();
     when(metadataReader.readValue(metadataFile, CamtrapMetadata.class)).thenReturn(new CamtrapMetadata());
-    // the validator reports problems as action errors
-    when(action.hasActionErrors()).thenReturn(true);
 
     assertThrows(InvalidMetadataException.class,
         () -> service.validateDatapackageMetadataFile(action, metadataFile, CamtrapMetadata.class));
+
+    // a problem per field, not only "validation failed"
+    verify(action, atLeastOnce()).addActionError(any());
   }
 
   @Test
   public void testValidateDatapackageMetadataFileWithValidMetadata() throws Exception {
-    File metadataFile = Files.writeString(tempDir.resolve("datapackage.json"), "{}").toFile();
-    when(metadataReader.readValue(metadataFile, CamtrapMetadata.class)).thenReturn(new CamtrapMetadata());
+    File metadataFile = FileUtils.getClasspathFile("frictionless/camtrap/datapackage.json");
+    CamtrapMetadata metadata = new MetadataReaderImpl(new JsonServiceImpl(), new YamlServiceImpl())
+        .readValue(metadataFile, CamtrapMetadata.class);
+    // the test file's first source path isn't a URL
+    metadata.getSources().get(0).setPath("https://example.org/source1");
+    when(metadataReader.readValue(metadataFile, CamtrapMetadata.class)).thenReturn(metadata);
 
     service.validateDatapackageMetadataFile(action, metadataFile, CamtrapMetadata.class);
 
-    verify(metadataReader).readValue(metadataFile, CamtrapMetadata.class);
+    verify(action, never()).addActionError(any());
     verify(metadataReader, never()).readValue(metadataFile, ColMetadata.class);
+  }
+
+  /**
+   * Camtrap DP contributors have a title only: it's split into the names the IPT requires before validating, as it
+   * is when the file is copied.
+   */
+  @Test
+  public void testValidateCamtrapMetadataFileWithContributorTitleOnly() throws Exception {
+    File metadataFile = FileUtils.getClasspathFile("frictionless/camtrap/datapackage.json");
+    CamtrapMetadata metadata = new MetadataReaderImpl(new JsonServiceImpl(), new YamlServiceImpl())
+        .readValue(metadataFile, CamtrapMetadata.class);
+    // the test file's first source path isn't a URL
+    metadata.getSources().get(0).setPath("https://example.org/source1");
+    metadata.getContributors().forEach(c -> {
+      c.setFirstName(null);
+      c.setLastName(null);
+      c.setTitle("Jane Doe");
+    });
+    when(metadataReader.readValue(metadataFile, CamtrapMetadata.class)).thenReturn(metadata);
+
+    service.validateDatapackageMetadataFile(action, metadataFile, CamtrapMetadata.class);
+
+    verify(action, never()).addActionError(any());
   }
 
   /**

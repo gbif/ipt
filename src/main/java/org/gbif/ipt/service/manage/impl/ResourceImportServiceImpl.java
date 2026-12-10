@@ -656,14 +656,14 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     DataPackageMetadataValidator validator = new DataPackageMetadataValidator();
     DataPackageMetadata metadata = metadataReader.readValue(metadataFile, metadataClass);
 
-    // ColDP metadata has its own constraints, the frictionless ones don't apply to it. Country names are written as
-    // their codes when it's copied, so they don't fail it.
+    // what copying the file changes mustn't fail it: ColDP country names are written as their codes, Camtrap DP
+    // contributor titles split into first and last names
     if (metadata instanceof ColMetadata colMetadata) {
       countriesAsCodes(colMetadata);
-      validator.validateColMetadata(action, colMetadata);
-    } else {
-      validator.validate(action, metadata);
+    } else if (metadata instanceof CamtrapMetadata camtrapMetadata) {
+      inferNameFieldsForCamtrapContributors(camtrapMetadata);
     }
+    validator.validateFile(action, metadata);
   }
 
   @Override

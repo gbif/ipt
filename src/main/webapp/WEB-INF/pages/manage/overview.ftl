@@ -992,7 +992,7 @@
                         <div class="ov-vr-body">
                             <ul class="ov-vr-list">
                                 <#list colMetadataErrors as error>
-                                    <li><span class="ov-dot bad" aria-hidden="true"></span><span>${error}</span></li>
+                                    <li><span class="ov-dot bad" aria-hidden="true"></span><span>${error?no_esc}</span></li>
                                 </#list>
                             </ul>
                         </div>

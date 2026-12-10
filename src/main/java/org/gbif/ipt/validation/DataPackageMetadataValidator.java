@@ -28,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
@@ -68,37 +69,6 @@ public class DataPackageMetadataValidator {
         OtherMetadata.class);
 
     return violations.isEmpty();
-  }
-
-  /**
-   * Validate that all metadata sections are valid. For the first section encountered that doesn't validate, an
-   * error message will appear for that section only.
-   *
-   * @param action   Action
-   * @param metadata metadata
-   */
-  public void validate(BaseAction action, DataPackageMetadata metadata) throws InvalidMetadataException {
-    boolean problemsEncountered = false;
-
-    if (metadata instanceof CamtrapMetadata) {
-      for (CamtrapMetadataSection section : CamtrapMetadataSection.values()) {
-        validateCamtrap(action, (CamtrapMetadata) metadata, section);
-        // only highlight first section has errors
-        if ((action.hasActionErrors() || action.hasFieldErrors()) && !problemsEncountered) {
-          problemsEncountered = true;
-        }
-      }
-    } else {
-      validateFrictionless(action, metadata);
-      // only highlight first section has errors
-      if ((action.hasActionErrors() || action.hasFieldErrors()) && !problemsEncountered) {
-        problemsEncountered = true;
-      }
-    }
-
-    if (problemsEncountered) {
-      throw new InvalidMetadataException("Validation failed");
-    }
   }
 
   public boolean isSectionValid(BaseAction action, Resource resource, DataPackageMetadataSection section) {
@@ -283,15 +253,15 @@ public class DataPackageMetadataValidator {
   }
 
   /**
-   * Validate ColMetadata. Each problem is an action error naming its field, as the metadata comes from a file there
-   * are no form fields to show them on.
+   * Validate metadata read from a file. Each problem is an action error naming its field, as there are no form fields
+   * to show them on.
    *
    * @param action   BaseAction
-   * @param metadata col metadata
+   * @param metadata metadata read from a file
    * @throws InvalidMetadataException if the metadata isn't valid
    */
-  public void validateColMetadata(BaseAction action, ColMetadata metadata) throws InvalidMetadataException {
-    List<String> errors = colMetadataErrors(action, metadata);
+  public void validateFile(BaseAction action, DataPackageMetadata metadata) throws InvalidMetadataException {
+    List<String> errors = metadataErrors(action, metadata);
     if (errors.isEmpty()) {
       return;
     }
@@ -301,24 +271,57 @@ public class DataPackageMetadataValidator {
   }
 
   /**
-   * @return a message per ColDP metadata field that is invalid, naming the field and its value, ordered by field
+   * The checks are the ones {@link #isValid(Resource)} makes: ColDP metadata has its own constraints, Camtrap DP and
+   * Frictionless metadata the ones of the metadata pages, all sections.
+   *
+   * @return a message per metadata field that is invalid, naming the field and its value, ordered by field; HTML, with
+   * the field names and values escaped
    */
-  public List<String> colMetadataErrors(BaseAction action, ColMetadata metadata) {
-    return validator.validate(metadata).stream()
+  public List<String> metadataErrors(BaseAction action, DataPackageMetadata metadata) {
+    Class<?>[] groups = metadata instanceof ColMetadata
+        ? new Class<?>[0]
+        : new Class<?>[]{BasicMetadata.class, GeographicScopeMetadata.class, TaxonomicScopeMetadata.class,
+            TemporalScopeMetadata.class, KeywordsMetadata.class, ProjectMetadata.class, OtherMetadata.class};
+
+    List<String> errors = new ArrayList<>(validator.validate(metadata, groups).stream()
         .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
         .map(violation -> {
+          String path = violation.getPropertyPath().toString();
           String message = isValidationProperty(violation.getMessage())
-              ? action.getText(violation.getMessage(), new String[]{violation.getPropertyPath().toString()})
-              : violation.getMessage();
-          // a value is named if it's a single one, e.g. not a list of creators
-          Object value = violation.getInvalidValue();
-          return value instanceof String || value instanceof Number
-              ? action.getText("validation.datapackage.metadata.coldp.invalid.value",
-                  new String[]{violation.getPropertyPath().toString(), message, value.toString()})
-              : action.getText("validation.datapackage.metadata.coldp.invalid",
-                  new String[]{violation.getPropertyPath().toString(), message});
+              ? action.getText(violation.getMessage(), new String[]{BaseAction.escapeHtml(path)})
+              : BaseAction.escapeHtml(violation.getMessage());
+          return fieldError(action, path, message, violation.getInvalidValue());
         })
-        .toList();
+        .toList());
+
+    if (metadata instanceof CamtrapMetadata camtrapMetadata) {
+      // a file can set them to null
+      List<Taxonomic> taxonomics = Objects.requireNonNullElse(camtrapMetadata.getTaxonomic(), List.of());
+      for (int i = 0; i < taxonomics.size(); i++) {
+        Taxonomic taxonomic = taxonomics.get(i);
+        Map<String, String> vernacularNames = taxonomic == null ? null : taxonomic.getVernacularNames();
+        for (String key : Objects.requireNonNullElse(vernacularNames, Map.<String, String>of()).keySet()) {
+          if (!VERNACULAR_NAME_KEY_PATTERN.matcher(key).matches()) {
+            errors.add(fieldError(action, "taxonomic[" + i + "].vernacularNames",
+                action.getText("validation.camtrap.metadata.taxonomic.vernacularNames"), key));
+          }
+        }
+      }
+    }
+
+    return errors;
+  }
+
+  /**
+   * @param message the problem, HTML
+   * @param value   the field's value: named if it's a single one, e.g. not a list of contributors
+   */
+  private String fieldError(BaseAction action, String path, String message, @Nullable Object value) {
+    return value instanceof String || value instanceof Number
+        ? action.getText("validation.datapackage.metadata.coldp.invalid.value",
+            new String[]{BaseAction.escapeHtml(path), message, BaseAction.escapeHtml(value)})
+        : action.getText("validation.datapackage.metadata.coldp.invalid",
+            new String[]{BaseAction.escapeHtml(path), message});
   }
 
   private boolean isValidationProperty(String message) {

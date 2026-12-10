@@ -1429,7 +1429,7 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
             || contactsValidationResult.hasErrors();
       } else if (resource.getDataPackageMetadata() instanceof ColMetadata colMetadata) {
         // shown in the validation report, ColDP metadata isn't edited in the IPT
-        colMetadataErrors = dataPackageMetadataValidator.colMetadataErrors(this, colMetadata);
+        colMetadataErrors = dataPackageMetadataValidator.metadataErrors(this, colMetadata);
         validMetadata = colMetadataErrors.isEmpty();
       } else {
         validMetadata = dataPackageMetadataValidator.isValid(resource);
@@ -2087,7 +2087,11 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       return ERROR;
     } catch (org.gbif.ipt.service.InvalidMetadataException e) {
       LOG.error("Validation failed for metadata file", e);
+      // the summary first, the validator's problems (a line per field) after it
+      List<String> problems = new ArrayList<>(getActionErrors());
+      clearActionErrors();
       addActionError(getText("manage.overview.failed.replace.metadata.validation"));
+      problems.forEach(this::addActionError);
       return ERROR;
     }
   }
