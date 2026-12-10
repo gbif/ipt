@@ -350,6 +350,7 @@ table {
     font-size: .8125rem;
     margin: .125rem 0 1.75rem;
     text-wrap: balance;
+    overflow-wrap: anywhere;
 }
 
 .login-intro {

@@ -1,6 +1,8 @@
 <#ftl output_format="HTML">
 <#include "/WEB-INF/pages/inc/header.ftl">
-<title><@s.text name="login.title"/></title>
+<#-- a registered IPT says which one it is, for people who use more than one -->
+<#assign iptName = (registeredIpt.name)!""/>
+<title><@s.text name="login.title"/><#if iptName?has_content> - ${iptName}</#if></title>
 <#assign currentMenu = "account"/>
 <#include "/WEB-INF/pages/inc/menu.ftl">
 
@@ -28,7 +30,8 @@
         <#-- the page needs a heading for screen readers; on screen the brand and the Log in button say enough -->
         <h1 class="visually-hidden"><@s.text name="login.title"/></h1>
         <div class="login-site-name text-uppercase">Integrated Publishing Toolkit</div>
-        <p class="login-sub"><@s.text name="admin.config.setup.common.tagline"/></p>
+        <#-- this IPT's name in place of the tagline: the person logging in knows what an IPT is, not always which one this is -->
+        <p class="login-sub"><#if iptName?has_content>${iptName}<#else><@s.text name="admin.config.setup.common.tagline"/></#if></p>
 
         <p class="login-intro"><@s.text name="login.intro.email"/></p>
 
