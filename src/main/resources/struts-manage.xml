@@ -306,6 +306,7 @@
 
     <action name="dataPackageMappingSourceCreate" class="org.gbif.ipt.action.manage.DataPackageMappingAction" method="create">
       <result name="input">/WEB-INF/pages/manage/dataPackageMapping.ftl</result>
+      <result name="open" type="redirect">${baseURL}/manage/dataPackageMapping.do?r=%{#parameters.r}&amp;id=%{#parameters.id}&amp;mid=%{mid}</result>
       <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>

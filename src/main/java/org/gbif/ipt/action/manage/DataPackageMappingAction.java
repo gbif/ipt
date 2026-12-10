@@ -429,6 +429,8 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
 
   /**
    * Create new mappings. One mapping is required and optional number of additional mappings.
+   *
+   * @return "open" for a single new mapping (its mapping page), otherwise SUCCESS (the resource overview)
    */
   @RequirePost
   public String create() {
@@ -479,6 +481,11 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
     // without this the new mappings only live in memory until something else saves the resource
     if (newMappingsNumber > 0) {
       saveResource();
+    }
+
+    // one new mapping opens on its mapping page, so its automatic field matches can be checked right away
+    if (newMappingsNumber == 1) {
+      return "open";
     }
 
     addActionMessage(getAlertText("manage.mapping.multiple.created", String.valueOf(newMappingsNumber)));
