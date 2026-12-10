@@ -95,6 +95,9 @@ public class AppConfig {
   public static final String LOGO_REDIRECT_URL = "logoRedirectUrl";
   public static final String SESSION_TIMEOUT_PROPERTY = "session.timeout";
   public static final String DATAPACKAGE_FOREIGN_KEYS_VALIDATION = "datapackage.fk.validation";
+  public static final String HSTS_ENABLED = "hsts.enabled";
+  public static final String HSTS_MAX_AGE = "hsts.maxAge";
+  public static final String HSTS_INCLUDE_SUBDOMAINS = "hsts.includeSubDomains";
   private static final String PRODUCTION_TYPE_LOCKFILE = ".gbifreg";
   public static final String BUILD_NUMBER_VARIABLE_SUFFIX = "-r${buildNumber}";
   public static final String BUILD_NUMBER_REGEX = "-r\\$\\{buildNumber\\}$|-r\\w{7}$";
@@ -112,6 +115,8 @@ public class AppConfig {
   private REGISTRY_TYPE type;
 
   private static final int SESSION_TIMEOUT = 60 * 60; // in seconds
+  private static final long HSTS_MAX_AGE_DEFAULT = 365L * 24 * 60 * 60; // one year, in seconds
+  private volatile String invalidHstsMaxAge;
 
   // to support compatibility with historical data directories, we default to the original hard coded
   // types that were scattered across the code.
@@ -856,5 +861,38 @@ public class AppConfig {
 
   public boolean isDatapackageForeignKeysValidationEnabled() {
     return "true".equalsIgnoreCase(properties.getProperty(DATAPACKAGE_FOREIGN_KEYS_VALIDATION));
+  }
+
+  /** Missing property = disabled, so nothing changes for existing installations. */
+  public boolean isHstsEnabled() {
+    return Boolean.parseBoolean(StringUtils.trimToNull(properties.getProperty(HSTS_ENABLED)));
+  }
+
+  /**
+   * @return HSTS max-age in seconds, defaults to one year if missing or invalid
+   */
+  public long getHstsMaxAge() {
+    String maxAge = StringUtils.trimToNull(properties.getProperty(HSTS_MAX_AGE));
+    if (maxAge != null) {
+      try {
+        long value = Long.parseLong(maxAge);
+        if (value >= 0) {
+          return value;
+        }
+      } catch (NumberFormatException e) {
+        // fall through to the default
+      }
+      // called on every HTTPS request, so only warn once per invalid value
+      if (!maxAge.equals(invalidHstsMaxAge)) {
+        invalidHstsMaxAge = maxAge;
+        LOG.warn("Invalid {} value [{}], using default {}", HSTS_MAX_AGE, maxAge, HSTS_MAX_AGE_DEFAULT);
+      }
+    }
+    return HSTS_MAX_AGE_DEFAULT;
+  }
+
+  /** Missing property = false, as includeSubDomains forces HTTPS on every subdomain of the IPT's host. */
+  public boolean isHstsIncludeSubDomains() {
+    return Boolean.parseBoolean(StringUtils.trimToNull(properties.getProperty(HSTS_INCLUDE_SUBDOMAINS)));
   }
 }
