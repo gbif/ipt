@@ -73,6 +73,8 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
   private Map<String, Vocabulary> vocabulariesById = new HashMap<>();
   // vocabularies loaded without the Registry, by file name: their resolvable URL is found from it, see get(URL)
   private final Map<String, Vocabulary> unresolvedByFileName = new HashMap<>();
+  // every version the Registry lists, by its URL without the http or https scheme, as of the last load that reached it
+  private final Map<String, Vocabulary> registeredByUrl = new HashMap<>();
   public static final String CONFIG_FOLDER = ".vocabularies";
   public static final String VOCAB_FILE_SUFFIX = ".vocab";
   // the schemes a vocabulary URL is compared without, see withoutHttpScheme(String)
@@ -170,7 +172,12 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
         }
       }
     }
-    return null;
+    // another registered version: extensions can name different versions of a vocabulary, only one is installed
+    Vocabulary installed = getInstalledNotOlderThan(registeredByUrl.get(wanted));
+    if (installed != null) {
+      LOG.debug("Vocabulary {} is installed in a version no older: {}", url, installed.getUriResolvable());
+    }
+    return installed;
   }
 
   @Override
@@ -251,22 +258,19 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
 
       if (alreadyInstalled == null) {
         finishInstall(tmpFile, vocabulary);
-      } else if (isLoadedVocabularyNewerThanInstalled(alreadyInstalled.getIssued(), vocabulary.getIssued())
-          || alreadyInstalled.getIssued() == null
-          || !alreadyInstalled.isLatest()) {
-        try {
-          updateToLatest(alreadyInstalled, vocabulary);
-        } catch (IOException e) {
-          throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_DATA_DIR,
-                  "Can't update installed vocabulary: " + alreadyInstalled.getUriString(), e);
-        }
+        return vocabulariesById.get(vocabulary.getUriString());
+      } else if (isNewer(vocabulary.getIssued(), alreadyInstalled.getIssued())) {
+        // the downloaded version replaces the installed one
+        uninstall(alreadyInstalled.getUriString());
+        finishInstall(tmpFile, vocabulary);
+        return vocabulariesById.get(vocabulary.getUriString());
       } else {
-        LOG.info("Vocabulary {} already installed (id {}), skipping", url, vocabulary.getUriString());
+        // only one version is installed: the downloaded one would be lost on the next start, and downloaded again
+        LOG.info("Vocabulary {} already installed (id {}) in a version no older, skipping", url,
+            vocabulary.getUriString());
         FileUtils.deleteQuietly(tmpFile);
-        vocabulary = alreadyInstalled;
+        return alreadyInstalled;
       }
-
-      return vocabulary;
     } catch (InvalidConfigException e) {
       throw e;
     } catch (Exception e) {
@@ -276,11 +280,32 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
     }
   }
 
-  private boolean isLoadedVocabularyNewerThanInstalled(
-      Date installedVocabularyIssuedDate, Date loadedVocabularyIssuedDate) {
-    return installedVocabularyIssuedDate != null
-        && loadedVocabularyIssuedDate != null
-        && loadedVocabularyIssuedDate.after(installedVocabularyIssuedDate);
+  /**
+   * Whether a version is newer than another, by issued date: any version with an issued date is newer than one
+   * without.
+   *
+   * @param issued issued date of the version
+   * @param otherIssued issued date of the other version
+   *
+   * @return true if the version is newer
+   */
+  private static boolean isNewer(Date issued, Date otherIssued) {
+    return issued != null && (otherIssued == null || issued.after(otherIssued));
+  }
+
+  /**
+   * The installed version of a registered vocabulary, if it isn't older than the registered version.
+   *
+   * @param registered a registered version, or null
+   *
+   * @return the installed vocabulary, or null if none is installed, it is older, or registered is null
+   */
+  private Vocabulary getInstalledNotOlderThan(Vocabulary registered) {
+    if (registered == null || registered.getUriString() == null) {
+      return null;
+    }
+    Vocabulary installed = vocabulariesById.get(registered.getUriString());
+    return installed == null || isNewer(registered.getIssued(), installed.getIssued()) ? null : installed;
   }
 
   /**
@@ -360,6 +385,12 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
     Map<String, Vocabulary> fileNameToVocabulary = getFileNameToVocabularyMap(registryProblems);
     warnings.clearStepErrors(ConfigWarnings.VOCABULARY_FILES);
     unresolvedByFileName.clear();
+    if (fileNameToVocabulary != null) {
+      registeredByUrl.clear();
+      for (Vocabulary registered : fileNameToVocabulary.values()) {
+        registeredByUrl.put(withoutHttpScheme(registered.getUriResolvable().toString()), registered);
+      }
+    }
 
     File dir = dataDir.configFile(CONFIG_FOLDER);
     File[] files = dir.isDirectory()

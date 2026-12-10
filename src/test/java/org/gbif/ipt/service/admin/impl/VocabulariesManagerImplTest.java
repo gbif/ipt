@@ -66,7 +66,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class VocabulariesManagerImplTest extends IptBaseTest {
@@ -434,6 +436,134 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
     assertEquals(UPDATE_ISSUED, rank.getIssued());
     assertEquals("http://rs.gbif.org/vocabulary/gbif/rank_2015-04-24.xml", rank.getUriResolvable().toString());
     assertEquals(List.of("http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  private static final String RANK_ID = "http://rs.gbif.org/vocabulary/gbif/rank";
+  private static final String RANK_OLD_URL = "http://rs.gbif.org/vocabulary/gbif/rank.xml";
+  private static final String RANK_NEW_URL = "http://rs.gbif.org/vocabulary/gbif/rank_2015-04-24.xml";
+
+  /**
+   * An extension naming an older registered version of an installed vocabulary gets the installed one, without a
+   * download. It used to download the older version on every start and never keep it.
+   */
+  @Test
+  public void testGetOlderVersion() throws Exception {
+    File vocabDir = new File(TMP_DIR, "older-version");
+    HttpClient client = mock(HttpClient.class);
+    VocabulariesManagerImpl versions = versionsManager(vocabDir,
+        "http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab", "thesauri/rank_2015-04-24.xml", client,
+        registeredRank(RANK_OLD_URL, null), registeredRank(RANK_NEW_URL, UPDATE_ISSUED));
+
+    assertEquals(1, versions.load());
+    Vocabulary rank = versions.get(RANK_ID);
+    assertSame(rank, versions.get(new URL(RANK_OLD_URL)));
+    assertSame(rank, versions.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    assertEquals(RANK_NEW_URL, rank.getUriResolvable().toString());
+    verify(client, never()).download(any(URL.class), any(File.class));
+  }
+
+  /**
+   * An extension naming a newer registered version isn't given the installed older one.
+   */
+  @Test
+  public void testGetNewerVersion() throws Exception {
+    File vocabDir = new File(TMP_DIR, "newer-version");
+    VocabulariesManagerImpl versions = versionsManager(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "thesauri/rank.xml", mock(HttpClient.class), registeredRank(RANK_OLD_URL, null),
+        registeredRank(RANK_NEW_URL, UPDATE_ISSUED));
+
+    assertEquals(1, versions.load());
+    assertNull(versions.get(new URL(RANK_NEW_URL)));
+  }
+
+  /**
+   * Installing a newer version replaces the installed one, file included.
+   */
+  @Test
+  public void testInstallNewerVersion() throws Exception {
+    File vocabDir = new File(TMP_DIR, "install-newer-version");
+    HttpClient client = downloadingClient("thesauri/rank_2015-04-24.xml");
+    VocabulariesManagerImpl versions = versionsManager(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "thesauri/rank.xml", client, registeredRank(RANK_OLD_URL, null), registeredRank(RANK_NEW_URL, UPDATE_ISSUED));
+    when(dataDir.tmpFile(anyString())).thenAnswer(inv -> new File(TMP_DIR, inv.getArgument(0, String.class)));
+
+    assertEquals(1, versions.load());
+    Vocabulary rank = versions.installIfAbsentOrOutdated(new URL(RANK_NEW_URL));
+
+    assertSame(rank, versions.get(RANK_ID));
+    assertEquals(UPDATE_ISSUED, rank.getIssued());
+    assertSame(rank, versions.get(new URL(RANK_NEW_URL)));
+    assertEquals(List.of("http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  /**
+   * Without the Registry, installing an older version downloads it, but returns the installed one and keeps its file.
+   */
+  @Test
+  public void testInstallOlderVersionWithoutRegistry() throws Exception {
+    File vocabDir = new File(TMP_DIR, "install-older-version");
+    HttpClient client = downloadingClient("thesauri/rank.xml");
+    VocabulariesManagerImpl versions = versionsManager(vocabDir,
+        "http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab", "thesauri/rank_2015-04-24.xml", client);
+    File tmpFile = new File(TMP_DIR, "older-version-download.xml");
+    when(dataDir.tmpFile(anyString())).thenReturn(tmpFile);
+
+    assertEquals(1, versions.load());
+    Vocabulary rank = versions.get(RANK_ID);
+    assertNull(versions.get(new URL(RANK_OLD_URL)));
+    assertSame(rank, versions.installIfAbsentOrOutdated(new URL(RANK_OLD_URL)));
+
+    assertSame(rank, versions.get(RANK_ID));
+    assertFalse(tmpFile.exists());
+    assertEquals(List.of("http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  private static Vocabulary registeredRank(String url, Date issued) throws URISyntaxException {
+    Vocabulary registered = new Vocabulary();
+    registered.setUriString(RANK_ID);
+    registered.setUriResolvable(new URI(url));
+    registered.setIssued(issued);
+    return registered;
+  }
+
+  /**
+   * A client whose downloads give the given classpath file.
+   */
+  private static HttpClient downloadingClient(String classpathFile) throws IOException {
+    HttpClient client = mock(HttpClient.class);
+    StatusLine ok = mock(StatusLine.class);
+    when(ok.getStatusCode()).thenReturn(HttpStatus.SC_OK);
+    when(client.download(any(URL.class), any(File.class))).thenAnswer(inv -> {
+      org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile(classpathFile),
+          inv.getArgument(1, File.class));
+      return ok;
+    });
+    return client;
+  }
+
+  /**
+   * A manager with the given classpath vocabulary installed in the given file, and the Registry listing the given
+   * vocabularies, or unreachable if none are given.
+   */
+  private VocabulariesManagerImpl versionsManager(File vocabDir, String installedFileName, String classpathFile,
+      HttpClient client, Vocabulary... registered) throws Exception {
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile(classpathFile),
+        new File(vocabDir, installedFileName));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    when(dataDir.configFile(startsWith(VocabulariesManagerImpl.CONFIG_FOLDER + "/"))).thenAnswer(
+        inv -> new File(vocabDir, inv.getArgument(0, String.class).substring(
+            VocabulariesManagerImpl.CONFIG_FOLDER.length() + 1)));
+    RegistryManager registry = mock(RegistryManager.class);
+    if (registered.length == 0) {
+      when(registry.getVocabularies())
+          .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    } else {
+      when(registry.getVocabularies()).thenReturn(List.of(registered));
+    }
+    return new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), client, registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
   }
 
   private static final Date UPDATE_ISSUED = Date.from(LocalDate.of(2015, 4, 24).atStartOfDay(ZoneId.systemDefault()).toInstant());

@@ -38,11 +38,12 @@ public interface VocabulariesManager {
 
   /**
    * Retrieves an installed vocabulary by its URL. An http URL also finds a vocabulary installed with https, and the
-   * other way round.
+   * other way round. A URL the Registry lists as another version of an installed vocabulary finds the installed
+   * vocabulary, unless the version at the URL is newer: only one version of a vocabulary is installed.
    *
    * @param url url to the xml vocabulary definition
    *
-   * @return the installed vocabulary or null if not found
+   * @return the installed vocabulary or null if not found, or if the version at the URL is newer
    */
   Vocabulary get(URL url);
 
@@ -66,7 +67,8 @@ public interface VocabulariesManager {
 
   /**
    * Download and install a vocabulary into local file. The final filename is based on the vocabulary's identifier.
-   * Similar to {@link VocabulariesManager#install(URL)}, but do not install the vocabulary if it's already installed.
+   * Similar to {@link VocabulariesManager#install(URL)}, but do not install the vocabulary if it's already installed
+   * in a version no older than the one at the URL: then the installed vocabulary is returned.
    *
    * @param url the URL of the XML based vocabulary definition
    *
