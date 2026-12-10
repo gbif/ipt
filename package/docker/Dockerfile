@@ -21,6 +21,8 @@ LABEL maintainers="Mikhail Podolskiy <mpodolskiy@gbif.org>, Matthew Blissett <mb
 ARG IPT_NAME=ROOT
 
 ENV IPT_DATA_DIR=/srv/ipt
+# Log to the console as well, so "docker logs" and other container tools see the IPT's log
+ENV IPT_LOG_CONSOLE=true
 ENV TOMCAT_GROUP=tomcat
 ENV TOMCAT_USER=tomcat
 

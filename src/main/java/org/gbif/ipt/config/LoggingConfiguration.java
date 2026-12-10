@@ -17,6 +17,7 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.Appender;
 import org.apache.logging.log4j.core.Layout;
 import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.ConsoleAppender;
 import org.apache.logging.log4j.core.appender.RollingFileAppender;
 import org.apache.logging.log4j.core.appender.rolling.CompositeTriggeringPolicy;
 import org.apache.logging.log4j.core.appender.rolling.DefaultRolloverStrategy;
@@ -32,9 +33,16 @@ import org.apache.logging.log4j.core.layout.PatternLayout;
  *   <li>debug.log: everything the loggers of log4j2.xml or log4j2-production.xml let through</li>
  *   <li>admin.log: warnings and errors only, from the IPT and the libraries it uses alike; the Logs page shows it</li>
  * </ul>
+ * With the environment variable IPT_LOG_CONSOLE=true (set in the Docker image) the same messages also go to the
+ * console, in production too, so a container runtime collects the log. log4j2.xml has its own console appender already.
  */
 public class LoggingConfiguration extends XmlConfiguration {
   public static String logDirectory = "";
+
+  /**
+   * Environment variable that, set to true, sends the log to the console (standard output) as well.
+   */
+  public static final String CONSOLE_ENV_VAR = "IPT_LOG_CONSOLE";
 
   /**
    * One line per message: "LEVEL yyyy-MM-dd HH:mm:ss [logger] - message", followed by the stack trace, if any.
@@ -51,18 +59,37 @@ public class LoggingConfiguration extends XmlConfiguration {
   protected void doConfigure() {
     super.doConfigure();
 
-    // no file logs until the data directory is known, otherwise they land in the working directory
-    if (logDirectory.isEmpty()) {
-      return;
-    }
-
     final Layout<?> layout = PatternLayout.newBuilder()
         .setConfiguration(this)
         .setPattern(PATTERN)
         .build();
 
+    if (Boolean.parseBoolean(System.getenv(CONSOLE_ENV_VAR)) && !hasConsoleAppender()) {
+      final Appender console = ConsoleAppender.newBuilder()
+          .setConfiguration(this)
+          .setName("ENVCONSOLE")
+          .setLayout(layout)
+          .setTarget(ConsoleAppender.Target.SYSTEM_OUT)
+          .build();
+      console.start();
+      addAppender(console);
+      getRootLogger().addAppender(console, null, null);
+    }
+
+    // no file logs until the data directory is known, otherwise they land in the working directory
+    if (logDirectory.isEmpty()) {
+      return;
+    }
+
     getRootLogger().addAppender(rollingFile("LOGFILE", "debug.log", layout), null, null);
     getRootLogger().addAppender(rollingFile("ADMINFILE", "admin.log", layout), Level.WARN, null);
+  }
+
+  /**
+   * Whether the XML configuration (log4j2.xml) has a console appender already.
+   */
+  private boolean hasConsoleAppender() {
+    return getAppenders().values().stream().anyMatch(a -> a instanceof ConsoleAppender);
   }
 
   /**

@@ -140,7 +140,7 @@ Then continue to <<Opening the IPT to the Internet>>.
 
 == Installation using Docker
 
-GBIF maintain a Docker image, published to the https://hub.docker.com/r/gbif/ipt/[Docker Hub].  The image builds upon the Docker community Tomcat 9 / OpenJDK 17 image.  Tomcat is exposed on port 8080 and the IPT runs as the ROOT application.
+GBIF maintain a Docker image, published to the https://hub.docker.com/r/gbif/ipt/[Docker Hub].  The image builds upon the Docker community Tomcat 11 / Eclipse Temurin JDK 17 image.  Tomcat is exposed on port 8080 and the IPT runs as the ROOT application.
 
 To run a new Docker container, startup Tomcat and expose the Tomcat port run like this:
 
@@ -152,6 +152,8 @@ docker run --detach --volume /full/path/to/data-directory:/srv/ipt --publish 808
 You can then access the setup screen of the IPT on port 8080.
 
 If you need to override the data directory, this can be done with `-e IPT_DATA_DIR=/path/within/container`.
+
+The IPT writes its log to the console as well as to the `logs` folder in the data directory, so `docker logs` shows it. To turn the console log off, use `-e IPT_LOG_CONSOLE=false`.
 
 If you need to find the IP address of your "default" Docker machine use `docker-machine ip default`.
 
