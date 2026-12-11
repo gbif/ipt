@@ -97,7 +97,6 @@
     <script>
         $(document).ready(function () {
             dpScope();
-            $("#re-infer-link").on('click', displayProcessing);
             makeSureResourceParameterIsPresentInURL('${resource.shortname}');
         });
     </script>

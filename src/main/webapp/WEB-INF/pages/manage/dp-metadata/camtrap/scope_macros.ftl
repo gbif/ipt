@@ -4,8 +4,9 @@
 
 <#-- the two source cards and the posted setting; page: geographic, taxonomic or temporal -->
 <#macro scopeModes field page infer>
-    <input type="hidden" id="scope-infer" name="${field}" value="${infer?c}"/>
-    <div class="geo-modes" role="radiogroup" aria-label="<@s.text name='manage.datapackagemetadata.camtrap.scope.source'/>">
+    <#-- data-reload-keeps: the Re-infer reload starts in "From my data", so switching to it is not lost (inc/footer.ftl) -->
+    <input type="hidden" id="scope-infer" name="${field}" value="${infer?c}" data-reload-keeps/>
+    <div class="geo-modes" data-reload-keeps role="radiogroup" aria-label="<@s.text name='manage.datapackagemetadata.camtrap.scope.source'/>">
         <label class="geo-mode" data-mode="inferred">
             <input type="radio" class="form-check-input flex-shrink-0" name="scopeMode" value="inferred"<#if infer> checked</#if>>
             <span class="flex-grow-1">
@@ -39,7 +40,7 @@
         <#else>
             <span class="flex-grow-1"><@s.text name="eml.warning.reinfer"/></span>
         </#if>
-        <a id="re-infer-link" href="camtrap-metadata-${page}.do?r=${resource.shortname}&amp;reinferMetadata=true" class="<#if failed>align-self-center<#else>metadata-action-link custom-link</#if>">
+        <a id="re-infer-link" data-reinfer href="camtrap-metadata-${page}.do?r=${resource.shortname}&amp;reinferMetadata=true" class="<#if failed>align-self-center<#else>metadata-action-link custom-link</#if>">
             <#if !failed><@icon name="autorenew" class="link-icon-primary"/> </#if><span><@s.text name="datapackagemetadata.reinfer"/></span>
         </a>
     </div>

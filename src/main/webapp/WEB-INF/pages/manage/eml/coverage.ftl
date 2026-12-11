@@ -68,12 +68,12 @@
                 history.replaceState(null, '', url);
             }
 
-            // the re-infer link reloads the page with inferAutomatically=true, so the mode stays "From my data"
+            // each part's source choice is kept in the URL (geoMode, taxMode, tempMode): a Re-infer reload
+            // (inc/footer.ftl, data-reinfer) keeps the choices not saved yet
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('reinferMetadata') === 'true') {
                 updateQueryParam("reinferMetadata", null);
             }
-            $("#re-infer-link").on('click', displayProcessing);
 
             // numbers: both "," and "." are read; the form posts the locale's separator
             function num(v) {
@@ -418,7 +418,7 @@
                 });
                 $infer.val(m === "inferred" ? "true" : "false");
                 if (!initial) {
-                    updateQueryParam("inferAutomatically", m === "inferred" ? "true" : null);
+                    updateQueryParam("geoMode", m);
                 }
                 $("#geo-infer-bar").prop("hidden", m !== "inferred");
                 var manual = m === "manual";
@@ -439,18 +439,29 @@
                 setMode($(this).val(), false);
             });
 
-            // initial mode: inferred if turned on, whole world if the only stored area is the world
+            // initial mode: the one kept in the URL, else inferred if turned on, whole world if the only stored
+            // area is the world
             function isGlobal(b) {
                 return KEYS.every(function (k) { return b[k] === GLOBAL[k]; });
             }
-            var initialMode = "manual";
-            if ($infer.val() === "true" || (urlParams.get('inferAutomatically') === 'true' && $("#s-geographic .geo-mode[data-mode=inferred]").length)) {
-                initialMode = "inferred";
+            var storedMode = "manual";
+            if ($infer.val() === "true") {
+                storedMode = "inferred";
             } else if (cards().length === 1 && isGlobal(readBox(cards().first())) && !cards().first().find(".geo-srv-error").length) {
-                initialMode = "global";
+                storedMode = "global";
             }
+            var urlMode = urlParams.get('geoMode');
+            var initialMode = $("#s-geographic .geo-mode").filter(function () { return $(this).data("mode") === urlMode; }).length
+                ? urlMode : storedMode;
             cards().each(function () { showCardState($(this), false); });
             setMode(initialMode, true);
+            // a choice kept in the URL from before a Re-infer reload is still to be saved: the save bar comes up
+            // (later: the listener of inc/footer.ftl may not be set yet)
+            if (initialMode !== storedMode) {
+                setTimeout(function () {
+                    $("#s-geographic .geo-mode input:checked")[0].dispatchEvent(new Event('input', {bubbles: true}));
+                }, 0);
+            }
             // an area with a server error is selected first
             var $bad = cards().filter(function () { return $(this).find(".geo-srv-error, .geo-desc-srv-error").length > 0; }).first();
             select($bad.length ? cards().index($bad) : 0, false);
@@ -551,17 +562,11 @@
                 // inc/footer.ftl shows the save bar on input events of the form
                 $form[0].dispatchEvent(new Event('input', {bubbles: true}));
             }
-            function setUrlParam(value) {
+            function setUrlParam(m) {
                 var url = new URL(window.location.href);
-                if (value) {
-                    url.searchParams.set("inferTaxonomicAutomatically", "true");
-                } else {
-                    url.searchParams.delete("inferTaxonomicAutomatically");
-                }
+                url.searchParams.set("taxMode", m);
                 history.replaceState(null, '', url);
             }
-
-            $("#taxonomic-re-infer-link").on('click', displayProcessing);
 
             function groups() {
                 return $groups.children(".tax-group");
@@ -759,7 +764,7 @@
                 });
                 $infer.val(m === "inferred" ? "true" : "false");
                 if (!initial) {
-                    setUrlParam(m === "inferred");
+                    setUrlParam(m);
                 }
                 var manual = m === "manual";
                 $("#tax-infer-bar").prop("hidden", manual);
@@ -775,15 +780,23 @@
                 renumber();
             }
 
+            // the radio's own input event shows the save bar (inc/footer.ftl): kept in the URL, not lost on Re-infer
             $section.find(".tax-mode input").on("change", function () {
                 setMode($(this).val(), false);
-                notifyChange();
             });
 
-            var urlParams = new URLSearchParams(window.location.search);
-            var initialMode = ($infer.val() === "true" || (urlParams.get('inferTaxonomicAutomatically') === 'true' && $section.find(".tax-mode").length))
-                ? "inferred" : "manual";
+            var storedMode = $infer.val() === "true" ? "inferred" : "manual";
+            var urlMode = new URLSearchParams(window.location.search).get('taxMode');
+            var initialMode = $section.find(".tax-mode").filter(function () { return $(this).data("mode") === urlMode; }).length
+                ? urlMode : storedMode;
             setMode(initialMode, true);
+            // a choice kept in the URL from before a Re-infer reload is still to be saved: the save bar comes up
+            // (later: the listener of inc/footer.ftl may not be set yet)
+            if (initialMode !== storedMode) {
+                setTimeout(function () {
+                    $section.find(".tax-mode input:checked")[0].dispatchEvent(new Event('input', {bubbles: true}));
+                }, 0);
+            }
             // a group with a server error is selected first
             var $bad = groups().filter(function () { return $(this).find(".tax-srv-msg, .tax-srv-error").length > 0; }).first();
             select($bad.length ? groups().index($bad) : 0);
@@ -846,17 +859,11 @@
                 // inc/footer.ftl shows the save bar on input events of the form
                 $form[0].dispatchEvent(new Event('input', {bubbles: true}));
             }
-            function setUrlParam(on) {
+            function setUrlParam(m) {
                 var url = new URL(window.location.href);
-                if (on) {
-                    url.searchParams.set("inferTemporalAutomatically", "true");
-                } else {
-                    url.searchParams.delete("inferTemporalAutomatically");
-                }
+                url.searchParams.set("tempMode", m);
                 history.replaceState(null, '', url);
             }
-
-            $("#temporal-re-infer-link").on('click', displayProcessing);
 
             function periods() {
                 return $periods.children(".temp-period");
@@ -971,7 +978,7 @@
                 });
                 $infer.val(m === "inferred" ? "true" : "false");
                 if (!initial) {
-                    setUrlParam(m === "inferred");
+                    setUrlParam(m);
                 }
                 var manual = m === "manual";
                 $("#temp-infer-bar").prop("hidden", manual);
@@ -981,15 +988,23 @@
                 renumber();
             }
 
+            // the radio's own input event shows the save bar (inc/footer.ftl): kept in the URL, not lost on Re-infer
             $section.find(".temp-mode input").on("change", function () {
                 setMode($(this).val(), false);
-                notifyChange();
             });
 
-            var urlParams = new URLSearchParams(window.location.search);
-            var initialMode = ($infer.val() === "true" || (urlParams.get('inferTemporalAutomatically') === 'true' && $section.find(".temp-mode").length))
-                ? "inferred" : "manual";
+            var storedMode = $infer.val() === "true" ? "inferred" : "manual";
+            var urlMode = new URLSearchParams(window.location.search).get('tempMode');
+            var initialMode = $section.find(".temp-mode").filter(function () { return $(this).data("mode") === urlMode; }).length
+                ? urlMode : storedMode;
             setMode(initialMode, true);
+            // a choice kept in the URL from before a Re-infer reload is still to be saved: the save bar comes up
+            // (later: the listener of inc/footer.ftl may not be set yet)
+            if (initialMode !== storedMode) {
+                setTimeout(function () {
+                    $section.find(".temp-mode input:checked")[0].dispatchEvent(new Event('input', {bubbles: true}));
+                }, 0);
+            }
             periods().each(function () { markBad($(this)); });
 
             // before the form is posted (geographic part, top of this file): empty periods are dropped,
@@ -1124,7 +1139,7 @@
                         <#assign geoCanInfer = resource.dataPackage==false || resource.dwcDp/>
                         <input type="hidden" id="geo-infer" name="resource.inferGeocoverageAutomatically" value="${(geoCanInfer && resource.inferGeocoverageAutomatically)?c}"/>
 
-                        <div class="geo-modes mt-2" role="radiogroup" aria-label="<@s.text name='manage.metadata.geocoverage.source'/>">
+                        <div class="geo-modes mt-2" data-reload-keeps role="radiogroup" aria-label="<@s.text name='manage.metadata.geocoverage.source'/>">
                             <#if geoCanInfer>
                                 <label class="geo-mode" data-mode="inferred">
                                     <input type="radio" class="form-check-input flex-shrink-0" name="geoMode" value="inferred">
@@ -1166,7 +1181,7 @@
                                 <#else>
                                     <span class="flex-grow-1"><@s.text name="eml.warning.reinfer"/></span>
                                 </#if>
-                                <a id="re-infer-link" href="metadata-coverage.do?r=${resource.shortname}&amp;reinferMetadata=true&amp;inferAutomatically=true" class="<#if geoInferFailed>align-self-center<#else>metadata-action-link custom-link</#if>">
+                                <a id="re-infer-link" data-reinfer href="metadata-coverage.do?r=${resource.shortname}&amp;reinferMetadata=true&amp;geoMode=inferred" class="<#if geoInferFailed>align-self-center<#else>metadata-action-link custom-link</#if>">
                                     <#if !geoInferFailed><@icon name="autorenew" class="link-icon-primary"/> </#if><span><@s.text name="eml.reinfer"/></span>
                                 </a>
                             </div>
@@ -1310,7 +1325,7 @@
                         <input type="hidden" id="tax-infer" name="resource.inferTaxonomicCoverageAutomatically" value="${(taxCanInfer && resource.inferTaxonomicCoverageAutomatically)?c}"/>
 
                         <#if taxCanInfer>
-                            <div class="geo-modes mt-2" role="radiogroup" aria-label="<@s.text name='manage.metadata.taxcoverage.source'/>">
+                            <div class="geo-modes mt-2" data-reload-keeps role="radiogroup" aria-label="<@s.text name='manage.metadata.taxcoverage.source'/>">
                                 <label class="geo-mode tax-mode" data-mode="inferred">
                                     <input type="radio" class="form-check-input flex-shrink-0" name="taxMode" value="inferred">
                                     <span class="flex-grow-1">
@@ -1345,7 +1360,7 @@
                                 <#else>
                                     <span class="flex-grow-1"><@s.text name="eml.warning.reinfer"/></span>
                                 </#if>
-                                <a id="taxonomic-re-infer-link" href="metadata-coverage.do?r=${resource.shortname}&amp;reinferMetadata=true&amp;inferTaxonomicAutomatically=true#s-taxonomic" class="<#if taxInferFailed>align-self-center<#else>metadata-action-link custom-link</#if>">
+                                <a id="taxonomic-re-infer-link" data-reinfer href="metadata-coverage.do?r=${resource.shortname}&amp;reinferMetadata=true&amp;taxMode=inferred#s-taxonomic" class="<#if taxInferFailed>align-self-center<#else>metadata-action-link custom-link</#if>">
                                     <#if !taxInferFailed><@icon name="autorenew" class="link-icon-primary"/> </#if><span><@s.text name="eml.reinfer"/></span>
                                 </a>
                             </div>
@@ -1453,7 +1468,7 @@
                         <input type="hidden" id="temp-infer" name="resource.inferTemporalCoverageAutomatically" value="${(tempCanInfer && resource.inferTemporalCoverageAutomatically)?c}"/>
 
                         <#if tempCanInfer>
-                            <div class="geo-modes mt-2" role="radiogroup" aria-label="<@s.text name='manage.metadata.tempcoverage.source'/>">
+                            <div class="geo-modes mt-2" data-reload-keeps role="radiogroup" aria-label="<@s.text name='manage.metadata.tempcoverage.source'/>">
                                 <label class="geo-mode temp-mode" data-mode="inferred">
                                     <input type="radio" class="form-check-input flex-shrink-0" name="tempMode" value="inferred">
                                     <span class="flex-grow-1">
@@ -1488,7 +1503,7 @@
                                 <#else>
                                     <span class="flex-grow-1"><@s.text name="eml.warning.reinfer"/></span>
                                 </#if>
-                                <a id="temporal-re-infer-link" href="metadata-coverage.do?r=${resource.shortname}&amp;reinferMetadata=true&amp;inferTemporalAutomatically=true#s-temporal" class="<#if tempInferFailed>align-self-center<#else>metadata-action-link custom-link</#if>">
+                                <a id="temporal-re-infer-link" data-reinfer href="metadata-coverage.do?r=${resource.shortname}&amp;reinferMetadata=true&amp;tempMode=inferred#s-temporal" class="<#if tempInferFailed>align-self-center<#else>metadata-action-link custom-link</#if>">
                                     <#if !tempInferFailed><@icon name="autorenew" class="link-icon-primary"/> </#if><span><@s.text name="eml.reinfer"/></span>
                                 </a>
                             </div>

@@ -241,8 +241,6 @@
                 this.value = '';
             });
 
-            $("#re-infer-link").on('click', displayProcessing);
-
             makeSureResourceParameterIsPresentInURL('${resource.shortname}');
         });
     </script>

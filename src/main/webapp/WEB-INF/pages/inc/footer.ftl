@@ -50,10 +50,18 @@
         // the link to follow on Leave is marked data-post (e.g. logout): it must be sent as a POST, see csrf.js
         let redirectPost = false;
         let isIntentionalUnload = false;
+        // changes a Re-infer reload would lose: all but those inside [data-reload-keeps] (e.g. the coverage
+        // source choice, which the page keeps in its URL)
+        let hasChangesLostOnReload = false;
+        // the link to follow on Leave is a Re-infer link (data-reinfer): show the processing overlay
+        let redirectReinfer = false;
         // the EML metadata pages' save bar (manage/eml/eml_savebar.ftl) comes up with the first change
         const saveBar = document.getElementById('eml-savebar');
-        function markUnsaved() {
+        function markUnsaved(e) {
             hasUnsavedChanges = true;
+            if (!(e && e.target instanceof Element && e.target.closest('[data-reload-keeps]'))) {
+                hasChangesLostOnReload = true;
+            }
             if (saveBar) {
                 saveBar.classList.add('show');
                 saveBar.setAttribute('aria-hidden', 'false');
@@ -72,8 +80,8 @@
 
         if (form) {
             // inputs
-            form.addEventListener('input', () => {
-                markUnsaved();
+            form.addEventListener('input', (e) => {
+                markUnsaved(e);
             });
 
             // adding or removing an item of a list (links: ids plus*, classes remove*)
@@ -123,12 +131,26 @@
                     hasUnsavedChanges = false;
                     return;
                 }
-                // Skip links that should not trigger the unsaved-changes modal
-                if (link.id === 're-infer-link') {
-                    console.log("link.id=" + link.id);
-                    console.log("skipping!")
-                    isIntentionalUnload = true;
-                    hasUnsavedChanges = false;
+                // Re-infer (data-reinfer): reloads the page, keeping its other URL parameters (e.g. the coverage
+                // source choices); asks only when there are changes the reload would lose
+                if (link.hasAttribute('data-reinfer')) {
+                    e.preventDefault();
+                    const target = new URL(link.href);
+                    new URL(window.location.href).searchParams.forEach((value, key) => {
+                        if (!target.searchParams.has(key)) {
+                            target.searchParams.set(key, value);
+                        }
+                    });
+                    if (hasChangesLostOnReload) {
+                        redirectUrl = target.href;
+                        redirectPost = false;
+                        redirectReinfer = true;
+                        bsModal.show();
+                    } else {
+                        isIntentionalUnload = true;
+                        displayProcessing();
+                        window.location.href = target.href;
+                    }
                     return;
                 }
 
@@ -161,6 +183,7 @@
                     e.preventDefault();
                     redirectUrl = link.href;
                     redirectPost = link.hasAttribute('data-post');
+                    redirectReinfer = false;
                     bsModal.show();
                 }
             });
@@ -178,6 +201,9 @@
             if (redirectUrl) {
                 isIntentionalUnload = true;
                 hasUnsavedChanges = false;
+                if (redirectReinfer) {
+                    displayProcessing();
+                }
                 if (redirectPost && window.IPT_CSRF) {
                     window.IPT_CSRF.postTo(redirectUrl);
                 } else {
