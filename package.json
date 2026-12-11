@@ -18,7 +18,7 @@
     "datatables.net-responsive": "4.1.1",
     "datatables.net-responsive-dt": "4.1.1",
     "html5sortable": "0.13.3",
-    "jquery": "3.7.1",
+    "jquery": "3.8.0",
     "jszip": "3.10.1",
     "leaflet": "1.9.4",
     "prosemirror-commands": "1.7.2",
