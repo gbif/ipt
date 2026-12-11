@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.service.manage.impl;
 
+import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.DataDir;
@@ -561,6 +562,33 @@ public class ResourcePublicationManagerImplStateTest {
     // metadata and history are kept
     assertTrue(versionedFile("eml-", new BigDecimal("1.0"), ".xml").exists());
     assertEquals(4, resource.getVersionHistory().size());
+  }
+
+  @Test
+  public void testCleanArchiveVersionsKeepsVersionsWithDoi() throws Exception {
+    when(cfg.isArchivalMode()).thenReturn(true);
+    when(cfg.getArchivalLimit()).thenReturn(1);
+    Resource resource = resource();
+    // DOI A for 1.0 and 1.1, no DOI for 2.0 and 3.0, DOI B for 4.0 and 4.1
+    Map<String, DOI> dois = Map.of(
+        "1.0", new DOI("10.5072/a"), "1.1", new DOI("10.5072/a"),
+        "4.0", new DOI("10.5072/b"), "4.1", new DOI("10.5072/b"));
+    for (String version : List.of("1.0", "1.1", "2.0", "3.0", "4.0", "4.1")) {
+      VersionHistory history = new VersionHistory(new BigDecimal(version), new Date(), PublicationStatus.PUBLIC);
+      history.setDoi(dois.get(version));
+      resource.addVersionHistory(history);
+      createVersionFiles(new BigDecimal(version));
+    }
+
+    manager.cleanArchiveVersions(resource);
+
+    // the last version of each DOI (4.1, 1.1) is kept and not counted; the limit of 1 keeps 4.0
+    assertTrue(versionedFile("dwca-", new BigDecimal("4.1"), ".zip").exists());
+    assertTrue(versionedFile("dwca-", new BigDecimal("4.0"), ".zip").exists());
+    assertFalse(versionedFile("dwca-", new BigDecimal("3.0"), ".zip").exists());
+    assertFalse(versionedFile("dwca-", new BigDecimal("2.0"), ".zip").exists());
+    assertTrue(versionedFile("dwca-", new BigDecimal("1.1"), ".zip").exists());
+    assertFalse(versionedFile("dwca-", new BigDecimal("1.0"), ".zip").exists());
   }
 
   @Test

@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.service.manage.impl;
 
+import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
@@ -1105,18 +1106,24 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     if (cfg.isArchivalMode() && cfg.getArchivalLimit() != null && cfg.getArchivalLimit() > 0) {
       LOG.info("Archival mode is ON with a limit of {} elements)", cfg.getArchivalLimit());
       LOG.info("Clean archive versions, if needed, for resource: {}", resource.getShortname());
-      List<VersionHistory> history = resource.getVersionHistory();
-      if (history.size() > cfg.getArchivalLimit()) {
-        for (int i = cfg.getArchivalLimit(); i < history.size(); i++) {
-          VersionHistory oldVersion = history.get(i);
-          try {
-            BigDecimal version = new BigDecimal(oldVersion.getVersion());
-            LOG.info("Deleting archive version {} for resource: {}", version, resource.getShortname());
-            removeArchiveVersion(resource.getShortname(), version);
-          } catch (Exception e) {
-            LOG.error("Cannot delete old archive versions for resource: {}", resource.getShortname(), e);
-            return;
-          }
+      // a DOI resolves to the last version published with it (history is newest first): that version is always
+      // kept and not counted, so the DOI never points to deleted files
+      Set<DOI> doisSeen = new HashSet<>();
+      int kept = 0;
+      for (VersionHistory oldVersion : resource.getVersionHistory()) {
+        if (oldVersion.getDoi() != null && doisSeen.add(oldVersion.getDoi())) {
+          continue;
+        }
+        if (++kept <= cfg.getArchivalLimit()) {
+          continue;
+        }
+        try {
+          BigDecimal version = new BigDecimal(oldVersion.getVersion());
+          LOG.info("Deleting archive version {} for resource: {}", version, resource.getShortname());
+          removeArchiveVersion(resource.getShortname(), version);
+        } catch (Exception e) {
+          LOG.error("Cannot delete old archive versions for resource: {}", resource.getShortname(), e);
+          return;
         }
       }
     }
