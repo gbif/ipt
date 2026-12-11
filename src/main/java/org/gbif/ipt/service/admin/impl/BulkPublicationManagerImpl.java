@@ -239,6 +239,8 @@ public class BulkPublicationManagerImpl implements BulkPublicationManager {
       // bulk publication is an explicit admin action, so resources that hit the max failures limit for
       // auto-publishing get a fresh start
       publicationManager.getProcessFailures().remove(shortname);
+      // no summary is asked for in bulk: don't carry over the one from the last manual publication
+      resource.setChangeSummary(null);
       item.setState(State.RUNNING);
       boolean archive = publicationManager.publish(resource, version, action, skipIfNotChanged);
       if (archive) {
