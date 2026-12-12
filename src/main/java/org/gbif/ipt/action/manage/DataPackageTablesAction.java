@@ -352,7 +352,8 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     // DNA sequences of occurrences: their own tables. A file with nothing else, like a DNA derived data extension file,
     // only gets those: its occurrences come from another source
     int seqCol = sequenceColumn(columns);
-    boolean dna = withOcc && seqCol >= 0 && schema.tableSchemaByName(NUCLEOTIDE_SEQUENCE) != null
+    boolean dna = withOcc && seqCol >= 0 && !withSequence(sample, seqCol).isEmpty()
+        && schema.tableSchemaByName(NUCLEOTIDE_SEQUENCE) != null
         && schema.tableSchemaByName(MOLECULAR_PROTOCOL) != null && schema.tableSchemaByName(NUCLEOTIDE_ANALYSIS) != null;
     if (dna && isDnaOnly(schema, columns, occCol, seqCol)) {
       result.addAll(dnaOnly(schema, source, columns, sample, occCol, seqCol));
@@ -722,7 +723,13 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       if (result.stream().anyMatch(sg -> MATERIAL.equals(sg.getId()))) {
         setKind(an, foreignKeyTo(anTable, MATERIAL), DataPackageValueKind.LINK);
       }
-      linkReadCounts(an, columns, sample);
+      linkReadCounts(an, columns, withSequence(sample, seqCol));
+      // the identification of a row without a sequence would point to an analysis that isn't made: only rows with one,
+      // the other occurrences keep their names in the occurrence table
+      Suggestion idS = result.stream().filter(sg -> IDENTIFICATION.equals(sg.getId())).findFirst().orElse(null);
+      if (idS != null && withSequence(sample, seqCol).size() < sample.size()) {
+        onlyWithSequence(idS, seqCol, columns.get(seqCol), "manage.tables.note.identification.dnaRows");
+      }
       result.addAll(dnaTables);
     }
 
@@ -793,6 +800,8 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     DataPackageTableSchema anTable = schema.tableSchemaByName(NUCLEOTIDE_ANALYSIS);
     String occ = columns.get(occCol);
     String seq = columns.get(seqCol);
+    List<String[]> dnaRows = withSequence(sample, seqCol);
+    boolean someWithout = dnaRows.size() < sample.size();
 
     // nucleotide-sequence: one per different sequence, keyed by a code made from it
     DataPackageMapping sq = mapping(schema, source, seqTable);
@@ -862,7 +871,7 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     }
     DataPackageMappingAction.automap(an.getFields(), anColumns);
     DataPackageFieldMapping anPk = an.getField(anTable.getPrimaryKey());
-    boolean onePerOcc = isUnique(sample, occCol);
+    boolean onePerOcc = isUnique(dnaRows, occCol);
     if (anPk != null) {
       anPk.setIndex(null);
       anPk.setValueKind(onePerOcc ? DataPackageValueKind.TEMPLATE : DataPackageValueKind.CODE);
@@ -876,7 +885,32 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     }
     addAsks(anS);
     result.add(anS);
+    // rows without a sequence have no DNA data: left out, or they'd make rows without a key
+    if (someWithout) {
+      result.forEach(sg -> onlyWithSequence(sg, seqCol, seq, "manage.tables.note.dna.filtered"));
+    }
     return result;
+  }
+
+  /**
+   * @return the rows that have a sequence
+   */
+  static List<String[]> withSequence(List<String[]> sample, int seqCol) {
+    return sample.stream().filter(r -> DataPackageRowBuilder.clean(value(r, seqCol)) != null).toList();
+  }
+
+  /**
+   * Leaves out the rows without a sequence, as the filter of the mapping page does.
+   */
+  private static void onlyWithSequence(Suggestion s, int seqCol, String seq, String noteKey) {
+    RecordFilter filter = new RecordFilter();
+    filter.setColumn(seqCol);
+    filter.setComparator(RecordFilter.Comparator.IsNotNULL);
+    // publishing applies a filter with a value only, as the mapping page saves it
+    filter.setParam("");
+    filter.setFilterTime(RecordFilter.FilterTime.BeforeTranslation);
+    s.getMapping().setFilter(filter);
+    s.getNotes().add(new String[] {noteKey, seq});
   }
 
   /**
@@ -924,12 +958,13 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     if (sampleCol >= 0) {
       setColumn(an, foreignKeyTo(anTable, MATERIAL), sampleCol);
     }
-    linkReadCounts(an, columns, sample);
+    List<String[]> dnaRows = withSequence(sample, seqCol);
+    linkReadCounts(an, columns, dnaRows);
 
     DataPackageTableSchema idTable = schema.tableSchemaByName(IDENTIFICATION);
     if (idTable != null) {
       String occ = columns.get(occCol);
-      boolean onePerOcc = isUnique(sample, occCol);
+      boolean onePerOcc = isUnique(dnaRows, occCol);
       DataPackageMapping id = mapping(schema, source, idTable);
       DataPackageFieldMapping pk = id.getField(idTable.getPrimaryKey());
       if (pk != null) {
@@ -941,6 +976,9 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       setKind(id, foreignKeyTo(idTable, NUCLEOTIDE_SEQUENCE), DataPackageValueKind.LINK);
       Suggestion idS = new Suggestion(IDENTIFICATION, id, true, "manage.tables.why.identification.dnaOnly", occ);
       addAsks(idS);
+      if (dnaRows.size() < sample.size()) {
+        onlyWithSequence(idS, seqCol, columns.get(seqCol), "manage.tables.note.dna.filtered");
+      }
       result.add(idS);
     }
     return result;
@@ -1115,9 +1153,15 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     s.previewFields.addAll(out);
     s.preview.clear();
     DataPackageRowBuilder builder = new DataPackageRowBuilder(m, out, all, columns);
+    RecordFilter filter = m.getFilter();
+    boolean filtering = filter != null && filter.getColumn() != null && filter.getComparator() != null
+        && filter.getParam() != null;
     Set<String> keys = new HashSet<>();
     int rows = 0;
     for (String[] in : sample) {
+      if (filtering && !filter.matches(in)) {
+        continue;
+      }
       for (String[] r : builder.build(in)) {
         String key = builder.isMerging() ? builder.mergeKey(r) : null;
         // rows without a key don't merge
@@ -1227,6 +1271,19 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       idS.getCautions().add(new String[] {"manage.tables.caution.noOccurrence"});
       return;
     }
+    // the occurrences' own identifications already point to analyses of another source, e.g. linked the last time:
+    // another identification here would give each occurrence two. A LINK points to the analyses of their own source
+    for (DataPackageMapping m : resource.getDataPackageMappings()) {
+      DataPackageTableSchema t = m.getTableSchema();
+      if (isTable(m, IDENTIFICATION) && t != null && m.getSource() != null && occKeys.containsKey(m.getSource().getName())) {
+        DataPackageFieldMapping fk = m.getField(foreignKeyTo(t, NUCLEOTIDE_ANALYSIS));
+        if (fk != null && fk.isMapped() && fk.getValueKind() != DataPackageValueKind.LINK) {
+          idS.checked = false;
+          idS.getNotes().add(new String[] {"manage.tables.note.identification.linked", m.getSource().getName()});
+          return;
+        }
+      }
+    }
     // the analysis key must be the occurrenceID's, for another source to make it
     DataPackageTableSchema anTable = anS.getMapping().getTableSchema();
     DataPackageFieldMapping anPk = anTable == null ? null : anS.getMapping().getField(anTable.getPrimaryKey());
@@ -1252,8 +1309,9 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     }
     String other = candidate.getSource().getName();
     int otherCol = occKeys.get(other);
-    Set<String> here = values(source, column(columns, "occurrenceID"));
-    Set<String> there = values(candidate.getSource(), otherCol);
+    // only the rows with a sequence make an analysis
+    Set<String> here = values(source, column(columns, "occurrenceID"), sequenceColumn(columns));
+    Set<String> there = values(candidate.getSource(), otherCol, -1);
     if (here == null || there == null || there.isEmpty()) {
       return;
     }
@@ -1269,14 +1327,18 @@ public class DataPackageTablesAction extends ManagerBaseAction {
   }
 
   /**
+   * @param requiredCol a column the row must have a value in, -1 for none
+   *
    * @return the clean values of a source column, every row read; null if the source can't be read
    */
-  private Set<String> values(Source s, int col) {
+  private Set<String> values(Source s, int col, int requiredCol) {
     Set<String> out = new HashSet<>();
     try (ClosableReportingIterator<String[]> iter = sourceManager.rowIterator(s)) {
       while (iter.hasNext()) {
         String[] row = iter.next();
-        String v = row == null || iter.hasRowError() ? null : DataPackageRowBuilder.clean(value(row, col));
+        String v = row == null || iter.hasRowError()
+            || (requiredCol >= 0 && DataPackageRowBuilder.clean(value(row, requiredCol)) == null)
+            ? null : DataPackageRowBuilder.clean(value(row, col));
         if (v != null) {
           out.add(v);
         }

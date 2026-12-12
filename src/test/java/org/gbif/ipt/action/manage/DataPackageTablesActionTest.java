@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.action.manage;
 
+import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.model.DataPackageField;
 import org.gbif.ipt.model.DataPackageFieldConstraints;
 import org.gbif.ipt.model.DataPackageFieldMapping;
@@ -22,22 +23,35 @@ import org.gbif.ipt.model.DataPackageRowMode;
 import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.DataPackageTableSchema;
 import org.gbif.ipt.model.DataPackageTableSchemaForeignKey;
+import org.gbif.ipt.model.DataPackageTableSchemaName;
 import org.gbif.ipt.model.DataPackageValueKind;
+import org.gbif.ipt.model.RecordFilter;
+import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.TextFileSource;
+import org.gbif.ipt.service.admin.DataPackageSchemaManager;
+import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.service.manage.SourceManager;
+import org.gbif.ipt.struts2.SimpleTextProvider;
+import org.gbif.utils.file.ClosableReportingIterator;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.apache.commons.lang3.reflect.FieldUtils;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 public class DataPackageTablesActionTest {
 
@@ -605,6 +619,169 @@ public class DataPackageTablesActionTest {
     assertEquals("occurrenceID + DNA_sequence", DataPackageTablesAction.templateColumns("{occurrenceID} | {DNA_sequence}"));
     assertEquals("manage.tables.note.analysis.notUnique", analysis.getNotes().get(0)[0]);
     assertEquals(DataPackageValueKind.CODE, byId.get("identification").getMapping().getField("identification_pk").getValueKind());
+  }
+
+  @Test
+  public void testDnaTablesSkipRowsWithoutASequence() {
+    TextFileSource source = new TextFileSource();
+    source.setName("mixed");
+    List<String> columns = List.of("occurrenceID", "scientificName", "DNA_sequence", "target_gene");
+    List<String[]> sample = List.of(
+        new String[] {"O1", "Salmo trutta", "ACGT", "COI"},
+        new String[] {"O2", "Esox lucius", "", ""},
+        new String[] {"O3", "Salmo trutta", "TTGA", "COI"});
+    Map<String, DataPackageTablesAction.Suggestion> byId = byId(source, columns, sample);
+    // the DNA tables and the identification linking to them only read the rows with a sequence
+    for (String t : List.of("nucleotide-sequence", "molecular-protocol", "nucleotide-analysis", "identification")) {
+      RecordFilter filter = byId.get(t).getMapping().getFilter();
+      assertEquals(RecordFilter.Comparator.IsNotNULL, filter.getComparator(), t);
+      assertEquals(2, filter.getColumn(), t);
+      assertEquals("", filter.getParam(), t);
+    }
+    assertEquals(2, byId.get("nucleotide-sequence").getRows());
+    assertEquals(1, byId.get("molecular-protocol").getRows());
+    assertEquals(2, byId.get("nucleotide-analysis").getRows());
+    assertEquals(2, byId.get("identification").getRows());
+    assertEquals("manage.tables.note.dna.filtered", byId.get("nucleotide-analysis").getNotes().get(0)[0]);
+    assertEquals("manage.tables.note.identification.dnaRows", byId.get("identification").getNotes().get(0)[0]);
+    // the occurrences are all there
+    assertNull(byId.get("occurrence").getMapping().getFilter().getComparator());
+    assertEquals(3, byId.get("occurrence").getRows());
+  }
+
+  @Test
+  public void testNoDnaTablesWithoutAnySequence() {
+    TextFileSource source = new TextFileSource();
+    source.setName("occurrences");
+    List<String> columns = List.of("occurrenceID", "scientificName", "DNA_sequence");
+    List<String[]> sample = List.of(new String[] {"O1", "Salmo trutta", ""}, new String[] {"O2", "Esox lucius", " "});
+    assertFalse(byId(source, columns, sample).containsKey("nucleotide-analysis"));
+  }
+
+  @Test
+  public void testAlreadyLinkedIdentificationsAreNotAddedAgain() throws Exception {
+    DataPackageMapping identification = occurrenceSourceMappings();
+    identification.getField("nucleotideAnalysis_fk").setValueKind(DataPackageValueKind.TEMPLATE);
+    identification.getField("nucleotideAnalysis_fk").setTemplate("{occurrenceID}-dna");
+    DataPackageTablesAction action = dnaAction(List.<String[]>of(new String[] {"O1", "ACGT"}));
+    action.checkDnaLinks();
+    DataPackageTablesAction.Suggestion id = suggestion(action, "identification");
+    assertFalse(id.isChecked());
+    assertEquals("manage.tables.note.identification.linked", id.getNotes().get(0)[0]);
+    assertNull(action.getIdentificationToLinkSource());
+
+    // linked to the analyses of their own source, e.g. a flat file with DNA: not to these
+    identification = occurrenceSourceMappings();
+    identification.getField("nucleotideAnalysis_fk").setValueKind(DataPackageValueKind.LINK);
+    action = dnaAction(List.<String[]>of(new String[] {"O1", "ACGT"}));
+    action.checkDnaLinks();
+    assertTrue(suggestion(action, "identification").isChecked());
+  }
+
+  @Test
+  public void testLinkNeedsASequenceForEveryOccurrence() throws Exception {
+    occurrenceSourceMappings();
+    // O2 has a DNA row, but without a sequence: no analysis to link to
+    DataPackageTablesAction action = dnaAction(List.of(new String[] {"O1", "ACGT"}, new String[] {"O2", ""}));
+    action.checkDnaLinks();
+    DataPackageTablesAction.Suggestion id = suggestion(action, "identification");
+    assertTrue(id.isChecked());
+    String[] cantLink = note(id, "manage.tables.note.identification.cantLink");
+    assertEquals("O2", cantLink[2]);
+    assertNull(action.getIdentificationToLinkSource());
+
+    occurrenceSourceMappings();
+    action = dnaAction(List.of(new String[] {"O1", "ACGT"}, new String[] {"O2", "TTGA"}));
+    action.checkDnaLinks();
+    id = suggestion(action, "identification");
+    assertFalse(id.isChecked());
+    note(id, "manage.tables.note.identification.linkInstead");
+    assertEquals("occ", action.getIdentificationToLinkSource());
+  }
+
+  // ---------- the link check: a DNA-only source "dna", and the occurrences with their identifications in "occ" ----------
+
+  private static final String DWC_DP = "http://rs.tdwg.org/dwc/dwc-dp";
+  private Resource resource;
+  private TextFileSource occSource;
+
+  /**
+   * Maps the occurrences of "occ" keyed by their occurrenceID, with identifications.
+   *
+   * @return the identification mapping
+   */
+  private DataPackageMapping occurrenceSourceMappings() {
+    resource = new Resource();
+    // only the mappings of the resource's data package count
+    resource.setDataPackageIdentifier(DWC_DP);
+    occSource = new TextFileSource();
+    occSource.setName("occ");
+    DataPackageMapping occ = tableMapping(occSource, "occurrence");
+    occ.getField("occurrence_pk").setIndex(0);
+    DataPackageMapping id = tableMapping(occSource, "identification");
+    id.getField("occurrence_fk").setValueKind(DataPackageValueKind.LINK);
+    resource.addDataPackageMapping(occ);
+    resource.addDataPackageMapping(id);
+    return id;
+  }
+
+  /**
+   * @param dnaRows the rows of "dna": occurrenceID, DNA_sequence. "occ" has occurrences O1 and O2
+   */
+  private DataPackageTablesAction dnaAction(List<String[]> dnaRows) throws Exception {
+    TextFileSource dna = new TextFileSource();
+    dna.setName("dna");
+    List<String> columns = List.of("occurrenceID", "DNA_sequence");
+    SourceManager sourceManager = mock(SourceManager.class);
+    when(sourceManager.columns(occSource)).thenReturn(List.of("occurrenceID", "scientificName"));
+    when(sourceManager.rowIterator(occSource)).thenAnswer(
+        i -> rows(List.of(new String[] {"O1", "Salmo trutta"}, new String[] {"O2", "Esox lucius"})));
+    when(sourceManager.rowIterator(dna)).thenAnswer(i -> rows(dnaRows));
+    DataPackageTablesAction action = new DataPackageTablesAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
+        mock(RegistrationManager.class), mock(ResourceManager.class), mock(DataPackageSchemaManager.class), sourceManager);
+    action.resource = resource;
+    FieldUtils.writeField(action, "source", dna, true);
+    FieldUtils.writeField(action, "columns", columns, true);
+    @SuppressWarnings("unchecked")
+    List<DataPackageTablesAction.Suggestion> suggestions =
+        (List<DataPackageTablesAction.Suggestion>) FieldUtils.readField(action, "suggestions", true);
+    suggestions.addAll(DataPackageTablesAction.suggest(schema(), dna, columns, dnaRows));
+    return action;
+  }
+
+  private static ClosableReportingIterator<String[]> rows(List<String[]> rows) {
+    Iterator<String[]> it = rows.iterator();
+    @SuppressWarnings("unchecked")
+    ClosableReportingIterator<String[]> iter = mock(ClosableReportingIterator.class);
+    when(iter.hasNext()).thenAnswer(i -> it.hasNext());
+    when(iter.next()).thenAnswer(i -> it.next());
+    return iter;
+  }
+
+  private static String[] note(DataPackageTablesAction.Suggestion s, String key) {
+    return s.getNotes().stream().filter(n -> key.equals(n[0])).findFirst()
+        .orElseThrow(() -> new AssertionError("no note " + key + " in " + Arrays.deepToString(s.getNotes().toArray())));
+  }
+
+  private static DataPackageTablesAction.Suggestion suggestion(DataPackageTablesAction action, String id) {
+    return action.getSuggestions().stream().filter(s -> id.equals(s.getId())).findFirst().orElseThrow();
+  }
+
+  private static DataPackageMapping tableMapping(TextFileSource source, String table) {
+    DataPackageSchema schema = schema();
+    schema.setIdentifier(DWC_DP);
+    DataPackageMapping m = new DataPackageMapping();
+    m.setSource(source);
+    m.setDataPackageSchema(schema);
+    m.setDataPackageTableSchemaName(new DataPackageTableSchemaName(table));
+    List<DataPackageFieldMapping> fields = new ArrayList<>();
+    for (DataPackageField f : schema.tableSchemaByName(table).getFields()) {
+      DataPackageFieldMapping fm = new DataPackageFieldMapping();
+      fm.setField(f);
+      fields.add(fm);
+    }
+    m.setFields(fields);
+    return m;
   }
 
   private static Map<String, DataPackageTablesAction.Suggestion> byId(TextFileSource source, List<String> columns,
