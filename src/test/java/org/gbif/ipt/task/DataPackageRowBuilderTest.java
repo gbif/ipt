@@ -275,6 +275,21 @@ public class DataPackageRowBuilderTest {
   }
 
   @Test
+  public void testCodeMadeFromColumns() {
+    DataPackageFieldMapping pk = kind("agent_pk", DataPackageValueKind.CODE);
+    pk.setTemplate("{eventID} {recordedBy}");
+    DataPackageMapping agent = mapping("agent", source, pk);
+    DataPackageRowBuilder b = new DataPackageRowBuilder(agent, List.of("agent_pk"), List.of(agent), COLUMNS);
+    assertTrue(b.getProblems().isEmpty(), b.getProblems().toString());
+    // a code of the text the template makes, in the table's namespace: the same values give the same code
+    assertEquals(DataPackageRowBuilder.key("agent", "E1 Collector A"), b.build(new String[] {"O1", "E1", "Collector A"}).get(0)[0]);
+    assertEquals(b.build(new String[] {"O1", "E1", "Collector A"}).get(0)[0], b.build(new String[] {"O2", "E1", "Collector  A"}).get(0)[0]);
+    // one column empty: still a code; every column empty: none
+    assertEquals(DataPackageRowBuilder.key("agent", "E1"), b.build(new String[] {"O1", "E1", ""}).get(0)[0]);
+    assertNull(b.build(new String[] {"O1", "", " "}).get(0)[0]);
+  }
+
+  @Test
   public void testConstantFillsEmptyAndMissingCells() {
     DataPackageFieldMapping name = column("preferredAgentName", 2);
     name.setDefaultValue("unknown");

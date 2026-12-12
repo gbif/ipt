@@ -112,9 +112,28 @@
                                 <#if sg.parentMissing??>
                                     <div class="tb-warn"><@icon name="warning"/><span><@s.text name="manage.tables.parentMissing"><@s.param>${sg.parentMissing}</@s.param></@s.text></span></div>
                                 </#if>
+                                <#list sg.notes as n>
+                                    <div class="tb-note">${action.text(n)}</div>
+                                </#list>
+                                <#list sg.cautions as n>
+                                    <div class="tb-warn"><@icon name="warning"/><span>${action.text(n)}</span></div>
+                                </#list>
                             </div>
                         </div>
                     </#list>
+                    <#-- DNA data only: the identifications of the occurrences' own source can link to the analyses instead -->
+                    <#if identificationToLink??>
+                        <div class="tb-sugg">
+                            <input type="checkbox" class="form-check-input" id="use-link-identification" name="use" value="link-identification" checked>
+                            <label for="use-link-identification" class="tb-name">
+                                <span class="tb-table">identification</span>
+                                <span class="tb-rule"><@s.text name="manage.tables.linkId.rule"><@s.param>${identificationToLinkSource}</@s.param></@s.text></span>
+                            </label>
+                            <div class="tb-body">
+                                <div class="tb-why"><@s.text name="manage.tables.linkId.why"><@s.param>${identificationToLinkSource}</@s.param></@s.text></div>
+                            </div>
+                        </div>
+                    </#if>
                 </div>
                 <p class="text-smaller text-muted mt-3"><@s.text name="manage.tables.after"/></p>
             </#if>

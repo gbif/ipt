@@ -289,6 +289,11 @@ public class DataPackageRowBuilder {
         yield StringUtils.isBlank(from) ? null : key(rule.table(), from);
       }
       case TEMPLATE -> template(fm.getTemplate(), in, item);
+      case CODE -> {
+        // an empty text, or only the template's own characters, is no value: no code
+        String text = template(fm.getTemplate(), in, item);
+        yield StringUtils.isBlank(text) || !hasValue(fm.getTemplate(), in, item) ? null : key(rule.table(), text);
+      }
       case PAIRED -> paired(fm, in, item);
       case LINK -> {
         Rule target = links.get(fm.getField().getName());
@@ -339,6 +344,30 @@ public class DataPackageRowBuilder {
     }
     m.appendTail(sb);
     return sb.toString();
+  }
+
+  /**
+   * @return true if a column or item a template names has a value in this row
+   */
+  private boolean hasValue(String template, String[] in, Item item) {
+    if (StringUtils.isEmpty(template)) {
+      return false;
+    }
+    Matcher m = PLACEHOLDER.matcher(template);
+    while (m.find()) {
+      String name = m.group(1);
+      if (ITEM_PLACEHOLDER.equals(name) || POSITION_PLACEHOLDER.equals(name)) {
+        if (item != null) {
+          return true;
+        }
+      } else {
+        Integer index = sourceColumnIndexes.get(name);
+        if (index != null && StringUtils.isNotBlank(column(in, index))) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   /**

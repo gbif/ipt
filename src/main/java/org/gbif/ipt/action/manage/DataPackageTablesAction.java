@@ -37,6 +37,7 @@ import org.gbif.utils.file.ClosableReportingIterator;
 import jakarta.inject.Inject;
 import java.io.Serial;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Date;
 import java.util.HashSet;
@@ -83,6 +84,11 @@ public class DataPackageTablesAction extends ManagerBaseAction {
   static final String MATERIAL = "material";
   static final String MATERIAL_AGENT_ROLE = "material-agent-role";
   static final String SURVEY = "survey";
+  static final String NUCLEOTIDE_SEQUENCE = "nucleotide-sequence";
+  static final String MOLECULAR_PROTOCOL = "molecular-protocol";
+  static final String NUCLEOTIDE_ANALYSIS = "nucleotide-analysis";
+  // the "Link the existing identifications" choice, ticked like a suggestion
+  static final String LINK_IDENTIFICATION = "link-identification";
   static final String MATERIAL_SAMPLE_ID = "materialSampleID";
   static final String RECORDED_BY = "recordedBy";
   // DwC-DP 1.0 links an event to its parent by key; the schema gives parentEvent_fk as a version of dwc:parentEventID
@@ -111,6 +117,13 @@ public class DataPackageTablesAction extends ManagerBaseAction {
   private static final List<List<String>> PLACE_TERMS = List.of(List.of("locationID"),
       List.of("decimalLatitude", "decimalLongitude"), List.of("locality"), List.of("verbatimLocality"));
 
+  // the sequence column: DNA_sequence of the DNA derived data extension, which defines it as dwc:sequence
+  private static final List<String> SEQUENCE_TERMS = List.of("DNA_sequence", "sequence");
+  // DNA derived data gives read counts as an organism quantity, and the sample's total reads as its size, in this unit
+  private static final String DNA_READS = "DNA sequence reads";
+  // the columns a DNA file has to say what its rows belong to, besides the occurrenceID
+  private static final List<String> DNA_LINK_TERMS = List.of("eventID", MATERIAL_SAMPLE_ID);
+
   private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
 
   private final DataPackageSchemaManager schemaManager;
@@ -132,6 +145,10 @@ public class DataPackageTablesAction extends ManagerBaseAction {
   // why there are no suggestions, a text key
   @Getter
   private String unavailable;
+  // DNA data only: another source's identification mapping that can link to the analyses, by its occurrenceID column
+  @Getter
+  private DataPackageMapping identificationToLink;
+  private String identificationToLinkColumn;
 
   /**
    * A required field the source doesn't have, which the user fills in with one value for every row.
@@ -170,6 +187,9 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     private final List<String> previewFields = new ArrayList<>();
     private final List<String[]> preview = new ArrayList<>();
     private String role;
+    // notes and warnings in words: a text key, then its parameters
+    private final List<String[]> notes = new ArrayList<>();
+    private final List<String[]> cautions = new ArrayList<>();
 
     Suggestion(String id, DataPackageMapping mapping, boolean checked, String whyKey, String... whyParams) {
       this.id = id;
@@ -212,6 +232,7 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     dataPackageSchema = resource.getDataPackageIdentifier() == null ? null : schemaManager.get(resource.getDataPackageIdentifier());
     suggest();
     markExisting();
+    checkDnaLinks();
   }
 
   /**
@@ -254,7 +275,8 @@ public class DataPackageTablesAction extends ManagerBaseAction {
           fm.getPairColumns().stream().filter(c -> c != null && c >= 0 && c < columns.size())
               .forEach(c -> used.add(columns.get(c)));
         }
-        if (fm.getValueKind() == DataPackageValueKind.TEMPLATE && fm.getTemplate() != null) {
+        if ((fm.getValueKind() == DataPackageValueKind.TEMPLATE || fm.getValueKind() == DataPackageValueKind.CODE)
+            && fm.getTemplate() != null) {
           Matcher matcher = PLACEHOLDER.matcher(fm.getTemplate());
           while (matcher.find()) {
             used.add(matcher.group(1));
@@ -272,6 +294,9 @@ public class DataPackageTablesAction extends ManagerBaseAction {
   public String getIntroKey() {
     if (suggestions.isEmpty() || suggestions.stream().anyMatch(s -> OCCURRENCE.equals(s.getId()))) {
       return "manage.tables.intro";
+    }
+    if (suggestions.stream().anyMatch(s -> NUCLEOTIDE_ANALYSIS.equals(s.getId()))) {
+      return "manage.tables.intro.dna";
     }
     boolean specimenRows = suggestions.stream()
         .anyMatch(s -> MATERIAL.equals(s.getId()) && s.getWhyKey().startsWith("manage.tables.why.material.rows"));
@@ -321,6 +346,16 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     // found many taxa in
     int sampleCol = column(columns, MATERIAL_SAMPLE_ID);
     boolean samples = materialTable != null && !specimens && sampleCol >= 0;
+    // DNA sequences of occurrences: their own tables. A file with nothing else, like a DNA derived data extension file,
+    // only gets those: its occurrences come from another source
+    int seqCol = sequenceColumn(columns);
+    boolean dna = withOcc && seqCol >= 0 && schema.tableSchemaByName(NUCLEOTIDE_SEQUENCE) != null
+        && schema.tableSchemaByName(MOLECULAR_PROTOCOL) != null && schema.tableSchemaByName(NUCLEOTIDE_ANALYSIS) != null;
+    if (dna && isDnaOnly(schema, columns, occCol, seqCol)) {
+      result.addAll(dnaOnly(schema, source, columns, sample, occCol, seqCol));
+      countRows(result, columns, sample);
+      return result;
+    }
     if (!withOcc && !materialRows && (eventTable == null || eventCol < 0)) {
       return result;
     }
@@ -612,7 +647,14 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       if (ofSample) {
         setKind(id, foreignKeyTo(identificationTable, MATERIAL), DataPackageValueKind.LINK);
       }
-      Suggestion idS = ofSample
+      // with DNA it's what links the occurrence to the analysis and sequence it was identified from: ticked
+      if (dna) {
+        setKind(id, foreignKeyTo(identificationTable, NUCLEOTIDE_ANALYSIS), DataPackageValueKind.LINK);
+        setKind(id, foreignKeyTo(identificationTable, NUCLEOTIDE_SEQUENCE), DataPackageValueKind.LINK);
+      }
+      Suggestion idS = dna
+          ? new Suggestion(IDENTIFICATION, id, true, "manage.tables.why.identification.dna")
+          : ofSample
           ? new Suggestion(IDENTIFICATION, id, true, "manage.tables.why.identification.sample", columns.get(sampleCol))
           : new Suggestion(IDENTIFICATION, id, false,
               withOcc ? "manage.tables.why.identification" : "manage.tables.why.identification.material");
@@ -659,12 +701,263 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       }
     }
 
-    // how many rows each makes from the rows read
+    // the DNA tables, from the columns the other tables don't take
+    if (dna) {
+      List<String> unused = unused(columns, result.stream().map(Suggestion::getMapping).toList());
+      Set<Integer> taken = new HashSet<>();
+      for (int c = 0; c < columns.size(); c++) {
+        if (StringUtils.isNotBlank(columns.get(c)) && !unused.contains(columns.get(c))) {
+          taken.add(c);
+        }
+      }
+      List<Suggestion> dnaTables = dnaTables(schema, source, columns, sample, occCol, seqCol, taken);
+      DataPackageMapping an = dnaTables.get(dnaTables.size() - 1).getMapping();
+      DataPackageTableSchema anTable = an.getTableSchema();
+      if (withEvent) {
+        setKind(an, foreignKeyTo(anTable, EVENT), DataPackageValueKind.LINK);
+      }
+      if (result.stream().anyMatch(sg -> MATERIAL.equals(sg.getId()))) {
+        setKind(an, foreignKeyTo(anTable, MATERIAL), DataPackageValueKind.LINK);
+      }
+      linkReadCounts(an, columns, sample);
+      result.addAll(dnaTables);
+    }
+
+    countRows(result, columns, sample);
+    return result;
+  }
+
+  /**
+   * Counts the rows each suggestion makes from the rows read.
+   */
+  private static void countRows(List<Suggestion> result, List<String> columns, List<String[]> sample) {
     List<DataPackageMapping> all = result.stream().map(Suggestion::getMapping).toList();
     for (Suggestion s : result) {
       s.rows = countRows(s, all, columns, sample);
     }
+  }
+
+  /**
+   * @return the sequence column: DNA_sequence or sequence, -1 if none
+   */
+  static int sequenceColumn(List<String> columns) {
+    return SEQUENCE_TERMS.stream().map(t -> column(columns, t)).filter(c -> c >= 0).findFirst().orElse(-1);
+  }
+
+  /**
+   * @return true when the source has DNA data only: besides the occurrenceID and the sequence, columns of the DNA
+   * tables, an eventID or materialSampleID to link to, and columns no table has, but nothing of the occurrence, its
+   * event, identification or material
+   */
+  static boolean isDnaOnly(DataPackageSchema schema, List<String> columns, int occCol, int seqCol) {
+    Set<String> dnaFields = new HashSet<>();
+    for (String t : List.of(NUCLEOTIDE_SEQUENCE, MOLECULAR_PROTOCOL, NUCLEOTIDE_ANALYSIS)) {
+      dnaFields.addAll(fieldNames(schema.tableSchemaByName(t)));
+    }
+    Set<String> otherFields = new HashSet<>();
+    for (String t : List.of(OCCURRENCE, EVENT, IDENTIFICATION, MATERIAL)) {
+      DataPackageTableSchema table = schema.tableSchemaByName(t);
+      if (table != null) {
+        otherFields.addAll(fieldNames(table));
+      }
+    }
+    for (int c = 0; c < columns.size(); c++) {
+      String name = columns.get(c);
+      if (c == occCol || c == seqCol || matchesField(name, dnaFields)
+          || DNA_LINK_TERMS.stream().anyMatch(t -> column(List.of(StringUtils.defaultString(name)), t) == 0)) {
+        continue;
+      }
+      if (matchesField(name, otherFields)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * The DNA tables of rows with a sequence: the sequence, written once however many rows have it; the protocol it was
+   * found with, one per different protocol; and the analysis linking the two, one per row and keyed by the
+   * occurrenceID, so a mapping of the occurrences from another source can link to it with the same rule. The analysis
+   * is last.
+   *
+   * @param taken the columns other tables take: not read for the protocol
+   */
+  private static List<Suggestion> dnaTables(DataPackageSchema schema, Source source, List<String> columns,
+                                            List<String[]> sample, int occCol, int seqCol, Set<Integer> taken) {
+    List<Suggestion> result = new ArrayList<>();
+    DataPackageTableSchema seqTable = schema.tableSchemaByName(NUCLEOTIDE_SEQUENCE);
+    DataPackageTableSchema protoTable = schema.tableSchemaByName(MOLECULAR_PROTOCOL);
+    DataPackageTableSchema anTable = schema.tableSchemaByName(NUCLEOTIDE_ANALYSIS);
+    String occ = columns.get(occCol);
+    String seq = columns.get(seqCol);
+
+    // nucleotide-sequence: one per different sequence, keyed by a code made from it
+    DataPackageMapping sq = mapping(schema, source, seqTable);
+    sq.setRowMode(DataPackageRowMode.DISTINCT);
+    sq.setMergeKey(seqTable.getPrimaryKey());
+    DataPackageFieldMapping sqPk = sq.getField(seqTable.getPrimaryKey());
+    if (sqPk != null) {
+      sqPk.setIndex(seqCol);
+      sqPk.setValueKind(DataPackageValueKind.ID);
+    }
+    setColumn(sq, "sequence", seqCol);
+    Suggestion sqS = new Suggestion(NUCLEOTIDE_SEQUENCE, sq, true, "manage.tables.why.sequence", seq);
+    addAsks(sqS);
+    result.add(sqS);
+
+    // molecular-protocol: the protocol columns, one row per different set of their values. Keyed by a
+    // molecularProtocolID column, otherwise by a code made from them; without any, one protocol for every row
+    Set<String> protoFields = fieldNames(protoTable);
+    int protoIdCol = column(columns, "molecularProtocolID");
+    List<Integer> protoCols = new ArrayList<>();
+    for (int c = 0; c < columns.size(); c++) {
+      if (c != occCol && c != seqCol && c != protoIdCol && !taken.contains(c) && matchesField(columns.get(c), protoFields)) {
+        protoCols.add(c);
+      }
+    }
+    DataPackageMapping pr = mapping(schema, source, protoTable);
+    List<String> prColumns = new ArrayList<>();
+    for (int c = 0; c < columns.size(); c++) {
+      prColumns.add(protoCols.contains(c) ? columns.get(c) : "");
+    }
+    DataPackageMappingAction.automap(pr.getFields(), prColumns);
+    pr.setRowMode(DataPackageRowMode.DISTINCT);
+    pr.setMergeKey(protoTable.getPrimaryKey());
+    DataPackageFieldMapping prPk = pr.getField(protoTable.getPrimaryKey());
+    String protoNames = protoCols.stream().map(columns::get).collect(Collectors.joining(", "));
+    Suggestion prS;
+    if (protoIdCol >= 0) {
+      setColumn(pr, protoTable.getPrimaryKey(), protoIdCol);
+      setColumn(pr, "molecularProtocolID", protoIdCol);
+      prS = new Suggestion(MOLECULAR_PROTOCOL, pr, true, "manage.tables.why.protocol.id", columns.get(protoIdCol),
+          protoNames.isEmpty() ? "-" : protoNames);
+    } else if (!protoCols.isEmpty()) {
+      if (prPk != null) {
+        prPk.setIndex(null);
+        prPk.setValueKind(DataPackageValueKind.CODE);
+        prPk.setTemplate(protoCols.stream().map(c -> "{" + columns.get(c) + "}").collect(Collectors.joining(" ")));
+      }
+      prS = new Suggestion(MOLECULAR_PROTOCOL, pr, true, "manage.tables.why.protocol", protoNames);
+    } else {
+      // nothing to tell protocols apart: one for every row, its ID asked for (the source name until then)
+      if (prPk != null) {
+        prPk.setIndex(null);
+        prPk.setDefaultValue(source.getName());
+      }
+      prS = new Suggestion(MOLECULAR_PROTOCOL, pr, true, "manage.tables.why.protocol.one");
+      prS.getAsks().add(new Ask(protoTable.getPrimaryKey(), source.getName()));
+    }
+    addAsks(prS);
+    result.add(prS);
+
+    // nucleotide-analysis: one per row, linking the sequence to its protocol, keyed "{occurrenceID}-dna". With more
+    // than one row per occurrence that isn't different on every row: then a code made from the occurrence and sequence
+    DataPackageMapping an = mapping(schema, source, anTable);
+    List<String> anColumns = new ArrayList<>();
+    for (int c = 0; c < columns.size(); c++) {
+      anColumns.add(c == occCol || c == seqCol || protoCols.contains(c) || taken.contains(c) ? "" : columns.get(c));
+    }
+    DataPackageMappingAction.automap(an.getFields(), anColumns);
+    DataPackageFieldMapping anPk = an.getField(anTable.getPrimaryKey());
+    boolean onePerOcc = isUnique(sample, occCol);
+    if (anPk != null) {
+      anPk.setIndex(null);
+      anPk.setValueKind(onePerOcc ? DataPackageValueKind.TEMPLATE : DataPackageValueKind.CODE);
+      anPk.setTemplate(analysisKey(occ, seq, onePerOcc));
+    }
+    setKind(an, foreignKeyTo(anTable, MOLECULAR_PROTOCOL), DataPackageValueKind.LINK);
+    setKind(an, foreignKeyTo(anTable, NUCLEOTIDE_SEQUENCE), DataPackageValueKind.LINK);
+    Suggestion anS = new Suggestion(NUCLEOTIDE_ANALYSIS, an, true, "manage.tables.why.analysis");
+    if (!onePerOcc) {
+      anS.getNotes().add(new String[] {"manage.tables.note.analysis.notUnique", occ, seq});
+    }
+    addAsks(anS);
+    result.add(anS);
     return result;
+  }
+
+  /**
+   * @return the template of the analysis key: "{occurrenceID}-dna" with one row per occurrence, otherwise the
+   * occurrence and sequence, for a code
+   */
+  static String analysisKey(String occ, String seq, boolean onePerOcc) {
+    return onePerOcc ? "{" + occ + "}-dna" : "{" + occ + "} {" + seq + "}";
+  }
+
+  /**
+   * The suggestions for a source with DNA data only: the DNA tables, linked to the events and samples it names, and
+   * an identification linking each occurrence to its analysis and sequence.
+   */
+  private static List<Suggestion> dnaOnly(DataPackageSchema schema, Source source, List<String> columns,
+                                          List<String[]> sample, int occCol, int seqCol) {
+    List<Suggestion> result = dnaTables(schema, source, columns, sample, occCol, seqCol, Set.of());
+    DataPackageMapping an = result.get(result.size() - 1).getMapping();
+    DataPackageTableSchema anTable = an.getTableSchema();
+    // the events and samples of the occurrences, mapped from another source: by the column itself
+    int eventCol = column(columns, "eventID");
+    if (eventCol >= 0) {
+      setColumn(an, foreignKeyTo(anTable, EVENT), eventCol);
+    }
+    int sampleCol = column(columns, MATERIAL_SAMPLE_ID);
+    if (sampleCol >= 0) {
+      setColumn(an, foreignKeyTo(anTable, MATERIAL), sampleCol);
+    }
+    linkReadCounts(an, columns, sample);
+
+    DataPackageTableSchema idTable = schema.tableSchemaByName(IDENTIFICATION);
+    if (idTable != null) {
+      String occ = columns.get(occCol);
+      boolean onePerOcc = isUnique(sample, occCol);
+      DataPackageMapping id = mapping(schema, source, idTable);
+      DataPackageFieldMapping pk = id.getField(idTable.getPrimaryKey());
+      if (pk != null) {
+        pk.setValueKind(onePerOcc ? DataPackageValueKind.TEMPLATE : DataPackageValueKind.CODE);
+        pk.setTemplate(onePerOcc ? "{" + occ + "}-dna-id" : analysisKey(occ, columns.get(seqCol), false));
+      }
+      setColumn(id, foreignKeyTo(idTable, OCCURRENCE), occCol);
+      setKind(id, foreignKeyTo(idTable, NUCLEOTIDE_ANALYSIS), DataPackageValueKind.LINK);
+      setKind(id, foreignKeyTo(idTable, NUCLEOTIDE_SEQUENCE), DataPackageValueKind.LINK);
+      Suggestion idS = new Suggestion(IDENTIFICATION, id, true, "manage.tables.why.identification.dnaOnly", occ);
+      addAsks(idS);
+      result.add(idS);
+    }
+    return result;
+  }
+
+  /**
+   * readCount from organismQuantity and processedTotalReadCount from sampleSizeValue, when every row gives them in
+   * DNA sequence reads.
+   */
+  private static void linkReadCounts(DataPackageMapping an, List<String> columns, List<String[]> sample) {
+    readsFrom(an, "readCount", columns, sample, "organismQuantity", "organismQuantityType");
+    readsFrom(an, "processedTotalReadCount", columns, sample, "sampleSizeValue", "sampleSizeUnit");
+  }
+
+  private static void readsFrom(DataPackageMapping an, String field, List<String> columns, List<String[]> sample,
+                                String valueTerm, String unitTerm) {
+    int valueCol = column(columns, valueTerm);
+    int unitCol = column(columns, unitTerm);
+    DataPackageFieldMapping fm = an.getField(field);
+    if (fm == null || fm.isMapped() || valueCol < 0 || unitCol < 0 || sample.isEmpty()) {
+      return;
+    }
+    if (sample.stream().allMatch(r -> DNA_READS.equalsIgnoreCase(StringUtils.trimToEmpty(value(r, unitCol))))) {
+      setColumn(an, field, valueCol);
+    }
+  }
+
+  /**
+   * @return true if no two rows have the same non-empty value in the column
+   */
+  private static boolean isUnique(List<String[]> sample, int col) {
+    Set<String> seen = new HashSet<>();
+    for (String[] row : sample) {
+      String v = DataPackageRowBuilder.clean(value(row, col));
+      if (v != null && !seen.add(v)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /**
@@ -842,12 +1135,154 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       resource.addDataPackageMapping(m);
       created++;
     }
-    if (created > 0) {
+    boolean linked = ticked.contains(LINK_IDENTIFICATION) && linkIdentification();
+    if (created > 0 || linked) {
       resource.setMappingsModified(new Date());
       saveResource();
     }
     addActionMessage(getAlertText("manage.tables.created", String.valueOf(created)));
+    if (linked) {
+      addActionMessage(getAlertText("manage.tables.linked", identificationToLink.getSource().getName()));
+    }
     return SUCCESS;
+  }
+
+  /**
+   * Links the identifications of the other source to the analyses: nucleotideAnalysis_fk made from its occurrenceID
+   * column with the rule of the analysis key.
+   *
+   * @return true if linked
+   */
+  private boolean linkIdentification() {
+    DataPackageMapping m = identificationToLink;
+    DataPackageTableSchema t = m == null ? null : m.getTableSchema();
+    DataPackageFieldMapping fm = t == null ? null : m.getField(foreignKeyTo(t, NUCLEOTIDE_ANALYSIS));
+    if (fm == null) {
+      return false;
+    }
+    fm.setIndex(null);
+    fm.setDefaultValue(null);
+    fm.setValueKind(DataPackageValueKind.TEMPLATE);
+    fm.setTemplate(analysisKey(identificationToLinkColumn, null, true));
+    m.setFieldsMapped((int) m.getFields().stream().filter(DataPackageFieldMapping::isMapped).count());
+    m.setLastModified(new Date());
+    return true;
+  }
+
+  /**
+   * DNA data only: its rows belong to occurrences mapped from another source, found by occurrenceID. Warns when no
+   * occurrence mapping takes its key from an occurrenceID column. When one does and its source has an identification
+   * mapping, offers to link those identifications to the analyses instead of adding new ones, but only if every
+   * occurrence there has a row here: the others would point to no analysis.
+   */
+  void checkDnaLinks() {
+    Suggestion idS = suggestion(IDENTIFICATION);
+    Suggestion anS = suggestion(NUCLEOTIDE_ANALYSIS);
+    if (suggestion(OCCURRENCE) != null || anS == null || idS == null) {
+      return;
+    }
+    // the other sources whose occurrences are keyed by their occurrenceID column, with that column
+    Map<String, Integer> occKeys = new LinkedHashMap<>();
+    Map<String, List<String>> sourceColumns = new LinkedHashMap<>();
+    for (DataPackageMapping m : resource.getDataPackageMappings()) {
+      if (!isTable(m, OCCURRENCE) || m.getSource() == null || source.getName().equals(m.getSource().getName())) {
+        continue;
+      }
+      DataPackageTableSchema t = m.getTableSchema();
+      DataPackageFieldMapping pk = t == null ? null : m.getField(t.getPrimaryKey());
+      if (pk == null || pk.getValueKind() != null || pk.getIndex() == null) {
+        continue;
+      }
+      List<String> cols = sourceColumns.computeIfAbsent(m.getSource().getName(), n -> sourceManager.columns(m.getSource()));
+      if (pk.getIndex() >= 0 && pk.getIndex() == column(cols, "occurrenceID")) {
+        occKeys.put(m.getSource().getName(), pk.getIndex());
+      }
+    }
+    if (occKeys.isEmpty()) {
+      idS.getCautions().add(new String[] {"manage.tables.caution.noOccurrence"});
+      return;
+    }
+    // the analysis key must be the occurrenceID's, for another source to make it
+    DataPackageTableSchema anTable = anS.getMapping().getTableSchema();
+    DataPackageFieldMapping anPk = anTable == null ? null : anS.getMapping().getField(anTable.getPrimaryKey());
+    if (anPk == null || anPk.getValueKind() != DataPackageValueKind.TEMPLATE) {
+      return;
+    }
+    DataPackageMapping candidate = null;
+    for (DataPackageMapping m : resource.getDataPackageMappings()) {
+      DataPackageTableSchema t = m.getTableSchema();
+      if (isTable(m, IDENTIFICATION) && t != null && m.getSource() != null && occKeys.containsKey(m.getSource().getName())) {
+        DataPackageFieldMapping fk = m.getField(foreignKeyTo(t, NUCLEOTIDE_ANALYSIS));
+        DataPackageFieldMapping occFk = m.getField(foreignKeyTo(t, OCCURRENCE));
+        boolean toOccurrence = occFk != null && (occFk.getValueKind() == DataPackageValueKind.LINK
+            || (occFk.getValueKind() == null && Objects.equals(occFk.getIndex(), occKeys.get(m.getSource().getName()))));
+        if (fk != null && !fk.isMapped() && toOccurrence) {
+          candidate = m;
+          break;
+        }
+      }
+    }
+    if (candidate == null) {
+      return;
+    }
+    String other = candidate.getSource().getName();
+    int otherCol = occKeys.get(other);
+    Set<String> here = values(source, column(columns, "occurrenceID"));
+    Set<String> there = values(candidate.getSource(), otherCol);
+    if (here == null || there == null || there.isEmpty()) {
+      return;
+    }
+    List<String> missing = there.stream().filter(v -> !here.contains(v)).limit(3).toList();
+    if (missing.isEmpty()) {
+      identificationToLink = candidate;
+      identificationToLinkColumn = sourceColumns.get(other).get(otherCol);
+      idS.checked = false;
+      idS.getNotes().add(new String[] {"manage.tables.note.identification.linkInstead", other});
+    } else {
+      idS.getNotes().add(new String[] {"manage.tables.note.identification.cantLink", other, String.join(", ", missing)});
+    }
+  }
+
+  /**
+   * @return the clean values of a source column, every row read; null if the source can't be read
+   */
+  private Set<String> values(Source s, int col) {
+    Set<String> out = new HashSet<>();
+    try (ClosableReportingIterator<String[]> iter = sourceManager.rowIterator(s)) {
+      while (iter.hasNext()) {
+        String[] row = iter.next();
+        String v = row == null || iter.hasRowError() ? null : DataPackageRowBuilder.clean(value(row, col));
+        if (v != null) {
+          out.add(v);
+        }
+      }
+    } catch (Exception e) {
+      LOG.warn("Couldn't read source {} to link identifications to analyses: {}", s.getName(), e.getMessage());
+      return null;
+    }
+    return out;
+  }
+
+  private Suggestion suggestion(String id) {
+    return suggestions.stream().filter(sg -> id.equals(sg.getId())).findFirst().orElse(null);
+  }
+
+  private static boolean isTable(DataPackageMapping m, String table) {
+    return m.getDataPackageTableSchemaName() != null && table.equals(m.getDataPackageTableSchemaName().getName());
+  }
+
+  /**
+   * @return a note or caution in words: its text key, then the parameters
+   */
+  public String text(String[] note) {
+    return getText(note[0], Arrays.copyOfRange(note, 1, note.length));
+  }
+
+  /**
+   * @return the other source of the identifications that can be linked to the analyses, null if none
+   */
+  public String getIdentificationToLinkSource() {
+    return identificationToLink == null ? null : identificationToLink.getSource().getName();
   }
 
   // ---------- helpers ----------
@@ -1005,8 +1440,11 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     DataPackageRowMode mode = m.getRowModeOrDefault();
     return switch (mode) {
       case ROW -> getText("manage.tables.rule.ROW");
-      // named by where the key comes from: "one row per different eventID", not by the key field
-      case DISTINCT -> getText("manage.tables.rule.DISTINCT", new String[] {keySource(m)});
+      // named by where the key comes from: "one row per different eventID", not by the key field; protocols by what
+      // they are, their key is made from too many columns to name
+      case DISTINCT -> isProtocolCode(m, m.getMergeKey())
+          ? getText("manage.tables.rule.protocol")
+          : getText("manage.tables.rule.DISTINCT", new String[] {keySource(m)});
       case ITEMS -> {
         List<String> lists = m.getSplitColumns() == null ? List.of()
             : m.getSplitColumns().stream().map(c -> c < columns.size() ? columns.get(c) : "#" + c).toList();
@@ -1022,7 +1460,12 @@ public class DataPackageTablesAction extends ManagerBaseAction {
     if (fm != null && fm.getValueKind() == null && fm.getIndex() != null && fm.getIndex() < columns.size()) {
       return columns.get(fm.getIndex());
     }
-    if (fm != null && fm.getValueKind() == DataPackageValueKind.TEMPLATE && fm.getTemplate() != null) {
+    if (fm != null && fm.getValueKind() == DataPackageValueKind.ID && fm.getIndex() != null
+        && fm.getIndex() < columns.size()) {
+      return columns.get(fm.getIndex());
+    }
+    if (fm != null && (fm.getValueKind() == DataPackageValueKind.TEMPLATE || fm.getValueKind() == DataPackageValueKind.CODE)
+        && fm.getTemplate() != null) {
       return fm.getTemplate().replaceAll("[{}]", "").trim().replaceAll("\\s+", " + ");
     }
     return StringUtils.defaultString(m.getMergeKey());
@@ -1086,10 +1529,21 @@ public class DataPackageTablesAction extends ManagerBaseAction {
           ? columns.get(fm.getIndex()) : getText("manage.tables.field.listItem")});
       case LINK -> getText("manage.tables.field.link", new String[] {linkTable(m, field)});
       case TEMPLATE -> getText("manage.tables.field.template", new String[] {StringUtils.defaultString(fm.getTemplate())});
+      case CODE -> isProtocolCode(m, field) ? getText("manage.tables.field.code.protocol")
+          : getText("manage.tables.field.id", new String[] {StringUtils.defaultString(fm.getTemplate())
+              .replaceAll("[{}]", "").trim().replaceAll("\\s+", " + ")});
       case PAIRED -> getText("manage.tables.field.paired", new String[] {fm.getPairColumns() == null ? ""
           : fm.getPairColumns().stream().filter(Objects::nonNull).map(c -> c < columns.size() ? columns.get(c) : "#" + c)
               .collect(Collectors.joining(", "))});
     };
+  }
+
+  /**
+   * @return true for the protocol key made from the protocol columns, which the text on the card lists
+   */
+  private static boolean isProtocolCode(DataPackageMapping m, String field) {
+    DataPackageFieldMapping fm = field == null ? null : m.getField(field);
+    return isTable(m, MOLECULAR_PROTOCOL) && fm != null && fm.getValueKind() == DataPackageValueKind.CODE;
   }
 
   private static String linkTarget(DataPackageMapping m, String field) {

@@ -94,7 +94,7 @@ $(function () {
 
     function renderGen($gen) {
         var kind = $gen.find('.mp-gen-kind').val() || '';
-        $gen.find('.mp-gen-tpl').prop('hidden', kind !== 'TEMPLATE');
+        $gen.find('.mp-gen-tpl').prop('hidden', kind !== 'TEMPLATE' && kind !== 'CODE');
         $gen.find('[data-kind-help]').each(function () {
             $(this).prop('hidden', $(this).attr('data-kind-help') !== kind);
         });

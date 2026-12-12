@@ -493,6 +493,124 @@ public class DataPackageTablesActionTest {
     assertNull(ev.getParentMissing());
   }
 
+  @Test
+  public void testDnaTablesFromAFlatSource() {
+    TextFileSource source = new TextFileSource();
+    source.setName("edna.csv");
+    List<String> columns = List.of("occurrenceID", "eventID", "scientificName", "organismQuantity", "organismQuantityType",
+        "DNA_sequence", "target_gene", "pcr_primer_forward");
+    List<String[]> sample = List.of(
+        new String[] {"O1", "E1", "Salmo trutta", "120", "DNA sequence reads", "ACGT", "COI", "GGTCAAC"},
+        new String[] {"O2", "E1", "Esox lucius", "7", "DNA sequence reads", "TTGA", "COI", "GGTCAAC"},
+        new String[] {"O3", "E2", "Salmo trutta", "33", "DNA sequence reads", "ACGT", "COI", "GGTCAAC"});
+    Map<String, DataPackageTablesAction.Suggestion> byId = byId(source, columns, sample);
+
+    // one sequence per different sequence, keyed by a code made from it
+    DataPackageTablesAction.Suggestion seq = byId.get("nucleotide-sequence");
+    assertEquals(2, seq.getRows());
+    assertEquals(DataPackageValueKind.ID, seq.getMapping().getField("nucleotideSequence_pk").getValueKind());
+    assertEquals(5, seq.getMapping().getField("nucleotideSequence_pk").getIndex());
+    assertEquals(5, seq.getMapping().getField("sequence").getIndex());
+
+    // one protocol per different set of protocol values; the sequence isn't one of them
+    DataPackageTablesAction.Suggestion protocol = byId.get("molecular-protocol");
+    assertEquals(1, protocol.getRows());
+    DataPackageFieldMapping prPk = protocol.getMapping().getField("molecularProtocol_pk");
+    assertEquals(DataPackageValueKind.CODE, prPk.getValueKind());
+    assertEquals("{target_gene} {pcr_primer_forward}", prPk.getTemplate());
+    assertNull(protocol.getMapping().getField("sequence").getIndex());
+    assertEquals("manage.tables.why.protocol", protocol.getWhyKey());
+
+    // one analysis per row, keyed by the occurrence, linked to the sequence, protocol and event, with its reads
+    DataPackageTablesAction.Suggestion analysis = byId.get("nucleotide-analysis");
+    assertEquals(3, analysis.getRows());
+    DataPackageMapping an = analysis.getMapping();
+    assertEquals(DataPackageValueKind.TEMPLATE, an.getField("nucleotideAnalysis_pk").getValueKind());
+    assertEquals("{occurrenceID}-dna", an.getField("nucleotideAnalysis_pk").getTemplate());
+    assertEquals(DataPackageValueKind.LINK, an.getField("molecularProtocol_fk").getValueKind());
+    assertEquals(DataPackageValueKind.LINK, an.getField("nucleotideSequence_fk").getValueKind());
+    assertEquals(DataPackageValueKind.LINK, an.getField("event_fk").getValueKind());
+    assertEquals(3, an.getField("readCount").getIndex());
+    assertTrue(analysis.getNotes().isEmpty());
+
+    // the identification links the occurrence to them, so it's ticked
+    DataPackageTablesAction.Suggestion id = byId.get("identification");
+    assertTrue(id.isChecked());
+    assertEquals("manage.tables.why.identification.dna", id.getWhyKey());
+    assertEquals(DataPackageValueKind.LINK, id.getMapping().getField("nucleotideAnalysis_fk").getValueKind());
+    assertEquals(DataPackageValueKind.LINK, id.getMapping().getField("nucleotideSequence_fk").getValueKind());
+    // the occurrence table is still there, and nothing is left unused
+    assertTrue(byId.containsKey("occurrence"));
+    assertEquals(List.of(), DataPackageTablesAction.unused(columns,
+        byId.values().stream().map(DataPackageTablesAction.Suggestion::getMapping).toList()));
+  }
+
+  @Test
+  public void testDnaOnlySource() {
+    TextFileSource source = new TextFileSource();
+    source.setName("dna");
+    List<String> columns = List.of("occurrenceID", "DNA_sequence", "env_medium");
+    List<String[]> sample = List.of(
+        new String[] {"741911:UM_ASV000003", "ACGT", "water"},
+        new String[] {"741911:UM_ASV000004", "TTGA", "water"});
+    assertTrue(DataPackageTablesAction.isDnaOnly(schema(), columns, 0, 1));
+    Map<String, DataPackageTablesAction.Suggestion> byId = byId(source, columns, sample);
+
+    // only the DNA tables and the identification linking them to the occurrences of another source
+    assertEquals(Set.of("nucleotide-sequence", "molecular-protocol", "nucleotide-analysis", "identification"), byId.keySet());
+    DataPackageMapping id = byId.get("identification").getMapping();
+    assertEquals("manage.tables.why.identification.dnaOnly", byId.get("identification").getWhyKey());
+    assertEquals("{occurrenceID}-dna-id", id.getField("identification_pk").getTemplate());
+    assertNull(id.getField("occurrence_fk").getValueKind());
+    assertEquals(0, id.getField("occurrence_fk").getIndex());
+    assertEquals(DataPackageValueKind.LINK, id.getField("nucleotideAnalysis_fk").getValueKind());
+    assertEquals(2, byId.get("identification").getRows());
+    // no event to link to
+    assertNull(byId.get("nucleotide-analysis").getMapping().getField("event_fk").getIndex());
+  }
+
+  @Test
+  public void testDnaOnlySourceWithoutProtocolColumns() {
+    TextFileSource source = new TextFileSource();
+    source.setName("dna");
+    List<String> columns = List.of("occurrenceID", "DNA_sequence");
+    List<String[]> sample = List.of(new String[] {"O1", "ACGT"}, new String[] {"O2", "TTGA"});
+    DataPackageTablesAction.Suggestion protocol = byId(source, columns, sample).get("molecular-protocol");
+    // one protocol for every row, its ID asked for
+    assertEquals("manage.tables.why.protocol.one", protocol.getWhyKey());
+    assertEquals(1, protocol.getRows());
+    assertEquals("molecularProtocol_pk", protocol.getAsks().get(0).getField());
+    assertEquals("dna", protocol.getAsks().get(0).getValue());
+  }
+
+  @Test
+  public void testSourceWithOccurrenceDataIsNotDnaOnly() {
+    assertFalse(DataPackageTablesAction.isDnaOnly(schema(), List.of("occurrenceID", "DNA_sequence", "scientificName"), 0, 1));
+    // the links to events and samples don't count
+    assertTrue(DataPackageTablesAction.isDnaOnly(schema(), List.of("occurrenceID", "DNA_sequence", "eventID"), 0, 1));
+  }
+
+  @Test
+  public void testDnaRowsSharingAnOccurrence() {
+    TextFileSource source = new TextFileSource();
+    source.setName("dna");
+    List<String> columns = List.of("occurrenceID", "DNA_sequence");
+    List<String[]> sample = List.of(new String[] {"O1", "ACGT"}, new String[] {"O1", "TTGA"});
+    Map<String, DataPackageTablesAction.Suggestion> byId = byId(source, columns, sample);
+    // "{occurrenceID}-dna" wouldn't be different on every row: a code made from the occurrence and the sequence
+    DataPackageTablesAction.Suggestion analysis = byId.get("nucleotide-analysis");
+    assertEquals(DataPackageValueKind.CODE, analysis.getMapping().getField("nucleotideAnalysis_pk").getValueKind());
+    assertEquals("{occurrenceID} {DNA_sequence}", analysis.getMapping().getField("nucleotideAnalysis_pk").getTemplate());
+    assertEquals("manage.tables.note.analysis.notUnique", analysis.getNotes().get(0)[0]);
+    assertEquals(DataPackageValueKind.CODE, byId.get("identification").getMapping().getField("identification_pk").getValueKind());
+  }
+
+  private static Map<String, DataPackageTablesAction.Suggestion> byId(TextFileSource source, List<String> columns,
+                                                                     List<String[]> sample) {
+    return DataPackageTablesAction.suggest(schema(), source, columns, sample).stream()
+        .collect(Collectors.toMap(DataPackageTablesAction.Suggestion::getId, x -> x));
+  }
+
   private static DataPackageTablesAction.Suggestion event(TextFileSource source, List<String> columns,
                                                           List<String[]> sample) {
     return DataPackageTablesAction.suggest(schema(), source, columns, sample).stream()
@@ -507,7 +625,7 @@ public class DataPackageTablesActionTest {
         "locality", "recordedBy", "recordedBy_fk", "recordedByID", "parentEvent_fk"), Set.of("event_pk", "eventCategory"));
     event.setForeignKeys(List.of(fk("parentEvent_fk", "", "event_pk")));
     DataPackageTableSchema occurrence = table("occurrence", "occurrence_pk",
-        List.of("occurrence_pk", "occurrenceID", "event_fk", "occurrenceStatus", "scientificName", "organismQuantity",
+        List.of("occurrence_pk", "occurrenceID", "event_fk", "occurrenceStatus", "scientificName", "organismQuantity", "organismQuantityType",
             "identifiedBy", "identifiedByID"), Set.of("occurrence_pk", "event_fk", "occurrenceStatus"));
     occurrence.setForeignKeys(List.of(fk("event_fk", "event", "event_pk")));
     DataPackageTableSchema agent = table("agent", "agent_pk", List.of("agent_pk", "agentID", "preferredAgentName"), Set.of("agent_pk"));
@@ -528,15 +646,32 @@ public class DataPackageTablesActionTest {
     materialRole.setForeignKeys(List.of(fk("materialEntity_fk", "material", "materialEntity_pk"),
         fk("agent_fk", "agent", "agent_pk")));
     DataPackageTableSchema identification = table("identification", "identification_pk",
-        List.of("identification_pk", "occurrence_fk", "materialEntity_fk", "scientificName"), Set.of("identification_pk"));
+        List.of("identification_pk", "occurrence_fk", "materialEntity_fk", "nucleotideAnalysis_fk", "nucleotideSequence_fk",
+            "scientificName"), Set.of("identification_pk"));
     identification.setForeignKeys(List.of(fk("occurrence_fk", "occurrence", "occurrence_pk"),
+        fk("materialEntity_fk", "material", "materialEntity_pk"),
+        fk("nucleotideAnalysis_fk", "nucleotide-analysis", "nucleotideAnalysis_pk"),
+        fk("nucleotideSequence_fk", "nucleotide-sequence", "nucleotideSequence_pk")));
+    DataPackageTableSchema sequence = table("nucleotide-sequence", "nucleotideSequence_pk",
+        List.of("nucleotideSequence_pk", "nucleotideSequenceID", "sequence"), Set.of("nucleotideSequence_pk"));
+    // as in 1.0, the protocol has a sequence field too
+    DataPackageTableSchema protocol = table("molecular-protocol", "molecularProtocol_pk",
+        List.of("molecularProtocol_pk", "molecularProtocolID", "target_gene", "pcr_primer_forward", "env_medium", "sequence"),
+        Set.of("molecularProtocol_pk"));
+    DataPackageTableSchema analysis = table("nucleotide-analysis", "nucleotideAnalysis_pk",
+        List.of("nucleotideAnalysis_pk", "event_fk", "molecularProtocol_fk", "nucleotideSequence_fk", "materialEntity_fk",
+            "readCount", "processedTotalReadCount"), Set.of("nucleotideAnalysis_pk", "molecularProtocol_fk"));
+    analysis.setForeignKeys(List.of(fk("event_fk", "event", "event_pk"),
+        fk("molecularProtocol_fk", "molecular-protocol", "molecularProtocol_pk"),
+        fk("nucleotideSequence_fk", "nucleotide-sequence", "nucleotideSequence_pk"),
         fk("materialEntity_fk", "material", "materialEntity_pk")));
     DataPackageTableSchema survey = table("survey", "survey_pk",
         List.of("survey_pk", "surveyID", "event_fk", "sampleSizeValue", "sampleSizeUnit", "identifiedBy"),
         Set.of("survey_pk", "event_fk"));
     survey.setForeignKeys(List.of(fk("event_fk", "event", "event_pk")));
     return DataPackageSchema.builder().name("dwc-dp").version("1.0")
-        .tableSchemas(Set.of(event, occurrence, agent, role, eventRole, material, materialRole, identification, survey))
+        .tableSchemas(Set.of(event, occurrence, agent, role, eventRole, material, materialRole, identification, survey,
+            sequence, protocol, analysis))
         .build();
   }
 

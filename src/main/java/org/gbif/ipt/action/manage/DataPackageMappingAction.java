@@ -228,7 +228,7 @@ public class DataPackageMappingAction extends ManagerBaseAction implements Valid
       DataPackageValueKind kind = EnumUtils.getEnum(DataPackageValueKind.class,
           StringUtils.trimToNull(req.getParameter("valueKind_" + i)));
       fm.setValueKind(kind);
-      fm.setTemplate(kind == DataPackageValueKind.TEMPLATE ? StringUtils.trimToNull(req.getParameter("template_" + i)) : null);
+      fm.setTemplate(kind == DataPackageValueKind.TEMPLATE || kind == DataPackageValueKind.CODE ? StringUtils.trimToNull(req.getParameter("template_" + i)) : null);
       // PAIRED: pair_N_K is the list matching the K-th list column, one select per list column the page shows
       List<Integer> pairs = null;
       if (kind == DataPackageValueKind.PAIRED) {

@@ -41,7 +41,7 @@ public class DataPackageFieldMapping implements Serializable, Comparable<DataPac
   private Map<String, String> translation;
   // a generated value instead of the column or fixed value; null: the column or fixed value
   private DataPackageValueKind valueKind;
-  // TEMPLATE: e.g. "{occurrenceID}-id"
+  // TEMPLATE and CODE: e.g. "{occurrenceID}-id"
   private String template;
   // PAIRED: per list column of the mapping (same order), the column holding the matching list; null where there's none
   private List<Integer> pairColumns;

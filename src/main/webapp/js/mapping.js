@@ -135,7 +135,7 @@
             else if (g === 'PAIRED') {
                 // looked up each time: js/dp-rows.js redraws them as the lists in Rows change
                 if (rowMode() === 'ITEMS') f.$row.find('.mp-gen-pairs select').each(function () { if (this.value !== '') add(+this.value); });
-            } else if (g === 'TEMPLATE') {
+            } else if (g === 'TEMPLATE' || g === 'CODE') {
                 String(f.$tpl.val() || '').replace(/\{([^{}]+)\}/g, function (m, name) {
                     if (name === 'item' || name === 'position') listCols().forEach(add);
                     else add(columns.indexOf(name));
