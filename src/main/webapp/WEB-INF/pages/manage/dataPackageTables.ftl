@@ -135,7 +135,9 @@
                         </div>
                     </#if>
                 </div>
-                <p class="text-smaller text-muted mt-3"><@s.text name="manage.tables.after"/></p>
+                <p class="text-smaller text-muted mt-3 mb-1"><@s.text name="manage.tables.after"/></p>
+                <#-- tables the split doesn't suggest: source + table pairs on Map tables, this source preselected -->
+                <p class="text-smaller text-muted"><@s.text name="manage.tables.other"><@s.param><a href="dataPackageMappingSourceNew.do?r=${resource.shortname}&id=${resource.dataPackageIdentifier?url}&how=PICK&from=${source.name?url}"><@s.text name="manage.mapping.new.PICK"/></a></@s.param></@s.text></p>
             </#if>
         </div>
     </div>
