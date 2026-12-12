@@ -29,7 +29,7 @@ public enum DataPackageValueKind {
   TEMPLATE,
   /**
    * an identifier made from a template's text, as {@link #ID} makes one from a value: a key from several columns, e.g.
-   * "{target_gene} {pcr_primer_forward}"
+   * "{target_gene} | {pcr_primer_forward}"
    */
   CODE,
   /**

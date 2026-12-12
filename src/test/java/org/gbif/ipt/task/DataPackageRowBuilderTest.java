@@ -290,6 +290,16 @@ public class DataPackageRowBuilderTest {
   }
 
   @Test
+  public void testCodeSeparatorKeepsEmptyColumnsApart() {
+    DataPackageFieldMapping pk = kind("agent_pk", DataPackageValueKind.CODE);
+    pk.setTemplate("{eventID} | {recordedBy}");
+    DataPackageMapping agent = mapping("agent", source, pk);
+    DataPackageRowBuilder b = new DataPackageRowBuilder(agent, List.of("agent_pk"), List.of(agent), COLUMNS);
+    // a value in one column or the other isn't the same text: with a space only, both would be "COI"
+    assertNotEquals(b.build(new String[] {"O1", "COI", ""}).get(0)[0], b.build(new String[] {"O1", "", "COI"}).get(0)[0]);
+  }
+
+  @Test
   public void testConstantFillsEmptyAndMissingCells() {
     DataPackageFieldMapping name = column("preferredAgentName", 2);
     name.setDefaultValue("unknown");

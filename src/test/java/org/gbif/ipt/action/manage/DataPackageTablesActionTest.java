@@ -517,7 +517,7 @@ public class DataPackageTablesActionTest {
     assertEquals(1, protocol.getRows());
     DataPackageFieldMapping prPk = protocol.getMapping().getField("molecularProtocol_pk");
     assertEquals(DataPackageValueKind.CODE, prPk.getValueKind());
-    assertEquals("{target_gene} {pcr_primer_forward}", prPk.getTemplate());
+    assertEquals("{target_gene} | {pcr_primer_forward}", prPk.getTemplate());
     assertNull(protocol.getMapping().getField("sequence").getIndex());
     assertEquals("manage.tables.why.protocol", protocol.getWhyKey());
 
@@ -600,7 +600,9 @@ public class DataPackageTablesActionTest {
     // "{occurrenceID}-dna" wouldn't be different on every row: a code made from the occurrence and the sequence
     DataPackageTablesAction.Suggestion analysis = byId.get("nucleotide-analysis");
     assertEquals(DataPackageValueKind.CODE, analysis.getMapping().getField("nucleotideAnalysis_pk").getValueKind());
-    assertEquals("{occurrenceID} {DNA_sequence}", analysis.getMapping().getField("nucleotideAnalysis_pk").getTemplate());
+    assertEquals("{occurrenceID} | {DNA_sequence}", analysis.getMapping().getField("nucleotideAnalysis_pk").getTemplate());
+    // the card names its columns only
+    assertEquals("occurrenceID + DNA_sequence", DataPackageTablesAction.templateColumns("{occurrenceID} | {DNA_sequence}"));
     assertEquals("manage.tables.note.analysis.notUnique", analysis.getNotes().get(0)[0]);
     assertEquals(DataPackageValueKind.CODE, byId.get("identification").getMapping().getField("identification_pk").getValueKind());
   }

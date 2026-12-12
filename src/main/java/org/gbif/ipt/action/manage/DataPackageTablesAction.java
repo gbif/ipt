@@ -125,6 +125,9 @@ public class DataPackageTablesAction extends ManagerBaseAction {
   private static final List<String> DNA_LINK_TERMS = List.of("eventID", MATERIAL_SAMPLE_ID);
 
   private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}]+)}");
+  // between the columns of a code's text: spaces alone are trimmed and merged, so "COI" with an empty column after it
+  // would be the same text as "COI" after an empty column before it
+  private static final String CODE_SEPARATOR = " | ";
 
   private final DataPackageSchemaManager schemaManager;
   private final SourceManager sourceManager;
@@ -835,7 +838,7 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       if (prPk != null) {
         prPk.setIndex(null);
         prPk.setValueKind(DataPackageValueKind.CODE);
-        prPk.setTemplate(protoCols.stream().map(c -> "{" + columns.get(c) + "}").collect(Collectors.joining(" ")));
+        prPk.setTemplate(codeTemplate(protoCols.stream().map(columns::get).toList()));
       }
       prS = new Suggestion(MOLECULAR_PROTOCOL, pr, true, "manage.tables.why.protocol", protoNames);
     } else {
@@ -881,7 +884,26 @@ public class DataPackageTablesAction extends ManagerBaseAction {
    * occurrence and sequence, for a code
    */
   static String analysisKey(String occ, String seq, boolean onePerOcc) {
-    return onePerOcc ? "{" + occ + "}-dna" : "{" + occ + "} {" + seq + "}";
+    return onePerOcc ? "{" + occ + "}-dna" : codeTemplate(List.of(occ, seq));
+  }
+
+  /**
+   * @return the text of a code made from columns, e.g. "{target_gene} | {pcr_primer_forward}"
+   */
+  static String codeTemplate(List<String> columnNames) {
+    return columnNames.stream().map(n -> "{" + n + "}").collect(Collectors.joining(CODE_SEPARATOR));
+  }
+
+  /**
+   * @return the columns a template names, e.g. "target_gene + pcr_primer_forward"
+   */
+  static String templateColumns(String template) {
+    List<String> names = new ArrayList<>();
+    Matcher matcher = PLACEHOLDER.matcher(StringUtils.defaultString(template));
+    while (matcher.find()) {
+      names.add(matcher.group(1));
+    }
+    return String.join(" + ", names);
   }
 
   /**
@@ -1140,7 +1162,10 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       resource.setMappingsModified(new Date());
       saveResource();
     }
-    addActionMessage(getAlertText("manage.tables.created", String.valueOf(created)));
+    // only linking: no "Mappings created: 0" next to it
+    if (created > 0 || !linked) {
+      addActionMessage(getAlertText("manage.tables.created", String.valueOf(created)));
+    }
     if (linked) {
       addActionMessage(getAlertText("manage.tables.linked", identificationToLink.getSource().getName()));
     }
@@ -1464,9 +1489,11 @@ public class DataPackageTablesAction extends ManagerBaseAction {
         && fm.getIndex() < columns.size()) {
       return columns.get(fm.getIndex());
     }
-    if (fm != null && (fm.getValueKind() == DataPackageValueKind.TEMPLATE || fm.getValueKind() == DataPackageValueKind.CODE)
-        && fm.getTemplate() != null) {
+    if (fm != null && fm.getValueKind() == DataPackageValueKind.TEMPLATE && fm.getTemplate() != null) {
       return fm.getTemplate().replaceAll("[{}]", "").trim().replaceAll("\\s+", " + ");
+    }
+    if (fm != null && fm.getValueKind() == DataPackageValueKind.CODE && fm.getTemplate() != null) {
+      return templateColumns(fm.getTemplate());
     }
     return StringUtils.defaultString(m.getMergeKey());
   }
@@ -1530,8 +1557,7 @@ public class DataPackageTablesAction extends ManagerBaseAction {
       case LINK -> getText("manage.tables.field.link", new String[] {linkTable(m, field)});
       case TEMPLATE -> getText("manage.tables.field.template", new String[] {StringUtils.defaultString(fm.getTemplate())});
       case CODE -> isProtocolCode(m, field) ? getText("manage.tables.field.code.protocol")
-          : getText("manage.tables.field.id", new String[] {StringUtils.defaultString(fm.getTemplate())
-              .replaceAll("[{}]", "").trim().replaceAll("\\s+", " + ")});
+          : getText("manage.tables.field.id", new String[] {templateColumns(fm.getTemplate())});
       case PAIRED -> getText("manage.tables.field.paired", new String[] {fm.getPairColumns() == null ? ""
           : fm.getPairColumns().stream().filter(Objects::nonNull).map(c -> c < columns.size() ? columns.get(c) : "#" + c)
               .collect(Collectors.joining(", "))});

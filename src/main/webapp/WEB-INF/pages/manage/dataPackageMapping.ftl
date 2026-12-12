@@ -111,7 +111,7 @@
                     <option value="ID" data-desc="<@s.text name='manage.mapping.gen.ID.desc'/>"<#if gen == "ID"> selected</#if>><@s.text name="manage.mapping.gen.ID"/></option>
                     <#if fk?has_content><option value="LINK" data-desc="<@s.text name='manage.mapping.gen.LINK.desc'><@s.param>${fk?keep_before_last(".")}</@s.param></@s.text>"<#if gen == "LINK"> selected</#if>><@s.text name="manage.mapping.gen.LINK"><@s.param>${fk?keep_before_last(".")}</@s.param></@s.text></option></#if>
                     <option value="TEMPLATE" data-desc="<@s.text name='manage.mapping.gen.TEMPLATE.desc'><@s.param>{occurrenceID}-id</@s.param></@s.text>"<#if gen == "TEMPLATE"> selected</#if>><@s.text name="manage.mapping.gen.TEMPLATE"/></option>
-                    <option value="CODE" data-desc="<@s.text name='manage.mapping.gen.CODE.desc'><@s.param>{target_gene} {pcr_primer_forward}</@s.param></@s.text>"<#if gen == "CODE"> selected</#if>><@s.text name="manage.mapping.gen.CODE"/></option>
+                    <option value="CODE" data-desc="<@s.text name='manage.mapping.gen.CODE.desc'><@s.param>{target_gene} | {pcr_primer_forward}</@s.param></@s.text>"<#if gen == "CODE"> selected</#if>><@s.text name="manage.mapping.gen.CODE"/></option>
                     <option value="PAIRED" data-lists data-desc="<@s.text name='manage.mapping.gen.PAIRED.desc'/>"<#if gen == "PAIRED"> selected</#if>><@s.text name="manage.mapping.gen.PAIRED"/></option>
                 </select>
                 <input id="fTpl${i?c}" class="form-control form-control-sm mp-gen-tpl" name="template_${i?c}" value="${fm.template!}" placeholder="{column name}" aria-label="${label}: <@s.text name='manage.mapping.gen.text'/>"<#if gen != "TEMPLATE" && gen != "CODE"> hidden</#if>/>
@@ -146,7 +146,7 @@
                     </#if>
                 </div>
                 <div class="mp-gen-help" data-kind-help="TEMPLATE"<#if gen != "TEMPLATE"> hidden</#if>><@s.text name="manage.mapping.gen.TEMPLATE.help"><@s.param>{occurrenceID}-id, {item}, {position}</@s.param></@s.text></div>
-                <div class="mp-gen-help" data-kind-help="CODE"<#if gen != "CODE"> hidden</#if>><@s.text name="manage.mapping.gen.CODE.help"><@s.param>{target_gene} {pcr_primer_forward}</@s.param></@s.text></div>
+                <div class="mp-gen-help" data-kind-help="CODE"<#if gen != "CODE"> hidden</#if>><@s.text name="manage.mapping.gen.CODE.help"><@s.param>{target_gene} | {pcr_primer_forward}</@s.param></@s.text></div>
             </div>
             <button type="button" class="ov-link-btn mp-gen-open"<#if showGen> hidden</#if>><@s.text name="manage.mapping.gen.open"/></button>
         </div>
