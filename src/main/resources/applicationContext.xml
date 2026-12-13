@@ -284,6 +284,9 @@
     <constructor-arg ref="resourceManager"/>
   </bean>
 
+  <!-- pauses logging in to an account after repeated failed attempts -->
+  <bean id="loginThrottle" class="org.gbif.ipt.service.admin.LoginThrottle"/>
+
   <!-- health checks: GBIF services and public access run in the background about twice a day -->
   <bean id="healthService" class="org.gbif.ipt.service.admin.impl.HealthServiceImpl"
         init-method="start" destroy-method="stop">

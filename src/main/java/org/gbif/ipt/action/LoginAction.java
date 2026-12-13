@@ -16,6 +16,7 @@ package org.gbif.ipt.action;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.User;
+import org.gbif.ipt.service.admin.LoginThrottle;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.struts2.CsrfInterceptor;
@@ -47,6 +48,7 @@ public class LoginAction extends POSTAction {
   private static final long serialVersionUID = -863287752175768744L;
 
   private final UserAccountManager userManager;
+  private final LoginThrottle loginThrottle;
 
   @Getter
   private String redirectUrl;
@@ -63,9 +65,11 @@ public class LoginAction extends POSTAction {
       SimpleTextProvider textProvider,
       AppConfig cfg,
       RegistrationManager registrationManager,
-      UserAccountManager userManager) {
+      UserAccountManager userManager,
+      LoginThrottle loginThrottle) {
     super(textProvider, cfg, registrationManager);
     this.userManager = userManager;
+    this.loginThrottle = loginThrottle;
   }
 
   @Override
@@ -120,6 +124,10 @@ public class LoginAction extends POSTAction {
       if (!CsrfTokenUtils.matches((String) session.get(Constants.SESSION_CSRF_TOKEN), csrfToken)) {
         LOG.warn("Login rejected: missing or wrong CSRF token, e.g. an expired session or a malicious attack");
         addActionError(getText("login.token.invalid"));
+      } else if (!loginThrottle.tryAttempt(email)) {
+        // checked before the password, so a paused account gives the same answer whether the password is right or not
+        addActionError(getText("login.paused"));
+        LOG.debug("Login as {} rejected: paused after repeated failed attempts", email);
       } else {
         User authUser = userManager.authenticate(email.trim(), StringUtils.trimToEmpty(password));
         if (authUser == null) {
@@ -130,6 +138,7 @@ public class LoginAction extends POSTAction {
           LOG.info("Deactivated user {} attempted to log in", email);
         } else {
           LOG.info("User {} logged in successfully", email);
+          loginThrottle.recordSuccess(email);
           authUser.setLastLoginToNow();
           userManager.save();
           logIn(authUser);

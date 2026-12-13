@@ -16,6 +16,7 @@ package org.gbif.ipt.action;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.User;
+import org.gbif.ipt.service.admin.LoginThrottle;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
@@ -37,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -53,6 +55,7 @@ public class LoginActionTest {
   private Map<String, Object> session;
   private LoginAction action;
   private User user;
+  private LoginThrottle throttle;
 
   @BeforeEach
   public void setUp() {
@@ -67,12 +70,18 @@ public class LoginActionTest {
     when(request.getSession(false)).thenReturn(httpSession);
 
     session = new HashMap<>();
-    action = new LoginAction(mock(SimpleTextProvider.class), mock(AppConfig.class), mock(RegistrationManager.class),
-        userManager);
+    throttle = new LoginThrottle();
+    action = newAction();
+  }
+
+  private LoginAction newAction() {
+    LoginAction action = new LoginAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
+        mock(RegistrationManager.class), userManager, throttle);
     action.withServletRequest(request);
     action.withSession(session);
     action.setEmail(EMAIL);
     action.setPassword(PASSWORD);
+    return action;
   }
 
   @Test
@@ -139,5 +148,26 @@ public class LoginActionTest {
     assertNull(session.get(Constants.SESSION_USER));
     assertFalse(action.getActionErrors().isEmpty());
     verify(userManager).authenticate(EMAIL, "");
+  }
+
+  /**
+   * After repeated wrong passwords the account is paused: even the right password is refused, without checking it.
+   */
+  @Test
+  public void repeatedFailuresPauseTheAccount() throws Exception {
+    for (int i = 0; i < 5; i++) {
+      LoginAction failing = newAction();
+      failing.setPassword("wrong");
+      failing.setCsrfToken(failing.getLoginToken());
+      assertEquals(BaseAction.INPUT, failing.login());
+    }
+    verify(userManager, times(5)).authenticate(EMAIL, "wrong");
+
+    LoginAction paused = newAction();
+    paused.setCsrfToken(paused.getLoginToken());
+    assertEquals(BaseAction.INPUT, paused.login());
+    assertNull(session.get(Constants.SESSION_USER));
+    assertFalse(paused.getActionErrors().isEmpty());
+    verify(userManager, never()).authenticate(EMAIL, PASSWORD);
   }
 }

@@ -39,7 +39,7 @@
             <p class="login-continue"><@s.text name="login.continueTo"><@s.param><@s.text name=continueToKey/></@s.param></@s.text></p>
         </#if>
 
-        <div class="text-smaller" role="alert">
+        <div id="action-alerts">
             <#include "/WEB-INF/pages/inc/action_alerts_messages.ftl">
             <#include "/WEB-INF/pages/inc/action_alerts_errors.ftl">
         </div>
