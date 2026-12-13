@@ -481,6 +481,10 @@ table {
     background-color: rgba(0, 0, 0, .04) !important;
 }
 
+.dropdown-item.text-gbif-danger:focus, .dropdown-item.text-gbif-danger:hover {
+    color: rgb(var(--color-gbif-danger));
+}
+
 .dropdown-item-active {
     background-color: rgba(0, 0, 0, .08);
 }
@@ -898,13 +902,13 @@ footer a {
 
 /* Links color with exception for some classes START */
 a:not(.btn, .button, .navbar-brand, .nav-link, .menu-link, .popover-link, .admin-col-listing-item, .doi, .icon-button,
-.action-link, .action-link-button, .smaller-action-link-button, .resource-table-link, .footer-link, .custom-link, .geo-add) {
+.action-link, .action-link-button, .smaller-action-link-button, .resource-table-link, .footer-link, .custom-link, .geo-add, .dropdown-item) {
     color: rgb(var(--link-color)) !important;
     text-decoration: none !important;
 }
 
-a:not(.btn, .button, .navbar-brand, .nav-link, .menu-link, .popover-link, .admin-col-listing-item, .doi, .icon-button, .action-link, .action-link-button, .smaller-action-link-button, .metadata-action-link, .resource-table-link, .footer-link, .custom-link, .geo-add):focus,
-a:not(.btn, .button, .navbar-brand, .nav-link, .menu-link, .popover-link, .admin-col-listing-item, .doi, .icon-button, .action-link, .action-link-button, .smaller-action-link-button, .metadata-action-link, .resource-table-link, .footer-link, .custom-link, .geo-add):hover {
+a:not(.btn, .button, .navbar-brand, .nav-link, .menu-link, .popover-link, .admin-col-listing-item, .doi, .icon-button, .action-link, .action-link-button, .smaller-action-link-button, .metadata-action-link, .resource-table-link, .footer-link, .custom-link, .geo-add, .dropdown-item):focus,
+a:not(.btn, .button, .navbar-brand, .nav-link, .menu-link, .popover-link, .admin-col-listing-item, .doi, .icon-button, .action-link, .action-link-button, .smaller-action-link-button, .metadata-action-link, .resource-table-link, .footer-link, .custom-link, .geo-add, .dropdown-item):hover {
     color: rgb(var(--link-color)) !important;
     filter: brightness(0.85);
     text-decoration: underline !important;
