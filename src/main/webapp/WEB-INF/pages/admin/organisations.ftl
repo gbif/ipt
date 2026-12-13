@@ -160,11 +160,11 @@
                                     <span class="mh-muted"><@s.text name="admin.organisations.publishing.no"/></span>
                                 </#if>
                             </td>
-                            <td data-order="${o.agencyAccountPrimary?then('3', o.doiRegistrationAgency???then('2', o.associatedWithDoiRegistrationAgency?then('1', '0')))}">
+                            <td data-order="${o.agencyAccountPrimary?then('3', o.doiRegistrationAgency???then('2', (o.associatedWithDoiRegistrationAgency && activeDoiOrganisation??)?then('1', '0')))}">
                                 <#if o.doiRegistrationAgency??>
                                     DataCite<#if o.doiPrefix?has_content> <span class="mh-muted">${o.doiPrefix}</span></#if>
                                     <#if o.agencyAccountPrimary><span class="us-tag og-active"><@s.text name="admin.organisations.doiAccount.active"/></span></#if>
-                                <#elseif o.associatedWithDoiRegistrationAgency>
+                                <#elseif o.associatedWithDoiRegistrationAgency && activeDoiOrganisation??>
                                     <span class="mh-muted"><@s.text name="admin.organisations.doiAccount.shared"/></span>
                                 <#else>
                                     <span class="mh-muted">&ndash;</span>

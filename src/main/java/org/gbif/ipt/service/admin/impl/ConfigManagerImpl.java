@@ -407,8 +407,8 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   }
 
   /**
-   * Turn archival mode on or off. If being turned off, there can be no associated organisations in the IPT that
-   * has its DOI registration agency account activated to start registering DOIs for datasets.
+   * Turn archival mode on or off. It can't be turned off while a DataCite account is active, or while any resource
+   * (deleted ones too) has a DOI, whatever account is active.
    *
    * @param archivalMode true to turn on, false to turn off
    */
@@ -416,9 +416,18 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   public void setArchivalMode(boolean archivalMode) throws InvalidConfigException {
     if (!archivalMode && registrationManager.findPrimaryDoiAgencyAccount() != null) {
       throw new InvalidConfigException(TYPE.DOI_REGISTRATION_ALREADY_ACTIVATED,
-          "Cannot turn off archival mode since" + "DOI registration has been activated");
+          "Cannot turn off archival mode since DOI registration has been activated");
+    }
+    if (!archivalMode && countResourcesWithDois() > 0) {
+      throw new InvalidConfigException(TYPE.DOI_REGISTRATION_ALREADY_ACTIVATED,
+          "Cannot turn off archival mode since resources have DOIs");
     }
     cfg.setProperty(AppConfig.ARCHIVAL_MODE, Boolean.toString(archivalMode));
+  }
+
+  @Override
+  public long countResourcesWithDois() {
+    return resourceManager.list().stream().filter(r -> r.getDoi() != null).count();
   }
 
   /**

@@ -270,6 +270,8 @@ public class ConfigAction extends POSTAction {
   private Integer checkArchiving() {
     if (Boolean.FALSE.equals(archivalMode) && getDoiAccountOrganisation() != null) {
       addFieldError("archivalMode", getText("admin.error.invalidConfiguration.doiAccount.activated"));
+    } else if (Boolean.FALSE.equals(archivalMode) && getResourcesWithDois() > 0) {
+      addFieldError("archivalMode", getText("admin.error.invalidConfiguration.resourcesWithDois"));
     }
     if (!KEEP_LAST.equals(archivalKeep)) {
       return null;
@@ -403,6 +405,13 @@ public class ConfigAction extends POSTAction {
    */
   public Organisation getDoiAccountOrganisation() {
     return registrationManager.findPrimaryDoiAgencyAccount();
+  }
+
+  /**
+   * @return the number of resources, deleted ones too, with a DOI (archiving can't be turned off then)
+   */
+  public long getResourcesWithDois() {
+    return configManager.countResourcesWithDois();
   }
 
   public boolean isMailPasswordSaved() {

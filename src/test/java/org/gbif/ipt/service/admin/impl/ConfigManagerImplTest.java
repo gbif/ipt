@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.service.admin.impl;
 
+import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.ConfigWarnings;
@@ -23,6 +24,7 @@ import org.gbif.ipt.mock.MockDataDir;
 import org.gbif.ipt.mock.MockRegistrationManager;
 import org.gbif.ipt.mock.MockResourceManager;
 import org.gbif.ipt.mock.MockUserAccountManager;
+import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.admin.ConfigManager;
 import org.gbif.ipt.service.admin.DataPackageSchemaManager;
@@ -35,14 +37,18 @@ import org.gbif.utils.HttpClient;
 import org.gbif.utils.HttpUtil;
 
 import java.net.URL;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 /**
  * This class tests the relevant methods of the ConfigManagerImpl class.
@@ -56,8 +62,14 @@ public class ConfigManagerImplTest extends IptBaseTest {
    * @return a new ConfigManager instance.
    */
   private ConfigManagerImpl getConfigManager() {
+    return getConfigManager(MockResourceManager.buildMock());
+  }
+
+  /**
+   * @return a new ConfigManager instance using the given resource manager.
+   */
+  private ConfigManagerImpl getConfigManager(ResourceManager mockedResourceManager) {
     DataDir mockedDataDir = MockDataDir.buildMock();
-    ResourceManager mockedResourceManager = MockResourceManager.buildMock();
     ExtensionManager mockedExtensionManager = mock(ExtensionManager.class);
     VocabulariesManager mockedVocabularies = mock(VocabulariesManager.class);
     DataPackageSchemaManager mockedSchemaManager = mock(DataPackageSchemaManager.class);
@@ -188,5 +200,29 @@ public class ConfigManagerImplTest extends IptBaseTest {
     // Base URL invalid, since host name has an underscore "_", which violates RFC 1123 and RFC 952
     URL testURL = new URL("https://testipt1_vh.gbif.org:8080/ipt");
     assertFalse(configManager.isValidBaseUrl(testURL, null));
+  }
+
+  /**
+   * Archival mode stays on while a resource has a DOI, even with no DataCite account active (#3398).
+   */
+  @Test
+  public void testArchivalModeLockedWhileResourcesHaveDois() throws Exception {
+    Resource withDoi = new Resource();
+    withDoi.setShortname("withdoi");
+    withDoi.setDoi(new DOI("10.5072/abc"));
+    Resource withoutDoi = new Resource();
+    withoutDoi.setShortname("withoutdoi");
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(withDoi, withoutDoi));
+
+    ConfigManagerImpl configManager = getConfigManager(resourceManager);
+    configManager.setArchivalMode(true);
+    assertEquals(1, configManager.countResourcesWithDois());
+    assertThrows(InvalidConfigException.class, () -> configManager.setArchivalMode(false));
+    assertTrue(appConfig.isArchivalMode());
+
+    when(resourceManager.list()).thenReturn(List.of(withoutDoi));
+    configManager.setArchivalMode(false);
+    assertFalse(appConfig.isArchivalMode());
   }
 }

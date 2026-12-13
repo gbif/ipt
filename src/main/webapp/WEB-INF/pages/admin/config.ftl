@@ -173,12 +173,17 @@
                     <div class="ov-ch"><h2 id="st-archiving-title"><@s.text name="admin.config.section.archiving"/></h2></div>
                     <div class="ov-sub"><@s.text name="admin.config.section.archiving.help"/></div>
                     <#assign doiOrg = doiAccountOrganisation!>
+                    <#assign withDois = resourcesWithDois>
+                    <#-- locked by the saved setting, so a refused save doesn't show the switch off and unlocked -->
+                    <#assign archivalLocked = doiOrg?has_content || (withDois > 0 && cfg.archivalMode)>
                     <div class="form-check form-switch st-switch">
-                        <input class="form-check-input" type="checkbox" role="switch" id="archivalMode" name="archivalMode" value="true"<#if archivalMode!false> checked</#if><#if doiOrg?has_content> disabled</#if>>
-                        <#if !doiOrg?has_content><input type="hidden" name="archivalMode" value="false"></#if>
+                        <input class="form-check-input" type="checkbox" role="switch" id="archivalMode" name="archivalMode" value="true"<#if archivalLocked || archivalMode!false> checked</#if><#if archivalLocked> disabled</#if>>
+                        <#if !archivalLocked><input type="hidden" name="archivalMode" value="false"></#if>
                         <label class="form-check-label" for="archivalMode"><@s.text name="admin.config.archivalMode"/></label>
                         <#if doiOrg?has_content>
                             <div class="st-hint st-lock"><@icon name="lock" class="st-lock-ic"/> <@s.text name="admin.config.archivalMode.locked"><@s.param>${doiOrg.name!}</@s.param></@s.text></div>
+                        <#elseif archivalLocked>
+                            <div class="st-hint st-lock"><@icon name="lock" class="st-lock-ic"/> <@s.text name="admin.config.archivalMode.lockedDois"><@s.param>${withDois?c}</@s.param></@s.text></div>
                         <#else>
                             <div class="st-hint"><@s.text name="admin.config.archivalMode.hint"/></div>
                         </#if>

@@ -103,6 +103,12 @@ public interface ConfigManager {
   void setArchivalMode(boolean archivalMode) throws InvalidConfigException;
 
   /**
+   * @return the number of resources, deleted ones included, with a DOI. Archival mode can't be turned off while there
+   * are any, whatever DataCite account is active: each DOI points to a version whose archive must stay downloadable.
+   */
+  long countResourcesWithDois();
+
+  /**
    * Simple wrapper around AppConfig to set the IPT archival limit.
    * The modified AppConfig is not immediately persisted - remember to call save() at some point!
    */
