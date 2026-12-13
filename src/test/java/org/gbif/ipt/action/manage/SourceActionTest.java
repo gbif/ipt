@@ -33,6 +33,9 @@ import org.gbif.ipt.service.manage.SourceManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -40,12 +43,20 @@ import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Stream;
+import java.util.zip.CRC32;
+import java.util.zip.GZIPOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -459,5 +470,99 @@ public class SourceActionTest extends IptBaseTest {
     action.setRdbms("duckdb");
     action.validateHttpPostOnly();
     return action.getFieldErrors();
+  }
+
+  static Stream<Arguments> uploadedFiles() {
+    return Stream.of(
+      // tried as sources
+      Arguments.of("occurrence.csv", "id,scientificName\n1,Puma concolor\n", false),
+      Arguments.of("occurrence.txt", "id\tscientificName\n1\tPuma concolor\n", false),
+      Arguments.of("occurrence.tsv", "id\tscientificName\n1\tPuma concolor\n", false),
+      Arguments.of("occurrence", "id,scientificName\n1,Puma concolor\n", false),
+      Arguments.of("occurrence.dat", "id;scientificName\n1;Puma concolor\n", false),
+      Arguments.of("notes.csv", "<b>id</b>,name\n1,x\n", false),
+      Arguments.of("data.xlsx", "not really excel", false),
+      // refused
+      Arguments.of("occurrence.xml", "<?xml version=\"1.0\"?><records><record id=\"1\"/></records>", true),
+      Arguments.of("eml.xml", "<eml:eml xmlns:eml=\"https://eml.ecoinformatics.org/eml-2.2.0\"></eml:eml>", true),
+      Arguments.of("page.html", "<!DOCTYPE html><html><head><title>x</title></head><body></body></html>", true),
+      Arguments.of("page.htm", "<html><body>x</body></html>", true),
+      Arguments.of("records.json", "[{\"id\": 1}]", true),
+      Arguments.of("report.pdf", "%PDF-1.4\n%\n", true)
+    );
+  }
+
+  @ParameterizedTest
+  @MethodSource("uploadedFiles")
+  public void testUnsupportedUploadFormat(String fileName, String content, boolean unsupported, @TempDir Path dir)
+      throws IOException {
+    // uploads arrive as temp files with their own names
+    Path file = dir.resolve("upload_123.tmp");
+    Files.writeString(file, content, StandardCharsets.UTF_8);
+    assertEquals(unsupported, SourceAction.isUnsupportedFormat(file.toFile(), fileName), fileName);
+  }
+
+  /**
+   * Office documents are zip containers: they're refused, while zip and gzip archives are still unpacked.
+   */
+  @Test
+  public void testUnsupportedUploadFormatOfContainers(@TempDir Path dir) throws IOException {
+    Path ods = dir.resolve("upload_1.tmp");
+    try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(ods))) {
+      // OpenDocument files start with an uncompressed mimetype entry
+      byte[] mimetype = "application/vnd.oasis.opendocument.spreadsheet".getBytes(StandardCharsets.US_ASCII);
+      ZipEntry entry = new ZipEntry("mimetype");
+      entry.setMethod(ZipEntry.STORED);
+      entry.setSize(mimetype.length);
+      CRC32 crc = new CRC32();
+      crc.update(mimetype);
+      entry.setCrc(crc.getValue());
+      zip.putNextEntry(entry);
+      zip.write(mimetype);
+      zip.closeEntry();
+      zip.putNextEntry(new ZipEntry("content.xml"));
+      zip.write("<office:document-content/>".getBytes(StandardCharsets.UTF_8));
+      zip.closeEntry();
+    }
+    assertTrue(SourceAction.isUnsupportedFormat(ods.toFile(), "table.ods"));
+
+    Path docx = dir.resolve("upload_2.tmp");
+    try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(docx))) {
+      zip.putNextEntry(new ZipEntry("[Content_Types].xml"));
+      zip.write("<Types/>".getBytes(StandardCharsets.UTF_8));
+      zip.closeEntry();
+      zip.putNextEntry(new ZipEntry("word/document.xml"));
+      zip.write("<w:document/>".getBytes(StandardCharsets.UTF_8));
+      zip.closeEntry();
+    }
+    assertTrue(SourceAction.isUnsupportedFormat(docx.toFile(), "report.docx"));
+
+    Path archive = dir.resolve("upload_3.tmp");
+    try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(archive))) {
+      zip.putNextEntry(new ZipEntry("occurrence.csv"));
+      zip.write("id\n1\n".getBytes(StandardCharsets.UTF_8));
+      zip.closeEntry();
+    }
+    assertFalse(SourceAction.isUnsupportedFormat(archive.toFile(), "data.zip"));
+
+    Path gzip = dir.resolve("upload_4.tmp");
+    try (GZIPOutputStream out = new GZIPOutputStream(Files.newOutputStream(gzip))) {
+      out.write("id\n1\n".getBytes(StandardCharsets.UTF_8));
+    }
+    assertFalse(SourceAction.isUnsupportedFormat(gzip.toFile(), "occurrence.csv.gz"));
+  }
+
+  @Test
+  public void testUnsupportedMediaTypes() {
+    assertTrue(SourceAction.isUnsupportedMediaType("image/png"));
+    assertTrue(SourceAction.isUnsupportedMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document"));
+    assertTrue(SourceAction.isUnsupportedMediaType("application/vnd.oasis.opendocument.spreadsheet"));
+    assertTrue(SourceAction.isUnsupportedMediaType("application/xhtml+xml"));
+    assertFalse(SourceAction.isUnsupportedMediaType("text/plain"));
+    assertFalse(SourceAction.isUnsupportedMediaType("text/csv"));
+    assertFalse(SourceAction.isUnsupportedMediaType("text/tab-separated-values"));
+    assertFalse(SourceAction.isUnsupportedMediaType("application/octet-stream"));
+    assertFalse(SourceAction.isUnsupportedMediaType("application/vnd.ms-excel"));
+    assertFalse(SourceAction.isUnsupportedMediaType(null));
   }
 }

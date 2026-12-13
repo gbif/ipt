@@ -40,11 +40,14 @@ import org.gbif.utils.file.CompressionUtil.UnsupportedCompressionType;
 import jakarta.activation.MimeTypeParseException;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Serial;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
@@ -234,6 +237,13 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       String contentType = StringUtils.defaultString(upload.getContentType()).toLowerCase();
       String originalName = StringUtils.trimToNull(upload.getOriginalName());
 
+      // before the compression check: office documents are zip containers too
+      if (isUnsupportedFormat(content, originalName)) {
+        addErrorHeader("manage.source.unsupportedFormat");
+        addActionError(getText("manage.source.unsupportedFormat"));
+        return ERROR;
+      }
+
       // uploaded a new file. Is it compressed?
       // application/zip, application/x-gzip
       if (isCompressed(content, contentType, originalName)) {
@@ -354,6 +364,55 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
           || lower.endsWith(".rar");
     }
     return false;
+  }
+
+  /**
+   * Whether an uploaded file is in a format that can never be read as a source: XML, HTML, JSON, PDF, images, audio,
+   * video, and office documents other than Excel. Anything else, including files that aren't recognised, is tried as
+   * delimited text, so an unusual CSV is never refused.
+   */
+  static boolean isUnsupportedFormat(File content, String originalName) {
+    if (Strings.CI.equalsAny(FilenameUtils.getExtension(originalName), "xls", "xlsx")) {
+      return false;
+    }
+
+    String mediaType;
+    // the uploaded temp file has its own name, so the original one is passed for detection
+    try (InputStream in = new BufferedInputStream(Files.newInputStream(content.toPath()))) {
+      mediaType = TIKA.detect(in, originalName);
+    } catch (IOException e) {
+      LOG.warn("Failed to detect the format of uploaded file {}, trying it as a source", originalName, e);
+      return false;
+    }
+    boolean unsupported = isUnsupportedMediaType(mediaType);
+    if (unsupported) {
+      LOG.info("Refused uploaded file {} of type {}", originalName, mediaType);
+    }
+    return unsupported;
+  }
+
+  static boolean isUnsupportedMediaType(String mediaType) {
+    if (mediaType == null) {
+      return false;
+    }
+    String type = mediaType.toLowerCase();
+    return type.startsWith("image/")
+        || type.startsWith("audio/")
+        || type.startsWith("video/")
+        || type.equals("application/xml")
+        || type.equals("text/xml")
+        || type.endsWith("+xml")
+        || type.equals("text/html")
+        || type.equals("application/json")
+        || type.endsWith("+json")
+        || type.equals("application/pdf")
+        || type.equals("application/rtf")
+        || type.equals("application/msword")
+        || type.equals("application/vnd.ms-powerpoint")
+        || type.startsWith("application/vnd.openxmlformats-officedocument.wordprocessingml")
+        || type.startsWith("application/vnd.openxmlformats-officedocument.presentationml")
+        || type.startsWith("application/vnd.oasis.opendocument.")
+        || type.startsWith("application/vnd.apple.");
   }
 
   private boolean isXmlFile(File f) {
