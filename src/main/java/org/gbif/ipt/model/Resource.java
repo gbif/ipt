@@ -1407,6 +1407,27 @@ public class Resource implements Serializable, Comparable<Resource> {
   }
 
   /**
+   * Is the private resource to be made public at a set date? That is one auto-publication on that date (#3409),
+   * besides any schedule.
+   */
+  public boolean hasPublicDate() {
+    return status == PublicationStatus.PRIVATE && makePublicDate != null;
+  }
+
+  /**
+   * The next unattended publication: the schedule's or the make public date's, whichever comes first.
+   *
+   * @return the date, or null if neither is set
+   */
+  public Date nextAutoPublication() {
+    Date next = usesAutoPublishing() ? nextPublished : null;
+    if (hasPublicDate() && (next == null || makePublicDate.before(next))) {
+      next = makePublicDate;
+    }
+    return next;
+  }
+
+  /**
    * Check if the resource is using the old configuration for auto-publishing
    */
   public boolean isDeprecatedAutoPublishingConfiguration() {

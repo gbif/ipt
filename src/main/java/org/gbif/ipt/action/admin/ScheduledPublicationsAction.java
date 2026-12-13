@@ -75,9 +75,12 @@ public class ScheduledPublicationsAction extends POSTAction {
     Date now = new Date();
     // as on the manage home page: suspended only means something while auto-publishing is on; otherwise all are paused
     boolean iptAutoPublishing = cfg.isAutoPublishingEnabled();
+    String onceLabel = getText("admin.scheduledPublications.once");
+    // a make public date is one auto-publication on that date (#3409)
     scheduledResources = resourceManager.list().stream()
-        .filter(Resource::usesAutoPublishing)
-        .map(r -> toView(r, frequencies, iptAutoPublishing && publicationManager.hasMaxProcessFailures(r, false), now))
+        .filter(r -> r.usesAutoPublishing() || r.hasPublicDate())
+        .map(r -> toView(r, frequencies, onceLabel,
+            iptAutoPublishing && r.usesAutoPublishing() && publicationManager.hasMaxProcessFailures(r, false), now))
         .sorted(Comparator.comparing(ScheduledPublicationView::getNextPublished,
             Comparator.nullsLast(Comparator.naturalOrder())))
         .toList();
@@ -93,21 +96,36 @@ public class ScheduledPublicationsAction extends POSTAction {
     return cfg.isAutoPublishingAdminOnly();
   }
 
-  static ScheduledPublicationView toView(Resource r, Map<String, String> frequencies, boolean suspended, Date now) {
+  /**
+   * @param onceLabel the frequency shown for a make public date: alone, or after the schedule's
+   * @param suspended the schedule stopped after too many failures; a make public date still runs
+   */
+  static ScheduledPublicationView toView(Resource r, Map<String, String> frequencies, String onceLabel,
+                                         boolean suspended, Date now) {
     ScheduledPublicationView v = new ScheduledPublicationView();
     v.setShortname(r.getShortname());
     v.setTitle(r.getTitle());
     v.setManagers(managerNames(r));
-    if (r.getUpdateFrequency() != null) {
+    List<String> labels = new ArrayList<>();
+    Date next = null;
+    if (r.usesAutoPublishing() && r.getUpdateFrequency() != null) {
       String id = r.getUpdateFrequency().getIdentifier();
-      v.setFrequency(frequencies.getOrDefault(id, id));
+      labels.add(frequencies.getOrDefault(id, id));
+      next = suspended ? null : r.getNextPublished();
     }
+    if (r.hasPublicDate()) {
+      labels.add(onceLabel);
+      if (next == null || r.getMakePublicDate().before(next)) {
+        next = r.getMakePublicDate();
+      }
+    }
+    v.setFrequency(String.join(" + ", labels));
     v.setLastPublished(r.getLastPublished());
-    v.setNextPublished(r.getNextPublished());
+    v.setNextPublished(next == null ? r.getNextPublished() : next);
     v.setRecordsPublished(r.getRecordsPublished());
-    v.setSuspended(suspended);
+    v.setSuspended(suspended && !r.hasPublicDate());
     // a next date in the past means the scheduled run didn't happen (or hasn't finished yet)
-    v.setOverdue(!suspended && r.getNextPublished() != null && r.getNextPublished().before(now));
+    v.setOverdue(!v.isSuspended() && v.getNextPublished() != null && v.getNextPublished().before(now));
     return v;
   }
 

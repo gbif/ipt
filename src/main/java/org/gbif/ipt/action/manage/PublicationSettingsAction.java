@@ -208,7 +208,8 @@ public class PublicationSettingsAction extends ManagerBaseAction {
     } else {
       addActionMessage(getText("manage.publicationSettings.saved"));
     }
-    if (scheduleChange && resource.usesAutoPublishing() && notifyFailure && !isPublicationFailureEmailConfigured()) {
+    if (scheduleChange && (resource.usesAutoPublishing() || resource.hasPublicDate()) && notifyFailure
+        && !isPublicationFailureEmailConfigured()) {
       addActionWarning(getText("manage.autopublish.options.notifyFailure.notConfigured"));
     }
 
@@ -251,7 +252,10 @@ public class PublicationSettingsAction extends ManagerBaseAction {
     }
     frequency = postedFrequency;
     if (OFF_FREQUENCY.equals(frequency)) {
-      // the options aren't posted with the schedule off, and stay as they are
+      // the options stay as they are with the schedule off, except the failure emails of a make public date
+      if (resource.hasPublicDate()) {
+        readFailureNotification();
+      }
       return true;
     }
 
@@ -264,7 +268,6 @@ public class PublicationSettingsAction extends ManagerBaseAction {
 
     skipUnchanged = Boolean.parseBoolean(req.getParameter(Constants.REQ_PARAM_AUTO_PUBLISH_SKIP_UNCHANGED));
     skipDrop = Boolean.parseBoolean(req.getParameter(Constants.REQ_PARAM_AUTO_PUBLISH_SKIP_DROP));
-    notifyFailure = Boolean.parseBoolean(req.getParameter(Constants.REQ_PARAM_AUTO_PUBLISH_NOTIFY_FAILURE));
 
     // the threshold is only checked when it's used; unticked, an unusable value is left as it was
     String thresholdRaw = StringUtils.trimToNull(req.getParameter(Constants.REQ_PARAM_AUTO_PUBLISH_DROP_THRESHOLD));
@@ -277,6 +280,13 @@ public class PublicationSettingsAction extends ManagerBaseAction {
           getText("manage.autopublish.options.dropThreshold.invalid"));
     }
 
+    readFailureNotification();
+    return true;
+  }
+
+  /** Reads and checks the failure notification: of the schedule, or of a make public date (#3409). */
+  private void readFailureNotification() {
+    notifyFailure = Boolean.parseBoolean(req.getParameter(Constants.REQ_PARAM_AUTO_PUBLISH_NOTIFY_FAILURE));
     failureEmails = StringUtils.trimToEmpty(req.getParameter(Constants.REQ_PARAM_AUTO_PUBLISH_FAILURE_EMAILS));
     if (notifyFailure) {
       List<String> emails = parseFailureEmails(failureEmails);
@@ -290,7 +300,6 @@ public class PublicationSettingsAction extends ManagerBaseAction {
                 new String[]{String.join(", ", invalidEmails)}));
       }
     }
-    return true;
   }
 
   /** Applies the form values that passed the checks to the resource, and works out the next publication date. */
@@ -299,6 +308,10 @@ public class PublicationSettingsAction extends ManagerBaseAction {
       LOG.debug("Turning off auto-publishing for [{}]", resource.getShortname());
       resource.setPublicationMode(PublicationMode.AUTO_PUBLISH_OFF);
       resource.clearAutoPublishingFrequency();
+      if (resource.hasPublicDate()) {
+        resource.setNotifyPublicationFailure(notifyFailure);
+        resource.setPublicationFailureEmails(notifyFailure ? parseFailureEmails(failureEmails) : new ArrayList<>());
+      }
     } else {
       LOG.debug("Updating auto-publishing for [{}] to: {}", resource.getShortname(), frequency);
       String[] hoursAndMinutes = frequencyTime.split(COLON);
@@ -354,15 +367,6 @@ public class PublicationSettingsAction extends ManagerBaseAction {
     return emails.stream()
         .filter(email -> !EMAIL_VALIDATOR.isValid(email))
         .collect(Collectors.toList());
-  }
-
-  /** Can the current user enable or change auto-publication? */
-  public boolean isAutoPublishingConfigurable() {
-    if (!cfg.isAutoPublishingEnabled()) {
-      return false;
-    }
-    return !cfg.isAutoPublishingAdminOnly()
-        || (getCurrentUser() != null && getCurrentUser().hasAdminRights());
   }
 
   private boolean isCurrentOrganisation(Organisation organisation) {

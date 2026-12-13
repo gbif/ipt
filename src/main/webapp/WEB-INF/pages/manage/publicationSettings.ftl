@@ -24,6 +24,8 @@
 <#assign turnOffOnly = !configurable && hasSchedule/>
 <#assign showForm = configurable || turnOffOnly/>
 <#assign suspended = hasSchedule && action.hasMaxProcessFailures()/>
+<#-- a make public date is one auto-publication on that date (#3409): its failure emails are set here -->
+<#assign publicDateSet = resource.hasPublicDate()/>
 <#assign registeredOrDoi = action.registeredOrHasDoi/>
 <#assign selectedOrg = (id?has_content)?then(id, (resource.organisation.key)!'')/>
 <#assign savedOrg = (resource.organisation.key)!''/>
@@ -83,11 +85,11 @@
                 </div>
 
                 <#if registeredOrDoi>
-                    <div class="ov-banner info compact mt-3 ps-note" role="status">
+                    <div class="ov-banner info compact mt-3" role="status">
                         <@icon name="info" class="ov-ic"/>
                         <div class="ov-grow"><@s.text name="manage.publicationSettings.organisation.registered"><@s.param><a href="mailto:helpdesk@gbif.org">helpdesk@gbif.org</a></@s.param></@s.text></div>
                     </div>
-                    <div class="ov-banner warn compact mt-2 ps-note" id="ps-org-changed" role="status" hidden>
+                    <div class="ov-banner warn compact mt-2" id="ps-org-changed" role="status" hidden>
                         <@icon name="warning" class="ov-ic"/>
                         <div class="ov-grow"><@s.text name="manage.publicationSettings.organisation.changed"><@s.param><a href="mailto:helpdesk@gbif.org">helpdesk@gbif.org</a></@s.param></@s.text></div>
                     </div>
@@ -102,14 +104,14 @@
                 </div>
 
                 <#if suspended>
-                    <div class="ov-banner bad compact ps-note mb-3" role="status">
+                    <div class="ov-banner bad compact mb-3" role="status">
                         <@icon name="error" class="ov-ic text-gbif-danger"/>
                         <div class="ov-grow"><@s.text name="manage.publicationSettings.auto.suspended"/></div>
                     </div>
                 </#if>
 
                 <#if !iptAutoOn || !configurable>
-                    <div class="ov-banner info compact ps-note mb-3" role="status">
+                    <div class="ov-banner info compact mb-3" role="status">
                         <@icon name="lock" class="ov-ic"/>
                         <div class="ov-grow">
                             <#if !iptAutoOn && hasSchedule><@s.text name="manage.overview.autopublish.disabledByAdmin.disableOnly"/>
@@ -120,8 +122,18 @@
                     </div>
                 </#if>
 
+                <#if publicDateSet>
+                    <div class="ov-banner info compact mb-3" id="ps-once" role="status">
+                        <@icon name="visibility" class="ov-ic"/>
+                        <div class="ov-grow">
+                            <#if iptAutoOn><@s.text name="manage.publicationSettings.auto.once"><@s.param>${resource.makePublicDate?datetime?string.medium_short}</@s.param><@s.param><a href="resource.do?r=${resource.shortname}">${action.getText("manage.publicationSettings.auto.once.overview")}</a></@s.param></@s.text>
+                            <#else><@s.text name="manage.overview.publication.autoOnceOff"><@s.param>${resource.makePublicDate?datetime?string.medium_short}</@s.param></@s.text></#if>
+                        </div>
+                    </div>
+                </#if>
+
                 <#if configurable && resource.isDeprecatedAutoPublishingConfiguration()>
-                    <div class="ov-banner warn compact ps-note mb-3" role="status">
+                    <div class="ov-banner warn compact mb-3" role="status">
                         <@icon name="warning" class="ov-ic"/>
                         <div class="ov-grow"><@s.text name="manage.publicationSettings.auto.deprecated"/></div>
                     </div>
@@ -183,12 +195,12 @@
 
                         <div class="ps-label mb-2"><@s.text name="manage.publicationSettings.auto.options"/></div>
                         <div class="ps-opts">
-                            <div class="form-check">
+                            <div class="form-check ps-recurring">
                                 <input class="form-check-input" type="checkbox" name="skipUnchanged" id="skipUnchanged" value="true"<#if skipUnchanged> checked</#if><#if !configurable> disabled</#if>>
                                 <label class="form-check-label" for="skipUnchanged"><@s.text name="manage.publicationSettings.auto.skipUnchanged"/>
                                     <span class="ps-sub"><@s.text name="manage.publicationSettings.auto.skipUnchanged.help"/></span></label>
                             </div>
-                            <div class="form-check">
+                            <div class="form-check ps-recurring">
                                 <input class="form-check-input" type="checkbox" name="skipDrop" id="skipDrop" value="true"<#if skipDrop> checked</#if><#if !configurable> disabled</#if>>
                                 <label class="form-check-label" for="skipDrop"><@s.text name="manage.publicationSettings.auto.skipDrop"><@s.param><input type="number" class="form-control form-control-sm ps-ctl ps-num<#if fieldErrors.recordsDropThreshold??> is-invalid</#if>" name="recordsDropThreshold" id="recordsDropThreshold" min="0" max="100" step="1" value="${recordsDropThresholdInput!recordsDropThreshold?c}" aria-label="<@s.text name='manage.publicationSettings.auto.dropThreshold'/>"<#if !configurable> disabled</#if>></@s.param></@s.text></label>
                                 <@s.fielderror cssClass="invalid-feedback list-unstyled field-error my-1 d-block" fieldName="recordsDropThreshold"/>
@@ -226,7 +238,6 @@
     .ps-sec-head h2 { font-size: 1.1rem; font-weight: 500; color: #4e565f; margin: 0; }
     .ps-lead { color: #6c757d; font-size: 0.875rem; margin: 0 0 14px; max-width: 68ch; }
     .ps-label { font-size: 0.875rem; font-weight: 600; margin-bottom: 6px; }
-    .ps-note { max-width: 68ch; }
     .ps-pill { font-size: 0.72rem; font-weight: 500; border-radius: 10px; padding: 1px 8px; line-height: 18px; color: #495057; background: #f1f3f5; }
     .ps-pill.on { color: #3f7a2b; background: rgba(var(--color-gbif-primary), .12); }
     .ps-pill.bad { color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .08); }
@@ -240,6 +251,8 @@
     .ps-sentence[hidden] { display: none; }
     .ps-ctl { width: auto; display: inline-block; }
     .ps-num { width: 4.5rem; margin: 0 4px; }
+    /* inside a checkbox label: no taller than the line, so the checkbox lines up as in the other options */
+    .ps-opts .ps-num { min-height: 0; height: 1.5rem; padding-top: 0; padding-bottom: 0; }
     .ps-tz { font-size: 0.8rem; color: #6c757d; }
     .ps-next { font-size: 0.875rem; color: #6c757d; margin: 0 0 20px; }
     .ps-next b { color: #212529; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -275,8 +288,11 @@
         var iptAutoOn = ${iptAutoOn?c};
         var suspended = ${suspended?c};
         var savedFreq = '${frequency?js_string?no_esc}';
+        // with the schedule off, a make public date still runs once: its failure emails stay settable
+        var publicDate = ${(publicDateSet && iptAutoOn && configurable)?c};
         var pillText = {
             off: '${action.getText("manage.publicationSettings.auto.off")?js_string?no_esc}',
+            once: '${action.getText("manage.publicationSettings.auto.pill.once")?js_string?no_esc}',
             suspended: '${action.getText("manage.overview.autopublish.suspended")?js_string?no_esc}',
             notRunning: '${action.getText("manage.publicationSettings.auto.pill.notRunning")?js_string?no_esc}'
         };
@@ -286,8 +302,10 @@
         function render() {
             var f = currentFreq(), on = f !== 'off';
             $('#ps-lead-on').prop('hidden', !on);
-            $('#ps-lead-off').prop('hidden', on);
-            $('#ps-schedule').prop('hidden', !on);
+            $('#ps-lead-off').prop('hidden', on || publicDate);
+            $('#ps-schedule').prop('hidden', !on && !publicDate);
+            $('.ps-recurring').prop('hidden', !on);
+            $('#ps-next').prop('hidden', !on || !iptAutoOn || suspended);
             // only the chosen frequency's fields are posted
             $('.ps-sentence').each(function () {
                 var mine = $(this).data('freq') === f;
@@ -295,7 +313,8 @@
                 if (configurable) $(this).find('select, input').prop('disabled', !mine);
             });
             var $pill = $('#ps-pill').removeClass('on bad warn');
-            if (!on) $pill.text(pillText.off);
+            if (!on && publicDate) $pill.addClass('on').text(pillText.once);
+            else if (!on) $pill.text(pillText.off);
             else if (!iptAutoOn) $pill.addClass('warn').text(pillText.notRunning);
             else if (suspended && f === savedFreq) $pill.addClass('bad').text(pillText.suspended);
             else $pill.addClass('on').text($('input[name=updateFrequency]:checked').data('label'));

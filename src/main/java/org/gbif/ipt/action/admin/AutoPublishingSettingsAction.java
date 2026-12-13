@@ -26,7 +26,6 @@ import jakarta.inject.Inject;
 import java.io.Serial;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -80,11 +79,14 @@ public class AutoPublishingSettingsAction extends POSTAction {
       autoPublishingEnabled = cfg.isAutoPublishingEnabled();
       autoPublishingAdminOnly = cfg.isAutoPublishingAdminOnly();
     }
-    List<Resource> scheduled = resourceManager.list().stream().filter(Resource::usesAutoPublishing).toList();
+    // a make public date is one auto-publication (#3409)
+    List<Resource> scheduled = resourceManager.list().stream()
+        .filter(r -> r.usesAutoPublishing() || r.hasPublicDate())
+        .toList();
     scheduledCount = scheduled.size();
     nextScheduled = scheduled.stream()
-        .filter(r -> Objects.nonNull(r.getNextPublished()))
-        .min(Comparator.comparing(Resource::getNextPublished))
+        .filter(r -> r.nextAutoPublication() != null)
+        .min(Comparator.comparing(Resource::nextAutoPublication))
         .orElse(null);
   }
 

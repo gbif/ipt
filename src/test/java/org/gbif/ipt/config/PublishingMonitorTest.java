@@ -51,15 +51,19 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -344,6 +348,140 @@ class PublishingMonitorTest {
   }
 
   /**
+   * On its make public date a private resource is published at once, so it becomes public on that date (#3409). The
+   * visibility change is the change: the publication isn't skipped as unchanged.
+   */
+  @Test
+  void monitorPublishesResourceOnItsMakePublicDate() throws Exception {
+    Resource resource = makePublicDueResource("bees");
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+
+    monitor(autoPublishingOn(), resourceManager, resourcePublicationManager).monitorOnce();
+
+    InOrder inOrder = inOrder(resourcePublicationManager);
+    inOrder.verify(resourcePublicationManager).visibilityToPublic(resource, null);
+    inOrder.verify(resourcePublicationManager).publish(eq(resource), any(BigDecimal.class), isNull(),
+        argThat(options -> !options.isSkipPublicationIfNotChanged()));
+  }
+
+  /**
+   * The overview's rules apply: a refused publication sends the same email as a refused auto-publication, and isn't
+   * tried again (#3409).
+   */
+  @Test
+  void monitorRefusesPublicationOnMakePublicDateTheOverviewWouldNotPublish() throws Exception {
+    AppConfig cfg = autoPublishingOn();
+    when(cfg.getAdminEmail()).thenReturn("admin@example.org");
+    Resource resource = makePublicDueResource("bees");
+    resource.setTitle("Bees");
+    resource.setNotifyPublicationFailure(true);
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+    // as the real one: the date is cleared and the resource waits to become public
+    doAnswer(invocation -> {
+      resource.setMakePublicDate(null);
+      resource.setPendingStatus(PublicationStatus.PUBLIC);
+      return null;
+    }).when(resourcePublicationManager).visibilityToPublic(resource, null);
+
+    try (RecordingSmtpServer smtpServer = new RecordingSmtpServer()) {
+      when(cfg.getMailSmtpHost()).thenReturn("127.0.0.1");
+      when(cfg.getMailSmtpPort()).thenReturn(Integer.toString(smtpServer.getPort()));
+
+      PublishingMonitor monitor = new PublishingMonitor(mock(SimpleTextProvider.class), cfg,
+          mock(RegistrationManager.class), resourceManager, resourcePublicationManager,
+          checkService(new PublishingCheck.Facts().validMetadata(false)));
+      monitor.monitorOnce();
+      monitor.monitorOnce();
+
+      assertEquals(1, smtpServer.getMessagesReceived());
+    }
+    verify(resourcePublicationManager, times(1)).visibilityToPublic(resource, null);
+    verify(resourcePublicationManager, never())
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+  }
+
+  /**
+   * Due for auto-publishing on its make public date: published once, by the auto-publication.
+   */
+  @Test
+  void monitorPublishesOnceWhenAutoPublishingIsDueOnMakePublicDate() throws Exception {
+    AppConfig cfg = mock(AppConfig.class);
+    when(cfg.isAutoPublishingEnabled()).thenReturn(true);
+    Resource resource = dueResource("bees");
+    resource.setStatus(PublicationStatus.PRIVATE);
+    resource.setMakePublicDate(new Date(System.currentTimeMillis() - 1000));
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+
+    monitor(cfg, resourceManager, resourcePublicationManager).monitorOnce();
+
+    InOrder inOrder = inOrder(resourcePublicationManager);
+    inOrder.verify(resourcePublicationManager).visibilityToPublic(resource, null);
+    inOrder.verify(resourcePublicationManager, times(1))
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+  }
+
+  /**
+   * A publication in progress was started as private: the resource is made public after it, in a later cycle.
+   */
+  @Test
+  void monitorWaitsForRunningPublicationOnMakePublicDate() throws Exception {
+    Resource resource = makePublicDueResource("bees");
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+    when(resourcePublicationManager.getProcessFutures())
+        .thenReturn(Map.of("bees", new CompletableFuture<Map<String, Long>>()));
+
+    monitor(autoPublishingOn(), resourceManager, resourcePublicationManager).monitorOnce();
+
+    verify(resourcePublicationManager, never()).visibilityToPublic(any(Resource.class), any());
+    verify(resourcePublicationManager, never())
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+  }
+
+  /**
+   * Only a private resource is made public: a date left on a public resource publishes nothing.
+   */
+  @Test
+  void monitorIgnoresMakePublicDateOfPublicResource() throws Exception {
+    Resource resource = makePublicDueResource("bees");
+    resource.setStatus(PublicationStatus.PUBLIC);
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+
+    monitor(autoPublishingOn(), resourceManager, resourcePublicationManager).monitorOnce();
+
+    verify(resourcePublicationManager, never()).visibilityToPublic(any(Resource.class), any());
+    verify(resourcePublicationManager, never())
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+  }
+
+  /**
+   * The publication on a make public date is auto-publishing: with auto-publishing off for the whole IPT the resource
+   * stays private and the date waits.
+   */
+  @Test
+  void monitorKeepsMakePublicDateWhileAutoPublishingIsOff() throws Exception {
+    Resource resource = makePublicDueResource("bees");
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.list()).thenReturn(List.of(resource));
+    ResourcePublicationManager resourcePublicationManager = publicationManager();
+
+    monitor(mock(AppConfig.class), resourceManager, resourcePublicationManager).monitorOnce();
+
+    verify(resourcePublicationManager, never()).visibilityToPublic(any(Resource.class), any());
+    verify(resourcePublicationManager, never())
+        .publish(any(Resource.class), any(BigDecimal.class), any(), any(PublicationOptions.class));
+  }
+
+  /**
    * A monitor whose resources pass the overview's rules, so the tests are about publishing them.
    */
   private static PublishingMonitor monitor(AppConfig cfg, ResourceManager resourceManager,
@@ -373,6 +511,21 @@ class PublishingMonitorTest {
     resource.setPublicationMode(PublicationMode.AUTO_PUBLISH_ON);
     resource.setUpdateFrequency("daily");
     resource.setNextPublished(new Date(System.currentTimeMillis() - 1000));
+    return resource;
+  }
+
+  private static AppConfig autoPublishingOn() {
+    AppConfig cfg = mock(AppConfig.class);
+    when(cfg.isAutoPublishingEnabled()).thenReturn(true);
+    return cfg;
+  }
+
+  /** A private resource without auto-publishing whose make public date has passed. */
+  private static Resource makePublicDueResource(String shortname) {
+    Resource resource = new Resource();
+    resource.setShortname(shortname);
+    resource.setStatus(PublicationStatus.PRIVATE);
+    resource.setMakePublicDate(new Date(System.currentTimeMillis() - 1000));
     return resource;
   }
 

@@ -114,6 +114,18 @@ public class ManagerBaseAction extends POSTAction implements ParameterNameAware 
     return true;
   }
 
+  /**
+   * Can the current user enable or change auto-publication? Also a make public date, published by the monitor
+   * (#3409).
+   */
+  public boolean isAutoPublishingConfigurable() {
+    if (!cfg.isAutoPublishingEnabled()) {
+      return false;
+    }
+    return !cfg.isAutoPublishingAdminOnly()
+        || (getCurrentUser() != null && getCurrentUser().hasAdminRights());
+  }
+
   protected void saveResource() {
     try {
       resourceManager.save(resource);

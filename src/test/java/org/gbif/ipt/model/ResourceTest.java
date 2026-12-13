@@ -18,6 +18,7 @@ import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.voc.IdentifierStatus;
+import org.gbif.ipt.model.voc.PublicationMode;
 import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.AlreadyExistingException;
 import org.gbif.metadata.eml.ipt.model.Agent;
@@ -1183,5 +1184,45 @@ public class ResourceTest extends IptBaseTest {
     dp.setSource(other);
     resource.linkMappingSources();
     assertSame(other, dp.getSource());
+  }
+
+  /**
+   * A make public date is one auto-publication, only for a private resource (#3409).
+   */
+  @Test
+  public void testHasPublicDate() {
+    Resource resource = new Resource();
+    assertFalse(resource.hasPublicDate());
+    resource.setMakePublicDate(new Date());
+    assertTrue(resource.hasPublicDate());
+    resource.setStatus(PublicationStatus.PUBLIC);
+    assertFalse(resource.hasPublicDate());
+  }
+
+  /**
+   * The next unattended publication is the schedule's or the make public date's, whichever comes first (#3409).
+   */
+  @Test
+  public void testNextAutoPublication() {
+    Date soon = new Date(System.currentTimeMillis() + 3_600_000);
+    Date later = new Date(System.currentTimeMillis() + 86_400_000);
+    Resource resource = new Resource();
+    assertNull(resource.nextAutoPublication());
+
+    resource.setPublicationMode(PublicationMode.AUTO_PUBLISH_ON);
+    resource.setUpdateFrequency("weekly");
+    resource.setNextPublished(later);
+    assertEquals(later, resource.nextAutoPublication());
+
+    resource.setMakePublicDate(soon);
+    assertEquals(soon, resource.nextAutoPublication());
+
+    resource.setNextPublished(soon);
+    resource.setMakePublicDate(later);
+    assertEquals(soon, resource.nextAutoPublication());
+
+    // a schedule that is off doesn't count, its old date stays on the resource
+    resource.setPublicationMode(PublicationMode.AUTO_PUBLISH_OFF);
+    assertEquals(later, resource.nextAutoPublication());
   }
 }

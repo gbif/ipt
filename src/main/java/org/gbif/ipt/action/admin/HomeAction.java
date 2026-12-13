@@ -113,11 +113,14 @@ public class HomeAction extends BaseAction {
     schemaUpdatesCount = (int) schemas.stream().filter(DataPackageSchema::isUpdatable).count();
 
     // the same resources as the scheduled publications page lists
-    List<Resource> scheduled = resourceManager.list().stream().filter(Resource::usesAutoPublishing).toList();
+    // a make public date is one auto-publication (#3409)
+    List<Resource> scheduled = resourceManager.list().stream()
+        .filter(r -> r.usesAutoPublishing() || r.hasPublicDate())
+        .toList();
     scheduledCount = scheduled.size();
     nextScheduled = scheduled.stream()
-        .filter(r -> r.getNextPublished() != null)
-        .min(Comparator.comparing(Resource::getNextPublished))
+        .filter(r -> r.nextAutoPublication() != null)
+        .min(Comparator.comparing(Resource::nextAutoPublication))
         .orElse(null);
 
     return SUCCESS;

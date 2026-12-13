@@ -501,14 +501,23 @@
     <@dialog id="make-public-modal" title=dlgTitle sub=dlgSub>
         <div class="modal-body">
             <p><@s.text name="manage.overview.visibility.change.republish"/></p>
+            <#-- a set date is published by auto-publishing (#3409): not without it -->
+            <#assign publicDateAllowed = action.autoPublishingConfigurable/>
+            <#assign publicDateChecked = publicDateAllowed && resource.makePublicDate?has_content/>
             <div class="form-check">
-                <input class="form-check-input" type="radio" name="makePublicOptions" id="makePublicImmediately" value="makePublicImmediately" <#if !resource.makePublicDate?has_content>checked</#if> >
+                <input class="form-check-input" type="radio" name="makePublicOptions" id="makePublicImmediately" value="makePublicImmediately" <#if !publicDateChecked>checked</#if> >
                 <label class="form-check-label" for="makePublicImmediately"><@s.text name="manage.overview.visibility.change.public.immediately"/></label>
             </div>
             <div class="form-check">
-                <input class="form-check-input" type="radio" name="makePublicOptions" id="makePublicAtDate" value="makePublicAtDate" <#if resource.makePublicDate?has_content>checked</#if> >
+                <input class="form-check-input" type="radio" name="makePublicOptions" id="makePublicAtDate" value="makePublicAtDate" <#if publicDateChecked>checked</#if><#if !publicDateAllowed> disabled</#if> >
                 <label class="form-check-label" for="makePublicAtDate"><@s.text name="manage.overview.visibility.change.public.date"/></label>
             </div>
+            <#if !publicDateAllowed>
+                <div class="ov-banner info compact mt-2" role="status">
+                    <@icon name="lock" class="ov-ic"/>
+                    <div class="ov-grow"><@s.text name=cfg.autoPublishingEnabled?then("manage.overview.visibility.change.public.date.adminOnly", "manage.overview.visibility.change.public.date.off")/></div>
+                </div>
+            </#if>
             <div id="makePublicDateTimeWrapper" class="pt-2 ps-4" style="display: none !important;">
                 <form id="make-public-modal-form" action="resource-makePublic.do" method="post">
                     <input name="r" type="hidden" value="${resource.shortname}"/>
@@ -517,6 +526,7 @@
                     <#else>
                         <input id="makePublicDateTime" name="makePublicDateTime" class="form-control form-control-sm w-auto" type="datetime-local" aria-label="<@s.text name='manage.overview.visibility.change.public.date'/>" value="${makePublicDateTime!}" />
                     </#if>
+                    <div class="form-text"><@s.text name="manage.overview.visibility.change.public.date.help"/></div>
                 </form>
             </div>
             <form id="cancel-make-public" action="resource-cancelVisibilityChange.do" method="post">

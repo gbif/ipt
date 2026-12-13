@@ -107,8 +107,16 @@
                 <span class="ov-missing"><@s.text name="manage.overview.publication.autoSuspended"/></span>
             <#elseif usesAutoPublishing>
                 <@s.text name="manage.overview.publication.auto"><@s.param>${(autoPublishFrequencies.get(resource.updateFrequency.identifier)!"")?lower_case}</@s.param></@s.text>
-            <#else>
+            <#elseif !publicDateRuns>
                 <@s.text name="manage.overview.publication.byHand"/>
+            </#if>
+            <#-- the make public date: one auto-publication, on its own or besides the schedule -->
+            <#if publicDateRuns>
+                <#assign publicDateText = resource.makePublicDate?datetime?string.medium_short>
+                <#if usesAutoPublishing> · <@s.text name="manage.overview.publication.autoOnceToo"><@s.param>${publicDateText}</@s.param></@s.text>
+                <#else><@s.text name="manage.overview.publication.autoOnce"><@s.param>${publicDateText}</@s.param></@s.text></#if>
+            <#elseif publicDateSet>
+                · <span class="ov-missing"><@s.text name="manage.overview.publication.autoOnceOff"><@s.param>${resource.makePublicDate?datetime?string.medium_short}</@s.param></@s.text></span>
             </#if>
         </#if>
         <#if displayDoiFunctionality>
@@ -149,9 +157,9 @@
                         <dt>DOI</dt>
                         <dd>${resource.versionHistory[0].doi!}</dd>
                     </#if>
-                    <#if nothingNew && usesAutoPublishing && !autoPublicationSuspendedForThisResource && resource.nextPublished??>
+                    <#if nothingNew && scheduledNext?has_content>
                         <dt><@s.text name="manage.overview.publication.scheduled"/></dt>
-                        <dd>${resource.nextPublished?datetime?string.medium}</dd>
+                        <dd>${scheduledNext?datetime?string.medium}</dd>
                     </#if>
                 </dl>
                 <#if nothingNew && liveSources?has_content><div class="ov-small">${liveSourcesNote}</div></#if>
@@ -201,9 +209,9 @@
                         <dt>DOI</dt>
                         <dd>${resource.doi} <span class="ov-small d-inline"><@s.text name="manage.overview.publication.doiReserved"/></span></dd>
                     </#if>
-                    <#if usesAutoPublishing && !autoPublicationSuspendedForThisResource && resource.nextPublished??>
+                    <#if scheduledNext?has_content>
                         <dt><@s.text name="manage.overview.publication.scheduled"/></dt>
-                        <dd>${resource.nextPublished?datetime?string.medium}</dd>
+                        <dd>${scheduledNext?datetime?string.medium}</dd>
                     </#if>
                 </dl>
             </div>

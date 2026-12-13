@@ -88,7 +88,7 @@
             <@s.text name="manage.overview.sharing.deleted"/>
         <#else>
             <b><@s.text name="resource.status.${resource.status?lower_case}"/></b> ·
-            <#if resource.status == "PRIVATE" && resource.makePublicDate?has_content>
+            <#if publicDateRuns>
                 <@s.text name="manage.overview.sharing.desc.privateScheduled"><@s.param>${resource.makePublicDate?datetime?string.long_short}</@s.param></@s.text>
             <#else>
                 <@s.text name="manage.overview.sharing.desc.${resource.status?lower_case}"/>

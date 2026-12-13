@@ -19,6 +19,17 @@
 <#assign autoPublicationSuspendedForThisResource = action.hasMaxProcessFailures()>
 <#assign autoPublicationEnabledForIPT = cfg.autoPublishingEnabled/>
 <#assign usesAutoPublishing = resource.usesAutoPublishing() && autoPublicationEnabledForIPT>
+<#-- a make public date is one auto-publication on that date (#3409); it waits while auto-publishing is off for the IPT -->
+<#assign publicDateSet = resource.hasPublicDate()>
+<#assign publicDateRuns = publicDateSet && autoPublicationEnabledForIPT>
+<#-- the next unattended publication: the schedule's or the make public date's, whichever comes first -->
+<#assign scheduledNext = "">
+<#if usesAutoPublishing && !autoPublicationSuspendedForThisResource && resource.nextPublished??>
+    <#assign scheduledNext = resource.nextPublished>
+</#if>
+<#if publicDateRuns && (!scheduledNext?has_content || resource.makePublicDate?long < scheduledNext?long)>
+    <#assign scheduledNext = resource.makePublicDate>
+</#if>
 <#assign displayDoiFunctionality = (organisationWithPrimaryDoiAccount.key)?has_content && (resource.organisation.key)?has_content
     && (organisationWithPrimaryDoiAccount.key == resource.organisation.key || currentUser.role == "Admin" || resourceOrganisationAssociatedWithDoiAgency)
     && currentUser.hasRegistrationRights()>

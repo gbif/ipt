@@ -73,7 +73,7 @@
                     <#if !autoPublishingEnabled>
                         · <@s.text name="admin.home.state.scheduled.paused"/>
                     <#elseif nextScheduled??>
-                        · <@s.text name="admin.home.state.scheduled.next"><@s.param>${nextScheduled.title?has_content?then(nextScheduled.title, nextScheduled.shortname)}</@s.param><@s.param>${nextScheduled.nextPublished?datetime?string("yyyy-MM-dd HH:mm")}</@s.param></@s.text>
+                        · <@s.text name="admin.home.state.scheduled.next"><@s.param>${nextScheduled.title?has_content?then(nextScheduled.title, nextScheduled.shortname)}</@s.param><@s.param>${nextScheduled.nextAutoPublication()?datetime?string("yyyy-MM-dd HH:mm")}</@s.param></@s.text>
                     </#if>
                 </#if>
             </p>

@@ -999,15 +999,18 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
     }
     if (PublicationStatus.PRIVATE == resource.getStatus()) {
       // set "make public" date
-      if (StringUtils.isNotEmpty(makePublicDateTime)) {
+      if (StringUtils.isNotEmpty(makePublicDateTime) && !isAutoPublishingConfigurable()) {
+        // the date is published by auto-publishing (#3409)
+        addActionWarning(getAlertText(cfg.isAutoPublishingEnabled()
+            ? "manage.overview.autopublish.adminOnly" : "manage.overview.autopublish.disabledByAdmin"));
+      } else if (StringUtils.isNotEmpty(makePublicDateTime)) {
         try {
           Date date = DATE_FORMAT.parse(makePublicDateTime);
           resource.setMakePublicDate(date);
           saveResource();
+          // a new version is published on that date (#3409)
           addActionMessage(
-              getAlertText("manage.overview.changed.publication.status.become.public", DATE_FORMAT_UI.format(date))
-                  + " "
-                  + getText("manage.overview.changed.publication.status.republication"));
+              getAlertText("manage.overview.changed.publication.status.become.public", DATE_FORMAT_UI.format(date)));
         } catch (Exception e) {
           LOG.error("Can't set make public date {}", resource, e);
         }

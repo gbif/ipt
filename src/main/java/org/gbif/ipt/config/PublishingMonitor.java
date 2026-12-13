@@ -170,90 +170,139 @@ public class PublishingMonitor {
   }
 
   /**
-   * Auto-publishes the resource if it is due, and makes it public if its make public date has passed.
+   * Makes the resource public if its make public date has passed, and auto-publishes it if it is due. A resource made
+   * public is published at once, so the change takes effect on that date (#3409), with or without a schedule.
    */
   private void monitorResource(Resource resource, Set<String> shortNames, boolean autoPublishingEnabled, Date now,
                                LocalDate today) {
-    if (autoPublishingEnabled && resource.usesAutoPublishing()) {
-      Date next = resource.getNextPublished();
+    // the publication on a make public date is auto-publishing too: not while it is off for the whole IPT, the date
+    // waits until it is back on
+    boolean madePublic = autoPublishingEnabled && makePublicIfDue(resource, shortNames, now);
+    boolean autoPublished = autoPublishIfDue(resource, shortNames, autoPublishingEnabled, now, today);
+    if (madePublic && !autoPublished) {
       BigDecimal nextVersion = new BigDecimal(resource.getNextVersion().toPlainString());
-      if (next != null) {
-        // ensure resource is due to auto-publication
-        if (next.before(now)) {
-          // ensure resource isn't already being published
-          if (!shortNames.contains(resource.getShortname())) {
-            // ensure resource has not exceeded the maximum number of publication failures
-            if (resourcePublicationManager.hasMaxProcessFailures(resource)) {
-              // once the limit is reached, only log once per day to avoid flooding the logs every interval
-              if (shouldSkipExcessiveLogging(resource.getShortname(), today)) {
-                LOG.debug("Skipping auto-publication for [{}] since it has exceeded the maximum number of failed publish attempts. " +
-                    "Please try to publish this resource individually to fix the problem(s)",
-                    resource.getTitleAndShortname());
-                lastLoggedSkips.put(resource.getShortname(), today);
-              }
-            } else if (isWithinRetryCooldown(resource, now)) {
-              // avoid logging every time for the duration of the cooldown
-              if (shouldSkipExcessiveLogging(resource.getShortname(), today)) {
-                // recently failed - wait before retrying instead of re-attempting on the next monitor cycle
-                LOG.debug("Skipping auto-publication for [{}] since it failed recently; waiting before retrying",
-                    resource.getTitleAndShortname());
-              }
-            } else if (resource.getStatus() == PublicationStatus.DELETED) {
-              LOG.debug("Skipping auto-publication for [{}] since it is deleted", resource.getTitleAndShortname());
-            } else if (!refusedByPublishingRules(resource, nextVersion)) {
-              try {
-                // reset version change summary
-                resource.setChangeSummary(null);
+      // the visibility change counts as a change, so it is published even if nothing else changed
+      PublicationOptions options = PublicationOptions.builder()
+          .notifyPublicationFailure(resource.isNotifyPublicationFailure())
+          .build();
+      LOG.debug("Monitor: {} v#{} published to become public", resource.getTitleAndShortname(),
+          nextVersion.toPlainString());
+      publishSafely(resource, nextVersion, options);
+    }
+  }
 
-                PublicationOptions options = PublicationOptions.builder()
-                    .skipPublicationIfNotChanged(resource.isSkipPublicationIfNotChanged())
-                    .skipPublicationIfRecordsDrop(resource.isSkipPublicationIfRecordsDrop())
-                    .notifyPublicationFailure(resource.isNotifyPublicationFailure())
-                    .recordsDropThreshold(resource.getRecordsDropThreshold())
-                    .build();
+  /**
+   * Sets a private resource whose make public date has passed to become public with its next version. Not while it is
+   * being published: that publication was started as private, so the change waits for the next cycle.
+   *
+   * @return true if the resource is now to become public
+   */
+  private boolean makePublicIfDue(Resource resource, Set<String> shortNames, Date now) {
+    if (!resource.hasPublicDate() || !resource.getMakePublicDate().before(now)
+        || shortNames.contains(resource.getShortname())) {
+      return false;
+    }
+    try {
+      resourcePublicationManager.visibilityToPublic(resource, null);
+      return true;
+    } catch (Exception e) {
+      LOG.error("Resource {} failed to go public automatically", resource.getShortname(), e);
+      return false;
+    }
+  }
 
-                LOG.debug("Monitor: {} v#{} due to be auto-published: {}",
-                    resource.getTitleAndShortname(), nextVersion.toPlainString(), next);
-                resourcePublicationManager.publish(resource, nextVersion, null, options);
-              } catch (PublicationException e) {
-                if (PublicationException.TYPE.LOCKED == e.getType()) {
-                  LOG.error("Monitor: {} cannot be auto-published, because it is currently being published",
-                      resource.getTitleAndShortname());
-                } else {
-                  // alert user publication failed
-                  LOG.error("Publishing version #{} of resource {} failed: {}",
-                      nextVersion.toPlainString(), resource.getTitleAndShortname(), e.getMessage());
-                  handleAutoPublicationFailure(resource, nextVersion, e.getMessage());
-                }
-              } catch (InvalidConfigException e) {
-                // with this type of error, the version cannot be rolled back - just alert user it failed
-                LOG.error("Publishing version #{} of resource {} failed: {}",
-                    nextVersion.toPlainString(), resource.getShortname(), e.getMessage(), e);
-                sendPublicationFailureEmail(resource, nextVersion, e.getMessage());
-              } catch (Exception e) {
-                // counted as a failure, so it is retried after the retry delay rather than on every cycle
-                LOG.error("Publishing version #{} of resource {} failed unexpectedly",
-                    nextVersion.toPlainString(), resource.getTitleAndShortname(), e);
-                handleAutoPublicationFailure(resource, nextVersion,
-                    StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
-              }
-            }
-          } else {
-            LOG.debug("Skipping auto-publication for [{}] since it is already in progress",
-                resource.getTitleAndShortname());
-          }
-        }
+  /**
+   * Auto-publishes the resource if it is due.
+   *
+   * @return true if a publication was attempted
+   */
+  private boolean autoPublishIfDue(Resource resource, Set<String> shortNames, boolean autoPublishingEnabled, Date now,
+                                   LocalDate today) {
+    if (!autoPublishingEnabled || !resource.usesAutoPublishing()) {
+      return false;
+    }
+    Date next = resource.getNextPublished();
+    // ensure resource is due to auto-publication
+    if (next == null || !next.before(now)) {
+      return false;
+    }
+    // ensure resource isn't already being published
+    if (shortNames.contains(resource.getShortname())) {
+      LOG.debug("Skipping auto-publication for [{}] since it is already in progress",
+          resource.getTitleAndShortname());
+      return false;
+    }
+    // ensure resource has not exceeded the maximum number of publication failures
+    if (resourcePublicationManager.hasMaxProcessFailures(resource)) {
+      // once the limit is reached, only log once per day to avoid flooding the logs every interval
+      if (shouldSkipExcessiveLogging(resource.getShortname(), today)) {
+        LOG.debug("Skipping auto-publication for [{}] since it has exceeded the maximum number of failed publish attempts. " +
+            "Please try to publish this resource individually to fix the problem(s)",
+            resource.getTitleAndShortname());
+        lastLoggedSkips.put(resource.getShortname(), today);
       }
+      return false;
+    }
+    if (isWithinRetryCooldown(resource, now)) {
+      // avoid logging every time for the duration of the cooldown
+      if (shouldSkipExcessiveLogging(resource.getShortname(), today)) {
+        // recently failed - wait before retrying instead of re-attempting on the next monitor cycle
+        LOG.debug("Skipping auto-publication for [{}] since it failed recently; waiting before retrying",
+            resource.getTitleAndShortname());
+      }
+      return false;
+    }
+    if (resource.getStatus() == PublicationStatus.DELETED) {
+      LOG.debug("Skipping auto-publication for [{}] since it is deleted", resource.getTitleAndShortname());
+      return false;
     }
 
-    // ensure resource is due to become public
-    if (resource.getMakePublicDate() != null && resource.getMakePublicDate().before(now)) {
-      try {
-        resourcePublicationManager.visibilityToPublic(resource, null);
-      } catch (Exception e) {
-        LOG.error("Resource {} failed to go public automatically",
-            resource.getShortname(), e);
+    BigDecimal nextVersion = new BigDecimal(resource.getNextVersion().toPlainString());
+    PublicationOptions options = PublicationOptions.builder()
+        .skipPublicationIfNotChanged(resource.isSkipPublicationIfNotChanged())
+        .skipPublicationIfRecordsDrop(resource.isSkipPublicationIfRecordsDrop())
+        .notifyPublicationFailure(resource.isNotifyPublicationFailure())
+        .recordsDropThreshold(resource.getRecordsDropThreshold())
+        .build();
+    LOG.debug("Monitor: {} v#{} due to be auto-published: {}",
+        resource.getTitleAndShortname(), nextVersion.toPlainString(), next);
+    publishSafely(resource, nextVersion, options);
+    return true;
+  }
+
+  /**
+   * Publishes the resource unattended, after the overview's rules. A refused or failed publication is counted,
+   * the previous version is restored and the publisher is notified.
+   */
+  private void publishSafely(Resource resource, BigDecimal version, PublicationOptions options) {
+    if (refusedByPublishingRules(resource, version)) {
+      return;
+    }
+    try {
+      // reset version change summary
+      resource.setChangeSummary(null);
+      resourcePublicationManager.publish(resource, version, null, options);
+    } catch (PublicationException e) {
+      if (PublicationException.TYPE.LOCKED == e.getType()) {
+        LOG.error("Monitor: {} cannot be auto-published, because it is currently being published",
+            resource.getTitleAndShortname());
+      } else {
+        // alert user publication failed
+        LOG.error("Publishing version #{} of resource {} failed: {}",
+            version.toPlainString(), resource.getTitleAndShortname(), e.getMessage());
+        handleAutoPublicationFailure(resource, version, e.getMessage());
       }
+    } catch (InvalidConfigException e) {
+      // with this type of error, the version cannot be rolled back - just alert user it failed
+      LOG.error("Publishing version #{} of resource {} failed: {}",
+          version.toPlainString(), resource.getShortname(), e.getMessage(), e);
+      sendPublicationFailureEmail(resource, version, e.getMessage());
+    } catch (Exception e) {
+      // counted as a failure, so it is retried after the retry delay rather than on every cycle
+      LOG.error("Publishing version #{} of resource {} failed unexpectedly",
+          version.toPlainString(), resource.getTitleAndShortname(), e);
+      handleAutoPublicationFailure(resource, version,
+          StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
     }
   }
 
