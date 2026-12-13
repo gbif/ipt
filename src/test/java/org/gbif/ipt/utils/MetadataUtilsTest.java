@@ -14,11 +14,13 @@
 package org.gbif.ipt.utils;
 
 import org.gbif.api.vocabulary.License;
+import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.datapackage.metadata.FrictionlessContributor;
 import org.gbif.ipt.model.datapackage.metadata.FrictionlessLicense;
 import org.gbif.ipt.model.datapackage.metadata.col.Agent;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.metadata.eml.ipt.model.Eml;
+import org.gbif.metadata.eml.ipt.model.KeywordSet;
 
 import java.net.URI;
 import java.time.Instant;
@@ -274,5 +276,42 @@ public class MetadataUtilsTest {
     agent.setOrganisation(organisation);
     agent.setOrcid(orcid);
     return agent;
+  }
+
+  /**
+   * The subtype is read from the keyword set of the GBIF Dataset Subtype thesaurus, as the IPT writes it, and kept
+   * only if the type can have it.
+   */
+  @Test
+  public void testSubtypeFromKeywords() {
+    assertEquals("specimen", MetadataUtils.subtypeFromKeywords(emlWithSubtype("Specimen"), "Occurrence"));
+    assertEquals("specimen", MetadataUtils.subtypeFromKeywords(emlWithSubtype("specimen"), "samplingevent"));
+    // the IPT writes it with only the first letter in upper case
+    assertEquals("taxonomicauthority",
+        MetadataUtils.subtypeFromKeywords(emlWithSubtype("Taxonomicauthority"), "CHECKLIST"));
+    assertEquals("taxonomicauthority",
+        MetadataUtils.subtypeFromKeywords(emlWithSubtype("taxonomicAuthority"), "checklist"));
+
+    // doesn't fit the type
+    assertNull(MetadataUtils.subtypeFromKeywords(emlWithSubtype("Specimen"), "checklist"));
+    assertNull(MetadataUtils.subtypeFromKeywords(emlWithSubtype("Taxonomicauthority"), "occurrence"));
+    assertNull(MetadataUtils.subtypeFromKeywords(emlWithSubtype("Specimen"), "metadata"));
+    assertNull(MetadataUtils.subtypeFromKeywords(emlWithSubtype("Specimen"), null));
+    // not in the vocabulary
+    assertNull(MetadataUtils.subtypeFromKeywords(emlWithSubtype("Herbarium"), "occurrence"));
+
+    // a keyword of another thesaurus
+    Eml eml = new Eml();
+    eml.getKeywords().add(new KeywordSet(new ArrayList<>(List.of("Specimen")), "Some other thesaurus"));
+    assertNull(MetadataUtils.subtypeFromKeywords(eml, "occurrence"));
+    assertNull(MetadataUtils.subtypeFromKeywords(new Eml(), "occurrence"));
+    assertNull(MetadataUtils.subtypeFromKeywords(null, "occurrence"));
+  }
+
+  private static Eml emlWithSubtype(String keyword) {
+    Eml eml = new Eml();
+    eml.getKeywords().add(new KeywordSet(new ArrayList<>(List.of("Occurrence")), Constants.THESAURUS_DATASET_TYPE));
+    eml.getKeywords().add(new KeywordSet(new ArrayList<>(List.of(keyword)), Constants.THESAURUS_DATASET_SUBTYPE));
+    return eml;
   }
 }

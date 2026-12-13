@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.utils;
 
+import org.gbif.api.vocabulary.DatasetSubtype;
 import org.gbif.api.vocabulary.License;
 import org.gbif.common.parsers.LicenseParser;
 import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
@@ -23,6 +24,7 @@ import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
 import org.gbif.ipt.model.datapackage.metadata.col.Agent;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.metadata.eml.ipt.model.Eml;
+import org.gbif.metadata.eml.ipt.model.KeywordSet;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -39,6 +41,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Properties;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.annotation.Nullable;
@@ -52,6 +55,7 @@ import static org.gbif.ipt.config.Constants.CAMTRAP_DP;
 import static org.gbif.ipt.config.Constants.COLDP_LICENSES_CODES_TO_GBIF;
 import static org.gbif.ipt.config.Constants.COL_DP;
 import static org.gbif.ipt.config.Constants.DWC_DP;
+import static org.gbif.ipt.config.Constants.THESAURUS_DATASET_SUBTYPE;
 
 public final class MetadataUtils {
 
@@ -322,5 +326,47 @@ public final class MetadataUtils {
    */
   public static String formatCamtrapTemporalDate(Date date) {
     return CAMTRAP_TEMPORAL_DATE_FORMAT.format(Instant.ofEpochMilli(date.getTime()).atZone(ZoneId.systemDefault()));
+  }
+
+  /**
+   * The dataset subtype the EML names in a keyword set of the GBIF Dataset Subtype thesaurus, as the IPT writes it
+   * (see ResourceManagerImpl#syncEmlWithResource), if it is one the resource's type can have. The subtypes a type can
+   * have are the ones the Basic metadata page offers for it: a checklist can't have an occurrence subtype, an
+   * occurrence or sampling event dataset can't have a checklist subtype, other types have none.
+   *
+   * @param eml      the imported metadata
+   * @param coreType the resource's type, e.g. occurrence, in any case
+   * @return the subtype as the resource keeps it (the vocabulary identifier in lower case, e.g. taxonomicauthority),
+   * or null if the EML names none, or one that isn't in the vocabulary or doesn't fit the type
+   */
+  @Nullable
+  public static String subtypeFromKeywords(@Nullable Eml eml, @Nullable String coreType) {
+    if (eml == null || eml.getKeywords() == null || coreType == null) {
+      return null;
+    }
+    Set<DatasetSubtype> otherGroup;
+    switch (coreType.toLowerCase(Locale.ENGLISH)) {
+      case "occurrence", "samplingevent" -> otherGroup = DatasetSubtype.CHECKLIST_DATASET_SUBTYPES;
+      case "checklist" -> otherGroup = DatasetSubtype.OCCURRENCE_DATASET_SUBTYPES;
+      default -> {
+        return null;
+      }
+    }
+    for (KeywordSet keywordSet : eml.getKeywords()) {
+      if (keywordSet == null || !Strings.CI.equals(keywordSet.getKeywordThesaurus(), THESAURUS_DATASET_SUBTYPE)
+          || keywordSet.getKeywords() == null) {
+        continue;
+      }
+      for (String keyword : keywordSet.getKeywords()) {
+        for (DatasetSubtype subtype : DatasetSubtype.values()) {
+          // vocabulary identifiers are the enum names without underscores, e.g. TAXONOMIC_AUTHORITY: taxonomicAuthority
+          String identifier = subtype.name().replace("_", "").toLowerCase(Locale.ENGLISH);
+          if (!otherGroup.contains(subtype) && identifier.equalsIgnoreCase(StringUtils.trimToEmpty(keyword))) {
+            return identifier;
+          }
+        }
+      }
+    }
+    return null;
   }
 }

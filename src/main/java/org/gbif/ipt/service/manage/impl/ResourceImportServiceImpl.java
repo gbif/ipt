@@ -418,6 +418,8 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       if (eml != null) {
         resource.setEml(eml);
         resource.setMetadataModified(lastModifiedDate);
+        // the subtype is only in a keyword, which the next metadata save replaces with the resource's subtype
+        resource.setSubtype(MetadataUtils.subtypeFromKeywords(eml, resource.getCoreType()));
       }
 
       // finally, persist the whole thing
