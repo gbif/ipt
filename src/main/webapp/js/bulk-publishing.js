@@ -75,6 +75,13 @@ document.addEventListener("DOMContentLoaded", function () {
         registered: function (row) { return d(row, "registered"); },
         auto: function (row) { return d(row, "auto"); }
     };
+    var chipBar = document.querySelector(".bp-chips");
+
+    // the chips only with ticks, where Tick all uses them: otherwise the list is what the scope covers,
+    // so a chip cannot look like it narrows what is published
+    function shows(row) {
+        return scope === "SELECTED" || scope === "EXCLUDED" ? chips[chip](row) : inScope(row);
+    }
 
     function setText(sel, value) {
         Array.prototype.forEach.call(document.querySelectorAll(sel), function (el) { el.textContent = value; });
@@ -85,7 +92,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // the rows the chip and the search match, on all pages
     function matching() {
         var q = search ? search.value.trim().toLowerCase() : "";
-        return rows.filter(function (row) { return chips[chip](row) && (!q || searchText.get(row).indexOf(q) >= 0); });
+        return rows.filter(function (row) { return shows(row) && (!q || searchText.get(row).indexOf(q) >= 0); });
     }
 
     function render() {
@@ -117,6 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
             document.querySelector('[data-scope-skip="' + s + '"]').hidden = notReady === 0;
         });
         Object.keys(chips).forEach(function (k) { setText('[data-chip-count="' + k + '"]', count(chips[k])); });
+        if (chipBar) chipBar.hidden = !editable;
         document.querySelectorAll(".bp-chips .ex-chip").forEach(function (b) { b.classList.toggle("on", b.dataset.chip === chip); });
 
         if (tickActs) {

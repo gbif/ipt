@@ -34,7 +34,7 @@
 .ex-chip.on { background: rgba(var(--color-gbif-primary), .1); border-color: rgb(var(--color-gbif-primary)); color: #212529; font-weight: 600; }
 .ex-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .bp-tick-acts { display: inline-flex; gap: 6px; }
-.bp-tools input[type=search] { width: 240px; max-width: 100%; }
+.bp-tools input[type=search] { width: 240px; max-width: 100%; margin-left: auto; }
 
 /* resource table */
 .bp-table td.bp-ck, .bp-table th.bp-ck { width: 28px; padding-right: 0; }
