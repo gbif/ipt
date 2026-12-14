@@ -34,11 +34,16 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import javax.annotation.Nullable;
+import jakarta.inject.Inject;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.http.Header;
+import org.apache.http.client.config.RequestConfig;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -49,7 +54,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * Runs the remote checks in the background: every 12 hours while they pass, and after a failure again in 5 minutes,
  * 15 minutes, 1 hour and then hourly until they pass. About a thousand IPTs call the GBIF services, and the URL
  * validator calls each IPT back, so the checks stay rare. Viewing the health page runs them too, unless they ran
- * only minutes ago.
+ * only minutes ago. The runs also ask GitHub for the latest IPT release, but at most every 12 hours whatever the
+ * GBIF checks do (releases come every few months), whether GitHub answers or not, unless an admin asks to check
+ * again; that check never counts as a failure.
  */
 public class HealthServiceImpl implements HealthService {
 
@@ -58,6 +65,16 @@ public class HealthServiceImpl implements HealthService {
 
   static final String REPOSITORY_URL = "http://rs.gbif.org";
   static final String PUBLIC_ACCESS_VALIDATOR_URL = "https://tools.gbif.org/ws-validurl/?url=";
+  // drafts and pre-releases are never "latest"
+  static final String LATEST_RELEASE_URL = "https://api.github.com/repos/gbif/ipt/releases/latest";
+  // when the API can't be used (60 calls an hour per IP address, shared by everyone behind it): the release page,
+  // which redirects to .../releases/tag/ipt-3.3.8
+  static final String LATEST_RELEASE_PAGE_URL = "https://github.com/gbif/ipt/releases/latest";
+  static final String RELEASE_NOTES_URL = "https://github.com/gbif/ipt/releases/tag/ipt-";
+  // a release version: numbers only, so development snapshots aren't compared
+  private static final Pattern RELEASE_VERSION = Pattern.compile("\\d{1,9}(\\.\\d{1,9})*");
+  // release tags are ipt-3.3.8
+  private static final Pattern RELEASE_TAG = Pattern.compile("ipt-(" + RELEASE_VERSION.pattern() + ")");
 
   // Free space is measured against what publishing needs, not a share of the disk: 15% free is plenty on a 2 TB disk
   // and nothing on a 20 GB one, and a few GB are plenty for small resources. Publishing a resource needs room for its
@@ -82,6 +99,10 @@ public class HealthServiceImpl implements HealthService {
   static final long PAGE_VIEW_MAX_AGE_MS = TimeUnit.MINUTES.toMillis(5);
   // the menu shows the icon on every admin page: the folder scan runs at most this often
   static final long LOCAL_MAX_AGE_MS = TimeUnit.MINUTES.toMillis(1);
+  // GitHub is asked again only after this long, answer or not, or when an admin asks to check again
+  static final long VERSION_MAX_AGE_MS = TimeUnit.HOURS.toMillis(12);
+  // the shared client's timeout; a request with its own configuration doesn't get the client's
+  private static final int RELEASE_PAGE_TIMEOUT_MS = 30_000;
 
   private final AppConfig cfg;
   private final DataDir dataDir;
@@ -92,6 +113,9 @@ public class HealthServiceImpl implements HealthService {
   LongSupplier clock = System::currentTimeMillis;
 
   private volatile RemoteChecks remote;
+  private volatile VersionCheck versionCheck;
+  // when GitHub may be asked again; 0 before the first run
+  private volatile long versionNext;
   private volatile LocalChecks local;
   private volatile long localChecked;
   // one run at a time; its own lock, so start/stop never wait for network calls (up to 30 s each)
@@ -100,6 +124,7 @@ public class HealthServiceImpl implements HealthService {
   private ScheduledExecutorService executor;
   private ScheduledFuture<?> next;
 
+  @Inject
   public HealthServiceImpl(AppConfig cfg, DataDir dataDir, HttpClient http, RegistrationManager registrationManager,
       ResourceManager resourceManager) {
     this.cfg = cfg;
@@ -149,7 +174,7 @@ public class HealthServiceImpl implements HealthService {
 
   private void scheduledRun() {
     try {
-      refreshRemoteChecks(true);
+      refresh(true, false);
     } catch (RuntimeException e) {
       LOG.error("Health checks failed", e);
       schedule(FAILED_MS.get(FAILED_MS.size() - 1));
@@ -159,6 +184,16 @@ public class HealthServiceImpl implements HealthService {
   @Nullable
   @Override
   public RemoteChecks refreshRemoteChecks(boolean force) {
+    // an admin asking to check again asks GitHub too
+    return refresh(force, force);
+  }
+
+  /**
+   * @param force        run the remote checks whatever their age
+   * @param forceVersion ask GitHub whatever the age of its last answer
+   */
+  @Nullable
+  RemoteChecks refresh(boolean force, boolean forceVersion) {
     synchronized (refreshLock) {
       // a request that waited for a run in progress gets its result
       RemoteChecks last = remote;
@@ -171,6 +206,15 @@ public class HealthServiceImpl implements HealthService {
       }
       RemoteChecks checks = runRemoteChecks();
       remote = checks;
+      long now = clock.getAsLong();
+      if (forceVersion || now >= versionNext) {
+        VersionCheck version = checkLatestVersion();
+        // without an answer the last one stays
+        if (version == null || version.latest() != null || versionCheck == null || versionCheck.latest() == null) {
+          versionCheck = version;
+        }
+        versionNext = now + VERSION_MAX_AGE_MS;
+      }
       boolean passed = passed(checks, isRegistered());
       failuresInRow = passed ? 0 : failuresInRow + 1;
       if (!passed) {
@@ -203,6 +247,124 @@ public class HealthServiceImpl implements HealthService {
     }
     return new RemoteChecks(registryUrl, registry, REPOSITORY_URL, repository, publicUrl, check.checked(),
         check.reachable(), check.status(), check.message(), clock.getAsLong());
+  }
+
+  /**
+   * Asks GitHub for the latest IPT release: its API, and the release page when the API doesn't answer. Never throws:
+   * without an answer the latest version stays unknown.
+   *
+   * @return null for a build that isn't a release
+   */
+  @Nullable
+  VersionCheck checkLatestVersion() {
+    String installed = cfg.getShortVersion();
+    if (installed == null || !RELEASE_VERSION.matcher(installed).matches()) {
+      return null;
+    }
+    String latest = latestFromApi();
+    if (latest == null) {
+      latest = latestFromReleasePage();
+    }
+    if (latest == null) {
+      return new VersionCheck(installed, null, null, false);
+    }
+    return new VersionCheck(installed, latest, RELEASE_NOTES_URL + latest, compareVersions(latest, installed) > 0);
+  }
+
+  @Nullable
+  private String latestFromApi() {
+    try {
+      ExtendedResponse resp = http.get(LATEST_RELEASE_URL);
+      if (resp != null && resp.getStatusCode() == 200) {
+        return readLatestRelease(resp.getContent());
+      }
+      LOG.debug("GitHub API didn't give the latest IPT release: status {}", resp != null ? resp.getStatusCode() : null);
+    } catch (Exception e) {
+      LOG.debug("GitHub API didn't give the latest IPT release: {}", e.getMessage());
+    }
+    return null;
+  }
+
+  /**
+   * @return the version from the release page's redirect, which isn't followed; null without one
+   */
+  @Nullable
+  private String latestFromReleasePage() {
+    try {
+      RequestConfig noRedirects = RequestConfig.custom()
+          .setConnectTimeout(RELEASE_PAGE_TIMEOUT_MS)
+          .setSocketTimeout(RELEASE_PAGE_TIMEOUT_MS)
+          .setConnectionRequestTimeout(RELEASE_PAGE_TIMEOUT_MS)
+          .setProxy(http.getProxy())
+          .setRedirectsEnabled(false)
+          .build();
+      ExtendedResponse resp = http.get(LATEST_RELEASE_PAGE_URL, noRedirects);
+      Header location = resp != null ? resp.getFirstHeader("Location") : null;
+      String latest = readReleaseLocation(location != null ? location.getValue() : null);
+      if (latest == null) {
+        LOG.debug("Latest IPT release not known: release page returned {}, {}",
+            resp != null ? resp.getStatusCode() : null, location != null ? location.getValue() : "no redirect");
+      }
+      return latest;
+    } catch (Exception e) {
+      LOG.debug("Latest IPT release not known: {}", e.getMessage());
+      return null;
+    }
+  }
+
+  /**
+   * @param location the release page's redirect, e.g. https://github.com/gbif/ipt/releases/tag/ipt-3.3.8
+   *
+   * @return the version in its tag; null when it doesn't end in a tag in that form
+   */
+  @Nullable
+  static String readReleaseLocation(@Nullable String location) {
+    if (location == null || !location.startsWith(RELEASE_NOTES_URL)) {
+      return null;
+    }
+    String version = location.substring(RELEASE_NOTES_URL.length());
+    return RELEASE_VERSION.matcher(version).matches() ? version : null;
+  }
+
+  /**
+   * @param json GitHub's answer for the latest release
+   *
+   * @return the version in its tag (ipt-3.3.8 gives 3.3.8); null when there's no tag in that form
+   */
+  @Nullable
+  static String readLatestRelease(@Nullable String json) {
+    try {
+      String tag = MAPPER.readTree(StringUtils.defaultString(json)).path("tag_name").asText("");
+      Matcher m = RELEASE_TAG.matcher(tag);
+      return m.matches() ? m.group(1) : null;
+    } catch (Exception e) {
+      return null;
+    }
+  }
+
+  /**
+   * Compares release versions number by number, so 3.10.0 is newer than 3.9.2; a missing number counts as 0.
+   *
+   * @return negative, 0 or positive as a is older than, the same as or newer than b
+   */
+  static int compareVersions(String a, String b) {
+    String[] as = a.split("\\.");
+    String[] bs = b.split("\\.");
+    for (int i = 0; i < Math.max(as.length, bs.length); i++) {
+      int ai = i < as.length ? Integer.parseInt(as[i]) : 0;
+      int bi = i < bs.length ? Integer.parseInt(bs[i]) : 0;
+      int c = Integer.compare(ai, bi);
+      if (c != 0) {
+        return c;
+      }
+    }
+    return 0;
+  }
+
+  @Nullable
+  @Override
+  public VersionCheck getVersionCheck() {
+    return versionCheck;
   }
 
   private boolean reachable(String url) {
@@ -242,6 +404,7 @@ public class HealthServiceImpl implements HealthService {
   /**
    * The startup problems, shown on the health page: while there are any the level is at least WARN.
    */
+  @Inject
   public void setWarnings(ConfigWarnings warnings) {
     this.warnings = warnings;
   }
@@ -269,6 +432,10 @@ public class HealthServiceImpl implements HealthService {
       return Level.BAD;
     }
     if (level == Level.OK && warnings != null && warnings.hasStartupErrors()) {
+      return Level.WARN;
+    }
+    VersionCheck version = versionCheck;
+    if (level == Level.OK && version != null && version.newer()) {
       return Level.WARN;
     }
     return level;

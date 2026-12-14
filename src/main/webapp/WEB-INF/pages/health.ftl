@@ -39,6 +39,7 @@
 <#if resourcesState != "rw"><#assign issues += [{"label": action.getText("portal.health.file.permissions.resources.directory"), "bad": true}]></#if>
 <#if (failedResources > 0)><#assign issues += [{"label": action.getText("admin.failedResources.title"), "bad": true}]></#if>
 <#if startupProblems?has_content><#assign issues += [{"label": action.getText("portal.health.startup"), "bad": false}]></#if>
+<#if versionState == "newer"><#assign issues += [{"label": action.getText("portal.health.system.ipt.version"), "bad": false}]></#if>
 <#assign anyBad = issues?filter(i -> i.bad)?has_content>
 
 <#macro stateIcon level>
@@ -241,7 +242,24 @@
                 <section class="ov-card">
                     <div class="ov-ch"><h2><@s.text name="portal.health.system"/></h2></div>
                     <div class="hl-list">
-                        <@factRow labelKey="portal.health.system.ipt.version">${cfg.version!}</@factRow>
+                        <#-- versionState is set for admins and release builds only -->
+                        <#if versionState == "newer">
+                            <div class="hl-row">
+                                <@stateIcon level="warn"/>
+                                <div class="hl-body">
+                                    <div class="hl-name"><@s.text name="portal.health.system.ipt.version"/></div>
+                                    <div class="hl-hint"><@s.text name="portal.health.system.ipt.newer"><@s.param>${latestVersion}</@s.param></@s.text> <a href="${releaseNotesUrl}" target="_blank" rel="noopener"><@s.text name="portal.health.system.ipt.releaseNotes"/></a></div>
+                                </div>
+                                <span class="hl-state">${cfg.version!}</span>
+                            </div>
+                        <#else>
+                            <@factRow labelKey="portal.health.system.ipt.version">${cfg.version!}</@factRow>
+                        </#if>
+                        <#if versionState == "upToDate">
+                            <@factRow labelKey="portal.health.system.ipt.latest">${latestVersion}</@factRow>
+                        <#elseif versionState == "notChecked">
+                            <@factRow labelKey="portal.health.system.ipt.latest"><@s.text name="portal.health.notChecked"/></@factRow>
+                        </#if>
                         <@factRow labelKey="portal.health.system.ipt.mode"><#if iptMode == "PRODUCTION"><@s.text name="admin.home.state.production"/><#elseif iptMode == "DEVELOPMENT"><@s.text name="admin.home.state.testMode"/><#else>${iptMode}</#if></@factRow>
                         <@factRow labelKey="portal.health.system.os.version">${osName!} ${osVersion!}</@factRow>
                         <@factRow labelKey="portal.health.system.java.version">${javaVersion!}</@factRow>

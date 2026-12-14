@@ -31,7 +31,8 @@ public interface HealthService {
   enum Level {
     // nothing to show
     OK,
-    // the IPT works but something needs attention: a GBIF service, public access, space for only one more publication
+    // the IPT works but something needs attention: a GBIF service, public access, space for only one more publication,
+    // a newer IPT release (admins only)
     WARN,
     // the IPT can't work properly: a directory it can't write, no space to publish the largest resource,
     // a resource that failed to load
@@ -82,6 +83,17 @@ public interface HealthService {
   }
 
   /**
+   * The installed IPT version against the latest release on GitHub.
+   *
+   * @param installed       the running version without its build number, e.g. 3.3.7
+   * @param latest          the latest release, e.g. 3.3.8; null when GitHub couldn't be asked or gave no version
+   * @param releaseNotesUrl the latest release's notes; null with latest
+   * @param newer           true when the latest release is newer than the installed version
+   */
+  record VersionCheck(String installed, @Nullable String latest, @Nullable String releaseNotesUrl, boolean newer) {
+  }
+
+  /**
    * Runs the remote checks now, unless they ran only a few minutes ago and force is false.
    *
    * @param force true to run them whatever their age (an admin asking to check again)
@@ -97,16 +109,23 @@ public interface HealthService {
   LocalChecks checkLocal();
 
   /**
-   * @return the level for the menu icon, from the last remote checks and recent local checks, the startup problems
-   * and the resources that failed to load; no network calls
+   * @return the level for the menu icon, from the last remote checks and recent local checks, the startup problems,
+   * the resources that failed to load and a newer IPT release; no network calls
    */
   Level getLevel();
 
   /**
-   * @return the level from the checks the health page shows everyone: without the startup problems and the resources
-   * that failed to load, which only admins see
+   * @return the level from the checks the health page shows everyone: without the startup problems, the resources
+   * that failed to load and a newer IPT release, which only admins see
    */
   Level getPublicLevel();
+
+  /**
+   * @return the last check for a newer IPT release, run with the remote checks; null before the first run and for
+   * builds that aren't releases (development snapshots), which are never compared
+   */
+  @Nullable
+  VersionCheck getVersionCheck();
 
   /**
    * @return the number of resources that failed to load and haven't loaded since (a Retry that succeeds removes them)

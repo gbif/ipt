@@ -25,6 +25,7 @@ import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.admin.HealthService.Level;
 import org.gbif.ipt.service.admin.HealthService.LocalChecks;
 import org.gbif.ipt.service.admin.HealthService.RemoteChecks;
+import org.gbif.ipt.service.admin.HealthService.VersionCheck;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.utils.ExtendedResponse;
@@ -41,9 +42,12 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.apache.commons.io.FileUtils;
 import org.apache.http.HttpResponse;
 import org.apache.http.HttpVersion;
+import org.apache.http.client.config.RequestConfig;
+import org.apache.http.message.BasicHeader;
 import org.apache.http.message.BasicStatusLine;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -52,6 +56,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -308,5 +313,174 @@ public class HealthServiceImplTest {
     assertEquals(Level.BAD, f.service.getLevel());
     // the public health JSON doesn't hint at it
     assertEquals(Level.OK, f.service.getPublicLevel());
+  }
+
+  @Test
+  public void testCompareVersions() {
+    assertTrue(HealthServiceImpl.compareVersions("3.3.8", "3.3.7") > 0);
+    assertTrue(HealthServiceImpl.compareVersions("3.3.7", "3.4") < 0);
+    // numbers, not text
+    assertTrue(HealthServiceImpl.compareVersions("3.10.0", "3.9.2") > 0);
+    // a missing number counts as 0
+    assertEquals(0, HealthServiceImpl.compareVersions("3.4", "3.4.0"));
+    assertTrue(HealthServiceImpl.compareVersions("3.4.0.1", "3.4") > 0);
+  }
+
+  @Test
+  public void testReadLatestRelease() {
+    assertEquals("3.3.8",
+        HealthServiceImpl.readLatestRelease("{\"tag_name\":\"ipt-3.3.8\",\"name\":\"Version 3.3.8\"}"));
+    // only tags in the ipt-X.Y.Z form
+    assertNull(HealthServiceImpl.readLatestRelease("{\"tag_name\":\"v3.3.8\"}"));
+    assertNull(HealthServiceImpl.readLatestRelease("{\"tag_name\":\"ipt-3.4.0-rc1\"}"));
+    assertNull(HealthServiceImpl.readLatestRelease("{\"message\":\"API rate limit exceeded\"}"));
+    assertNull(HealthServiceImpl.readLatestRelease("<html>"));
+    assertNull(HealthServiceImpl.readLatestRelease(null));
+  }
+
+  private static Fixture versionFixture(String installed, ExtendedResponse github) throws Exception {
+    Fixture f = new Fixture();
+    when(f.dataDir.getDataDirUsableSpace()).thenReturn(50 * GB);
+    when(f.dataDir.getDirectoryReadWriteStatus(any())).thenReturn(READ_WRITE);
+    when(f.dataDir.getSubDirectoriesReadWriteStatus(any())).thenReturn(READ_WRITE);
+    when(f.cfg.getShortVersion()).thenReturn(installed);
+    when(f.http.get(eq(HealthServiceImpl.LATEST_RELEASE_URL))).thenReturn(github);
+    return f;
+  }
+
+  @Test
+  public void testNewerReleaseIsAWarningForAdmins() throws Exception {
+    Fixture f = versionFixture("3.3.7", response(200, "{\"tag_name\":\"ipt-3.3.8\"}"));
+    assertNull(f.service.getVersionCheck());
+    assertEquals(Level.OK, f.service.getLevel());
+
+    f.service.refreshRemoteChecks(true);
+    VersionCheck check = f.service.getVersionCheck();
+    assertEquals("3.3.7", check.installed());
+    assertEquals("3.3.8", check.latest());
+    assertEquals("https://github.com/gbif/ipt/releases/tag/ipt-3.3.8", check.releaseNotesUrl());
+    assertTrue(check.newer());
+    assertEquals(Level.WARN, f.service.getLevel());
+    // not on the public health page
+    assertEquals(Level.OK, f.service.getPublicLevel());
+  }
+
+  @Test
+  public void testLatestReleaseInstalled() throws Exception {
+    Fixture f = versionFixture("3.3.8", response(200, "{\"tag_name\":\"ipt-3.3.8\"}"));
+    f.service.refreshRemoteChecks(true);
+    assertFalse(f.service.getVersionCheck().newer());
+    assertEquals(Level.OK, f.service.getLevel());
+  }
+
+  @Test
+  public void testLatestReleaseNotKnownIsNoFailure() throws Exception {
+    // GitHub's answer without a login once over its limit
+    Fixture f = versionFixture("3.3.7", response(403, "{\"message\":\"API rate limit exceeded\"}"));
+    RemoteChecks remote = f.service.refreshRemoteChecks(true);
+    VersionCheck check = f.service.getVersionCheck();
+    assertNull(check.latest());
+    assertFalse(check.newer());
+    assertEquals(Level.OK, f.service.getLevel());
+    // doesn't make the checks run again sooner
+    assertTrue(HealthServiceImpl.passed(remote, false));
+  }
+
+  @Test
+  public void testDevelopmentBuildsAreNotCompared() throws Exception {
+    Fixture f = versionFixture("3.4.0-SNAPSHOT", response(200, "{\"tag_name\":\"ipt-9.9.9\"}"));
+    f.service.refreshRemoteChecks(true);
+    assertNull(f.service.getVersionCheck());
+    verify(f.http, never()).get(HealthServiceImpl.LATEST_RELEASE_URL);
+    assertEquals(Level.OK, f.service.getLevel());
+  }
+
+  @Test
+  public void testGitHubAskedAtMostEvery12Hours() throws Exception {
+    Fixture f = versionFixture("3.3.7", response(200, "{\"tag_name\":\"ipt-3.3.8\"}"));
+    f.service.refresh(true, false);
+    verify(f.http, times(1)).get(HealthServiceImpl.LATEST_RELEASE_URL);
+
+    // page views and scheduled runs (hourly while a GBIF check fails) reuse the answer
+    f.now.addAndGet(TimeUnit.MINUTES.toMillis(6));
+    f.service.refreshRemoteChecks(false);
+    f.now.addAndGet(TimeUnit.HOURS.toMillis(1));
+    f.service.refresh(true, false);
+    verify(f.http, times(1)).get(HealthServiceImpl.LATEST_RELEASE_URL);
+    assertTrue(f.service.getVersionCheck().newer());
+
+    // an admin asking to check again
+    f.service.refreshRemoteChecks(true);
+    verify(f.http, times(2)).get(HealthServiceImpl.LATEST_RELEASE_URL);
+
+    // 12 hours later
+    f.now.addAndGet(TimeUnit.HOURS.toMillis(12));
+    f.service.refresh(true, false);
+    verify(f.http, times(3)).get(HealthServiceImpl.LATEST_RELEASE_URL);
+  }
+
+  @Test
+  public void testGitHubNotAnsweringKeepsTheLastAnswer() throws Exception {
+    Fixture f = versionFixture("3.3.7", response(200, "{\"tag_name\":\"ipt-3.3.8\"}"));
+    f.service.refresh(true, false);
+    assertTrue(f.service.getVersionCheck().newer());
+
+    // over GitHub's limit 12 hours later: the newer release still shows
+    ExtendedResponse overLimit = response(403, "{\"message\":\"API rate limit exceeded\"}");
+    when(f.http.get(eq(HealthServiceImpl.LATEST_RELEASE_URL))).thenReturn(overLimit);
+    f.now.addAndGet(TimeUnit.HOURS.toMillis(12));
+    f.service.refresh(true, false);
+    assertEquals("3.3.8", f.service.getVersionCheck().latest());
+    assertEquals(Level.WARN, f.service.getLevel());
+
+    // no answer doesn't make GitHub asked sooner: again only 12 hours later
+    f.now.addAndGet(TimeUnit.MINUTES.toMillis(6));
+    f.service.refreshRemoteChecks(false);
+    f.now.addAndGet(TimeUnit.HOURS.toMillis(11));
+    f.service.refresh(true, false);
+    verify(f.http, times(2)).get(HealthServiceImpl.LATEST_RELEASE_URL);
+    f.now.addAndGet(TimeUnit.HOURS.toMillis(1));
+    f.service.refresh(true, false);
+    verify(f.http, times(3)).get(HealthServiceImpl.LATEST_RELEASE_URL);
+  }
+
+  private static ExtendedResponse redirect(String location) {
+    HttpResponse httpResponse = mock(HttpResponse.class);
+    when(httpResponse.getStatusLine()).thenReturn(new BasicStatusLine(HttpVersion.HTTP_1_1, 302, ""));
+    when(httpResponse.getFirstHeader("Location")).thenReturn(new BasicHeader("Location", location));
+    return new ExtendedResponse(httpResponse);
+  }
+
+  @Test
+  public void testReadReleaseLocation() {
+    assertEquals("3.3.8",
+        HealthServiceImpl.readReleaseLocation("https://github.com/gbif/ipt/releases/tag/ipt-3.3.8"));
+    assertNull(HealthServiceImpl.readReleaseLocation("https://github.com/gbif/ipt/releases/tag/ipt-3.4.0-rc1"));
+    assertNull(HealthServiceImpl.readReleaseLocation("https://github.com/gbif/ipt/releases"));
+    assertNull(HealthServiceImpl.readReleaseLocation("https://example.org/releases/tag/ipt-3.3.8"));
+    assertNull(HealthServiceImpl.readReleaseLocation(null));
+  }
+
+  @Test
+  public void testReleasePageWhenTheApiIsOverItsLimit() throws Exception {
+    ExtendedResponse page = redirect("https://github.com/gbif/ipt/releases/tag/ipt-3.3.8");
+    Fixture f = versionFixture("3.3.7", response(403, "{\"message\":\"API rate limit exceeded\"}"));
+    when(f.http.get(eq(HealthServiceImpl.LATEST_RELEASE_PAGE_URL), any(RequestConfig.class))).thenReturn(page);
+    f.service.refreshRemoteChecks(true);
+    assertEquals("3.3.8", f.service.getVersionCheck().latest());
+    assertTrue(f.service.getVersionCheck().newer());
+
+    // the redirect is read, not followed
+    ArgumentCaptor<RequestConfig> config = ArgumentCaptor.forClass(RequestConfig.class);
+    verify(f.http).get(eq(HealthServiceImpl.LATEST_RELEASE_PAGE_URL), config.capture());
+    assertFalse(config.getValue().isRedirectsEnabled());
+    assertTrue(config.getValue().getSocketTimeout() > 0);
+  }
+
+  @Test
+  public void testReleasePageNotAskedWhenTheApiAnswers() throws Exception {
+    Fixture f = versionFixture("3.3.7", response(200, "{\"tag_name\":\"ipt-3.3.8\"}"));
+    f.service.refreshRemoteChecks(true);
+    verify(f.http, never()).get(eq(HealthServiceImpl.LATEST_RELEASE_PAGE_URL), any(RequestConfig.class));
   }
 }

@@ -87,6 +87,10 @@ public class HealthAction extends BaseAction {
   public List<String> startupProblems = List.of();
   // resources that failed to load, for admins: listed with their reasons on the failed resources page
   public int failedResources = 0;
+  // admins, release builds: "newer", "upToDate" or "notChecked"; empty otherwise (development builds)
+  public String versionState = "";
+  public String latestVersion = "";
+  public String releaseNotesUrl = "";
 
   public String hrDiskTotal = "";
   public String hrDiskUsed = "";
@@ -177,6 +181,12 @@ public class HealthAction extends BaseAction {
       systemUser = System.getProperty("user.name", "");
       startupProblems = warnings.getStartupErrors();
       failedResources = healthService.countFailedResourceLoads();
+      HealthService.VersionCheck version = healthService.getVersionCheck();
+      if (version != null) {
+        versionState = version.latest() == null ? "notChecked" : version.newer() ? "newer" : "upToDate";
+        latestVersion = StringUtils.defaultString(version.latest());
+        releaseNotesUrl = StringUtils.defaultString(version.releaseNotesUrl());
+      }
     }
 
     // System
