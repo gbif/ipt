@@ -1,8 +1,10 @@
 <#-- Phylogenetic tree viewer, shared by the public page (published trees) and the manager preview (working copies) -->
+<#include "/WEB-INF/pages/macros/icon.ftl"/>
 <#include "/WEB-INF/pages/inc/header.ftl">
 <title>${treeFileName} - ${resource.title!resource.shortname}</title>
 <#if preview><#assign currentMenu = "manage"/></#if>
 <#include "/WEB-INF/pages/inc/menu.ftl">
+<link rel="stylesheet" href="${baseURL}/styles/page-heading.css">
 
 <script src="${baseURL}/js/archaeopteryx/d3.v7.min.js"></script>
 <script src="${baseURL}/js/archaeopteryx/sax.js"></script>
@@ -54,47 +56,40 @@
     }
 </style>
 
-<div class="container px-0">
+<div class="container px-0 ov-alerts">
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
 </div>
 
-<div class="container-fluid bg-body border-bottom">
-    <div class="container border rounded-2 mb-4">
-        <div class="container my-3 p-3">
-            <div class="text-center">
+<div class="container-fluid border-bottom">
+    <div class="container bg-body border rounded-2 mb-4">
+        <div class="container my-3 p-3 ov-head ov-head-left">
+            <div class="ov-grow">
                 <div class="fs-smaller">
                     <nav style="--bs-breadcrumb-divider: url(&#34;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z' fill='currentColor'/%3E%3C/svg%3E&#34;);" aria-label="breadcrumb">
-                        <ol class="breadcrumb justify-content-center mb-0">
+                        <ol class="breadcrumb mb-0">
                             <#if preview>
                                 <li class="breadcrumb-item"><a href="${baseURL}/manage/"><@s.text name="breadcrumb.manage"/></a></li>
-                                <li class="breadcrumb-item"><a href="${backUrl}"><@s.text name="breadcrumb.manage.overview"/></a></li>
                             <#else>
                                 <li class="breadcrumb-item"><a href="${baseURL}"><@s.text name="breadcrumb.home"/></a></li>
-                                <li class="breadcrumb-item"><a href="${backUrl}"><@s.text name="breadcrumb.resource"/></a></li>
                             </#if>
+                            <li class="breadcrumb-item ov-crumb-resource"><a href="${backUrl}" title="${resource.title!resource.shortname}">${resource.title!resource.shortname}</a></li>
                             <li class="breadcrumb-item active" aria-current="page"><@s.text name="breadcrumb.phylogeny"/></li>
                         </ol>
                     </nav>
                 </div>
 
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-2 fw-normal">
-                    ${treeFileName}
-                </h1>
+                <#-- manage pages use the smaller title, public pages the larger one -->
+                <h1 class="pb-2 mb-0 pt-2 text-gbif-header ${preview?then('fs-4', 'fs-3')} fw-normal">${treeFileName}</h1>
 
-                <div class="text-smaller">
-                    <a href="${backUrl}" title="${resource.title!resource.shortname}">${resource.title!resource.shortname}</a>
+                <#-- loading, then how many tips are linked to specimens -->
+                <div class="ov-meta">
+                    <span id="phylogeny-status" aria-live="polite"></span>
                 </div>
+            </div>
 
-                <div id="phylogeny-status" class="text-gbif-primary fs-smaller-2 mt-2"></div>
-
-                <div class="mt-2">
-                    <a href="${treeUrl}" download="${treeFileName}" class="btn btn-sm btn-outline-gbif-primary mt-1 me-xl-1 top-button">
-                        <@s.text name="button.download"/>
-                    </a>
-                    <a href="${backUrl}" class="btn btn-sm btn-outline-secondary mt-1 me-xl-1 top-button">
-                        <@s.text name="button.back"/>
-                    </a>
-                </div>
+            <div class="ov-acts">
+                <a href="${treeUrl}" download="${treeFileName}" class="btn btn-sm btn-outline-gbif-primary top-button"><@icon name="download"/> <@s.text name="button.download"/></a>
+                <a href="${backUrl}" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
             </div>
         </div>
     </div>
