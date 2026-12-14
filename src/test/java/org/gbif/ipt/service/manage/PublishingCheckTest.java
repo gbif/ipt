@@ -18,6 +18,7 @@ import org.gbif.dwc.terms.Term;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.ExtensionMapping;
+import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.voc.IdentifierStatus;
@@ -156,6 +157,22 @@ public class PublishingCheckTest {
     // only reserved, never registered: the account is checked when it gets registered
     assertPublishable(Confirmation.MAJOR_VERSION_WITHOUT_DOI, new Facts()
         .identifierStatus(IdentifierStatus.PUBLIC_PENDING_PUBLICATION).doiAccountActivated(false));
+  }
+
+  /**
+   * A pending visibility change is applied by the next publication: a private resource being made public with a
+   * reserved DOI registers it, so the DOI question is asked (#3392).
+   */
+  @Test
+  public void pendingVisibilityDecidesTheDoiQuestion() {
+    Resource resource = new Resource();
+    resource.setOrganisation(new Organisation());
+    resource.setStatus(PublicationStatus.PRIVATE);
+    resource.setIdentifierStatus(IdentifierStatus.PUBLIC_PENDING_PUBLICATION);
+    assertPublishable(Confirmation.MAJOR_VERSION_WITHOUT_DOI, PublishingCheck.factsOf(resource, null, true));
+
+    resource.setPendingStatus(PublicationStatus.PUBLIC);
+    assertPublishable(Confirmation.MAJOR_VERSION, PublishingCheck.factsOf(resource, null, true));
   }
 
   @Test

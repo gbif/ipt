@@ -663,6 +663,30 @@ public class ResourceTest extends IptBaseTest {
   }
 
   /**
+   * A reserved DOI makes the next version a major one when that version is public, a pending visibility change
+   * included: the publication applies it before registering the DOI (#3392).
+   */
+  @Test
+  public void testNextVersionWithReservedDoiUsesPendingVisibility() {
+    Resource resource = new Resource();
+    resource.setMetadataVersion(new BigDecimal("1.0"));
+    resource.setLastPublished(new Date());
+    resource.setDoi(new DOI(Constants.TEST_DOI_PREFIX, "abcdef"));
+    resource.setIdentifierStatus(IdentifierStatus.PUBLIC_PENDING_PUBLICATION);
+
+    resource.setStatus(PublicationStatus.PRIVATE);
+    assertEquals("1.1", resource.getNextVersion().toPlainString());
+    resource.setPendingStatus(PublicationStatus.PUBLIC);
+    assertEquals("2.0", resource.getNextVersion().toPlainString());
+
+    resource.setStatus(PublicationStatus.PUBLIC);
+    resource.setPendingStatus(null);
+    assertEquals("2.0", resource.getNextVersion().toPlainString());
+    resource.setPendingStatus(PublicationStatus.PRIVATE);
+    assertEquals("1.1", resource.getNextVersion().toPlainString());
+  }
+
+  /**
    * Data packages: one major version after the highest version published, whatever the metadata's version says.
    */
   @Test

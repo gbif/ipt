@@ -61,6 +61,7 @@ import org.gbif.ipt.service.admin.impl.VocabulariesManagerImpl;
 import org.gbif.ipt.service.manage.InferredMetadataManager;
 import org.gbif.ipt.service.manage.MetadataReader;
 import org.gbif.ipt.service.manage.RegistrationCheck;
+import org.gbif.ipt.service.manage.ResourceDoiService;
 import org.gbif.ipt.service.manage.ResourceImportService;
 import org.gbif.ipt.service.manage.ResourceLoader;
 import org.gbif.ipt.service.manage.ResourceManager;
@@ -708,6 +709,49 @@ public class ResourcePublicationManagerImplTest {
   }
 
   /**
+   * The publication that makes a private resource public runs the DOI step as a public resource, so a reserved DOI is
+   * registered by it, not by the next one (#3392).
+   */
+  @Test
+  public void testPendingPublicAppliedBeforeDoiWorkflow() throws Exception {
+    ResourceDoiService doiService = mock(ResourceDoiService.class);
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mock(ResourceManager.class), doiService);
+    Resource resource = getNonRegisteredMetadataOnlyResource();
+    resource.setStatus(PublicationStatus.PRIVATE);
+    resource.setPendingStatus(PublicationStatus.PUBLIC);
+    List<PublicationStatus> statusAtDoiStep = new ArrayList<>();
+    doAnswer(invocation -> {
+      statusAtDoiStep.add(invocation.getArgument(0, Resource.class).getStatus());
+      return null;
+    }).when(doiService).executeDoiWorkflow(any(), any(), any(), any());
+
+    manager.publish(resource, BigDecimal.valueOf(3.1), baseAction);
+
+    assertEquals(List.of(PublicationStatus.PUBLIC), statusAtDoiStep);
+    assertEquals(PublicationStatus.PUBLIC, resource.getStatus());
+    assertNull(resource.getPendingStatus());
+  }
+
+  /**
+   * A failed DOI step fails the publication: the visibility change stays pending for the next one (#3392).
+   */
+  @Test
+  public void testPendingPublicKeptWhenDoiWorkflowFails() throws Exception {
+    ResourceDoiService doiService = mock(ResourceDoiService.class);
+    ResourcePublicationManagerImpl manager = getResourcePublicationManagerImpl(mock(ResourceManager.class), doiService);
+    Resource resource = getNonRegisteredMetadataOnlyResource();
+    resource.setStatus(PublicationStatus.PRIVATE);
+    resource.setPendingStatus(PublicationStatus.PUBLIC);
+    doThrow(new PublicationException(PublicationException.TYPE.DOI, "DataCite down"))
+        .when(doiService).executeDoiWorkflow(any(), any(), any(), any());
+
+    assertThrows(PublicationException.class, () -> manager.publish(resource, BigDecimal.valueOf(3.1), baseAction));
+
+    assertEquals(PublicationStatus.PRIVATE, resource.getStatus());
+    assertEquals(PublicationStatus.PUBLIC, resource.getPendingStatus());
+  }
+
+  /**
    * A publication started while the IPT shuts down (publishing threads already stopped) fails with a
    * PublicationException, so the caller restores the previous version, instead of leaving the new version behind.
    */
@@ -1066,6 +1110,12 @@ public class ResourcePublicationManagerImplTest {
   }
 
   public ResourcePublicationManagerImpl getResourcePublicationManagerImpl(ResourceManager resourceManager) throws Exception {
+    return getResourcePublicationManagerImpl(resourceManager,
+        new ResourceDoiServiceImpl(mockAppConfig, mockedDataDir, mockRegistrationManager));
+  }
+
+  public ResourcePublicationManagerImpl getResourcePublicationManagerImpl(ResourceManager resourceManager,
+      ResourceDoiService resourceDoiService) throws Exception {
     // mock the cfg
     when(mockAppConfig.getBaseUrl()).thenReturn("http://localhost:7001/ipt");
     // mock resource link used as EML GUID
@@ -1129,7 +1179,7 @@ public class ResourcePublicationManagerImplTest {
         mock(GenerateDarwinCoreDataPackageFactory.class),
         mockSimpleTextProvider,
         mock(InferredMetadataManager.class),
-        new ResourceDoiServiceImpl(mockAppConfig, mockedDataDir, mockRegistrationManager)
+        resourceDoiService
     );
   }
 

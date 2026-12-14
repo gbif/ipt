@@ -1514,8 +1514,12 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
         addPublishingBlockerErrors();
         return INPUT;
       }
-      // prevent publishing if publishing will trigger a DOI operation, but no DOI agency account has been activated yet
-      if (resource.getDoi() != null && resource.isPubliclyAvailable()) {
+      // prevent publishing if publishing will trigger a DOI operation, but no DOI agency account has been activated yet.
+      // The visibility is the one this version is published with: a pending change is applied by it (#3392)
+      PublicationStatus publishedStatus =
+          resource.getPendingStatus() != null ? resource.getPendingStatus() : resource.getStatus();
+      if (resource.getDoi() != null
+          && (publishedStatus == PublicationStatus.PUBLIC || publishedStatus == PublicationStatus.REGISTERED)) {
         if (registrationManager.getDoiService() == null) {
           String msg = getText("manage.overview.doi.operation.failed.noAccount");
           LOG.error(msg);

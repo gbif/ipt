@@ -1360,16 +1360,26 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     resource.setLastPublished(new Date());
     // set the next published date (if resource configured for auto-publishing)
     updateNextPublishedDate(new Date(), resource);
-    // register/update DOI
-    resourceDoiService.executeDoiWorkflow(resource, version, replacedMetadataVersion, action);
-    // finalise/update version history
-    addOrUpdateVersionHistory(resource, version, true, action);
-
-    // visibility change - erase pending status, update visibility
-    if (resource.getPendingStatus() != null) {
-      resource.setStatus(resource.getPendingStatus());
+    // visibility change - erase pending status, update visibility. Before the DOI step, which registers a reserved DOI
+    // only for a public resource: the version that makes the resource public registers it, the one that makes it
+    // private doesn't (#3392)
+    PublicationStatus statusBefore = resource.getStatus();
+    PublicationStatus pendingStatusBefore = resource.getPendingStatus();
+    if (pendingStatusBefore != null) {
+      resource.setStatus(pendingStatusBefore);
       resource.setPendingStatus(null);
     }
+    // register/update DOI
+    try {
+      resourceDoiService.executeDoiWorkflow(resource, version, replacedMetadataVersion, action);
+    } catch (RuntimeException e) {
+      // the publication fails and its version is restored: so is the visibility change still to come
+      resource.setStatus(statusBefore);
+      resource.setPendingStatus(pendingStatusBefore);
+      throw e;
+    }
+    // finalise/update version history
+    addOrUpdateVersionHistory(resource, version, true, action);
 
     // remove resource from the list if it's private
     if (resource.getStatus() == PublicationStatus.PRIVATE) {

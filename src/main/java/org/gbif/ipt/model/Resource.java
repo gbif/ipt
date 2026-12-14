@@ -739,8 +739,11 @@ public class Resource implements Serializable, Comparable<Resource> {
     // There are two cases that warrant a new major version, provided a doi has been reserved for resource
     // #1: no DOI has been assigned yet, and resource's visibility is public (or registered)
     // #2: a DOI has been assigned already
+    // The visibility is the one the next version is published with: a pending change is applied by it (#3392)
+    PublicationStatus publishedStatus = pendingStatus != null ? pendingStatus : status;
     if (doi != null && identifierStatus == IdentifierStatus.PUBLIC_PENDING_PUBLICATION) {
-      if (!isAlreadyAssignedDoi() && (status == PublicationStatus.PUBLIC || status == PublicationStatus.REGISTERED)) {
+      if (!isAlreadyAssignedDoi()
+          && (publishedStatus == PublicationStatus.PUBLIC || publishedStatus == PublicationStatus.REGISTERED)) {
         return getEml().getNextEmlVersionAfterMajorVersionChange();
       } else if (isAlreadyAssignedDoi()) {
         return getEml().getNextEmlVersionAfterMajorVersionChange();
