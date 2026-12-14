@@ -407,16 +407,13 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
           }
         }
       }
+      warnings.clearStepErrors(ConfigWarnings.REGISTRY_EXTENSIONS);
     } catch (RegistryException e) {
-      // add startup error message about Registry error
-      String msg = RegistryException.logRegistryException(e, baseAction);
-      warnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = baseAction.getText("admin.extensions.couldnt.load", new String[]{cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
+      // why the Registry error occurred, and its consequence; a retry that fails again replaces them
+      String cause = RegistryException.logRegistryException(e, baseAction);
+      String consequence = baseAction.getText("admin.extensions.couldnt.load", new String[]{cfg.getRegistryUrl()});
+      LOG.error("{} {}", cause, consequence);
+      warnings.replaceStepErrors(ConfigWarnings.REGISTRY_EXTENSIONS, Arrays.asList(cause, consequence));
     }
 
     // throw exception if not all core type extensions could not be loaded
@@ -464,6 +461,35 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
     }
   }
 
+  @Override
+  public synchronized Extension installLatest(String rowType) throws InvalidConfigException {
+    Objects.requireNonNull(rowType);
+    Extension installed = get(rowType);
+    if (installed != null) {
+      return installed;
+    }
+
+    List<Extension> registered;
+    try {
+      registered = registryManager.getExtensions();
+    } catch (RegistryException e) {
+      throw new InvalidConfigException(TYPE.INVALID_EXTENSION,
+          "Can't get the extensions from the GBIF registry: " + e.getMessage(), e);
+    }
+
+    // match by rowType and isLatest, plus the URL cannot be null in order to be installed
+    Extension latest = registered.stream()
+        .filter(e -> rowType.equalsIgnoreCase(e.getRowType()) && e.isLatest() && e.getUrl() != null)
+        .findFirst()
+        .orElse(null);
+    if (latest == null) {
+      return null;
+    }
+
+    LOG.info("Installing extension {} from {}", rowType, latest.getUrl());
+    return install(latest.getUrl());
+  }
+
   /**
    * Move and rename a temporary file to the final version. Update extensions loaded into a local lookup.
    *
@@ -479,12 +505,26 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
     try {
       File installedFile = getExtensionFile(extension.getRowType());
       FileUtils.moveFile(tmpFile, installedFile);
+      // isLatest isn't in the XML: without this a new install counts as outdated until the next restart
+      extension.setLatest(isLatest(extension, getLatestRegisteredExtensions()));
       // keep extension in local lookup: allowed one installed extension per rowType
       extensionsHolder.getExtensionsByRowtype().put(extension.getRowType(), extension);
     } catch (IOException e) {
       LOG.error("Installing extension failed, while trying to move and rename extension file: {}",
           e.getMessage(), e);
       throw e;
+    }
+  }
+
+  /**
+   * @return the latest extension versions in the Registry, or an empty list when it can't be reached
+   */
+  private List<Extension> getLatestRegisteredExtensions() {
+    try {
+      return registryManager.getLatestExtensions();
+    } catch (Exception e) {
+      LOG.error("Failed to load extensions from the Registry. Cannot check the latest extensions", e);
+      return Collections.emptyList();
     }
   }
 
@@ -584,13 +624,7 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
     File extensionDir = dataDir.configFile(CONFIG_FOLDER);
     int counter = 0;
 
-    List<Extension> allRegisteredExtensions;
-    try {
-      allRegisteredExtensions = registryManager.getLatestExtensions();
-    } catch (Exception e) {
-      LOG.error("Failed to load extensions from the Registry. Cannot check the latest extensions", e);
-      allRegisteredExtensions = Collections.emptyList();
-    }
+    List<Extension> allRegisteredExtensions = getLatestRegisteredExtensions();
 
     if (extensionDir.isDirectory()) {
       List<File> extensionFiles = new ArrayList<>();
@@ -641,7 +675,7 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
       Extension extension = factory.build(fileIn);
       // normalise rowtype
       extension.setRowType(normalizeRowType(extension.getRowType()));
-      LOG.info("Successfully loaded extension {}", extension.getRowType());
+      LOG.debug("Successfully loaded extension {}", extension.getRowType());
       return extension;
     } catch (IOException e) {
       LOG.error("Can't access local extension file ({})", localFile.getAbsolutePath(), e);
@@ -684,6 +718,30 @@ public class ExtensionManagerImpl extends BaseManager implements ExtensionManage
       }
     }
     return list;
+  }
+
+  @Override
+  public boolean isSuitableFor(Extension extension, String coreRowType) {
+    if (extension == null || coreRowType == null || extension.isCore()) {
+      return false;
+    }
+    String subject = StringUtils.trimToNull(extension.getSubject());
+    if (subject == null) {
+      return true;
+    }
+    List<String> keywords;
+    if (coreRowType.equalsIgnoreCase(Constants.DWC_ROWTYPE_OCCURRENCE)) {
+      keywords = List.of(OCCURRENCE_KEYWORD);
+    } else if (coreRowType.equalsIgnoreCase(Constants.DWC_ROWTYPE_TAXON)) {
+      keywords = List.of(TAXON_KEYWORD);
+    } else if (coreRowType.equalsIgnoreCase(Constants.DWC_ROWTYPE_EVENT)) {
+      keywords = List.of(EVENT_KEYWORD);
+    } else if (coreRowType.equalsIgnoreCase(Constants.DWC_ROWTYPE_MATERIAL_ENTITY)) {
+      keywords = List.of(MATERIAL_ENTITY_KEYWORD, OCCURRENCE_KEYWORD);
+    } else {
+      keywords = List.of(coreRowType);
+    }
+    return keywords.stream().anyMatch(k -> Strings.CI.contains(subject, k));
   }
 
   @Override

@@ -21,6 +21,7 @@ import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.service.AlreadyExistingException;
 import org.gbif.ipt.service.DeletionNotAllowedException;
 import org.gbif.ipt.service.InvalidConfigException;
+import org.gbif.ipt.service.RegistryException;
 
 import java.io.IOException;
 import java.util.List;
@@ -142,17 +143,29 @@ public interface RegistrationManager {
   void encryptRegistration();
 
   /**
-   * Update (from the Registry) metadata for all associated organizations in the IPT.
+   * Updates one associated organization's details (name, description, homepage, node, primary contact) from the
+   * Registry and saves them. Settings made in the IPT, like alias, token and DOI account, stay as they are.
+   *
+   * @param key the organization's key
+   *
+   * @return false if the Registry doesn't know the organization: its details stay as they were
+   *
+   * @throws RegistryException if the Registry couldn't be reached or its response couldn't be read
+   * @throws IOException if the updated details couldn't be saved
    */
-  void updateAssociatedOrganisationsMetadata() throws IOException;
+  boolean updateOrganisationFromRegistry(String key) throws RegistryException, IOException;
 
   /**
-   * Associate IPT with the network.
+   * Associate IPT with the network and save the registration.
+   *
+   * @throws IOException if the registration could not be saved
    */
-  void associateWithNetwork(String networkKey, String networkName);
+  void associateWithNetwork(String networkKey, String networkName) throws IOException;
 
   /**
-   * Remove association with the network.
+   * Remove association with the network and save the registration.
+   *
+   * @throws IOException if the registration could not be saved
    */
-  void removeAssociationWithNetwork();
+  void removeAssociationWithNetwork() throws IOException;
 }

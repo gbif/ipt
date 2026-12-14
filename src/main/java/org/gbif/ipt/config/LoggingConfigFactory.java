@@ -40,7 +40,16 @@ public class LoggingConfigFactory extends ConfigurationFactory {
    */
   @Override
   public Configuration getConfiguration(LoggerContext loggerContext, ConfigurationSource configFile) {
+    return createConfiguration(loggerContext);
+  }
 
+  /**
+   * The debug or production configuration, as {@link #useDebug} says, with the log files of
+   * {@link LoggingConfiguration} once its log directory is set.
+   * @param loggerContext The LoggerContext
+   * @return The Configuration.
+   */
+  public static Configuration createConfiguration(LoggerContext loggerContext) {
     String configName = useDebug ? "log4j2.xml" : "log4j2-production.xml";
     final ClassLoader loader = LoaderUtil.getThreadContextClassLoader();
 

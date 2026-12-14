@@ -27,10 +27,10 @@ import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
+import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.converter.ConceptTermConverter;
 import org.gbif.ipt.model.converter.DataPackageFieldConverter;
 import org.gbif.ipt.model.converter.DataPackageIdentifierConverter;
-import org.gbif.ipt.model.converter.ExtensionMappingConverter;
 import org.gbif.ipt.model.converter.TableSchemaNameConverter;
 import org.gbif.ipt.model.converter.ExtensionRowTypeConverter;
 import org.gbif.ipt.model.converter.JdbcInfoConverter;
@@ -39,6 +39,7 @@ import org.gbif.ipt.model.converter.PasswordEncrypter;
 import org.gbif.ipt.model.converter.UserEmailConverter;
 import org.gbif.ipt.model.factory.ExtensionFactory;
 import org.gbif.ipt.model.factory.ThesaurusHandlingRule;
+import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.admin.DataPackageSchemaManager;
 import org.gbif.ipt.service.admin.ExtensionManager;
 import org.gbif.ipt.service.admin.RegistrationManager;
@@ -64,12 +65,16 @@ import org.gbif.ipt.service.manage.impl.XStreamResourcePersister;
 import org.gbif.ipt.service.registry.RegistryManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.metadata.eml.ipt.model.Agent;
+import org.gbif.metadata.eml.ipt.model.BBox;
 import org.gbif.metadata.eml.ipt.model.KeywordSet;
 import org.gbif.utils.HttpClient;
 import org.gbif.utils.file.FileUtils;
 
 import java.io.File;
 import java.io.InputStream;
+import java.math.BigDecimal;
+import java.util.Date;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -82,8 +87,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
@@ -137,6 +145,34 @@ public class GenerateDCATTest extends IptBaseTest {
     verify(mockRegistrationManager, atLeastOnce()).getHostingOrganisation();
   }
 
+  /**
+   * A published public Camtrap DP (or ColDP) resource has no EML: it's left out of resource.xml and only the data
+   * package metadata is loaded, so getEml() is null, and there's no eml-{version}.xml. It must not break the feed.
+   */
+  @Test
+  public void testFeedSkipsResourcesWithoutEml() {
+    Resource dataPackage = new Resource();
+    dataPackage.setShortname("camtrap-resource");
+    dataPackage.setDataPackageIdentifier("http://rs.gbif.org/data-packages/camtrap-dp");
+    dataPackage.setCoreType("camtrap-dp");
+    dataPackage.setEml(null);
+    dataPackage.addVersionHistory(new VersionHistory(BigDecimal.ONE, new Date(), PublicationStatus.PUBLIC));
+
+    when(mockAppConfig.getDataDir()).thenReturn(mockDataDir);
+    // no eml-1.xml on disk
+    when(mockDataDir.resourceEmlFile(anyString(), any(BigDecimal.class)))
+        .thenReturn(new File(resourceDir, "camtrap-resource/eml-1.xml"));
+
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.listPublishedPublicVersions()).thenReturn(List.of(dataPackage));
+    GenerateDCAT generateDCAT = new GenerateDCAT(mockAppConfig, mockRegistrationManager, resourceManager);
+
+    String feed = generateDCAT.getFeed();
+
+    assertTrue(feed.contains("a dcat:Catalog"));
+    assertFalse(feed.contains("camtrap-resource"));
+  }
+
   @Test
   public void testCreateCatalog() {
     String dcat = mockGenerateDCAT.createDCATCatalogInformation();
@@ -148,6 +184,40 @@ public class GenerateDCATTest extends IptBaseTest {
     assertTrue(dcat.contains(
         "dct:spatial [ a dct:Location ; locn:geometry \"{ \\\"type\\\": \\\"Point\\\", \\\"coordinates\\\": [ 0.0,0.0 ] }\" ]"));
     assertTrue(dcat.contains("a skos:ConceptScheme"));
+  }
+
+  // a box as stored: west and east as written, not reordered like the BBox constructors do
+  private static BBox box(Double south, Double west, Double north, Double east) {
+    BBox box = new BBox();
+    box.getMin().setLatitude(south);
+    box.getMin().setLongitude(west);
+    box.getMax().setLatitude(north);
+    box.getMax().setLongitude(east);
+    return box;
+  }
+
+  @Test
+  public void testGeometryPolygon() {
+    assertEquals(
+        "{ \\\"type\\\": \\\"Polygon\\\", \\\"coordinates\\\": "
+            + "[ [ [4.7,53.0], [5.4,53.0], [5.4,53.5], [4.7,53.5], [4.7,53.0] ] ] }",
+        GenerateDCAT.geoJsonGeometry(box(53.0, 4.7, 53.5, 5.4)));
+  }
+
+  @Test
+  public void testGeometryCrossingAntimeridian() {
+    // west 163.486, east -165.591: cut at 180 into two polygons (#3320)
+    assertEquals(
+        "{ \\\"type\\\": \\\"MultiPolygon\\\", \\\"coordinates\\\": [ "
+            + "[ [ [163.486,4.565], [180.0,4.565], [180.0,30.449], [163.486,30.449], [163.486,4.565] ] ], "
+            + "[ [ [-180.0,4.565], [-165.591,4.565], [-165.591,30.449], [-180.0,30.449], [-180.0,4.565] ] ] ] }",
+        GenerateDCAT.geoJsonGeometry(box(4.565, 163.486, 30.449, -165.591)));
+  }
+
+  @Test
+  public void testGeometryMissingCoordinate() {
+    assertNull(GenerateDCAT.geoJsonGeometry(box(53.0, null, 53.5, 5.4)));
+    assertNull(GenerateDCAT.geoJsonGeometry(null));
   }
 
   @Test
@@ -301,7 +371,6 @@ public class GenerateDCATTest extends IptBaseTest {
     ResourceConvertersManager mockResourceConvertersManager = new ResourceConvertersManager(
         mockEmailConverter,
         mockOrganisationKeyConverter,
-        mock(ExtensionMappingConverter.class),
         extensionRowTypeConverter,
         conceptTermConverter,
         mock(DataPackageIdentifierConverter.class),

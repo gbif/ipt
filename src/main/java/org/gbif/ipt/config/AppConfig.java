@@ -30,9 +30,9 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.Enumeration;
 import java.util.HashMap;
@@ -63,10 +63,17 @@ public class AppConfig {
   }
 
   private static final String UI_SETTINGS_FOLDER = ".uiSettings";
-  private static final String COLOR_SCHEME_PROPFILE = "ipt-color-scheme.properties";
+  /** IPT 3.0 to 3.4 colours; read only to offer them again on the Appearance page. */
+  private static final String LEGACY_COLOR_SCHEME_PROPFILE = "ipt-color-scheme.properties";
+  /** The colours since the light navigation bar became the default. */
+  private static final String COLOR_SCHEME_PROPFILE = "ipt-color-scheme-v2.properties";
+  /** Written into a new colour scheme file when it replaced an administrator's own colours; dropped on the next save. */
+  private static final String COLOR_SCHEME_REPLACED_PROPERTY = "replacedCustomColours";
   protected static final String DATADIR_PROPFILE = "ipt.properties";
   static final String CLASSPATH_PROPFILE = "application.properties";
   public static final String BASEURL = "ipt.baseURL";
+  public static final String AUTO_PUBLISHING_ENABLED = "ipt.autopublishing.enabled";
+  public static final String AUTO_PUBLISHING_ADMIN_ONLY = "ipt.autopublishing.adminonly";
   // Since 2.1
   public static final String CORE_ROW_TYPES = "ipt.core_rowTypes";
   public static final String CORE_ROW_ID_TERMS = "ipt.core_idTerms";
@@ -88,19 +95,28 @@ public class AppConfig {
   public static final String LOGO_REDIRECT_URL = "logoRedirectUrl";
   public static final String SESSION_TIMEOUT_PROPERTY = "session.timeout";
   public static final String DATAPACKAGE_FOREIGN_KEYS_VALIDATION = "datapackage.fk.validation";
+  public static final String HSTS_ENABLED = "hsts.enabled";
+  public static final String HSTS_MAX_AGE = "hsts.maxAge";
+  public static final String HSTS_INCLUDE_SUBDOMAINS = "hsts.includeSubDomains";
   private static final String PRODUCTION_TYPE_LOCKFILE = ".gbifreg";
   public static final String BUILD_NUMBER_VARIABLE_SUFFIX = "-r${buildNumber}";
   public static final String BUILD_NUMBER_REGEX = "-r\\$\\{buildNumber\\}$|-r\\w{7}$";
   private Properties properties = new Properties();
   private IptColorScheme colorScheme;
+  /** The administrator's colours from ipt-color-scheme.properties, or null if there are none or they are the defaults. */
+  @Getter
+  private IptColorScheme previousColorScheme;
+  /** True while the new default colours replace the administrator's own colours, until Appearance is saved. */
+  @Getter
+  private boolean colorSchemeReplaced;
   private static final Logger LOG = LogManager.getLogger(AppConfig.class);
   @Getter
   private DataDir dataDir;
   private REGISTRY_TYPE type;
 
   private static final int SESSION_TIMEOUT = 60 * 60; // in seconds
-  private static final int CSRF_TOKEN_EXPIRATION = 15 * 60; // in seconds
-  private static final int CSRF_PAGE_REFRESH_DELAY = 10 * 60 * 1000; // in milliseconds, should be lower than CSRF_TOKEN_EXPIRATION
+  private static final long HSTS_MAX_AGE_DEFAULT = 365L * 24 * 60 * 60; // one year, in seconds
+  private volatile String invalidHstsMaxAge;
 
   // to support compatibility with historical data directories, we default to the original hard coded
   // types that were scattered across the code.
@@ -165,6 +181,25 @@ public class AppConfig {
     loadConfig();
   }
 
+  /** Missing property = enabled, so existing installations keep their current behavior after upgrade. */
+  public boolean isAutoPublishingEnabled() {
+    String value = getProperty(AUTO_PUBLISHING_ENABLED);
+    return value == null || Boolean.parseBoolean(value);
+  }
+
+  public void setAutoPublishingEnabled(boolean enabled) {
+    setProperty(AUTO_PUBLISHING_ENABLED, String.valueOf(enabled));
+  }
+
+  /** Missing property = false, so nothing changes for existing installations. */
+  public boolean isAutoPublishingAdminOnly() {
+    return Boolean.parseBoolean(getProperty(AUTO_PUBLISHING_ADMIN_ONLY));
+  }
+
+  public void setAutoPublishingAdminOnly(boolean adminOnly) {
+    setProperty(AUTO_PUBLISHING_ADMIN_ONLY, String.valueOf(adminOnly));
+  }
+
   /**
    * Returns the term to use as the ID for core.
    *
@@ -191,6 +226,13 @@ public class AppConfig {
    */
   public static boolean isCore(String rowType) {
     return coreRowTypes.contains(rowType);
+  }
+
+  /**
+   * @return the row types suitable for use as a core, the default ones first
+   */
+  public static List<String> getCoreRowTypes() {
+    return Collections.unmodifiableList(coreRowTypes);
   }
 
   public boolean debug() {
@@ -282,14 +324,6 @@ public class AppConfig {
     }
   }
 
-  public int getCsrfTokenExpiration() {
-    return CSRF_TOKEN_EXPIRATION;
-  }
-
-  public int getCsrfPageRefreshDelay() {
-    return CSRF_PAGE_REFRESH_DELAY;
-  }
-
   public String getProperty(String key) {
     return properties.getProperty(key);
   }
@@ -321,6 +355,16 @@ public class AppConfig {
       return getProperty("dev.portal.url");
     }
     return getProperty("dev.portaldev.url");
+  }
+
+  /**
+   * @return the GBIF API base URL ending in /v1, different depending on the IPT's mode
+   */
+  public String getApiUrl() {
+    if (REGISTRY_TYPE.PRODUCTION == type) {
+      return getProperty("dev.api.url");
+    }
+    return getProperty("dev.apidev.url");
   }
 
   /**
@@ -574,38 +618,7 @@ public class AppConfig {
           LOG.warn("DataDir configured, but user configuration doesnt exist: {}", userCfgFile.getAbsolutePath());
         }
 
-        // load (and create if absent) default colors configuration from ipt-color.scheme.properties
-        File cfgFile = new File(dataDir.dataDir, "config/" + UI_SETTINGS_FOLDER + '/' + COLOR_SCHEME_PROPFILE);
-        if (!cfgFile.exists()) {
-          LOG.info("IPT UI settings not found, try to create them and then load");
-          Path parentDir = cfgFile.getParentFile().toPath();
-          if (!Files.exists(parentDir)) {
-            try {
-              Files.createDirectories(parentDir);
-            } catch (IOException e) {
-              LOG.error("Failed to create .uiSettings directory", e);
-            }
-          }
-
-          // populate properties with default values and store
-          try (OutputStream out = Files.newOutputStream(cfgFile.toPath())) {
-            // create object with default values
-            colorScheme = new IptColorScheme();
-            Properties uiProps = colorScheme.toProperties();
-            uiProps.store(out, "Default IPT color scheme configuration, last saved " + new Date());
-          } catch (IOException e) {
-            LOG.error("Failed to load the default application configuration from ipt-color-scheme.properties", e);
-          }
-        } else {
-          LOG.info("Loading IPT UI settings");
-          try (InputStream in = Files.newInputStream(cfgFile.toPath())) {
-            Properties uiProps = new Properties();
-            uiProps.load(in);
-            colorScheme = new IptColorScheme(uiProps);
-          } catch (IOException e) {
-            LOG.error("Failed to load the application configuration from ipt-color-scheme.properties", e);
-          }
-        }
+        loadColorScheme();
 
         // check if this datadir is a production or test installation
         // we use a hidden file to indicate the production type
@@ -680,7 +693,61 @@ public class AppConfig {
         throw new InvalidConfigException(TYPE.INVALID_DATA_DIR, "Cannot read registry lock file!");
       }
     } else {
-      LOG.warn("Registry lock file not found meaning the DataDir is NOT locked to a registry yet!");
+      LOG.info("Registry lock file not found: the data directory is not locked to a registry yet");
+    }
+  }
+
+  /**
+   * Loads the colour scheme from ipt-color-scheme-v2.properties, creating it with the defaults if absent. The colours
+   * of IPT 3.0 to 3.4 (ipt-color-scheme.properties) are not carried over: their default was a green navigation bar.
+   * An administrator's own colours from that file are kept as {@link #getPreviousColorScheme()}, to apply again.
+   */
+  private void loadColorScheme() {
+    File uiDir = new File(dataDir.dataDir, "config/" + UI_SETTINGS_FOLDER);
+    File legacyFile = new File(uiDir, LEGACY_COLOR_SCHEME_PROPFILE);
+    File cfgFile = new File(uiDir, COLOR_SCHEME_PROPFILE);
+
+    previousColorScheme = null;
+    if (legacyFile.exists()) {
+      try (InputStream in = Files.newInputStream(legacyFile.toPath())) {
+        Properties legacyProps = new Properties();
+        legacyProps.load(in);
+        IptColorScheme legacy = new IptColorScheme(legacyProps, IptColorScheme.legacyDefaults());
+        if (!legacy.isLegacyDefault()) {
+          previousColorScheme = legacy;
+        }
+      } catch (IOException e) {
+        LOG.warn("Failed to read the previous colour scheme from {}", LEGACY_COLOR_SCHEME_PROPFILE, e);
+      }
+    }
+
+    if (cfgFile.exists()) {
+      LOG.info("Loading IPT UI settings");
+      try (InputStream in = Files.newInputStream(cfgFile.toPath())) {
+        Properties uiProps = new Properties();
+        uiProps.load(in);
+        colorScheme = new IptColorScheme(uiProps);
+        colorSchemeReplaced = Boolean.parseBoolean(uiProps.getProperty(COLOR_SCHEME_REPLACED_PROPERTY));
+      } catch (IOException e) {
+        LOG.error("Failed to load the colour scheme from {}", COLOR_SCHEME_PROPFILE, e);
+        colorScheme = new IptColorScheme();
+      }
+    } else {
+      LOG.info("IPT UI settings not found, creating them with the default colours");
+      colorScheme = new IptColorScheme();
+      colorSchemeReplaced = previousColorScheme != null;
+      try {
+        Files.createDirectories(uiDir.toPath());
+        try (OutputStream out = Files.newOutputStream(cfgFile.toPath())) {
+          Properties uiProps = colorScheme.toProperties();
+          if (colorSchemeReplaced) {
+            uiProps.setProperty(COLOR_SCHEME_REPLACED_PROPERTY, "true");
+          }
+          uiProps.store(out, "Default IPT color scheme configuration, last saved " + new Date());
+        }
+      } catch (IOException e) {
+        LOG.error("Failed to store the default colour scheme in {}", COLOR_SCHEME_PROPFILE, e);
+      }
     }
   }
 
@@ -690,12 +757,14 @@ public class AppConfig {
    * @param colorScheme IPT color scheme
    */
   public void saveColorSchemeConfig(IptColorScheme colorScheme) throws IOException {
-    this.colorScheme = colorScheme;
     File cfgFile = new File(dataDir.dataDir, "config/" + UI_SETTINGS_FOLDER + '/' + COLOR_SCHEME_PROPFILE);
+    Files.createDirectories(cfgFile.getParentFile().toPath());
     try (OutputStream out = Files.newOutputStream(cfgFile.toPath())) {
       Properties props = colorScheme.toProperties();
       props.store(out, "IPT color scheme configuration, last saved " + new Date());
     }
+    this.colorScheme = colorScheme;
+    this.colorSchemeReplaced = false;
   }
 
   public IptColorScheme getColorSchemeConfig() {
@@ -704,6 +773,13 @@ public class AppConfig {
 
   public String getLogoRedirectUrl() {
     return StringUtils.trimToNull(properties.getProperty(LOGO_REDIRECT_URL));
+  }
+
+  /**
+   * @return true when an administrator uploaded a logo, checked the way AppFileAction serves it
+   */
+  public boolean isCustomLogo() {
+    return Arrays.stream(Constants.IMAGE_TYPES).anyMatch(type -> dataDir.appLogoFile(type).exists());
   }
 
   // public to be accessible by ConfigManager
@@ -785,5 +861,38 @@ public class AppConfig {
 
   public boolean isDatapackageForeignKeysValidationEnabled() {
     return "true".equalsIgnoreCase(properties.getProperty(DATAPACKAGE_FOREIGN_KEYS_VALIDATION));
+  }
+
+  /** Missing property = disabled, so nothing changes for existing installations. */
+  public boolean isHstsEnabled() {
+    return Boolean.parseBoolean(StringUtils.trimToNull(properties.getProperty(HSTS_ENABLED)));
+  }
+
+  /**
+   * @return HSTS max-age in seconds, defaults to one year if missing or invalid
+   */
+  public long getHstsMaxAge() {
+    String maxAge = StringUtils.trimToNull(properties.getProperty(HSTS_MAX_AGE));
+    if (maxAge != null) {
+      try {
+        long value = Long.parseLong(maxAge);
+        if (value >= 0) {
+          return value;
+        }
+      } catch (NumberFormatException e) {
+        // fall through to the default
+      }
+      // called on every HTTPS request, so only warn once per invalid value
+      if (!maxAge.equals(invalidHstsMaxAge)) {
+        invalidHstsMaxAge = maxAge;
+        LOG.warn("Invalid {} value [{}], using default {}", HSTS_MAX_AGE, maxAge, HSTS_MAX_AGE_DEFAULT);
+      }
+    }
+    return HSTS_MAX_AGE_DEFAULT;
+  }
+
+  /** Missing property = false, as includeSubDomains forces HTTPS on every subdomain of the IPT's host. */
+  public boolean isHstsIncludeSubDomains() {
+    return Boolean.parseBoolean(StringUtils.trimToNull(properties.getProperty(HSTS_INCLUDE_SUBDOMAINS)));
   }
 }

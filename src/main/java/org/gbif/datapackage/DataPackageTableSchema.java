@@ -15,7 +15,6 @@ package org.gbif.datapackage;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -31,7 +30,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Equivalent to io.frictionlessdata.tableschema.schema.Schema.
+ * Frictionless table schema of a data resource.
  * <p>
  * Field lists are plain mutable ArrayLists on purpose, needed for fields filtering (DwC-DP).
  * <p>
@@ -49,18 +48,17 @@ public class DataPackageTableSchema {
   @Setter
   @Getter
   @JsonDeserialize(using = StringOrStringListDeserializer.class)
+  // keys are omitted when empty, like in the table schemas themselves
+  // (a primary key is a field name or a non-empty list of them)
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
   private List<String> primaryKey = new ArrayList<>();
   @Setter
   @Getter
+  @JsonInclude(JsonInclude.Include.NON_EMPTY)
   private List<DataPackageForeignKey> foreignKeys = new ArrayList<>();
   private final Map<String, Object> additionalProperties = new LinkedHashMap<>();
 
   private static final ObjectMapper MAPPER = new ObjectMapper();
-
-  /** Equivalent to Schema.fromJson(url, strict). */
-  public static DataPackageTableSchema fromUrl(URL url) throws IOException {
-    return MAPPER.readValue(url, DataPackageTableSchema.class);
-  }
 
   public static DataPackageTableSchema fromFile(File file) throws IOException {
     return MAPPER.readValue(file, DataPackageTableSchema.class);

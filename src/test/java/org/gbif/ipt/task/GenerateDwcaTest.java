@@ -31,12 +31,12 @@ import org.gbif.ipt.mock.MockDataDir;
 import org.gbif.ipt.mock.MockRegistryManager;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.FileSource;
+import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.converter.ConceptTermConverter;
 import org.gbif.ipt.model.converter.DataPackageFieldConverter;
 import org.gbif.ipt.model.converter.DataPackageIdentifierConverter;
-import org.gbif.ipt.model.converter.ExtensionMappingConverter;
 import org.gbif.ipt.model.converter.TableSchemaNameConverter;
 import org.gbif.ipt.model.converter.ExtensionRowTypeConverter;
 import org.gbif.ipt.model.converter.JdbcInfoConverter;
@@ -89,8 +89,10 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.xml.parsers.SAXParserFactory;
 
@@ -98,6 +100,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -183,6 +186,22 @@ public class GenerateDwcaTest extends IptBaseTest {
     assertThrows(GeneratorException.class, () -> generateDwca.call());
   }
 
+  /**
+   * A cancelled generator stops at its next check, even though its thread was never interrupted.
+   */
+  @Test
+  public void testCancelledWithoutInterrupt() throws Exception {
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    generateDwca.cancel();
+
+    assertThrows(InterruptedException.class, () -> generateDwca.call());
+  }
+
   @Test
   public void testGenerateWithPhylogeneticTreeFile() throws Exception {
     File resourceXML = FileUtils.getClasspathFile("resources/res1/resource.xml");
@@ -246,14 +265,14 @@ public class GenerateDwcaTest extends IptBaseTest {
 
     generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
         mockVocabulariesManager);
-    Map<String, Integer> recordsByExtension = generateDwca.call();
+    Map<String, Long> recordsByExtension = generateDwca.call();
     // count for occurrence core only
     assertEquals(1, recordsByExtension.size());
 
     // 2 rows in core file
     String coreRowType = resource.getCoreRowType();
     assertEquals(Constants.DWC_ROWTYPE_OCCURRENCE, coreRowType);
-    int recordCount = recordsByExtension.get(resource.getCoreRowType());
+    long recordCount = recordsByExtension.get(resource.getCoreRowType());
     assertEquals(2, recordCount);
 
     // confirm existence of versioned (archived) DwC-A "dwca-3.0.zip"
@@ -330,14 +349,14 @@ public class GenerateDwcaTest extends IptBaseTest {
 
     generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
         mockVocabulariesManager);
-    Map<String, Integer> recordsByExtension = generateDwca.call();
+    Map<String, Long> recordsByExtension = generateDwca.call();
     // count for occurrence core only
     assertEquals(1, recordsByExtension.size());
 
     // 2 rows in core file
     String coreRowType = resource.getCoreRowType();
     assertEquals(Constants.DWC_ROWTYPE_OCCURRENCE, coreRowType);
-    int recordCount = recordsByExtension.get(resource.getCoreRowType());
+    long recordCount = recordsByExtension.get(resource.getCoreRowType());
     assertEquals(2, recordCount);
 
     // confirm existence of versioned (archived) DwC-A "dwca-3.0.zip"
@@ -383,10 +402,61 @@ public class GenerateDwcaTest extends IptBaseTest {
     iterator.close();
   }
 
+  /**
+   * An occurrence core without occurrenceID and without institutionCode, collectionCode and catalogNumber: GBIF
+   * can't tell the records apart, so it is expected to throw a GeneratorException (#3109).
+   */
+  @Test
+  public void testValidateCoreFromSingleSourceFileNoIdNoCatalogueCodes() throws Exception {
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_mapped.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_non_unique_ids.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    GeneratorException e = assertThrows(GeneratorException.class, () -> generateDwca.call());
+    assertTrue(e.getMessage().contains("catalogNumber"), e.getMessage());
+  }
+
+  /**
+   * An occurrence core without occurrenceID, whose catalogNumber is missing on a line, is expected to throw a
+   * GeneratorException (#3109).
+   */
+  @Test
+  public void testValidateCoreFromSingleSourceFileNoIdMissingCatalogNumber() throws Exception {
+    // catalogNumber comes from the id column
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_catalogue_codes_from_id.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_missing_ids.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    GeneratorException e = assertThrows(GeneratorException.class, () -> generateDwca.call());
+    assertTrue(e.getMessage().contains("catalogNumber"), e.getMessage());
+  }
+
+  /**
+   * An occurrence core without occurrenceID, with two lines having the same institutionCode, collectionCode and
+   * catalogNumber, is expected to throw a GeneratorException (#3109).
+   */
+  @Test
+  public void testValidateCoreFromSingleSourceFileNoIdDuplicateCatalogueCodes() throws Exception {
+    // catalogNumber comes from the id column, which has a duplicate value
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_catalogue_codes_from_id.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_non_unique_ids.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    GeneratorException e = assertThrows(GeneratorException.class, () -> generateDwca.call());
+    assertTrue(e.getMessage().contains("catalogNumber"), e.getMessage());
+  }
+
   @Test
   public void testGenerateCoreFromSingleSourceFileNoIdMapped() throws Exception {
-    // retrieve sample zipped resource XML configuration file, with no id mapped
-    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_mapped.xml");
+    // retrieve sample zipped resource XML configuration file, with no id mapped, but institutionCode and
+    // collectionCode as constant values and catalogNumber from the scientificName column, unique together
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_no_id_catalogue_codes.xml");
     // create resource from single source file with an id column with non unique values (mapped to individual ID).
     // since the non unique ids aren't mapped to the core record identifier (occurrenceID) validation isn't triggered.
     File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence_non_unique_ids.txt");
@@ -394,14 +464,14 @@ public class GenerateDwcaTest extends IptBaseTest {
 
     generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
         mockVocabulariesManager);
-    Map<String, Integer> recordsByExtension = generateDwca.call();
+    Map<String, Long> recordsByExtension = generateDwca.call();
     // count for occurrence core only
     assertEquals(1, recordsByExtension.size());
 
     // 4 rows in core file
     String coreRowType = resource.getCoreRowType();
     assertEquals(Constants.DWC_ROWTYPE_OCCURRENCE, coreRowType);
-    int recordCount = recordsByExtension.get(resource.getCoreRowType());
+    long recordCount = recordsByExtension.get(resource.getCoreRowType());
     assertEquals(4, recordCount);
 
     // confirm existence of versioned DwC-A "dwca-3.0.zip"
@@ -415,13 +485,12 @@ public class GenerateDwcaTest extends IptBaseTest {
     Archive archive = DwcFiles.fromLocation(dir.toPath());
     assertEquals(DwcTerm.Occurrence, archive.getCore().getRowType());
     assertEquals(0, archive.getCore().getId().getIndex().intValue());
-    assertEquals(4, archive.getCore().getFieldsSorted().size());
-
     // confirm order of fields appear honors order of Occurrence Core Extension
-    assertEquals("basisOfRecord", archive.getCore().getFieldsSorted().get(0).getTerm().simpleName());
-    assertEquals("organismID", archive.getCore().getFieldsSorted().get(1).getTerm().simpleName());
-    assertEquals("scientificName", archive.getCore().getFieldsSorted().get(2).getTerm().simpleName());
-    assertEquals("kingdom", archive.getCore().getFieldsSorted().get(3).getTerm().simpleName());
+    List<String> fieldNames = archive.getCore().getFieldsSorted().stream()
+        .map(f -> f.getTerm().simpleName())
+        .toList();
+    assertEquals(List.of("institutionCode", "collectionCode", "basisOfRecord", "catalogNumber", "organismID",
+        "scientificName", "kingdom"), fieldNames);
 
     // confirm data written to file
     ArchiveFile coreFile = archive.getCore();
@@ -430,17 +499,18 @@ public class GenerateDwcaTest extends IptBaseTest {
     Record record = iterator.next();
     // no id was mapped, so the first column (ID column, index 0) is empty
     assertNull(record.column(0));
-    assertEquals("HumanObservation", record.column(1));
-    assertEquals("1", record.column(2));
-    assertEquals("puma concolor", record.column(3));
-    assertEquals("Animalia", record.column(4));
+    assertEquals("INST", record.column(1));
+    assertEquals("COLL", record.column(2));
+    assertEquals("HumanObservation", record.column(3));
+    assertEquals("puma concolor", record.column(4));
+    assertEquals("1", record.column(5));
+    assertEquals("puma concolor", record.column(6));
+    assertEquals("Animalia", record.column(7));
     // 2nd record
     record = iterator.next();
     assertNull(record.column(0));
-    assertEquals("HumanObservation", record.column(1));
-    assertEquals("2", record.column(2));
-    assertEquals("Panthera onca", record.column(3));
-    assertEquals("Animalia", record.column(4));
+    assertEquals("Panthera onca", record.column(4));
+    assertEquals("2", record.column(5));
     iterator.close();
   }
 
@@ -581,7 +651,6 @@ public class GenerateDwcaTest extends IptBaseTest {
     ResourceConvertersManager mockResourceConvertersManager = new ResourceConvertersManager(
         mockEmailConverter,
         mockOrganisationKeyConverter,
-        mock(ExtensionMappingConverter.class),
         extensionRowTypeConverter,
         conceptTermConverter,
         mock(DataPackageIdentifierConverter.class),
@@ -644,6 +713,7 @@ public class GenerateDwcaTest extends IptBaseTest {
     when(mockDataDir.sourceFile(any(Resource.class), any(FileSource.class))).thenReturn(copied);
     // mock log file
     when(mockDataDir.sourceLogFile(anyString(), anyString())).thenReturn(new File(resourceDir, "log.txt"));
+    when(mockDataDir.sourceLogJsonFile(anyString(), anyString())).thenReturn(new File(resourceDir, "log.json"));
     // add SourceBase.TextFileSource fileSource to test Resource
     FileSource fileSource = mockSourceManager.add(resource, sourceFile, "occurrence.txt");
     resource.getMappings().get(0).setSource(fileSource);
@@ -748,14 +818,14 @@ public class GenerateDwcaTest extends IptBaseTest {
 
     generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
         mockVocabulariesManager);
-    Map<String, Integer> recordsByExtension = generateDwca.call();
+    Map<String, Long> recordsByExtension = generateDwca.call();
     // count for occurrence core only
     assertEquals(1, recordsByExtension.size());
 
     // 2 rows in core file
     String coreRowType = resource.getCoreRowType();
     assertEquals(Constants.DWC_ROWTYPE_OCCURRENCE, coreRowType);
-    int recordCount = recordsByExtension.get(resource.getCoreRowType());
+    long recordCount = recordsByExtension.get(resource.getCoreRowType());
     assertEquals(2, recordCount);
 
     // confirm existence of versioned (archived) DwC-A "dwca-3.0.zip"
@@ -837,5 +907,29 @@ public class GenerateDwcaTest extends IptBaseTest {
     elements = new String[]{null, null, null};
     tabRow = generateDwca.tabRow(elements);
     assertNull(tabRow);
+  }
+
+  @Test
+  public void testConstantFillsEmptyAndMissingCells() {
+    // the record ID column (0) isn't a property mapping
+    PropertyMapping[] cols = new PropertyMapping[6];
+    for (int i = 1; i <= 4; i++) {
+      cols[i] = propertyMapping(i - 1, "fallback");
+    }
+    // without a constant an empty cell stays as it is
+    cols[5] = propertyMapping(0, null);
+    String[] record = new String[cols.length];
+    GenerateDwca.applyTranslations(cols, new String[] {"", "  ", "value", null}, record, false, null);
+    assertArrayEquals(new String[] {null, "fallback", "fallback", "value", "fallback", ""}, record);
+  }
+
+  private static PropertyMapping propertyMapping(int index, String constant) {
+    PropertyMapping pm = new PropertyMapping();
+    pm.setIndex(index);
+    pm.setTerm(DwcTerm.locality);
+    pm.setDefaultValue(constant);
+    // a translation doesn't stop the missing cell (null) from getting the constant
+    pm.setTranslation(new TreeMap<>(Map.of("x", "y")));
+    return pm;
   }
 }

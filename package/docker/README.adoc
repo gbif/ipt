@@ -2,13 +2,17 @@
 
 A Docker image for the https://www.gbif.org/ipt[GBIF IPT].
 
-The image builds upon the Docker community Tomcat 8.5 / OpenJDK 8 / Debian stable image.
+The image builds upon the Docker community Tomcat 11 / Eclipse Temurin JDK 17 image.
 
 We regularly publish IPT releases as Docker images to https://hub.docker.com/r/gbif/ipt/[Docker Hub].
 
 == To run the Docker image
 
 Refer to https://ipt.gbif.org/manual/en/ipt/latest/installation#installation-using-docker[Installation using Docker] in the IPT User Manual.
+
+== Logs
+
+The image sets `IPT_LOG_CONSOLE=true`, so the IPT writes its log to standard output as well as to the `logs` folder in the data directory: `docker logs` (or Kubernetes, Podman etc.) shows it. Run the container with `--env IPT_LOG_CONSOLE=false` to turn this off.
 
 == Upgrading
 

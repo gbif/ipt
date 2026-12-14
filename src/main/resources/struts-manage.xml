@@ -12,7 +12,8 @@
 <struts>
 
   <package name="ipt-manager-api" extends="ipt-api,ipt-default" namespace="/manager-api">
-    <default-interceptor-ref name="managerStack"/>
+    <!-- read-only JSON actions: no lock check, as there is no locked page to redirect to -->
+    <default-interceptor-ref name="managerStackWithoutLock"/>
 
     <action name="resources" class="org.gbif.ipt.action.manage.HomeAction">
       <result name="success" type="json">
@@ -21,17 +22,48 @@
       </result>
     </action>
 
-    <action name="suggest-resources" class="org.gbif.ipt.action.manage.MetadataAgentSuggesterAction">
+    <action name="suggest-people" class="org.gbif.ipt.action.manage.MetadataAgentSuggesterAction" method="people">
       <result name="success" type="json">
         <param name="noCache">true</param>
-        <param name="root">suggestedResources</param>
+        <param name="root">suggestedPeople</param>
+      </result>
+      <allowed-methods>people</allowed-methods>
+    </action>
+
+    <action name="inferring-status" class="org.gbif.ipt.action.manage.InferringStatusAction">
+      <result name="success" type="json">
+        <param name="noCache">true</param>
+        <param name="root">status</param>
       </result>
     </action>
 
-    <action name="suggest-agents" class="org.gbif.ipt.action.manage.MetadataAgentSuggesterAction">
+    <action name="shortname-available" class="org.gbif.ipt.action.manage.ShortnameAvailableAction">
       <result name="success" type="json">
         <param name="noCache">true</param>
-        <param name="root">suggestedAgents</param>
+        <param name="root">status</param>
+      </result>
+    </action>
+
+    <!-- the GBIF networks of a registered resource, fetched by the overview page after it has loaded -->
+    <action name="networks" class="org.gbif.ipt.action.manage.NetworksAction">
+      <result name="success" type="json">
+        <param name="noCache">true</param>
+        <param name="root">networks</param>
+      </result>
+    </action>
+
+    <!-- what registering the resource will do (new dataset, replace one, refused), asked by the registration checklist and dialog -->
+    <action name="registration-check" class="org.gbif.ipt.action.manage.RegistrationCheckAction">
+      <result name="success" type="json">
+        <param name="noCache">true</param>
+        <param name="root">check</param>
+      </result>
+    </action>
+
+    <action name="installable" class="org.gbif.ipt.action.manage.InstallableAction">
+      <result name="success" type="json">
+        <param name="noCache">true</param>
+        <param name="root">installable</param>
       </result>
     </action>
   </package>
@@ -42,30 +74,37 @@
     <default-action-ref name="home"/>
 
     <global-results>
+      <result name="400" type="freemarkerWithStatus">
+        <param name="status">400</param>
+        <param name="location">/WEB-INF/pages/manage/400.ftl</param>
+      </result>
       <result name="404" type="freemarkerWithStatus">
         <param name="status">404</param>
         <param name="location">/WEB-INF/pages/manage/404.ftl</param>
       </result>
-      <result name="401" type="freemarkerWithStatus">
-        <param name="status">401</param>
-        <param name="location">/WEB-INF/pages/manage/401.ftl</param>
+      <result name="403" type="freemarkerWithStatus">
+        <param name="status">403</param>
+        <param name="location">/WEB-INF/pages/manage/403.ftl</param>
       </result>
-      <result name="cancel" type="redirect">${baseURL}/manage/resource.do</result>
+      <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="home" type="redirect">${baseURL}/manage/home.do</result>
-      <result name="locked" type="redirect">${baseURL}/manage/locked.do</result>
+      <result name="locked" type="redirect">${baseURL}/manage/locked.do?r=%{#parameters.r}</result>
     </global-results>
 
     <action name="home" class="org.gbif.ipt.action.manage.HomeAction">
       <result>/WEB-INF/pages/manage/home.ftl</result>
     </action>
 
+    <!-- target of the locked result, so it must not run the lock check itself -->
     <action name="locked" class="org.gbif.ipt.action.manage.OverviewAction" method="locked">
+      <interceptor-ref name="managerStackWithoutLock"/>
       <result>/WEB-INF/pages/manage/locked.ftl</result>
     </action>
 
     <action name="create" class="org.gbif.ipt.action.manage.CreateResourceAction">
       <interceptor-ref name="managerStack"/>
       <result name="input">/WEB-INF/pages/manage/create_input.ftl</result>
+      <result name="cancel" type="redirect">${baseURL}/manage/home.do</result>
       <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{shortname}</result>
     </action>
 
@@ -94,14 +133,18 @@
       <result name="input">/WEB-INF/pages/manage/overview.ftl</result>
     </action>
 
+    <!-- always redirects (post/redirect/get), so reloading the page doesn't post the form again and publish another
+         version: to the publishing page once publishing has started, else to the overview, e.g. after metadata-only
+         publishing (done in the request) or when publishing is refused. keepRedirectMessages carries the messages -->
     <action name="publish" class="org.gbif.ipt.action.manage.OverviewAction" method="publish">
-      <result name="publishing">/WEB-INF/pages/manage/locked.ftl</result>
-      <result>/WEB-INF/pages/manage/overview.ftl</result>
-      <result name="error">/WEB-INF/pages/manage/overview.ftl</result>
+      <result name="publishing" type="redirect">${baseURL}/manage/locked.do?r=%{#parameters.r}</result>
+      <result type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
+      <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
+      <result name="input" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
     <action name="cancel" class="org.gbif.ipt.action.manage.OverviewAction" method="cancel">
-      <interceptor-ref name="ajaxStack"/>
+      <interceptor-ref name="managerAjaxStack"/>
       <interceptor-ref name="messageStore">
         <param name="operationMode">STORE</param>
       </interceptor-ref>
@@ -113,7 +156,7 @@
       <result name="input">/WEB-INF/pages/manage/overview.ftl</result>
       <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
-      <allowed-methods>addNetwork,addManager,delete,deleteFromIpt,deleteDoi,deleteNetwork,deleteManager,makePrivate,makePublic,cancelVisibilityChange,registerResource,updateDwcDpDatasetType,reserveDoi,undelete,changePublishingOrganization</allowed-methods>
+      <allowed-methods>addNetwork,addManager,delete,deleteAllMappings,deleteAllSources,deleteFromIpt,deleteDoi,deleteNetwork,deleteManager,makePrivate,makePublic,cancelVisibilityChange,registerResource,updateDwcDpDatasetType,reserveDoi,undelete,changePublishingOrganization</allowed-methods>
     </action>
 
     <action name="publication-settings" class="org.gbif.ipt.action.manage.PublicationSettingsAction">
@@ -123,15 +166,11 @@
       <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
-    <action name="auto-publish" class="org.gbif.ipt.action.manage.AutoPublishAction">
-      <result name="input">/WEB-INF/pages/manage/autopublish.ftl</result>
-      <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
-      <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
-      <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
-    </action>
-
     <!-- EML metadata actions dynamically invoked. This is the *only* action needed for all forms -->
     <action name="metadata-*" class="org.gbif.ipt.action.manage.MetadataAction">
+      <!-- wraps the whole stack, so it runs after the form has been rendered -->
+      <interceptor-ref name="discardFailedMetadataEdits"/>
+      <interceptor-ref name="managerStack"/>
       <!-- use the template matching the dynamic method invocation, e.g. metadata-parties.do will use parties.ftl-->
       <result name="input">/WEB-INF/pages/manage/eml/{1}.ftl</result>
       <!-- on success redirect to the next metadata form page -->
@@ -139,13 +178,10 @@
     </action>
 
     <action name="camtrap-metadata-*" class="org.gbif.ipt.action.manage.CamtrapMetadataAction">
+      <interceptor-ref name="discardFailedMetadataEdits"/>
+      <interceptor-ref name="managerStack"/>
       <result name="input">/WEB-INF/pages/manage/dp-metadata/camtrap/{1}.ftl</result>
       <result name="success" type="redirect">${baseURL}/manage/camtrap-metadata-${next}.do?r=%{#parameters.r}</result>
-    </action>
-
-    <action name="datapackage-metadata-*" class="org.gbif.ipt.action.manage.DataPackageMetadataAction">
-      <result name="input">/WEB-INF/pages/manage/dp-metadata/frictionless/{1}.ftl</result>
-      <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
     <action name="source" class="org.gbif.ipt.action.manage.SourceAction">
@@ -181,9 +217,24 @@
       </result>
     </action>
 
+    <action name="sourcelog" class="org.gbif.ipt.action.manage.SourceLogAction">
+      <result>/WEB-INF/pages/manage/source_log.ftl</result>
+    </action>
+
+    <!-- under manage, since the log has values from the source's file -->
+    <action name="sourcelog-download" class="org.gbif.ipt.action.manage.SourceLogAction" method="download">
+      <result name="success" type="stream">
+        <param name="contentType">text/plain</param>
+        <param name="contentCharSet">UTF-8</param>
+        <param name="inputName">inputStream</param>
+        <param name="contentDisposition">attachment; filename="${filename}"</param>
+        <param name="bufferSize">1024</param>
+      </result>
+    </action>
+
     <action name="delete-source" class="org.gbif.ipt.action.manage.SourceAction" method="delete">
       <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
-      <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{parameters.r}</result>
+      <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
     <!-- phylogenetic tree files -->
@@ -234,20 +285,22 @@
       <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
-    <action name="uploadlogo" class="org.gbif.ipt.action.manage.MetadataAction" method="uploadLogo">
-      <interceptor-ref name="managerStack"/>
-      <result name="input" type="redirect">${baseURL}/manage/metadata-additional.do?r=%{#parameters.r}</result>
-      <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
-    </action>
-
     <action name="peek" class="org.gbif.ipt.action.manage.SourceAction" method="peek">
-      <interceptor-ref name="ajaxStack"/>
+      <interceptor-ref name="managerAjaxStack"/>
       <result>/WEB-INF/pages/manage/peek.ftl</result>
+      <!-- an unknown source or a missing id: the preview modal shows the message from peek.ftl -->
+      <result name="400" type="freemarkerWithStatus">
+        <param name="status">400</param>
+        <param name="location">/WEB-INF/pages/manage/peek.ftl</param>
+      </result>
+      <result name="404" type="freemarkerWithStatus">
+        <param name="status">404</param>
+        <param name="location">/WEB-INF/pages/manage/peek.ftl</param>
+      </result>
     </action>
 
     <action name="mapping" class="org.gbif.ipt.action.manage.MappingAction">
       <result name="input">/WEB-INF/pages/manage/mapping.ftl</result>
-      <result name="source">/WEB-INF/pages/manage/mappingSource.ftl</result>
       <result name="save" type="redirect">${baseURL}/manage/mapping.do?r=%{#parameters.r}&amp;id=%{#parameters.id}&amp;mid=%{mid}</result>
       <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
@@ -257,9 +310,16 @@
     <action name="dataPackageMapping" class="org.gbif.ipt.action.manage.DataPackageMappingAction">
       <result name="input">/WEB-INF/pages/manage/dataPackageMapping.ftl</result>
       <result name="source">/WEB-INF/pages/manage/dataPackageMappingSourceSelector.ftl</result>
+      <result name="save" type="redirect">${baseURL}/manage/dataPackageMapping.do?r=%{#parameters.r}&amp;id=%{#parameters.id}&amp;mid=%{mid}</result>
       <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
+    </action>
+
+    <action name="dataPackageTables" class="org.gbif.ipt.action.manage.DataPackageTablesAction">
+      <result name="input">/WEB-INF/pages/manage/dataPackageTables.ftl</result>
+      <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
+      <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
     <action name="validationReport" class="org.gbif.ipt.action.manage.ValidationReportAction">
@@ -269,18 +329,20 @@
     <action name="dataPackageMappingSourceNew" class="org.gbif.ipt.action.manage.DataPackageMappingAction" method="source">
       <result name="input">/WEB-INF/pages/manage/dataPackageMappingSourceSelector.ftl</result>
       <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
+      <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
     <action name="dataPackageMappingSourceCreate" class="org.gbif.ipt.action.manage.DataPackageMappingAction" method="create">
       <result name="input">/WEB-INF/pages/manage/dataPackageMapping.ftl</result>
+      <result name="open" type="redirect">${baseURL}/manage/dataPackageMapping.do?r=%{#parameters.r}&amp;id=%{#parameters.id}&amp;mid=%{mid}</result>
       <result name="success" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
       <result name="cancel" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
+      <result name="error" type="redirect">${baseURL}/manage/resource.do?r=%{#parameters.r}</result>
     </action>
 
     <action name="history" class="org.gbif.ipt.action.manage.VersionHistoryAction">
       <result name="input">/WEB-INF/pages/manage/version_history.ftl</result>
-      <result name="success" type="redirect">${baseURL}/manage/detail.do?r=%{#parameters.r}&amp;v=%{versionString}</result>
-      <result name="back" type="redirect">${baseURL}/manage/detail.do?r=%{#parameters.r}</result>
+      <result name="success" type="redirect">${baseURL}/resource?r=%{#parameters.r}&amp;v=%{versionString}#versions</result>
     </action>
 
     <action name="detail" class="org.gbif.ipt.action.portal.ResourceAction" method="detail">
@@ -289,6 +351,14 @@
 
     <action name="vocabulary" class="org.gbif.ipt.action.admin.VocabulariesAction">
       <result>/WEB-INF/pages/manage/vocabulary.ftl</result>
+    </action>
+
+    <action name="extension" class="org.gbif.ipt.action.manage.ExtensionAction">
+      <result>/WEB-INF/pages/manage/extension.ftl</result>
+    </action>
+
+    <action name="dataPackage" class="org.gbif.ipt.action.manage.DataPackageAction">
+      <result>/WEB-INF/pages/manage/dataPackageSchema.ftl</result>
     </action>
 
     <action name="translation" class="org.gbif.ipt.action.manage.TranslationAction">
@@ -319,16 +389,24 @@
       <result>/WEB-INF/pages/manage/dataPackageTranslation.ftl</result>
     </action>
 
-    <!-- ajaxy status report about background processes kicked off by the current user -->
+    <!-- publishing status report, loaded by the locked page while the resource is being published -->
     <action name="report" class="org.gbif.ipt.action.manage.OverviewAction" method="locked">
-      <interceptor-ref name="ajaxStack"/>
+      <interceptor-ref name="managerAjaxStack"/>
       <result>/WEB-INF/pages/manage/report.ftl</result>
-      <result name="cancel">/WEB-INF/pages/manage/report.ftl</result>
     </action>
 
     <action name="mappingPeek" class="org.gbif.ipt.action.manage.OverviewAction" method="peek">
-      <interceptor-ref name="ajaxStack"/>
+      <interceptor-ref name="managerAjaxStack"/>
       <result>/WEB-INF/pages/manage/peek.ftl</result>
+      <!-- an unknown mapping or missing parameters: the preview modal shows the message from peek.ftl -->
+      <result name="400" type="freemarkerWithStatus">
+        <param name="status">400</param>
+        <param name="location">/WEB-INF/pages/manage/peek.ftl</param>
+      </result>
+      <result name="404" type="freemarkerWithStatus">
+        <param name="status">404</param>
+        <param name="location">/WEB-INF/pages/manage/peek.ftl</param>
+      </result>
     </action>
 
     <action name="urlMetadata" class="org.gbif.ipt.action.manage.UrlMetadataAction" />

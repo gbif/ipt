@@ -14,6 +14,9 @@
 package org.gbif.ipt.service.manage.impl;
 
 import org.gbif.api.model.registry.Dataset;
+import org.gbif.api.vocabulary.Country;
+import org.gbif.common.parsers.CountryParser;
+import org.gbif.common.parsers.core.ParseResult;
 import org.gbif.dwc.Archive;
 import org.gbif.dwc.ArchiveField;
 import org.gbif.dwc.ArchiveFile;
@@ -34,6 +37,7 @@ import org.gbif.ipt.model.DataPackageTableSchema;
 import org.gbif.ipt.model.DataPackageTableSchemaName;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.ExtensionMapping;
+import org.gbif.ipt.model.InferredCamtrapMetadata;
 import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.Resource.CoreRowType;
@@ -44,8 +48,8 @@ import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
 import org.gbif.ipt.model.datapackage.metadata.FrictionlessMetadata;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapContributor;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
+import org.gbif.ipt.model.datapackage.metadata.col.Agent;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
-import org.gbif.ipt.model.datapackage.metadata.col.FrictionlessColMetadata;
 import org.gbif.ipt.service.AlreadyExistingException;
 import org.gbif.ipt.service.ImportException;
 import org.gbif.ipt.service.InvalidConfigException;
@@ -62,6 +66,7 @@ import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.SourceManager;
 import org.gbif.ipt.utils.ActionLogger;
 import org.gbif.ipt.utils.IptFileUtils;
+import org.gbif.ipt.utils.MetadataUtils;
 import org.gbif.ipt.validation.DataPackageMetadataValidator;
 import org.gbif.metadata.eml.EMLProfileVersion;
 import org.gbif.metadata.eml.EmlValidator;
@@ -88,6 +93,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -111,9 +117,10 @@ import com.fasterxml.jackson.databind.JsonMappingException;
 
 import static org.gbif.ipt.config.Constants.CAMTRAP_DP;
 import static org.gbif.ipt.config.Constants.COL_DP;
+import static org.gbif.ipt.config.Constants.DWC_DP;
 import static org.gbif.ipt.config.Constants.EML_2_1_1_SCHEMA;
 import static org.gbif.ipt.config.Constants.EML_2_2_0_SCHEMA;
-import static org.gbif.ipt.config.DataDir.COL_DP_METADATA_FILENAME;
+import static org.gbif.ipt.config.DataDir.COL_DP_METADATA_FILENAMES;
 import static org.gbif.ipt.config.DataDir.EML_XML_FILENAME;
 import static org.gbif.ipt.config.DataDir.FRICTIONLESS_METADATA_FILENAME;
 import static org.gbif.ipt.utils.MetadataUtils.metadataClassForType;
@@ -128,7 +135,12 @@ import static org.gbif.ipt.utils.MetadataUtils.metadataClassForType;
 public class ResourceImportServiceImpl implements ResourceImportService {
 
   private static final Logger LOG = LogManager.getLogger(ResourceImportServiceImpl.class);
+  private static final CountryParser COUNTRY_PARSER = CountryParser.getInstance();
   private static final TermFactory TERM_FACTORY = TermFactory.instance();
+  // ColDP data files are CSV or TSV, as the IPT takes data files
+  private static final Set<String> COL_DP_DATA_FILE_EXTENSIONS = Set.of("csv", "tsv", "txt", "tab");
+  // ColDP columns can be prefixed, e.g. col:ID
+  private static final String COL_DP_TERM_PREFIX = "col:";
 
   private final DataDir dataDir;
   private final SourceManager sourceManager;
@@ -159,10 +171,24 @@ public class ResourceImportServiceImpl implements ResourceImportService {
   @Override
   public Resource createNew(String shortname, String type, User creator) throws AlreadyExistingException {
     Objects.requireNonNull(shortname);
-    // check if existing already
-    if (resourceManagerProvider.get().get(shortname) != null) {
+    checkShortnameAvailable(shortname);
+    return newResource(shortname, type, creator);
+  }
+
+  /**
+   * Throws if a new resource can't use the shortname, see {@link ResourceManager#isShortnameTaken(String)}.
+   */
+  private void checkShortnameAvailable(String shortname) throws AlreadyExistingException {
+    if (resourceManagerProvider.get().isShortnameTaken(shortname)) {
       throw new AlreadyExistingException();
     }
+  }
+
+  /**
+   * Creates and saves a new resource. Callers check the shortname is available before anything is written to its
+   * folder, as by now the folder may already hold the imported metadata.
+   */
+  private Resource newResource(String shortname, String type, User creator) {
     Resource res = new Resource();
     res.setShortname(shortname.toLowerCase());
     res.setCreated(new Date());
@@ -171,16 +197,15 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     // make sure the correct metadata class is set
     if (CAMTRAP_DP.equals(type)) {
       res.setDataPackageMetadata(new CamtrapMetadata());
+      res.setInferredMetadata(new InferredCamtrapMetadata());
       res.inferCoverageMetadataAutomatically(true);
     } else if (COL_DP.equals(type)) {
-      res.setDataPackageMetadata(new FrictionlessColMetadata());
+      res.setDataPackageMetadata(new ColMetadata());
     }
 
     String schemaIdentifier = schemaManager.getSchemaIdentifier(type);
-    String schemaVersion = schemaManager.getVersion(schemaIdentifier);
     if (schemaIdentifier != null) {
       res.setDataPackageIdentifier(schemaIdentifier);
-      res.setDataPackageVersion(schemaVersion);
     }
 
     res.setCoreType(type);
@@ -214,9 +239,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throws AlreadyExistingException, ImportException {
     Objects.requireNonNull(shortname);
     // check if existing already
-    if (resourceManagerProvider.get().get(shortname) != null) {
-      throw new AlreadyExistingException();
-    }
+    checkShortnameAvailable(shortname);
     Eml eml;
     try {
       // copy eml file to data directory (with name eml.xml) and populate Eml instance
@@ -225,8 +248,9 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       alog.error("manage.resource.create.failed");
       throw e;
     }
+    MetadataUtils.warnIfLicenseUnsupported(eml, alog);
     // create resource of type metadata, with Eml instance
-    Resource resource = createNew(shortname, Constants.DATASET_TYPE_METADATA_IDENTIFIER, creator);
+    Resource resource = newResource(shortname, Constants.DATASET_TYPE_METADATA_IDENTIFIER, creator);
     resource.setMetadataModified(new Date());
     resource.setEml(eml);
     return resource;
@@ -237,14 +261,14 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throws AlreadyExistingException, ImportException {
     Objects.requireNonNull(shortname);
     // check if existing already
-    if (resourceManagerProvider.get().get(shortname) != null) {
-      throw new AlreadyExistingException();
-    }
+    checkShortnameAvailable(shortname);
     DataPackageMetadata metadata;
 
     try {
       // copy metadata file to data directory (with name datapackage.json) and populate metadata instance
-      metadata = copyDatapackageMetadata(shortname, metadataFile, type);
+      metadata = copyDatapackageMetadata(shortname, metadataFile, type, alog);
+      // the publisher's version, see createFromFrictionlessDataPackage
+      metadata.setVersion(null);
 
       if (metadata instanceof FrictionlessMetadata frictionlessMetadata) {
         // set name, erase some internal fields
@@ -258,9 +282,20 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throw e;
     }
     // create resource of Frictionless type, with metadata instance
-    Resource resource = createNew(shortname, type, creator);
+    Resource resource = newResource(shortname, type, creator);
     resource.setMetadataModified(new Date());
     resource.setDataPackageMetadata(metadata);
+    // written instead of the copied file, which still has the fields cleared above
+    try {
+      resourceManagerProvider.get().saveDatapackageMetadata(resource);
+    } catch (InvalidConfigException e) {
+      alog.error("manage.resource.create.failed");
+      throw new ImportException(e);
+    }
+    // a DwC-DP's metadata is its EML, which a datapackage.json doesn't have
+    if (DWC_DP.equals(type)) {
+      alog.warn("manage.resource.dp.create.dwcdp.no.eml");
+    }
     return resource;
   }
 
@@ -269,20 +304,18 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throws AlreadyExistingException, ImportException {
     Objects.requireNonNull(shortname);
     // check if existing already
-    if (resourceManagerProvider.get().get(shortname) != null) {
-      throw new AlreadyExistingException();
-    }
+    checkShortnameAvailable(shortname);
     DataPackageMetadata metadata;
 
     try {
       // copy metadata file to data directory (with name datapackage.json) and populate metadata instance
-      metadata = copyDatapackageMetadata(shortname, metadataFile, COL_DP);
+      metadata = copyDatapackageMetadata(shortname, metadataFile, COL_DP, alog);
     } catch (ImportException e) {
       alog.error("manage.resource.create.failed");
       throw e;
     }
     // create resource of ColDP type, with metadata instance
-    Resource resource = createNew(shortname, COL_DP, creator);
+    Resource resource = newResource(shortname, COL_DP, creator);
     resource.setMetadataModified(new Date());
     resource.setDataPackageMetadata(metadata);
     return resource;
@@ -293,9 +326,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throws AlreadyExistingException, ImportException, InvalidFilenameException {
     Objects.requireNonNull(shortname);
     // check if existing already
-    if (resourceManagerProvider.get().get(shortname) != null) {
-      throw new AlreadyExistingException();
-    }
+    checkShortnameAvailable(shortname);
     Resource resource;
     try {
       // try to read dwca
@@ -321,7 +352,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
           .collect(Collectors.toList());
 
       if (!missingExtensionRowTypes.isEmpty()) {
-        alog.error("manage.resource.create.rowTypes.null", new String[]{String.join("<br>", missingExtensionRowTypes)});
+        alog.error("manage.resource.create.rowTypes.null", new String[]{String.join(", ", missingExtensionRowTypes)});
         throw new ImportException("Resource references non-installed extension(s)");
       }
 
@@ -342,7 +373,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       }
 
       // create new resource
-      resource = createNew(shortname, resourceType.toString().toUpperCase(Locale.ENGLISH), creator);
+      resource = newResource(shortname, resourceType.toString().toUpperCase(Locale.ENGLISH), creator);
       Date lastModifiedDate = new Date();
 
       // read core source+mappings
@@ -392,6 +423,8 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       if (eml != null) {
         resource.setEml(eml);
         resource.setMetadataModified(lastModifiedDate);
+        // the subtype is only in a keyword, which the next metadata save replaces with the resource's subtype
+        resource.setSubtype(MetadataUtils.subtypeFromKeywords(eml, resource.getCoreType()));
       }
 
       // copy phylogenetic tree files shipped at the root of the archive
@@ -453,18 +486,16 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     Objects.requireNonNull(shortname);
 
     // check if existing already
-    if (resourceManagerProvider.get().get(shortname) != null) {
-      throw new AlreadyExistingException();
-    }
+    checkShortnameAvailable(shortname);
 
     Resource resource;
     try {
       Map<String, TextFileSource> sources = new HashMap<>();
-      resource = createNew(shortname, packageType, creator);
+      resource = newResource(shortname, packageType, creator);
       Date lastModifiedDate = new Date();
 
       // Step 1: locate the metadata file (COL DP takes precedence over Frictionless)
-      File metadataFile = findMetadataFile(packageFiles);
+      File metadataFile = findMetadataFile(packageFiles, packageType);
 
       // Parse metadata up front so we know which files are declared as data sources,
       // rather than guessing from filenames
@@ -476,13 +507,22 @@ public class ResourceImportServiceImpl implements ResourceImportService {
           throw new ImportException("Failed to read/parse data package metadata from " + metadataFile.getName());
         }
         declaredResources = extractDeclaredResources(metadata);
+      } else if (COL_DP.equals(packageType)) {
+        // a ColDP should have metadata, but doesn't have to: it's created with the blank metadata of a new resource,
+        // which can't be published until the metadata is uploaded
+        LOG.warn("No metadata file found in ColDP {}", shortname);
+        alog.warn("manage.resource.dp.create.coldp.no.metadata");
+        metadata = null;
+        declaredResources = Collections.emptyMap();
       } else {
         LOG.error("No metadata file found in Frictionless package");
         alog.error("manage.resource.dp.create.no.metadata");
         throw new ImportException("No metadata file found in Frictionless package");
       }
 
-      // Step 2: import data sources, driven by the metadata where available
+      // Step 2: import data sources, driven by the metadata where available. A ColDP's metadata doesn't declare its
+      // files, they're named after their tables.
+      Map<String, String> colDpTables = COL_DP.equals(packageType) ? colDpTablesByNormalizedName() : null;
       for (File packageFile : packageFiles) {
         Collection<File> filesToProcess = packageFile.isDirectory()
             ? FileUtils.listFiles(packageFile, null, false)
@@ -492,13 +532,22 @@ public class ResourceImportServiceImpl implements ResourceImportService {
           if (file.equals(metadataFile) || EML_XML_FILENAME.equals(file.getName())) {
             continue;
           }
-          if (isTabularSource(file, archiveDir, declaredResources.keySet())) {
+          String tableName = colDpTables != null
+              ? colDpTableForFile(file, archiveDir, colDpTables)
+              : isTabularSource(file, archiveDir, declaredResources.keySet())
+                  ? getDeclaredResourceForFile(declaredResources, archiveDir, file)
+                  : null;
+          if (tableName != null) {
             TextFileSource s = importSource(resource, file);
-            s.setFieldsEnclosedBy("\"");
+            if (colDpTables != null) {
+              setColDpFormat(s, file);
+            } else {
+              s.setFieldsEnclosedBy("\"");
+            }
             String filenameWithoutExtension = FilenameUtils.removeExtension(file.getName());
             sources.put(filenameWithoutExtension, s);
 
-            DataPackageMapping map = importDataPackageMappings(alog, packageType, file, getDeclaredResourceForFile(declaredResources, archiveDir, file), s);
+            DataPackageMapping map = importDataPackageMappings(alog, packageType, file, tableName, s);
             map.setLastModified(lastModifiedDate);
             resource.addDataPackageMapping(map);
           }
@@ -508,20 +557,30 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       resource.setSourcesModified(lastModifiedDate);
       resource.setMappingsModified(lastModifiedDate);
 
+      // a DwC-DP's metadata is its eml.xml, datapackage.json only repeats a few fields of it
+      if (DWC_DP.equals(packageType)) {
+        Eml eml = readDwcDpEml(resource.getShortname(), packageFiles, alog);
+        if (eml != null) {
+          // the version and publication dates are the publisher's, the new resource hasn't been published here
+          eml.setEmlVersion(Constants.INITIAL_RESOURCE_VERSION);
+          eml.setPreviousEmlVersion(null);
+          eml.setDateStamp((Date) null);
+          eml.setPubDate(null);
+          resource.setEml(eml);
+          resource.setMetadataModified(lastModifiedDate);
+        }
+      }
+
       if (metadata != null) {
+        // the package's version is the publisher's, it would be taken for the resource's version (e.g. Publish v2
+        // for a resource that was never published here). It's set to the resource version when published.
+        metadata.setVersion(null);
+
         if (metadata instanceof FrictionlessMetadata frictionlessMetadata) {
           frictionlessMetadata.setName(resource.getShortname());
           frictionlessMetadata.setId(null);
           frictionlessMetadata.setCreated(null);
           frictionlessMetadata.getAdditionalProperties().clear();
-        }
-
-        if (metadata instanceof CamtrapMetadata camtrapMetadata) {
-          camtrapMetadata.getContributors().stream()
-              .filter(Objects::nonNull)
-              .map(contributor -> (CamtrapContributor) contributor)
-              .filter(contributor -> CamtrapContributor.Role.CITATION_ROLES.contains(contributor.getRole()))
-              .forEach(this::inferNameFieldsForCamtrapContributor);
         }
 
         resource.setDataPackageMetadata(metadata);
@@ -536,6 +595,10 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       ResourceManager resourceManager = resourceManagerProvider.get();
       resourceManager.save(resource);
       resourceManager.saveDatapackageMetadata(resource);
+      if (DWC_DP.equals(packageType)) {
+        // written instead of the copied eml.xml, which still has the publisher's version, dates and identifier
+        resourceManager.saveEml(resource);
+      }
 
       alog.info("manage.resource.dp.create.success",
           new String[]{String.valueOf(resource.getSources().size()), String.valueOf(resource.getDataPackageMappings().size())});
@@ -549,8 +612,30 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     return resource;
   }
 
-  @Override
-  public void inferNameFieldsForCamtrapContributor(CamtrapContributor contributor) {
+  /**
+   * Camtrap DP contributors have a title only, the IPT needs first and last names for people (contacts, principal
+   * investigators, contributors, also those without a role). Names already set, e.g. in a datapackage.json written by
+   * the IPT, are kept.
+   */
+  private void inferNameFieldsForCamtrapContributors(CamtrapMetadata metadata) {
+    if (metadata.getContributors() == null) {
+      return;
+    }
+    metadata.getContributors().stream()
+        .filter(Objects::nonNull)
+        .filter(contributor -> StringUtils.isBlank(contributor.getRole())
+            || CamtrapContributor.Role.CITATION_ROLES.contains(contributor.getRole()))
+        .filter(contributor -> StringUtils.isBlank(contributor.getFirstName())
+            && StringUtils.isBlank(contributor.getLastName()))
+        .forEach(this::inferNameFieldsForCamtrapContributor);
+  }
+
+  /**
+   * Infers firstName/lastName fields from a Camtrap contributor's title field and sets them.
+   *
+   * @param contributor Camtrap contributor
+   */
+  void inferNameFieldsForCamtrapContributor(CamtrapContributor contributor) {
     String title = StringUtils.trimToNull(contributor.getTitle());
 
     if (StringUtils.isNotEmpty(title)) {
@@ -608,58 +693,134 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throws IOException, InvalidMetadataException {
     DataPackageMetadataValidator validator = new DataPackageMetadataValidator();
     DataPackageMetadata metadata = metadataReader.readValue(metadataFile, metadataClass);
-    validator.validate(action, metadata);
 
-    // additional ColDP metadata validation
-    if (FrictionlessColMetadata.class.equals(metadataClass)) {
-      ColMetadata colMetadata = metadataReader.readValue(metadataFile, ColMetadata.class);
-      validator.validateColMetadata(action, colMetadata);
+    // what copying the file changes mustn't fail it: ColDP country names are written as their codes, Camtrap DP
+    // contributor titles split into first and last names
+    if (metadata instanceof ColMetadata colMetadata) {
+      countriesAsCodes(colMetadata);
+    } else if (metadata instanceof CamtrapMetadata camtrapMetadata) {
+      inferNameFieldsForCamtrapContributors(camtrapMetadata);
     }
+    validator.validateFile(action, metadata);
   }
 
   @Override
   public Eml copyMetadata(String shortname, File emlFile) throws ImportException {
+    // read before copying: a file that can't be read mustn't replace the resource's metadata
+    Eml eml;
+    try (InputStream in = new FileInputStream(emlFile)) {
+      eml = EmlFactory.build(in);
+    } catch (FileNotFoundException e) {
+      // empty metadata would replace the resource's metadata
+      throw new ImportException("EML document not found", e);
+    } catch (Exception e) {
+      throw new ImportException("Invalid EML document", e);
+    }
+
     File emlFile2 = dataDir.resourceEmlFile(shortname);
     try {
       FileUtils.copyFile(emlFile, emlFile2);
-    } catch (Exception e1) {
-      LOG.error("Unable to copy EML File", e1);
-    }
-    Eml eml;
-    try (InputStream in = new FileInputStream(emlFile2)) {
-      eml = EmlFactory.build(in);
-    } catch (FileNotFoundException e) {
-      eml = new Eml();
-    } catch (Exception e) {
+    } catch (IOException e) {
+      LOG.error("Unable to copy EML File", e);
       IptFileUtils.deleteDirectoryContainingSingleFile(emlFile2);
-      throw new ImportException("Invalid EML document", e);
+      throw new ImportException("Unable to copy EML document", e);
     }
     return eml;
   }
 
   @Override
-  public DataPackageMetadata copyDatapackageMetadata(String shortname, File metadataFile, String datapackageType) throws ImportException {
-    File dataDirMetadataFile = dataDir.resourceDatapackageMetadataFile(shortname, datapackageType);
-    try {
-      FileUtils.copyFile(metadataFile, dataDirMetadataFile);
-    } catch (IOException e) {
-      LOG.error("Unable to copy datapackage metadata file {}", e.getMessage(), e);
-    }
-
+  public DataPackageMetadata copyDatapackageMetadata(String shortname, File metadataFile, String datapackageType,
+                                                     ActionLogger alog) throws ImportException {
+    // read before copying: a file that can't be read mustn't replace the resource's metadata
     DataPackageMetadata metadata;
     try {
-      metadata = metadataReader.readValue(
-          dataDirMetadataFile,
-          metadataClassForType(datapackageType));
+      metadata = metadataReader.readValue(metadataFile, metadataClassForType(datapackageType));
     } catch (JsonMappingException e) {
       throw new ImportException("Invalid metadata document: " + e.getOriginalMessage());
     } catch (IOException e) {
       LOG.error("Unable to read datapackage metadata file", e);
-      IptFileUtils.deleteDirectoryContainingSingleFile(dataDirMetadataFile);
       throw new ImportException("Unable to read metadata document.");
     }
 
+    // the installed version's profile, not the uploaded one: the tables are written with the installed table schemas,
+    // and a profile only accepts table schemas of its own version. Saved by the callers, which write the metadata
+    if (metadata instanceof CamtrapMetadata camtrapMetadata) {
+      DataPackageSchema camtrapSchema = schemaManager.get(CAMTRAP_DP);
+      String installedProfile = camtrapSchema != null ? StringUtils.trimToNull(camtrapSchema.getProfile()) : null;
+      if (installedProfile != null) {
+        camtrapMetadata.setProfile(installedProfile);
+      }
+      inferNameFieldsForCamtrapContributors(camtrapMetadata);
+    }
+
+    File dataDirMetadataFile = dataDir.resourceDatapackageMetadataFile(shortname, datapackageType);
+    // ColDP metadata is written below instead
+    if (!(metadata instanceof ColMetadata)) {
+      try {
+        FileUtils.copyFile(metadataFile, dataDirMetadataFile);
+      } catch (IOException e) {
+        LOG.error("Unable to copy datapackage metadata file", e);
+        // a new resource's folder would be left with just this file, and its shortname would look taken
+        IptFileUtils.deleteDirectoryContainingSingleFile(dataDirMetadataFile);
+        throw new ImportException("Unable to copy metadata document.");
+      }
+    }
+
+    // a ColDP's version is the publisher's own (e.g. Plazi's timestamps), not a resource version: it would be taken
+    // for the resource's first version. It's set to the resource version when published. Country names are written
+    // as their codes. Written instead of copied, so it isn't read again when the resource is loaded, and JSON metadata
+    // (metadata.json) is stored as YAML.
+    if (metadata instanceof ColMetadata colMetadata) {
+      colMetadata.setVersion(null);
+      for (String[] countryAsCode : countriesAsCodes(colMetadata)) {
+        alog.warn("manage.resource.dp.coldp.country.code", countryAsCode);
+      }
+      // a missing license is reported as invalid metadata anyway
+      if (colMetadata.getLicense() != null && MetadataUtils.colDpLicenseToGbifCode(colMetadata.getLicense()) == null) {
+        alog.warn("manage.resource.dp.coldp.license.unsupported", new String[] {colMetadata.getLicense()});
+      }
+      try {
+        // a new resource's folder may not exist yet
+        FileUtils.forceMkdirParent(dataDirMetadataFile);
+        metadataReader.writeValue(dataDirMetadataFile, colMetadata);
+      } catch (IOException e) {
+        LOG.error("Unable to write datapackage metadata file", e);
+        IptFileUtils.deleteDirectoryContainingSingleFile(dataDirMetadataFile);
+        throw new ImportException("Unable to write metadata document.");
+      }
+    }
+
     return metadata;
+  }
+
+  /**
+   * Writes the country names of a ColDP's agents as their 2-letter codes, as ColDP metadata has them: ChecklistBank
+   * exports can have a name, e.g. Belgium. Countries that can't be parsed, or that aren't a country, e.g. Europe or
+   * Unknown, which the parser takes for the user-assigned code ZZ, are left as they are, for validation to reject.
+   *
+   * @return the countries written as their codes, each the name and code
+   */
+  static List<String[]> countriesAsCodes(ColMetadata metadata) {
+    List<Agent> agents = new ArrayList<>();
+    agents.addAll(Optional.ofNullable(metadata.getCreator()).orElse(List.of()));
+    agents.addAll(Optional.ofNullable(metadata.getEditor()).orElse(List.of()));
+    agents.add(metadata.getPublisher());
+    agents.add(metadata.getContact());
+    agents.addAll(Optional.ofNullable(metadata.getContributor()).orElse(List.of()));
+
+    List<String[]> countriesAsCodes = new ArrayList<>();
+    for (Agent agent : agents) {
+      String country = agent != null ? StringUtils.trimToNull(agent.getCountry()) : null;
+      if (country != null && country.length() != 2) {
+        ParseResult<Country> parsed = COUNTRY_PARSER.parse(country);
+        if (parsed.isSuccessful() && parsed.getPayload().isOfficial()) {
+          String code = parsed.getPayload().getIso2LetterCode();
+          agent.setCountry(code);
+          countriesAsCodes.add(new String[] {country, code});
+        }
+      }
+    }
+    return countriesAsCodes;
   }
 
   /**
@@ -715,6 +876,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
         // read metadata and populate Eml instance
         eml = copyMetadata(shortname, emlFile);
         alog.info("manage.resource.read.eml.metadata");
+        MetadataUtils.warnIfLicenseUnsupported(eml, alog);
         return eml;
       } else {
         LOG.warn("Cant find any eml metadata to import");
@@ -735,17 +897,44 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       alog.info("manage.resource.read.basic.metadata");
       return eml;
     } catch (Exception e) {
-      LOG.warn("Cant read basic archive metadata: {}", e.getMessage());
+      LOG.info("Can't read basic archive metadata: {}", e.getMessage(), e);
     }
     alog.warn("manage.resource.read.problem");
     return null;
+  }
+
+  /**
+   * Reads a DwC-DP's eml.xml (in the root of the package) and copies it to the resource.
+   *
+   * @return the EML, null if the package has none or it can't be read: the resource keeps its blank metadata
+   */
+  private Eml readDwcDpEml(String shortname, List<File> packageFiles, ActionLogger alog) {
+    File emlFile = packageFiles.stream()
+        .filter(f -> f.isFile() && EML_XML_FILENAME.equalsIgnoreCase(f.getName()))
+        .findFirst()
+        .orElse(null);
+    if (emlFile == null) {
+      LOG.warn("No eml.xml found in DwC-DP {}", shortname);
+      alog.warn("manage.resource.dp.create.dwcdp.no.eml");
+      return null;
+    }
+    try {
+      Eml eml = copyMetadata(shortname, emlFile);
+      alog.info("manage.resource.read.eml.metadata");
+      MetadataUtils.warnIfLicenseUnsupported(eml, alog);
+      return eml;
+    } catch (ImportException e) {
+      LOG.warn("Cannot read DwC-DP eml.xml", e);
+      alog.warn("manage.resource.read.problem");
+      return null;
+    }
   }
 
   private DataPackageMetadata readDataPackageMetadata(String shortname, String dataPackageType, File file, ActionLogger alog) {
     DataPackageMetadata metadata;
 
     try {
-      metadata = copyDatapackageMetadata(shortname, file, dataPackageType);
+      metadata = copyDatapackageMetadata(shortname, file, dataPackageType, alog);
       alog.info("manage.resource.read.datapackage.metadata");
       return metadata;
     } catch (ImportException e) {
@@ -824,30 +1013,113 @@ public class ResourceImportServiceImpl implements ResourceImportService {
   /**
    * Locates the data package metadata file among a resource's package files, if any.
    * <p>
-   * A package may contain a COL DP metadata file, a Frictionless metadata file, or (in principle)
-   * both. COL DP takes precedence: if both are present, the COL DP file is returned and the
-   * Frictionless file is ignored. This mirrors the priority used elsewhere when interpreting a
-   * package's format.
-   * <p>
-   * If multiple files match the Frictionless metadata filename, only the first one encountered is
-   * kept (later matches are ignored); this cannot happen for COL DP, where the last match wins,
-   * since duplicates would be unexpected in practice and are not otherwise validated here.
+   * A ColDP has its own metadata file: metadata.yaml, or metadata.yml or metadata.json (e.g. from Plazi), see
+   * {@link DataDir#COL_DP_METADATA_FILENAMES}. It takes precedence over a datapackage.json, which ColDPs exported by
+   * the IPT have too. Other packages have datapackage.json only. File names are matched ignoring case.
    *
    * @param packageFiles all files found in the package
-   * @return the metadata {@link File} to parse, or {@code null} if the package contains neither a
-   * COL DP nor a Frictionless metadata file
+   * @param packageType  data package type
+   * @return the metadata {@link File} to parse, or {@code null} if the package has none
    */
-  private File findMetadataFile(List<File> packageFiles) {
-    File frictionless = null;
-    File colDp = null;
-    for (File f : packageFiles) {
-      if (FRICTIONLESS_METADATA_FILENAME.equals(f.getName()) && frictionless == null) {
-        frictionless = f;
-      } else if (COL_DP_METADATA_FILENAME.equals(f.getName())) {
-        colDp = f;
+  private File findMetadataFile(List<File> packageFiles, String packageType) {
+    List<String> names = new ArrayList<>();
+    if (COL_DP.equals(packageType)) {
+      names.addAll(COL_DP_METADATA_FILENAMES);
+    }
+    names.add(FRICTIONLESS_METADATA_FILENAME);
+
+    for (String name : names) {
+      for (File f : packageFiles) {
+        if (f.isFile() && name.equalsIgnoreCase(f.getName())) {
+          return f;
+        }
       }
     }
-    return colDp != null ? colDp : frictionless;
+    return null;
+  }
+
+  /**
+   * The tables of the installed ColDP schema by their normalized name, see {@link #normalizeColDpName(String)}.
+   *
+   * @return normalized name -> table name, empty if ColDP isn't installed
+   */
+  private Map<String, String> colDpTablesByNormalizedName() {
+    DataPackageSchema schema = schemaManager.get(COL_DP);
+    if (schema == null) {
+      return Collections.emptyMap();
+    }
+    return schema.getTableSchemas().stream()
+        .map(DataPackageTableSchema::getName)
+        .collect(Collectors.toMap(ResourceImportServiceImpl::normalizeColDpName, name -> name, (a, b) -> a));
+  }
+
+  /**
+   * The ColDP table a package file is for: a data file in the root of the package named after the table, in any
+   * case and with or without separators, e.g. NameUsage.tsv, name-usage.tsv or name_usage.csv for the table
+   * name-usage. Other files (e.g. Plazi's treatments folder) are skipped.
+   *
+   * @return the table name, null if the file isn't a ColDP table
+   */
+  private String colDpTableForFile(File file, File packageRoot, Map<String, String> colDpTables) {
+    String extension = FilenameUtils.getExtension(file.getName()).toLowerCase(Locale.ENGLISH);
+    String tableName = packageRoot.equals(file.getParentFile()) && COL_DP_DATA_FILE_EXTENSIONS.contains(extension)
+        ? colDpTableForName(FilenameUtils.removeExtension(file.getName()), colDpTables)
+        : null;
+    if (tableName == null) {
+      LOG.warn("File {} is not a ColDP table", packageRoot.toPath().relativize(file.toPath()));
+    }
+    return tableName;
+  }
+
+  /**
+   * The ColDP table a file name (without extension) is for. Like ChecklistBank, it can be in the plural too, e.g.
+   * SpeciesInteractions for species-interaction or Taxa for taxon.
+   *
+   * @return the table name, null if there's none
+   */
+  static String colDpTableForName(String name, Map<String, String> colDpTables) {
+    String normalized = normalizeColDpName(name);
+    String tableName = colDpTables.get(normalized);
+    if (tableName == null && normalized.endsWith("s")) {
+      tableName = colDpTables.get(normalized.substring(0, normalized.length() - 1));
+    }
+    if (tableName == null && "taxa".equals(normalized)) {
+      tableName = colDpTables.get("taxon");
+    }
+    return tableName;
+  }
+
+  /**
+   * A ColDP data file's format comes from its extension: csv is comma separated and optionally quoted, tsv, tab and
+   * txt are tab separated without quoting. Guessed from the content instead, a TSV with commas in its values
+   * (e.g. titles) is taken for a CSV. The source is analyzed again with it.
+   */
+  private void setColDpFormat(TextFileSource source, File file) {
+    boolean csv = "csv".equalsIgnoreCase(FilenameUtils.getExtension(file.getName()));
+    source.setFieldsTerminatedBy(csv ? "," : "\t");
+    source.setFieldsEnclosedBy(csv ? "\"" : null);
+    String problem = sourceManager.analyze(source);
+    if (problem != null) {
+      LOG.warn("Problem analyzing ColDP source {}: {}", source.getName(), problem);
+    }
+  }
+
+  /**
+   * A ColDP table or file name, lower case without separators: NameUsage, name-usage and name_usage are the same.
+   */
+  static String normalizeColDpName(String name) {
+    return name.replaceAll("[-_\\s]", "").toLowerCase(Locale.ENGLISH);
+  }
+
+  /**
+   * The field a ColDP column is for: a column can have the col: prefix (e.g. col:ID), ColDP terms are matched
+   * ignoring case.
+   *
+   * @return the field, null if the table doesn't have it
+   */
+  static DataPackageField colDpField(String columnName, Map<String, DataPackageField> fieldsByLowerCaseName) {
+    String name = StringUtils.removeStartIgnoreCase(columnName, COL_DP_TERM_PREFIX);
+    return fieldsByLowerCaseName.get(name.toLowerCase(Locale.ENGLISH));
   }
 
   /**
@@ -877,7 +1149,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
 
   /**
    * Method ensures an Extension's mapping:
-   * a) always contains the coreId term mapping (if it doesn't exist yet)
+   * a) contains the coreId term mapping (if it doesn't exist yet), when the extension defines the term (#3379)
    * b) coreId element's index is always the same as the coreId term's index (see issue #1229)
    *
    * @param mapping             an extension's mapping (ExtensionMapping)
@@ -889,6 +1161,10 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     String coreIdTermQName = AppConfig.coreIdTerm(resourceCoreRowType);
     PropertyMapping coreIdTermPropertyMapping = mapping.getField(coreIdTermQName);
     if (coreIdTermPropertyMapping == null) {
+      // e.g. Multimedia has no occurrenceID: the term couldn't be read back when the resource loads
+      if (mapping.getExtension().getProperty(coreIdTermQName) == null) {
+        return;
+      }
       Term coreIdTerm = TERM_FACTORY.findTerm(coreIdTermQName);
       PropertyMapping coreIdTermMapping = new PropertyMapping(new ArchiveField(mapping.getIdColumn(), coreIdTerm));
       mapping.getFields().add(coreIdTermMapping);
@@ -985,13 +1261,14 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     }
 
     map.setDataPackageSchema(dataPackageSchema);
+    map.setVersion(dataPackageSchema.getVersion());
     map.setDataPackageTableSchemaName(new DataPackageTableSchemaName(tableSchema.getName()));
     map.setSource(source);
 
     // extract column names from file's first row
     String[] columnNames;
     try (CSVReader csvReader = CSVReaderFactory.build(
-        file,
+        IptFileUtils.withoutByteOrderMark(new FileInputStream(file), source.getEncoding()),
         source.getEncoding(),
         source.getFieldsTerminatedBy(),
         source.getFieldQuoteChar(),
@@ -1010,10 +1287,17 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     Map<String, DataPackageField> schemaFieldsMap = tableSchema.getFields().stream()
         .collect(Collectors.toMap(DataPackageField::getName, p -> p));
 
+    Map<String, DataPackageField> colDpFieldsMap = COL_DP.equals(packageType)
+        ? tableSchema.getFields().stream()
+            .collect(Collectors.toMap(f -> f.getName().toLowerCase(Locale.ENGLISH), f -> f, (a, b) -> a))
+        : null;
+
     // iterate over each field to make sure its part of the extension we know
     for (int i = 0; i < columnNames.length; i++) {
       String unwrappedColumnName = StringUtils.unwrap(columnNames[i], '"');
-      DataPackageField dataPackageField = schemaFieldsMap.get(unwrappedColumnName);
+      DataPackageField dataPackageField = colDpFieldsMap != null
+          ? colDpField(unwrappedColumnName, colDpFieldsMap)
+          : schemaFieldsMap.get(unwrappedColumnName);
       if (dataPackageField != null) {
         fields.add(new DataPackageFieldMapping(i, dataPackageField));
       } else {

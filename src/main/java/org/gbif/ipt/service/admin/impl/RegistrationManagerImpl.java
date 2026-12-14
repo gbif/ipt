@@ -16,6 +16,7 @@ package org.gbif.ipt.service.admin.impl;
 import org.gbif.doi.service.DoiService;
 import org.gbif.doi.service.datacite.RestJsonApiDataCiteService;
 import org.gbif.ipt.config.AppConfig;
+import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Network;
@@ -33,9 +34,11 @@ import org.gbif.ipt.service.DeletionNotAllowedException;
 import org.gbif.ipt.service.DeletionNotAllowedException.Reason;
 import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.InvalidConfigException.TYPE;
+import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.registry.RegistryManager;
 import org.gbif.ipt.utils.IptFileUtils;
+import org.gbif.ipt.utils.XStreamSecurity;
 
 import java.io.EOFException;
 import java.io.File;
@@ -48,7 +51,7 @@ import java.io.Writer;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -59,7 +62,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.security.AnyTypePermission;
 
 public class RegistrationManagerImpl extends BaseManager implements RegistrationManager {
 
@@ -86,7 +88,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
   }
 
   @Override
-  public Organisation addAssociatedOrganisation(Organisation organisation)
+  public synchronized Organisation addAssociatedOrganisation(Organisation organisation)
     throws AlreadyExistingException, InvalidConfigException {
     if (organisation != null) {
 
@@ -99,6 +101,11 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
 
       LOG.debug("Adding/updating associated organisation {} - {}", organisation.getKey(), organisation.getName());
       registration.getAssociatedOrganisations().put(organisation.getKey().toString(), organisation);
+      // the hosting organisation is the same object as its associated one, so a change (e.g. its token) reaches both
+      Organisation host = registration.getHostingOrganisation();
+      if (host != null && host != organisation && Objects.equals(host.getKey(), organisation.getKey())) {
+        registration.setHostingOrganisation(organisation);
+      }
     }
     return organisation;
   }
@@ -111,7 +118,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
    * @return organisation with activated DOI agency account if found, null otherwise
    */
   @Override
-  public Organisation findPrimaryDoiAgencyAccount() {
+  public synchronized Organisation findPrimaryDoiAgencyAccount() {
     for (Organisation organisation : registration.getAssociatedOrganisations().values()) {
       if (organisation.isAgencyAccountPrimary()) {
         return organisation;
@@ -221,7 +228,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
    * Define XStream used to parse former registration (registration.xml).
    */
   private void defineXstreamMappingV1() {
-    xstreamV1.addPermission(AnyTypePermission.ANY);
+    XStreamSecurity.restrict(xstreamV1);
     xstreamV1.ignoreUnknownElements();
     xstreamV1.omitField(LegacyRegistration.class, "associatedOrganisations");
     xstreamV1.alias("organisation", LegacyOrganisation.class);
@@ -234,7 +241,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
    * @param passwordEncrypter PasswordConverter
    */
   private void defineXstreamMappingV2(PasswordEncrypter passwordEncrypter) {
-    xstreamV2.addPermission(AnyTypePermission.ANY);
+    XStreamSecurity.restrict(xstreamV2);
     xstreamV2.ignoreUnknownElements();
     xstreamV2.omitField(Registration.class, "associatedOrganisations");
     xstreamV2.alias("organisation", Organisation.class);
@@ -244,7 +251,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
   }
 
   @Override
-  public Organisation delete(String key, List<Resource> resources) throws DeletionNotAllowedException {
+  public synchronized Organisation delete(String key, List<Resource> resources) throws DeletionNotAllowedException {
     Organisation org = get(key);
     if (org != null) {
       for (Resource resource : resources) {
@@ -271,7 +278,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
   }
 
   @Override
-  public Organisation get(String key) {
+  public synchronized Organisation get(String key) {
     if (key == null) {
       return null;
     }
@@ -279,7 +286,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
   }
 
   @Override
-  public Organisation get(UUID key) {
+  public synchronized Organisation get(UUID key) {
     if (key == null) {
       return null;
     }
@@ -302,7 +309,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
   }
 
   @Override
-  public List<Organisation> list() {
+  public synchronized List<Organisation> list() {
     return registration.getAssociatedOrganisations().values().stream()
         .filter(Organisation::isCanHost)
         .sorted(ORG_BY_NAME_ORD)
@@ -310,14 +317,15 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
   }
 
   @Override
-  public List<Organisation> listAll() {
+  public synchronized List<Organisation> listAll() {
     return registration.getAssociatedOrganisations().values().stream()
         .sorted(ORG_BY_NAME_ORD)
         .collect(Collectors.toList());
   }
 
   @Override
-  public void load() throws InvalidConfigException {
+  public synchronized void load() throws InvalidConfigException {
+    Organisation loadedHost = null;
     try (Reader registrationReader = IptFileUtils.getUtf8Reader(dataDir.configFile(PERSISTENCE_FILE_V2));
          ObjectInputStream in = xstreamV2.createObjectInputStream(registrationReader)) {
       registration.getAssociatedOrganisations().clear();
@@ -325,7 +333,8 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
       try {
         Registration reg = (Registration) in.readObject();
         // load the organisation this IPT is registered against
-        addHostingOrganisation(reg.getHostingOrganisation());
+        loadedHost = reg.getHostingOrganisation();
+        addHostingOrganisation(loadedHost);
         addIptInstance(reg.getIpt());
 
         // load the associated organisations
@@ -347,7 +356,7 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
       }
 
     } catch (FileNotFoundException e) {
-      LOG.warn("Registration information not existing, {} file missing  (This is normal when IPT is not registered yet)", PERSISTENCE_FILE_V2);
+      LOG.info("Registration information not existing, {} file missing (this is normal when IPT is not registered yet)", PERSISTENCE_FILE_V2);
     } catch (ClassNotFoundException e) {
       LOG.error(e.getMessage(), e);
     } catch (IOException e) {
@@ -356,11 +365,37 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
         "Couldnt read the registration information: " + e.getMessage());
     }
 
-    // it could be organisations have changed their name or node in the Registry, so update all organisation metadata
-    try {
-      updateAssociatedOrganisationsMetadata();
-    } catch (IOException e) {
-      LOG.error("Failed to update associated organisations", e);
+    // the organisations' details are updated from the Registry in the background, see OrganisationRegistryUpdater
+    useHostingOrganisationToken(loadedHost);
+  }
+
+  /**
+   * The hosting organisation used to be stored as a separate copy of its associated organisation, and a token
+   * change updated only one of them. After loading, both are the associated organisation's object; when the stored
+   * tokens differ, the hosting copy's token is kept if the Registry accepts it, otherwise the associated one's.
+   *
+   * @param loadedHost the hosting organisation as read from the registration file
+   */
+  private void useHostingOrganisationToken(Organisation loadedHost) {
+    Organisation host = registration.getHostingOrganisation();
+    if (loadedHost == null || host == null || host == loadedHost || loadedHost.getKey() == null
+        || StringUtils.isBlank(loadedHost.getPassword())
+        || Objects.equals(loadedHost.getPassword(), host.getPassword())) {
+      return;
+    }
+    String key = loadedHost.getKey().toString();
+    if (StringUtils.isBlank(host.getPassword()) || registryManager.validateOrganisation(key, loadedHost.getPassword())) {
+      LOG.warn("Organisation {} ({}) had two different shared tokens; the one from the registration is kept",
+        host.getName(), key);
+      host.setPassword(loadedHost.getPassword());
+    } else if (registryManager.validateOrganisation(key, host.getPassword())) {
+      LOG.warn("Organisation {} ({}) had two different shared tokens; the one from the associated organisations is "
+        + "kept", host.getName(), key);
+    } else {
+      // neither is accepted (e.g. the Registry can't be reached): keep both copies, checked again on the next start
+      LOG.warn("Organisation {} ({}) has two different shared tokens and the Registry accepts neither; both are kept "
+        + "until the next start", host.getName(), key);
+      registration.setHostingOrganisation(loadedHost);
     }
   }
 
@@ -454,107 +489,93 @@ public class RegistrationManagerImpl extends BaseManager implements Registration
     }
   }
 
-  /**
-   * Update the metadata of each organization that has been added to the IPT with the latest version coming from the
-   * Registry.
-   */
   @Override
-  public void updateAssociatedOrganisationsMetadata() throws IOException {
-    // 1. update associated organisations' metadata
-    for (Map.Entry<String, Organisation> entry : registration.getAssociatedOrganisations().entrySet()) {
-      Organisation o = entry.getValue();
-      updateOrganisationMetadata(o);
-      // replace organisation in list of associated organisations now
-      registration.getAssociatedOrganisations().put(entry.getKey(), o);
+  public boolean updateOrganisationFromRegistry(String key) throws RegistryException, IOException {
+    Organisation organisation = get(key);
+    if (organisation == null) {
+      throw new IllegalArgumentException("Organisation " + key + " is not associated with this IPT");
     }
 
-    // 2. update hosting organisation's metadata
-    Organisation hostingOrganisation = registration.getHostingOrganisation();
-    if (hostingOrganisation != null) {
-      updateOrganisationMetadata(hostingOrganisation);
+    // the Registry call (up to 30 s) is made without the lock, so saving organisations doesn't wait for it
+    Organisation fromRegistry = registryManager.getOrganisationForUpdate(key);
+    // the Registry answers with the organisation asked for, and it has at least a name
+    if (fromRegistry == null || fromRegistry.getKey() == null || !key.equalsIgnoreCase(fromRegistry.getKey().toString())
+        || StringUtils.isBlank(fromRegistry.getName())) {
+      LOG.warn("Organisation {} ({}) not found in the Registry, its details stay as they were",
+        organisation.getName(), key);
+      return false;
     }
+    return applyRegistryDetails(key, fromRegistry);
+  }
 
-    // ensure changes are persisted to registration2.xml
+  /**
+   * Copies the Registry's details into the organisation and saves, unless it was removed in the meantime.
+   */
+  private synchronized boolean applyRegistryDetails(String key, Organisation fromRegistry) throws IOException {
+    Organisation organisation = registration.getAssociatedOrganisations().get(key);
+    if (organisation == null) {
+      LOG.debug("Organisation {} was removed while it was being updated from the Registry", key);
+      return false;
+    }
+    copyRegistryDetails(fromRegistry, organisation);
+    // the hosting organisation is normally the same object, a separate copy only while its tokens differ
+    Organisation hosting = registration.getHostingOrganisation();
+    if (hosting != null && hosting != organisation && organisation.equals(hosting)) {
+      copyRegistryDetails(fromRegistry, hosting);
+    }
     save();
+    LOG.info("Organisation {} ({}) updated from the Registry", organisation.getName(), key);
+    return true;
   }
 
   /**
-   * For a single organization, update its metadata. Only updates the metadata for an organisation coming from the
-   * registry, not the metadata set by the IPT administrator like can host data, DOI configuration, etc.
-   *
-   * @param organisation Organisation
+   * Copies the details that come from the Registry, leaving the ones set in the IPT (alias, token, DOI account, etc.).
    */
-  private void updateOrganisationMetadata(Organisation organisation) {
-    if (organisation != null) {
-      // the organization key
-      String key = (organisation.getKey() == null) ? null : organisation.getKey().toString();
-
-      // retrieve the latest copy of the organisation from the Registry
-      Organisation o = registryManager.getRegisteredOrganisation(key);
-
-      if (o != null) {
-
-        String oKey = (o.getKey() == null) ? null : o.getKey().toString();
-        String oName = StringUtils.trimToNull(o.getName());
-
-        // sanity check - only the key must be exactly the same, and at least the name must not be null
-        if (oKey != null && oKey.equalsIgnoreCase(key) && oName != null) {
-          // organisation
-          organisation.setName(oName);
-          organisation.setDescription(StringUtils.trimToNull(o.getDescription()));
-          organisation.setHomepageURL(StringUtils.trimToNull(o.getHomepageURL()));
-          // organisation node
-          organisation.setNodeKey(StringUtils.trimToNull(o.getNodeKey()));
-          organisation.setNodeName(StringUtils.trimToNull(o.getNodeName()));
-          organisation.setNodeContactEmail(StringUtils.trimToNull(o.getNodeContactEmail()));
-          // organisation primary contact
-          organisation.setPrimaryContactName(StringUtils.trimToNull(o.getPrimaryContactName()));
-          organisation.setPrimaryContactFirstName(StringUtils.trimToNull(o.getPrimaryContactFirstName()));
-          organisation.setPrimaryContactLastName(StringUtils.trimToNull(o.getPrimaryContactLastName()));
-          organisation.setPrimaryContactAddress(StringUtils.trimToNull(o.getPrimaryContactAddress()));
-          organisation.setPrimaryContactDescription(StringUtils.trimToNull(o.getPrimaryContactDescription()));
-          organisation.setPrimaryContactEmail(StringUtils.trimToNull(o.getPrimaryContactEmail()));
-          organisation.setPrimaryContactPhone(StringUtils.trimToNull(o.getPrimaryContactPhone()));
-          organisation.setPrimaryContactType(StringUtils.trimToNull(o.getPrimaryContactType()));
-          LOG.debug("Organisation ({}) updated with latest metadata from Registry", key);
-        } else {
-          LOG.debug("Update of organisation failed: organisation retrieved from Registry was missing name");
-        }
-      } else {
-        LOG.debug("Update of organisation failed: organisation retrieved from Registry was null");
-      }
-    } else {
-      LOG.debug("Update of organisation failed: organisation was null");
-    }
+  private static void copyRegistryDetails(Organisation from, Organisation to) {
+    // organisation
+    to.setName(StringUtils.trimToNull(from.getName()));
+    to.setDescription(StringUtils.trimToNull(from.getDescription()));
+    to.setHomepageURL(StringUtils.trimToNull(from.getHomepageURL()));
+    // organisation node
+    to.setNodeKey(StringUtils.trimToNull(from.getNodeKey()));
+    to.setNodeName(StringUtils.trimToNull(from.getNodeName()));
+    to.setNodeContactEmail(StringUtils.trimToNull(from.getNodeContactEmail()));
+    // organisation primary contact
+    to.setPrimaryContactName(StringUtils.trimToNull(from.getPrimaryContactName()));
+    to.setPrimaryContactFirstName(StringUtils.trimToNull(from.getPrimaryContactFirstName()));
+    to.setPrimaryContactLastName(StringUtils.trimToNull(from.getPrimaryContactLastName()));
+    to.setPrimaryContactAddress(StringUtils.trimToNull(from.getPrimaryContactAddress()));
+    to.setPrimaryContactDescription(StringUtils.trimToNull(from.getPrimaryContactDescription()));
+    to.setPrimaryContactEmail(StringUtils.trimToNull(from.getPrimaryContactEmail()));
+    to.setPrimaryContactPhone(StringUtils.trimToNull(from.getPrimaryContactPhone()));
+    to.setPrimaryContactType(StringUtils.trimToNull(from.getPrimaryContactType()));
   }
 
   @Override
-  public void associateWithNetwork(String networkKey, String networkName) {
-    try {
-      Network network = registration.getNetwork();
-      if (network != null) {
-        network.setKey(networkKey);
-        network.setName(networkName);
-      } else {
-        Network n = new Network();
-        n.setName(networkName);
-        n.setKey(networkKey);
-        registration.setNetwork(n);
-      }
-
-      save();
-    } catch (IOException e) {
-      LOG.error("Failed to associate with the network");
-    }
+  public void associateWithNetwork(String networkKey, String networkName) throws IOException {
+    Network network = new Network();
+    network.setKey(networkKey);
+    network.setName(networkName);
+    setNetworkAndSave(network);
   }
 
   @Override
-  public void removeAssociationWithNetwork() {
+  public void removeAssociationWithNetwork() throws IOException {
+    setNetworkAndSave(null);
+  }
+
+  /**
+   * Sets the default network and saves; if saving fails the previous network is put back, so the page doesn't show a
+   * network that isn't stored.
+   */
+  private synchronized void setNetworkAndSave(Network network) throws IOException {
+    Network previous = registration.getNetwork();
+    registration.setNetwork(network);
     try {
-      registration.setNetwork(null);
       save();
     } catch (IOException e) {
-      LOG.error("Failed to remove association with the network");
+      registration.setNetwork(previous);
+      throw e;
     }
   }
 

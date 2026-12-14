@@ -13,19 +13,23 @@
  */
 package org.gbif.ipt.action;
 
+import org.gbif.api.vocabulary.License;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.Ipt;
+import org.gbif.ipt.model.IptColorScheme;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.User;
+import org.gbif.ipt.service.admin.HealthService;
 import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.struts2.CsrfInterceptor;
 import org.gbif.ipt.struts2.SimpleTextProvider;
+import org.gbif.ipt.utils.MetadataUtils;
 import org.gbif.ipt.utils.XSSUtils;
+import org.gbif.metadata.eml.ipt.model.Eml;
 
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
 import jakarta.inject.Inject;
 import java.io.Serial;
 import java.util.ArrayList;
@@ -33,6 +37,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.ResourceBundle;
 import java.util.stream.Collectors;
@@ -45,9 +50,11 @@ import org.apache.struts2.action.ServletRequestAware;
 import org.apache.struts2.action.ServletResponseAware;
 import org.apache.struts2.action.SessionAware;
 import org.apache.struts2.ActionContext;
+import org.apache.struts2.ActionProxy;
 import org.apache.struts2.ActionSupport;
 import org.apache.struts2.Preparable;
 import org.apache.struts2.interceptor.parameter.StrutsParameter;
+import org.apache.struts2.json.annotations.JSON;
 import org.apache.struts2.util.ValueStack;
 
 import lombok.Getter;
@@ -67,9 +74,16 @@ public class BaseAction extends ActionSupport
   private static final Logger LOG = LogManager.getLogger(BaseAction.class);
 
   public static final String NOT_MODIFIED = "304";
+  public static final String BAD_REQUEST = "400";
   public static final String NOT_FOUND = "404";
+  /** An address that isn't a page, unlike {@link #NOT_FOUND}, which packages show as an unknown resource. */
+  public static final String PAGE_NOT_FOUND = "404-page";
+  /** No logged-in user: logging in may help. */
   public static final String NOT_ALLOWED = "401";
-  public static final String NOT_ALLOWED_MANAGER = "401-manager";
+  /** A logged-in user without the rights for the page. */
+  public static final String FORBIDDEN = "403";
+  /** A logged-in user without the manager role on a manager page. */
+  public static final String FORBIDDEN_MANAGER = "403-manager";
   public static final String LOGIN = "login";
   public static final String HOME = "home";
   public static final String LOCKED = "locked";
@@ -90,6 +104,8 @@ public class BaseAction extends ActionSupport
   @Getter
   protected AppConfig cfg;
   protected RegistrationManager registrationManager;
+  // for the health icon in the menu
+  private HealthService healthService;
 
   @Inject
   public BaseAction(
@@ -109,7 +125,7 @@ public class BaseAction extends ActionSupport
   protected void addActionExceptionWarning(Exception e) {
     String msg = e.getMessage();
     if (msg != null) {
-      warnings.add(msg);
+      warnings.add(escapeHtml(msg));
     }
   }
 
@@ -150,51 +166,112 @@ public class BaseAction extends ActionSupport
     return cfg.getBaseUrl();
   }
 
+  /**
+   * Struts runs a package's default action for every name it can't match: true when this action runs for such an
+   * unknown name, so it can answer 404 instead of showing its page. The area root ("/", "/manage/", "/admin/") comes
+   * with an empty name and isn't unknown.
+   */
+  protected boolean isUnknownActionName() {
+    ActionProxy proxy = currentActionProxy();
+    if (proxy == null) {
+      return false;
+    }
+    String name = proxy.getActionName();
+    return StringUtils.isNotEmpty(name) && proxy.getConfig() != null && !name.equals(proxy.getConfig().getName());
+  }
+
+  /**
+   * For shared templates like the 404 page: the area of the IPT this request is in, from its namespace.
+   *
+   * @return "manage", "admin" or "home"
+   */
+  @JSON(serialize = false)
+  public String getArea() {
+    ActionProxy proxy = currentActionProxy();
+    String namespace = proxy != null ? proxy.getNamespace() : null;
+    if ("/manage".equals(namespace)) {
+      return "manage";
+    }
+    if ("/admin".equals(namespace)) {
+      return "admin";
+    }
+    return "home";
+  }
+
+  /**
+   * @return the proxy of the action Struts is running, null outside a Struts request
+   */
+  @Nullable
+  private static ActionProxy currentActionProxy() {
+    ActionContext context = ActionContext.getContext();
+    return context != null && context.getActionInvocation() != null ? context.getActionInvocation().getProxy() : null;
+  }
+
+  /**
+   * For templates: the GBIF-supported license of metadata, see {@link MetadataUtils#gbifLicense(Eml)}.
+   *
+   * @return CC0_1_0, CC_BY_4_0 or CC_BY_NC_4_0, null if the license isn't one GBIF supports or there's none
+   */
+  @Nullable
+  public String getGbifLicense(@Nullable Eml eml) {
+    License license = MetadataUtils.gbifLicense(eml);
+    return license != null ? license.name() : null;
+  }
+
+  /**
+   * For templates: metadata's license as a user would recognise it, see {@link MetadataUtils#licenseLabel(Eml)}.
+   */
+  public String getLicenseLabel(Eml eml) {
+    return MetadataUtils.licenseLabel(eml);
+  }
+
   public String getLogoRedirectURL() {
     return Optional.ofNullable(cfg.getLogoRedirectUrl())
         .orElse(cfg.getBaseUrl());
   }
 
+  /**
+   * For templates: whether an administrator uploaded a logo, so pages request appLogo.do only then.
+   */
+  public boolean isCustomLogo() {
+    return cfg.isCustomLogo();
+  }
+
+  /**
+   * @return the colour scheme in use, never null (the defaults before the data directory is set up)
+   */
+  private IptColorScheme colorScheme() {
+    return Objects.requireNonNullElseGet(cfg.getColorSchemeConfig(), IptColorScheme::new);
+  }
+
+  // The colours as "r, g, b", for the CSS variables in header.ftl. A value that isn't #rrggbb gets the default.
+
   public String getPrimaryColor() {
-    String primaryColorHex = cfg.getColorSchemeConfig().getPrimaryColor();
-    return Integer.valueOf(primaryColorHex.substring(1, 3), 16) + ","
-        + Integer.valueOf(primaryColorHex.substring(3, 5), 16) + ","
-        + Integer.valueOf(primaryColorHex.substring(5, 7), 16);
+    return IptColorScheme.toRgb(colorScheme().getPrimaryColor(), IptColorScheme.PRIMARY_COLOR_DEFAULT_VALUE);
   }
 
   public String getNavbarColor() {
-    String navbarColorHex = cfg.getColorSchemeConfig().getNavbarColor();
-    return Integer.valueOf(navbarColorHex.substring(1, 3), 16) + ","
-        + Integer.valueOf(navbarColorHex.substring(3, 5), 16) + ","
-        + Integer.valueOf(navbarColorHex.substring(5, 7), 16);
+    return IptColorScheme.toRgb(colorScheme().getNavbarColor(), IptColorScheme.NAVBAR_COLOR_DEFAULT_VALUE);
+  }
+
+  public String getNavbarStripeColor() {
+    return IptColorScheme.toRgb(colorScheme().getNavbarStripeColor(), IptColorScheme.NAVBAR_COLOR_DEFAULT_VALUE);
   }
 
   public String getNavbarLinkColor() {
-    String navbarLinkColorHex = cfg.getColorSchemeConfig().getNavbarLinkColor();
-    return Integer.valueOf(navbarLinkColorHex.substring(1, 3), 16) + ","
-        + Integer.valueOf(navbarLinkColorHex.substring(3, 5), 16) + ","
-        + Integer.valueOf(navbarLinkColorHex.substring(5, 7), 16);
+    return IptColorScheme.toRgb(colorScheme().getNavbarLinkColor(), IptColorScheme.NAVBAR_LINK_COLOR_DEFAULT_VALUE);
   }
 
   public String getNavbarGbifLogoColor() {
-    String navbarGbifLogoColorHex = cfg.getColorSchemeConfig().getNavbarGbifLogoColor();
-    return Integer.valueOf(navbarGbifLogoColorHex.substring(1, 3), 16) + ","
-        + Integer.valueOf(navbarGbifLogoColorHex.substring(3, 5), 16) + ","
-        + Integer.valueOf(navbarGbifLogoColorHex.substring(5, 7), 16);
+    return IptColorScheme.toRgb(colorScheme().getNavbarGbifLogoColor(), IptColorScheme.NAVBAR_GBIF_LOGO_COLOR_DEFAULT_VALUE);
   }
 
   public String getNavbarActiveTabColor() {
-    String navbarActiveTabColorHex = cfg.getColorSchemeConfig().getNavbarActiveTabColor();
-    return Integer.valueOf(navbarActiveTabColorHex.substring(1, 3), 16) + ","
-        + Integer.valueOf(navbarActiveTabColorHex.substring(3, 5), 16) + ","
-        + Integer.valueOf(navbarActiveTabColorHex.substring(5, 7), 16);
+    return IptColorScheme.toRgb(colorScheme().getNavbarActiveTabColor(), IptColorScheme.NAVBAR_ACTIVE_TAB_COLOR_DEFAULT_VALUE);
   }
 
   public String getLinkColor() {
-    String linkColorHex = cfg.getColorSchemeConfig().getLinkColor();
-    return Integer.valueOf(linkColorHex.substring(1, 3), 16) + ","
-        + Integer.valueOf(linkColorHex.substring(3, 5), 16) + ","
-        + Integer.valueOf(linkColorHex.substring(5, 7), 16);
+    return IptColorScheme.toRgb(colorScheme().getLinkColor(), IptColorScheme.LINK_COLOR_DEFAULT_VALUE);
   }
 
   /**
@@ -237,7 +314,7 @@ public class BaseAction extends ActionSupport
 
         return url.toString();
       } catch (RuntimeException e) {
-        LOG.warn("Failed to reconstruct requestURL from {}. Error: {}", req.getRequestURL(), e.getMessage());
+        LOG.warn("Failed to reconstruct requestURL from {}", req.getRequestURL(), e);
       }
     }
     return getBaseURL();
@@ -256,6 +333,43 @@ public class BaseAction extends ActionSupport
       LOG.debug("A problem occurred retrieving current user. This can happen if the session is not yet opened");
     }
     return u;
+  }
+
+  /**
+   * Logs the user into the session. Every login must go through here:
+   * <ul>
+   *   <li>the session gets a new ID, so an ID planted in the browser before login (session fixation) is worthless
+   *   afterwards. The session's contents are kept.</li>
+   *   <li>the session gets a fresh CSRF token, replacing the one of the anonymous login form. It's stored before the
+   *   user, so a concurrent request never sees the user together with the old token.</li>
+   * </ul>
+   *
+   * @param user the user to log in
+   */
+  protected void logIn(User user) {
+    if (req != null && req.getSession(false) != null) {
+      req.changeSessionId();
+    }
+    String token = CsrfInterceptor.resetToken(session);
+    session.put(Constants.SESSION_USER, user);
+
+    // CsrfInterceptor exposed the old token (if any) before the action ran. A page rendered by this request, e.g. the
+    // last setup step, must carry the new one, otherwise its forms are rejected.
+    ActionContext context = ActionContext.getContext();
+    if (context != null) {
+      context.put(CsrfInterceptor.TOKEN_CONTEXT_KEY, token);
+    }
+  }
+
+  /**
+   * @return a language's name in the interface language, e.g. French for fr; the code if Java doesn't know it
+   */
+  public String languageName(String code) {
+    Locale locale = getLocale() != null ? getLocale() : Locale.ENGLISH;
+    Locale language = Locale.forLanguageTag(code);
+    String name = StringUtils.trimToNull(language.getDisplayLanguage(locale));
+    // an unknown language comes back as its own code
+    return name == null || name.equalsIgnoreCase(language.getLanguage()) ? code : StringUtils.capitalize(name);
   }
 
   /**
@@ -345,9 +459,53 @@ public class BaseAction extends ActionSupport
     return textProvider.getText(getLocale(), key, null, args);
   }
 
+  // what HTML treats as markup; other characters (accents, arrows) stay as they are, readable in logs reusing the text
+  private static final String[] HTML_SPECIAL = {"&", "<", ">", "\"", "'"};
+  private static final String[] HTML_ESCAPED = {"&amp;", "&lt;", "&gt;", "&quot;", "&#39;"};
+
+  /**
+   * A value for an alert's text, HTML-escaped. Alerts show their text as HTML (inc/action_alerts_list.ftl), so the
+   * message's own markup (links, emphasis) works, but values put into it (names, titles, file names, error details)
+   * must show as written.
+   *
+   * @return the escaped value, null if it's null
+   */
+  @Nullable
+  public static String escapeHtml(@Nullable Object value) {
+    return value == null ? null : StringUtils.replaceEach(value.toString(), HTML_SPECIAL, HTML_ESCAPED);
+  }
+
+  /**
+   * {@link #getText(String, String[])} for an alert's text: the arguments are HTML-escaped, see {@link #escapeHtml}.
+   */
+  public String getAlertText(String key, Object... args) {
+    String[] escaped = args == null ? new String[0] : Arrays.stream(args).map(BaseAction::escapeHtml).toArray(String[]::new);
+    return textProvider.getText(getLocale(), key, null, escaped);
+  }
+
   public boolean isAdminRights() {
     User user = getCurrentUser();
     return user != null && user.hasAdminRights();
+  }
+
+  public void setHealthService(HealthService healthService) {
+    this.healthService = healthService;
+  }
+
+  /**
+   * @return "ok", "warn" or "bad" for the health icon in the menu; admins only, always "ok" for others
+   */
+  @JSON(serialize = false)
+  public String getHealthLevel() {
+    if (healthService == null || !isAdminRights()) {
+      return HealthService.Level.OK.css();
+    }
+    try {
+      return healthService.getLevel().css();
+    } catch (RuntimeException e) {
+      LOG.error("Could not get the health level for the menu", e);
+      return HealthService.Level.OK.css();
+    }
   }
 
   protected boolean isHttpPost() {
@@ -366,24 +524,6 @@ public class BaseAction extends ActionSupport
   public boolean isManagerRights() {
     User user = getCurrentUser();
     return user != null && user.hasManagerRights();
-  }
-
-  /**
-   * @param name cookie name
-   * @return the request cookie or null if no cookie with that name exists
-   */
-  public Cookie getCookie(String name) {
-    if (req != null) {
-      Cookie[] cookies = req.getCookies();
-      if (cookies != null) {
-        for (Cookie c : req.getCookies()) {
-          if (name.equals(c.getName())) {
-            return c;
-          }
-        }
-      }
-    }
-    return null;
   }
 
   /**
@@ -445,7 +585,6 @@ public class BaseAction extends ActionSupport
   /**
    * @return the registered IPT instance, or null if the IPT hasn't been registered yet.
    */
-  @StrutsParameter(depth = 2)
   public Ipt getRegisteredIpt() {
     return registrationManager.getIpt();
   }

@@ -106,15 +106,19 @@ public class EmlUtils {
   /**
    * Writes the EML file using a specific locale to interpret correctly: decimal separators, commas and currency
    * formats.
+   * The file is written to a temporary file and then moved into place, so readers never see a partly written file.
    */
   public static void writeWithLocale(File emlFile, Resource resource, Locale locale) {
     Locale currentLocale = Locale.getDefault();
+    File tmpFile = null;
     try {
+      tmpFile = IptFileUtils.createTempSibling(emlFile);
       synchronized (currentLocale) {
         Locale.setDefault(locale);
-        IptEmlWriter.writeEmlFile(emlFile, resource.getEml());
+        IptEmlWriter.writeEmlFile(tmpFile, resource.getEml());
         Locale.setDefault(currentLocale);
       }
+      IptFileUtils.moveIntoPlace(tmpFile, emlFile);
     } catch (IOException e) {
       LOG.error(e);
       throw new InvalidConfigException(TYPE.CONFIG_WRITE, "IO exception when writing eml for " + resource, e);
@@ -123,6 +127,9 @@ public class EmlUtils {
       throw new InvalidConfigException(TYPE.EML, "EML template exception when writing eml for " + resource + ": " + e.getMessage(), e);
     } finally {
       Locale.setDefault(currentLocale);
+      if (tmpFile != null) {
+        tmpFile.delete();
+      }
     }
   }
 
@@ -135,27 +142,38 @@ public class EmlUtils {
    * @return EML file read from file, or new EML instance if the file to load from did not exist, or could not be parsed
    */
   public static Eml loadWithLocale(File emlFile, Locale locale) {
-    Eml eml = null;
-    Locale currentLocale = Locale.getDefault();
     try {
-      InputStream in = new FileInputStream(emlFile);
-      synchronized (currentLocale) {
-        Locale.setDefault(locale);
-        eml = EmlFactory.build(in);
-        Locale.setDefault(currentLocale);
-      }
+      return readWithLocale(emlFile, locale);
     } catch (FileNotFoundException e) {
-      eml = new Eml();
-    } catch (IOException e) {
-      LOG.error(e);
+      return new Eml();
     } catch (SAXException e) {
       LOG.error("Invalid EML document", e);
-      eml = new Eml();
+      return new Eml();
     } catch (Exception e) {
-      eml = new Eml();
+      LOG.error("Can't read EML document {}", emlFile, e);
+      return new Eml();
+    }
+  }
+
+  /**
+   * Reads an EML file using a specific Locale, like {@link #loadWithLocale(File, Locale)}, but tells why it failed.
+   *
+   * @param emlFile EML file to read from
+   * @param locale  Locale to use when interpreting EML file
+   *
+   * @return EML read from file
+   * @throws FileNotFoundException if the file doesn't exist
+   * @throws Exception             if the file couldn't be read or parsed
+   */
+  public static Eml readWithLocale(File emlFile, Locale locale) throws Exception {
+    Locale currentLocale = Locale.getDefault();
+    try (InputStream in = new FileInputStream(emlFile)) {
+      synchronized (currentLocale) {
+        Locale.setDefault(locale);
+        return EmlFactory.build(in);
+      }
     } finally {
       Locale.setDefault(currentLocale);
     }
-    return eml;
   }
 }

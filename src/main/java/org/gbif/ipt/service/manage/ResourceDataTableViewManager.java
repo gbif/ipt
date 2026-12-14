@@ -16,6 +16,11 @@ package org.gbif.ipt.service.manage;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.datatable.DatatableRequest;
 import org.gbif.ipt.model.datatable.DatatableResult;
+import org.gbif.ipt.model.datatable.HomeSearchRequest;
+import org.gbif.ipt.model.datatable.HomeSearchResult;
+import org.gbif.ipt.model.datatable.HomeTotals;
+
+import java.util.Map;
 
 public interface ResourceDataTableViewManager {
 
@@ -32,7 +37,25 @@ public interface ResourceDataTableViewManager {
   DatatableResult listPublishedPublicResourceSummaries(DatatableRequest request);
 
   /**
-   * list all resource that can be managed by a given user.
+   * One page of the public resources (as {@link #listPublishedPublicResourceSummaries}) for the home page, matching a
+   * search and filters, with the values of each filter counted.
+   *
+   * @param request search, filters, sort and page
+   *
+   * @return the page, the counts and the filter values
+   */
+  HomeSearchResult searchPublishedPublicResources(HomeSearchRequest request);
+
+  /**
+   * The totals of the public resources (as {@link #listPublishedPublicResourceSummaries}) for the home page: how many,
+   * their published records, and how many are registered with GBIF.
+   *
+   * @return the totals
+   */
+  HomeTotals homeTotals();
+
+  /**
+   * list all resource that can be managed by a given user, in the organisation the request asks for (all if none).
    *
    * @param user User
    * @param request request parameters
@@ -40,4 +63,20 @@ public interface ResourceDataTableViewManager {
    * @return list of resources wrapped by DatatableResult class
    */
   DatatableResult list(User user, DatatableRequest request);
+
+  /**
+   * The organisations of the resources a user can manage, for the organisation filter.
+   *
+   * @param user User
+   *
+   * @return organisation name (alias if set) by organisation key, sorted by name
+   */
+  Map<String, String> listOrganisations(User user);
+
+  /**
+   * Whether the resources of this IPT belong to more than one organisation, so the manage table shows the organisation.
+   *
+   * @return true if there are resources of two or more organisations
+   */
+  boolean hasSeveralOrganisations();
 }

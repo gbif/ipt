@@ -14,9 +14,11 @@
 package org.gbif.ipt.action;
 
 import org.gbif.ipt.config.AppConfig;
+import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
+import org.gbif.ipt.struts2.RequirePost;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.validation.UserValidator;
 
@@ -87,8 +89,15 @@ public class AccountAction extends POSTAction {
   public void prepare() {
     super.prepare();
     try {
-      if (getCurrentUser() != null) {
-        currentUser = getCurrentUser();
+      User sessionUser = getCurrentUser();
+      if (sessionUser != null) {
+        // change the stored account, not the session's: saving an account on the admin user page replaces the stored
+        // one with a copy, and changes to an object that isn't stored any more are never written
+        User stored = userManager.get(sessionUser.getEmail());
+        currentUser = stored != null ? stored : sessionUser;
+        if (stored != null && stored != sessionUser && session != null) {
+          session.put(Constants.SESSION_USER, stored);
+        }
         user = (User) currentUser.clone();
         email = user.getEmail();
       }
@@ -112,12 +121,13 @@ public class AccountAction extends POSTAction {
     } catch (IOException e) {
       addActionError(getText("admin.user.account.saveError"));
       LOG.error("The user {} account change could not be made: {}", user.getEmail(), e.getMessage(), e);
-      addActionError(e.getMessage());
+      addActionError(escapeHtml(e.getMessage()));
     }
 
     return INPUT;
   }
 
+  @RequirePost
   public String changePassword() {
     if (currentUser != null) {
       String trimmedCurrentPassword = StringUtils.trimToNull(currentPassword);
@@ -127,27 +137,37 @@ public class AccountAction extends POSTAction {
       // all passwords must not be nulls
       if (trimmedCurrentPassword == null) {
         addFieldError("currentPassword", getText("validation.password.reentered"));
-        LOG.error("The current password entered is empty");
+        LOG.debug("The current password entered is empty");
       } else if (trimmedNewPassword == null) {
         addFieldError("newPassword", getText("validation.password.reentered"));
-        LOG.error("The new password entered is empty");
+        LOG.debug("The new password entered is empty");
       } else if (trimmedNewPasswordConfirmation == null) {
         addFieldError("password2", getText("validation.password.reentered"));
-        LOG.error("The new password confirmation entered is empty");
+        LOG.debug("The new password confirmation entered is empty");
       }
       // confirm current password is correct
       else if (!BCrypt.verifyer().verify(trimmedCurrentPassword.toCharArray(), currentUser.getPassword().toCharArray()).verified) {
         addFieldError("currentPassword", getText("validation.password.wrong"));
-        LOG.error("The password does not match");
+        LOG.info("User {} entered a wrong current password when changing it", currentUser.getEmail());
       }
       // passwords don't match?
       else if (!trimmedNewPassword.equals(trimmedNewPasswordConfirmation)) {
         addFieldError("password2", getText("validation.password2.wrong"));
-        LOG.error("The passwords entered do not match");
+        LOG.debug("The passwords entered do not match");
         password2 = null;
         // otherwise, set password if it's valid
       } else if (validator.validatePassword(this, newPassword)) {
+        String previousHash = currentUser.getPassword();
         currentUser.setPassword(BCrypt.withDefaults().hashToString(12, newPassword.toCharArray()));
+        try {
+          userManager.save();
+        } catch (IOException e) {
+          // not written: keep the old password, which is still the one on disk
+          currentUser.setPassword(previousHash);
+          addActionError(getText("admin.user.account.saveError"));
+          LOG.error("The password of user {} could not be saved: {}", currentUser.getEmail(), e.getMessage(), e);
+          return INPUT;
+        }
         // erase data
         newPassword = null;
         currentPassword = null;

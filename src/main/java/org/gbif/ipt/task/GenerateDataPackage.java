@@ -24,34 +24,45 @@ import org.gbif.ipt.model.DataPackageTableSchemaName;
 import org.gbif.ipt.model.DataPackageTableSchemaRequirement;
 import org.gbif.ipt.model.RecordFilter;
 import org.gbif.ipt.model.Resource;
+import org.gbif.ipt.model.datapackage.metadata.FrictionlessLicense;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
+import org.gbif.ipt.service.admin.DataPackageSchemaManager;
 import org.gbif.ipt.service.manage.MetadataReader;
 import org.gbif.ipt.service.manage.SourceManager;
+import org.gbif.ipt.utils.MetadataUtils;
 import org.gbif.utils.file.ClosableReportingIterator;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.io.UncheckedIOException;
 import java.io.Writer;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
@@ -61,14 +72,20 @@ import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.Level;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.code.externalsorting.ExternalSort;
+
 import io.frictionlessdata.datapackage.exceptions.DataPackageValidationException;
 import io.frictionlessdata.datapackage.JSONBase;
 import io.frictionlessdata.datapackage.Package;
 import io.frictionlessdata.datapackage.Profile;
 import io.frictionlessdata.datapackage.resource.FilebasedResource;
+import io.frictionlessdata.tableschema.Table;
+import io.frictionlessdata.tableschema.exception.ConstraintsException;
 import io.frictionlessdata.tableschema.exception.ForeignKeyException;
-import io.frictionlessdata.tableschema.exception.PrimaryKeyException;
+import io.frictionlessdata.tableschema.exception.InvalidCastException;
 import io.frictionlessdata.tableschema.exception.ValidationException;
+import io.frictionlessdata.tableschema.field.Field;
 import io.frictionlessdata.tableschema.schema.Schema;
 
 import static org.gbif.ipt.config.Constants.CAMTRAP_DP;
@@ -76,45 +93,68 @@ import static org.gbif.ipt.config.Constants.COL_DP;
 import static org.gbif.ipt.config.Constants.DATA_PACKAGE_EXTENSION;
 import static org.gbif.ipt.config.Constants.DATA_PACKAGE_NAME;
 
-public class GenerateDataPackage extends ReportingTask implements Callable<Map<String, Integer>> {
+public class GenerateDataPackage extends ReportingTask implements Callable<Map<String, Long>> {
 
   private enum STATE {
     WAITING, STARTED, DATARESOURCES, METADATA, BUNDLING, COMPLETED, ARCHIVING, VALIDATING, CANCELLED, FAILED
   }
 
   private static final Pattern ESCAPE_CHARS = Pattern.compile("[\t\n\r]");
+  // descriptor properties a ColDP's additional metadata properties can't set: the descriptor's own, and those it takes
+  // from the ColDP's metadata, which the package is only created with as it expects them
+  private static final Set<String> DESCRIPTOR_OWN_PROPERTIES = Set.of("profile", "id", "name", "resources", "created",
+      "version", "title", "description", "contributors", "keywords", "homepage", "image", "licenses");
 
   private final Resource resource;
   private final SourceManager sourceManager;
+  private final DataPackageSchemaManager schemaManager;
   private MetadataReader metadataReader;
   private final AppConfig cfg;
   private STATE state = STATE.WAITING;
+  // step generation failed or was cancelled at
+  private STATE failedStep;
   private Exception exception;
   private File dataPackageFolder;
   private Package dataPackage;
-  private int currRecords = 0;
-  private int currRecordsSkipped = 0;
+  private long currRecords = 0;
+  private long currRecordsSkipped = 0;
   private String currSchema;
   private String currTableSchema;
   // record counts by extension <rowType, count>
-  private Map<String, Integer> recordsByTableSchema = new HashMap<>();
+  private Map<String, Long> recordsByTableSchema = new HashMap<>();
 
   public GenerateDataPackage(
       Resource resource,
       ReportHandler handler,
       DataDir dataDir,
       SourceManager sourceManager,
+      DataPackageSchemaManager schemaManager,
       AppConfig cfg,
       MetadataReader metadataReader) {
     super(1000, resource.getShortname(), handler, dataDir);
     this.resource = resource;
     this.sourceManager = sourceManager;
+    this.schemaManager = schemaManager;
     this.cfg = cfg;
     this.metadataReader = metadataReader;
   }
 
+  /**
+   * Sets the folder data resources are written to. Normally created in {@link #call()}, exposed for tests only.
+   */
+  void setDataPackageFolder(File dataPackageFolder) {
+    this.dataPackageFolder = dataPackageFolder;
+  }
+
+  /**
+   * Data package being generated, exposed for tests only.
+   */
+  Package getDataPackage() {
+    return dataPackage;
+  }
+
   @Override
-  public Map<String, Integer> call() throws Exception {
+  public Map<String, Long> call() throws Exception {
     try {
       checkForInterruption();
       setState(STATE.STARTED);
@@ -125,18 +165,9 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
       // create a temp dir to copy all files to
       dataPackageFolder = dataDir.tmpDir();
 
-      // different order - for Camtrap/Material/etc. first create metadata and then add resources
-      if (COL_DP.equals(resource.getCoreType())) {
-        // create data resources
-        createDataResources();
-        // create datapackage descriptor file (metadata.yml)
-        addMetadata();
-      } else {
-        // copy datapackage descriptor file (datapackage.json)
-        addMetadata();
-        // create data resources
-        createDataResources();
-      }
+      // create the datapackage descriptor (datapackage.json), then add resources to it
+      addMetadata();
+      createDataResources();
 
       // validation is a part of frictionless datapackage generation
       // zip archive and copy to resource folder
@@ -150,6 +181,7 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
 
       return recordsByTableSchema;
     } catch (GeneratorException e) {
+      addMessage(Level.ERROR, "Data Package generation failed: " + e.getMessage());
       // set the last error report!
       setState(e);
 
@@ -169,6 +201,8 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
       writeFailureToPublicationLog(e);
       throw e;
     } catch (Exception e) {
+      addMessage(Level.ERROR, "Data Package generation failed: "
+          + GenerateDarwinCoreDataPackage.rootCauseMessage(e));
       setState(e);
       writeFailureToPublicationLog(e);
       throw new GeneratorException(e);
@@ -201,12 +235,16 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
       case METADATA -> "Creating metadata files";
       case BUNDLING -> "Compressing Data Package (archive)";
       case COMPLETED -> "Data Package generated!";
-      case VALIDATING ->
-          "Validating Data Package, " + currRecords + " for Data Resource <em>" + currTableSchema + "</em>";
+      case VALIDATING -> "Validating record " + currRecords + " of Data Resource <em>" + currTableSchema + "</em>";
       case ARCHIVING -> "Archiving version of data package";
       case CANCELLED -> "Data Package generation cancelled";
       case FAILED -> "Data Package generation failed";
     };
+  }
+
+  @Override
+  protected String currentStep() {
+    return failedStep != null ? failedStep.name() : state.name();
   }
 
   /**
@@ -216,14 +254,15 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
    * @throws GeneratorException   if data package could not be zipped or moved
    * @throws InterruptedException if executing thread was interrupted
    */
-  private void bundleArchive() throws Exception {
+  void bundleArchive() throws Exception {
     checkForInterruption();
-    setState(STATE.BUNDLING);
     File zip = null;
     BigDecimal version = resource.getDataPackageMetadataVersion();
     try {
-      // check keys first
-      checkRelationsAndPrimaryKeys();
+      // check values and keys first, both part of validating; checkValues sets VALIDATING
+      checkValues();
+      checkRelations();
+      setState(STATE.BUNDLING);
 
       // create zip
       zip = dataDir.tmpFile(DATA_PACKAGE_NAME, DATA_PACKAGE_EXTENSION);
@@ -245,7 +284,10 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
       }
     } catch (IOException e) {
       throw new GeneratorException("Problem occurred while bundling data package", e);
-    } catch (DataPackageValidationException | PrimaryKeyException | ForeignKeyException e) {
+    } catch (UncheckedIOException e) {
+      // e.g. writing a ColDP's metadata.yaml failed
+      throw new GeneratorException("Problem occurred while bundling data package", e.getCause());
+    } catch (DataPackageValidationException | ForeignKeyException e) {
       throw new GeneratorException(e.getMessage());
     } finally {
       // cleanup zip directory, if compression was incomplete for example due to Exception
@@ -259,25 +301,29 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
   }
 
   /**
-   * Apart from standard frictionless metadata ColDP archive must contain specific metadata.yaml file.
+   * Apart from standard frictionless metadata ColDP archive must contain specific metadata.yaml file. The archive can't
+   * be published without it: the archive is written with it, which can't throw an IOException, so it's unchecked.
+   *
+   * @throws UncheckedIOException if it can't be written
    */
   private void writeCustomColDPMetadata(Path outputDir) {
     Path target = outputDir.getFileSystem().getPath("metadata.yaml");
-    try (Writer writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8, StandardOpenOption.CREATE)) {
+    try (Writer writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8, StandardOpenOption.CREATE_NEW)) {
       metadataReader.writeValue(writer, resource.getDataPackageMetadata());
     } catch (IOException e) {
       log.error("Failed to write metadata.yaml", e);
-      addMessage(Level.ERROR, "Failed to write metadata.yaml");
+      addMessage(Level.ERROR, "Failed to write metadata.yaml: " + e.getMessage());
+      throw new UncheckedIOException(e);
     }
   }
 
   /**
-   * Checks if the executing thread has been interrupted, i.e. generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. generation was cancelled.
    *
    * @throws InterruptedException if the thread was found to be interrupted
    */
   private void checkForInterruption() throws InterruptedException {
-    if (Thread.interrupted()) {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting data package generator. Last status: " + report.getState();
       log.info(msg);
@@ -286,13 +332,13 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
   }
 
   /**
-   * Checks if the executing thread has been interrupted, i.e. package generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. package generation was cancelled.
    *
    * @param line number of lines currently processed at the time of the check
    * @throws InterruptedException if the thread was found to be interrupted
    */
-  private void checkForInterruption(int line) throws InterruptedException {
-    if (Thread.interrupted()) {
+  private void checkForInterruption(long line) throws InterruptedException {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting package generator at line " + line + ". Last status: " + report.getState();
       log.info(msg);
@@ -316,6 +362,10 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
    * @param e exception
    */
   private void setState(Exception e) {
+    // the step that was running at the first failure; later calls are for its wrappers
+    if (failedStep == null) {
+      failedStep = state;
+    }
     exception = e;
     state = (exception instanceof InterruptedException) ? STATE.CANCELLED : STATE.FAILED;
     report();
@@ -330,7 +380,7 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
   private void createDataResources() throws GeneratorException, InterruptedException {
     checkForInterruption();
     setState(STATE.DATARESOURCES);
-    if (resource.getDataPackageIdentifier() == null && CollectionUtils.isEmpty(resource.getDataPackageMappings())) {
+    if (resource.getDataPackageIdentifier() == null || CollectionUtils.isEmpty(resource.getDataPackageMappings())) {
       throw new GeneratorException("Data package identifier or mappings are not set");
     }
 
@@ -344,6 +394,8 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
 
     // before starting to add a table schema, check all required schemas mapped
     checkRequiredTableSchemasMapped(mappedTableSchemas, dataPackageSchema);
+
+    checkMappingsResolved(allMappings, dataPackageSchema);
 
     for (DataPackageTableSchema tableSchema : dataPackageSchema.getTableSchemas()) {
       // skip un-mapped (optional) schemas
@@ -362,6 +414,35 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
     // final reporting
     addMessage(Level.INFO, "All Data Resources completed");
     report();
+  }
+
+  /**
+   * Fails if a mapping refers to a table not in the installed schema (anymore), its data would be left out. Mapped
+   * fields not in the installed schema are left out with a warning: they may be kept on purpose until reviewed.
+   *
+   * @param allMappings mappings of the resource
+   * @param dataPackageSchema installed schema
+   */
+  void checkMappingsResolved(List<DataPackageMapping> allMappings, DataPackageSchema dataPackageSchema)
+      throws GeneratorException {
+    List<String> missingTables = allMappings.stream()
+        .filter(DataPackageMapping::isTableSchemaMissing)
+        .map(DataPackageMapping::getLabel)
+        .toList();
+    if (!missingTables.isEmpty()) {
+      String msg = "Mappings refer to tables not in " + dataPackageSchema.getName() + " v" + dataPackageSchema.getVersion()
+          + ", delete or remap them: " + String.join(", ", missingTables);
+      addMessage(Level.ERROR, msg);
+      throw new GeneratorException(msg);
+    }
+
+    for (DataPackageMapping mapping : allMappings) {
+      List<String> unresolvedFields = mapping.getUnresolvedFieldNames();
+      if (!unresolvedFields.isEmpty()) {
+        addMessage(Level.WARN, "Mapping " + mapping.getLabel() + ": fields not in " + dataPackageSchema.getName() + " v"
+            + dataPackageSchema.getVersion() + " are not published: " + String.join(", ", unresolvedFields));
+      }
+    }
   }
 
   /**
@@ -429,7 +510,7 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
             headerWritten = true;
           }
 
-          dumpData(writer, dataPackageMapping, dataPackageMapping.getFields(), totalColumns);
+          dumpData(writer, dataPackageMapping, fieldMappingsInSchemaOrder(fields, dataPackageMapping), fields);
 
           // store record number by extension rowType
           recordsByTableSchema.put(tableSchema.getName(), currRecords);
@@ -443,21 +524,30 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
       throw new GeneratorException("Error writing header line to Data Resource", e);
     }
 
-    // create resource from file
+    // create resource from file; the file is written as UTF-8, so declare that rather than the JVM default
     @SuppressWarnings({"rawtypes"})
     io.frictionlessdata.datapackage.resource.Resource packageResource =
         new FilebasedResource(
             tableSchema.getName(),
             Collections.singleton(new File(fn)),
-            dataPackageFolder);
+            dataPackageFolder,
+            StandardCharsets.UTF_8);
     packageResource.setProfile(Profile.PROFILE_TABULAR_DATA_RESOURCE);
     packageResource.setFormat(io.frictionlessdata.datapackage.resource.Resource.FORMAT_CSV);
     if (tableSchema.getUrl() != null) {
       ((JSONBase) packageResource).getOriginalReferences().put(JSONBase.JSON_KEY_SCHEMA, tableSchema.getUrl().toString());
     }
 
+    // the installed table schema, the one the mappings were made against
+    File schemaFile = schemaManager.getTableSchemaFile(allMappings.get(0).getDataPackageSchema(), tableSchema.getName());
+    if (!schemaFile.exists()) {
+      addMessage(Level.ERROR, "Table schema " + tableSchema.getName() + " is not installed");
+      throw new GeneratorException("Table schema " + tableSchema.getName()
+          + " is not installed, reinstall the data package schema: " + schemaFile);
+    }
+
     try {
-      Schema schema = Schema.fromJson(tableSchema.getUrl(), true);
+      Schema schema = Schema.fromJson(schemaFile, true);
       packageResource.setSchema(schema);
     } catch (ValidationException e) {
       log.error("Failed to validate schema {}. Errors: {}", tableSchema.getName(), e.getMessages(), e);
@@ -491,26 +581,50 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
   }
 
   /**
+   * Field mappings in the order of the table schema fields, null for fields that aren't mapped: values are written by
+   * position. The mapping's own order may differ, e.g. after a schema update.
+   *
+   * @param fields table schema fields
+   * @param mapping mapping
+   * @return field mappings, one per table schema field
+   */
+  static List<DataPackageFieldMapping> fieldMappingsInSchemaOrder(List<DataPackageField> fields,
+                                                                  DataPackageMapping mapping) {
+    Map<String, DataPackageFieldMapping> fieldMappingsByName = new HashMap<>();
+    for (DataPackageFieldMapping fieldMapping : mapping.getFields()) {
+      if (fieldMapping.getField() != null) {
+        fieldMappingsByName.putIfAbsent(fieldMapping.getField().getName(), fieldMapping);
+      }
+    }
+    return fields.stream()
+        .map(field -> fieldMappingsByName.get(field.getName()))
+        .collect(Collectors.toList());
+  }
+
+  /**
    * Write data resource for mappings.
    *
    * @param writer                   file writer for single data resource
    * @param schemaMapping            schema mapping
    * @param tableSchemaFieldMappings field mappings
-   * @param dataFileRowSize          number of columns in data resource
+   * @param fields                   table schema fields, one column each in data resource
    * @throws GeneratorException   if there was an error writing data resource for mapping.
    * @throws InterruptedException if the thread was interrupted
    */
   private void dumpData(Writer writer, DataPackageMapping schemaMapping,
-                        List<DataPackageFieldMapping> tableSchemaFieldMappings, int dataFileRowSize)
+                        List<DataPackageFieldMapping> tableSchemaFieldMappings, List<DataPackageField> fields)
       throws GeneratorException, InterruptedException {
+    int dataFileRowSize = fields.size();
+    EnumValues enumValues = new EnumValues(fields);
     RecordFilter filter = schemaMapping.getFilter();
-    int recordsWithError = 0;
-    int linesWithWrongColumnNumber = 0;
-    int recordsFiltered = 0;
-    int emptyLines = 0;
+    long recordsWithError = 0;
+    long linesWithWrongColumnNumber = 0;
+    long recordsFiltered = 0;
+    long emptyLines = 0;
     ClosableReportingIterator<String[]> iter = null;
-    int line = 0;
+    long line = 0;
     Optional<Integer> maxMappedColumnIndexOpt = tableSchemaFieldMappings.stream()
+        .filter(Objects::nonNull)
         .map(DataPackageFieldMapping::getIndex)
         .filter(Objects::nonNull)
         .max(Comparator.naturalOrder());
@@ -584,6 +698,9 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
             applyTranslations(tableSchemaFieldMappings, in, translated);
           }
 
+          // enum values as the schema has them
+          enumValues.normalise(translated);
+
           // concatenate values
           String newRow = commaRow(translated);
 
@@ -620,7 +737,7 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
     }
 
     // common message part used in constructing all reporting messages below
-    String mp = " for mapping " + schemaMapping.getDataPackageSchema().getTitle() + " in source " + schemaMapping.getSource().getName();
+    String mp = " for mapping " + schemaMapping.getLabel();
 
     // add a "lines incomplete" message
     if (recordsWithError > 0) {
@@ -650,6 +767,108 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
     } else {
       writePublicationLogMessage("All lines match the filter criteria" + mp);
     }
+
+    // add an "enum values" message per field
+    for (String normalised : enumValues.report()) {
+      addMessage(Level.INFO, normalised + mp);
+    }
+  }
+
+  /**
+   * Writes values of string fields with an enum as the schema has them, when they match one ignoring case, whitespace,
+   * - and _: NATIVE as native, PROVISIONALLY_ACCEPTED as provisionally accepted, TIME_LAPSE as timeLapse. ChecklistBank
+   * exports often have them like that. Values matching none are left as they are, for validation to reject. Fields of
+   * other types are left as they are too: there a - can be a minus sign or part of a date.
+   */
+  public static class EnumValues {
+
+    /**
+     * @return a field's values as written when published, for the mapping page to check sample values like publishing
+     */
+    public static UnaryOperator<String> asWritten(DataPackageField field) {
+      EnumValues enumValues = new EnumValues(List.of(field));
+      return value -> {
+        String[] values = {value};
+        enumValues.normalise(values);
+        return values[0];
+      };
+    }
+
+    private static final Pattern SEPARATORS = Pattern.compile("[\\s_-]");
+
+    private final List<DataPackageField> fields;
+    // per field, its enum, null if it isn't a string field with an enum
+    private final List<FieldEnum> enums;
+    private final int[] normalised;
+
+    /**
+     * A field's enum values, and the same by key, leaving out keys of more than one value: those can't be told apart.
+     */
+    private record FieldEnum(Set<String> values, Map<String, String> valuesByKey) {
+    }
+
+    EnumValues(List<DataPackageField> fields) {
+      this.fields = fields;
+      this.enums = fields.stream().map(EnumValues::fieldEnum).toList();
+      this.normalised = new int[fields.size()];
+    }
+
+    static String key(String value) {
+      return SEPARATORS.matcher(value).replaceAll("").toLowerCase(Locale.ROOT);
+    }
+
+    private static FieldEnum fieldEnum(DataPackageField field) {
+      // a field without a type is a string field
+      if (field.getType() != null && !"string".equals(field.getType())) {
+        return null;
+      }
+      List<String> vocabulary = field.getConstraints() != null ? field.getConstraints().getVocabulary() : null;
+      if (vocabulary == null || vocabulary.isEmpty()) {
+        return null;
+      }
+      Map<String, String> byKey = new HashMap<>();
+      Set<String> ambiguous = new HashSet<>();
+      for (String value : vocabulary) {
+        String other = byKey.putIfAbsent(key(value), value);
+        if (other != null && !other.equals(value)) {
+          ambiguous.add(key(value));
+        }
+      }
+      byKey.keySet().removeAll(ambiguous);
+      return new FieldEnum(new HashSet<>(vocabulary), byKey);
+    }
+
+    /**
+     * @param values values of a row, one per field
+     */
+    void normalise(String[] values) {
+      for (int i = 0; i < values.length && i < enums.size(); i++) {
+        FieldEnum fieldEnum = enums.get(i);
+        // most values are as in the enum already
+        if (fieldEnum != null && values[i] != null && !fieldEnum.values().contains(values[i])) {
+          String value = fieldEnum.valuesByKey().get(key(values[i]));
+          // surrounding whitespace is trimmed when written anyway
+          if (value != null && !value.equals(values[i].trim())) {
+            normalised[i]++;
+            values[i] = value;
+          }
+        }
+      }
+    }
+
+    /**
+     * @return a message per field with values written as in its enum
+     */
+    List<String> report() {
+      List<String> messages = new ArrayList<>();
+      for (int i = 0; i < normalised.length; i++) {
+        if (normalised[i] > 0) {
+          messages.add(normalised[i] + " value(s) of " + fields.get(i).getName()
+              + " written as in its enum, ignoring case and separators");
+        }
+      }
+      return messages;
+    }
   }
 
   /**
@@ -663,22 +882,22 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
    * @param in values array, of all columns in row
    * @param translated translated values
    */
-  private void applyTranslations(List<DataPackageFieldMapping> inCols, String[] in, String[] translated) {
+  static void applyTranslations(List<DataPackageFieldMapping> inCols, String[] in, String[] translated) {
     for (int i = 0; i < inCols.size(); i++) {
       DataPackageFieldMapping mapping = inCols.get(i);
       String val = null;
       if (mapping != null) {
         if (mapping.getIndex() != null) {
           val = in[mapping.getIndex()];
-          // translate value?
-          if (mapping.getTranslation() != null && mapping.getTranslation().containsKey(val)) {
+          // translate value? (translations are TreeMaps, which reject null keys: a missing cell)
+          if (val != null && mapping.getTranslation() != null && mapping.getTranslation().containsKey(val)) {
             val = mapping.getTranslation().get(val);
             // update value in original record
             in[mapping.getIndex()] = val;
           }
         }
-        // use default value for null values
-        if (val == null) {
+        // the constant value where the column is empty or missing
+        if (StringUtils.isBlank(val) && mapping.getDefaultValue() != null) {
           val = mapping.getDefaultValue();
         }
       }
@@ -809,30 +1028,55 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
     addMessage(Level.INFO, "Metadata added");
   }
 
-  private void addColMetadata() throws IOException {
+  /**
+   * Creates the data package descriptor from the ColDP metadata (metadata.yaml, which goes in the archive too). The
+   * package is created from it as JSON: properties like version, created, homepage, contributors and licenses are
+   * only read from JSON, they're left out when set on a package.
+   */
+  void addColMetadata() throws Exception {
     File metadataFile = dataDir.resourceDatapackageMetadataFile(resource.getShortname(), resource.getCoreType());
     ColMetadata colMetadata = metadataReader.readValue(metadataFile, ColMetadata.class);
 
-    // Basic metadata
-    setDataPackageProperty("created",
-      new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").format(new Date()));
-    setDataPackageProperty("version", colMetadata.getVersion());
-    setDataPackageStringProperty("title", colMetadata.getTitle());
-    setDataPackageCollectionProperty("contributors", colMetadata.getContributor());
-    setDataPackageStringProperty("description", colMetadata.getDescription());
-    setDataPackageCollectionProperty("keywords", colMetadata.getKeyword());
-    setDataPackageProperty("homepage", colMetadata.getUrl());
-    setDataPackageCollectionProperty("licenses", Collections.singleton(colMetadata.getLicense()));
+    Map<String, Object> descriptor = new LinkedHashMap<>();
+    descriptor.put("created", MetadataUtils.formatDataPackageCreated(Instant.now()));
+    putIfNotEmpty(descriptor, "version", colMetadata.getVersion());
+    putIfNotEmpty(descriptor, "title", colMetadata.getTitle());
+    putIfNotEmpty(descriptor, "description", colMetadata.getDescription());
+    // ColDP agents and license as the descriptor has them
+    putIfNotEmpty(descriptor, "contributors", MetadataUtils.colDpContributorsForDescriptor(colMetadata));
+    putIfNotEmpty(descriptor, "keywords", colMetadata.getKeyword());
+    putIfNotEmpty(descriptor, "homepage", MetadataUtils.httpUrlOrNull(colMetadata.getUrl()));
+    putIfNotEmpty(descriptor, "image", MetadataUtils.httpUrlOrNull(colMetadata.getLogo()));
+    List<FrictionlessLicense> licenses = MetadataUtils.colDpLicensesForDescriptor(colMetadata.getLicense());
+    if (licenses.isEmpty() && StringUtils.isNotBlank(colMetadata.getLicense())) {
+      addMessage(Level.WARN, "License " + colMetadata.getLicense()
+          + " is not known, it's left out of datapackage.json and only in metadata.yaml");
+    }
+    putIfNotEmpty(descriptor, "licenses", licenses);
 
     // additional properties
-    colMetadata.getAdditionalProperties().forEach((key, value) -> dataPackage.setProperty(key, value));
+    colMetadata.getAdditionalProperties().forEach((key, value) -> {
+      if (!DESCRIPTOR_OWN_PROPERTIES.contains(key)) {
+        descriptor.put(key, value);
+      }
+    });
+    descriptor.put("resources", Collections.emptyList());
+
+    dataPackage = new Package(new ObjectMapper().writeValueAsString(descriptor), dataPackageFolder.toPath(), false);
+  }
+
+  private static void putIfNotEmpty(Map<String, Object> descriptor, String name, Object value) {
+    if (value instanceof String s ? StringUtils.isNotBlank(s)
+        : value instanceof Collection<?> c ? !c.isEmpty() : value != null) {
+      descriptor.put(name, value);
+    }
   }
 
   private void addCamtrapMetadata() throws Exception {
     File metadataFile = dataDir.resourceDatapackageMetadataFile(resource.getShortname(), resource.getCoreType());
 
     dataPackage = new Package(metadataFile.toPath(), false);
-    setDataPackageProperty("created", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").format(new Date()));
+    setDataPackageProperty("created", MetadataUtils.formatDataPackageCreated(Instant.now()));
   }
 
   private void setDataPackageProperty(String name, Object property) {
@@ -841,26 +1085,254 @@ public class GenerateDataPackage extends ReportingTask implements Callable<Map<S
     }
   }
 
-  private void setDataPackageStringProperty(String name, String property) {
-    if (StringUtils.isNotEmpty(property)) {
-      dataPackage.setProperty(name, property);
-    }
-  }
-
-  @SuppressWarnings("rawtypes")
-  private void setDataPackageCollectionProperty(String name, Collection property) {
-    if (property != null && !property.isEmpty()) {
-      dataPackage.setProperty(name, property);
-    }
-  }
-
-  private void checkRelationsAndPrimaryKeys() throws Exception {
-    boolean isFkValidationEnabled = cfg.isDatapackageForeignKeysValidationEnabled();
+  /**
+   * Checks every value of each table against its field, and that its primary key is unique, reporting all problems at
+   * once: a message per table and field with the invalid values and how many rows have each, and the fields with any
+   * in the failure. It's in place of the library's key check, which stops at the first invalid value and holds the
+   * whole table in memory.
+   *
+   * @throws GeneratorException if any value is invalid, or any primary key not unique
+   */
+  void checkValues() throws Exception {
+    // table.field of fields with invalid values
+    Set<String> invalidFields = new LinkedHashSet<>();
+    Set<String> invalidTables = new HashSet<>();
     for (io.frictionlessdata.datapackage.resource.Resource<?> dataPackageResource : dataPackage.getResources()) {
-      if (isFkValidationEnabled) {
-        dataPackageResource.checkRelations(dataPackage);
+      currTableSchema = dataPackageResource.getName();
+      currRecords = 0;
+      setState(STATE.VALIDATING);
+      List<Field<?>> fields = dataPackageResource.getSchema().getFields();
+      List<String> fieldNames = fields.stream().map(Field::getName).toList();
+      // a key field not in the schema has no values to check
+      List<String> primaryKey = primaryKey(dataPackageResource.getSchema()).stream()
+          .filter(fieldNames::contains)
+          .toList();
+      int[] primaryKeyFields = primaryKey.stream().mapToInt(fieldNames::indexOf).toArray();
+      Map<String, InvalidValues> invalidValues = new LinkedHashMap<>();
+      Path primaryKeys = primaryKey.isEmpty() ? null : Files.createTempFile("pk-check", ".txt");
+      try {
+        try (Writer primaryKeyWriter = primaryKeys == null ? null : Files.newBufferedWriter(primaryKeys)) {
+          for (Table table : dataPackageResource.getTables()) {
+            // each field's column, by its header
+            List<String> headers = Arrays.asList(table.getHeaders());
+            int[] columns = fieldNames.stream().mapToInt(headers::indexOf).toArray();
+            Iterator<String[]> rows = table.getTableDataSource().iterator();
+            while (rows.hasNext()) {
+              String[] row = rows.next();
+              currRecords++;
+              if (currRecords % 1000 == 0) {
+                checkForInterruption(currRecords);
+                reportIfNeeded();
+              }
+              Object[] cast = new Object[fields.size()];
+              boolean primaryKeyValid = true;
+              for (int i = 0; i < fields.size(); i++) {
+                Field<?> field = fields.get(i);
+                int column = columns[i];
+                String value = column >= 0 && column < row.length ? row[column] : null;
+                try {
+                  cast[i] = field.castValue(value);
+                } catch (InvalidCastException | ConstraintsException e) {
+                  String problem = valueProblem(field, value, e);
+                  invalidValues.computeIfAbsent(field.getName() + " " + problem,
+                      k -> new InvalidValues(field.getName(), problem)).add(value);
+                  primaryKeyValid &= !primaryKey.contains(field.getName());
+                }
+              }
+              // a key with an invalid value is reported as such already
+              if (primaryKeyWriter != null && primaryKeyValid) {
+                // values have no line breaks or tabs, they're removed when written
+                primaryKeyWriter.write(Arrays.stream(primaryKeyFields)
+                    .mapToObj(i -> cast[i] == null ? "" : cast[i].toString())
+                    .collect(Collectors.joining("\t")));
+                primaryKeyWriter.write("\n");
+              }
+            }
+          }
+        }
+        if (primaryKeys != null) {
+          InvalidValues duplicates = duplicatePrimaryKeys(primaryKeys.toFile(), String.join(", ", primaryKey));
+          if (duplicates != null) {
+            invalidValues.put(duplicates.fieldName + " " + duplicates.problem, duplicates);
+          }
+        }
+      } finally {
+        if (primaryKeys != null) {
+          Files.deleteIfExists(primaryKeys);
+        }
       }
-      dataPackageResource.checkPrimaryKeys();
+      // in schema order, a primary key of more than one field last
+      List<InvalidValues> invalidInSchemaOrder = invalidValues.values().stream()
+          .sorted(Comparator.comparingInt(invalid -> fieldNames.contains(invalid.fieldName)
+              ? fieldNames.indexOf(invalid.fieldName) : fieldNames.size()))
+          .toList();
+      for (InvalidValues invalid : invalidInSchemaOrder) {
+        addMessage(Level.ERROR, "Table " + dataPackageResource.getName() + ", " + invalid);
+        invalidFields.add(dataPackageResource.getName() + "." + invalid.fieldName);
+        invalidTables.add(dataPackageResource.getName());
+      }
+    }
+    if (!invalidFields.isEmpty()) {
+      throw new GeneratorException("Invalid values in " + invalidFields.size() + " field(s) of "
+          + invalidTables.size() + " table(s): " + String.join(", ", invalidFields)
+          + ". Each field's invalid values are listed in the log.");
+    }
+  }
+
+  /**
+   * @return the fields of a table's primary key, empty if it has none
+   */
+  private static List<String> primaryKey(Schema schema) {
+    Object primaryKey = schema.getPrimaryKey();
+    if (primaryKey instanceof String key) {
+      return List.of(key);
+    } else if (primaryKey instanceof String[] keys) {
+      return List.of(keys);
+    } else if (primaryKey instanceof Collection<?> keys) {
+      return keys.stream().map(String::valueOf).toList();
+    }
+    return List.of();
+  }
+
+  /**
+   * Finds the primary keys more than one row has, sorting them on disk: a table can have more than fit in memory.
+   *
+   * @param primaryKeys file with a row's primary key per line, its values tab separated
+   * @param fieldName the primary key's field(s)
+   * @return the duplicate keys, null if there are none
+   */
+  private static InvalidValues duplicatePrimaryKeys(File primaryKeys, String fieldName) throws IOException {
+    File sorted = Files.createTempFile("pk-check-sorted", ".txt").toFile();
+    try {
+      // as written and read, not the platform's encoding: keys outside it would be read as the same
+      List<File> batches = ExternalSort.sortInBatch(primaryKeys, ExternalSort.defaultcomparator,
+          ExternalSort.DEFAULTMAXTEMPFILES, StandardCharsets.UTF_8, null, false);
+      ExternalSort.mergeSortedFiles(batches, sorted, ExternalSort.defaultcomparator, StandardCharsets.UTF_8);
+      InvalidValues duplicates = new InvalidValues(fieldName, InvalidValues.NOT_UNIQUE);
+      try (BufferedReader reader = Files.newBufferedReader(sorted.toPath())) {
+        String previous = null;
+        int rows = 0;
+        for (String key = reader.readLine(); ; key = reader.readLine()) {
+          if (key != null && key.equals(previous)) {
+            rows++;
+            continue;
+          }
+          // the previous key's rows, if more than one
+          for (int i = 0; rows > 1 && i < rows; i++) {
+            duplicates.add(previous.replace("\t", ", "));
+          }
+          if (key == null) {
+            break;
+          }
+          previous = key;
+          rows = 1;
+        }
+      }
+      return duplicates.rows > 0 ? duplicates : null;
+    } finally {
+      Files.deleteIfExists(sorted.toPath());
+    }
+  }
+
+  /**
+   * What's wrong with a value the field doesn't read.
+   *
+   * @param e why the field didn't read it
+   * @return the problem
+   */
+  private static String valueProblem(Field<?> field, String value, Exception e) {
+    if (e instanceof ConstraintsException) {
+      try {
+        Object cast = field.castValue(value, false, field.getOptions());
+        Set<String> constraints = field.checkConstraintViolations(cast).keySet();
+        if (constraints.equals(Set.of(Field.CONSTRAINT_KEY_REQUIRED))) {
+          return InvalidValues.REQUIRED;
+        }
+        return "not allowed by its " + String.join(", ", constraints) + " constraint";
+      } catch (InvalidCastException | ConstraintsException e2) {
+        return e.getMessage();
+      }
+    }
+    String format = field.getFormat();
+    return "not of type " + field.getType()
+        + (format != null && !Field.FIELD_FORMAT_DEFAULT.equals(format) ? " (format " + format + ")" : "");
+  }
+
+  /**
+   * Invalid values of a field with the same problem, and how many rows have each. Only the values with the most rows
+   * are shown, of the first thousand counted.
+   */
+  static class InvalidValues {
+
+    private static final int MAX_VALUES_COUNTED = 1000;
+    private static final int MAX_VALUES_SHOWN = 5;
+    // the problem of empty values of a required field
+    static final String REQUIRED = "required";
+    // the problem of primary keys more than one row has
+    static final String NOT_UNIQUE = "not unique, but it's the primary key,";
+
+    private final String fieldName;
+    private final String problem;
+    private final Map<String, Integer> rowsByValue = new LinkedHashMap<>();
+    private int rows = 0;
+
+    InvalidValues(String fieldName, String problem) {
+      this.fieldName = fieldName;
+      this.problem = problem;
+    }
+
+    void add(String value) {
+      rows++;
+      String shown = StringUtils.isEmpty(value) ? "(empty)" : "'" + value + "'";
+      if (rowsByValue.containsKey(shown) || rowsByValue.size() < MAX_VALUES_COUNTED) {
+        rowsByValue.merge(shown, 1, Integer::sum);
+      }
+    }
+
+    private static String rows(int count) {
+      return count == 1 ? "1 row" : count + " rows";
+    }
+
+    /**
+     * E.g. field type: values not allowed by its enum constraint in 7021 rows: 'image/jpeg' (7021 rows), the values
+     * with the most rows first.
+     */
+    @Override
+    public String toString() {
+      if (REQUIRED.equals(problem)) {
+        return "field " + fieldName + ": empty in " + rows(rows) + ", but it's required";
+      }
+      List<Map.Entry<String, Integer>> shown = rowsByValue.entrySet().stream()
+          .sorted(Map.Entry.<String, Integer>comparingByValue().reversed())
+          .limit(MAX_VALUES_SHOWN)
+          .toList();
+      String values = shown.stream()
+          .map(e -> e.getKey() + " (" + rows(e.getValue()) + ")")
+          .collect(Collectors.joining(", "));
+      int otherRows = rows - shown.stream().mapToInt(Map.Entry::getValue).sum();
+      if (otherRows > 0) {
+        values = "e.g. " + values + " and other values (" + rows(otherRows) + ")";
+      }
+      return "field " + fieldName + ": values " + problem + " in " + rows(rows) + ": " + values;
+    }
+  }
+
+  /**
+   * Checks the foreign keys of each table, if enabled. The table is named in the message, which otherwise only names
+   * the field.
+   */
+  private void checkRelations() throws Exception {
+    if (!cfg.isDatapackageForeignKeysValidationEnabled()) {
+      return;
+    }
+    for (io.frictionlessdata.datapackage.resource.Resource<?> dataPackageResource : dataPackage.getResources()) {
+      try {
+        dataPackageResource.checkRelations(dataPackage);
+      } catch (DataPackageValidationException | ForeignKeyException e) {
+        String message = "Table " + dataPackageResource.getName() + ": " + e.getMessage();
+        addMessage(Level.ERROR, message);
+        throw new GeneratorException(message, e);
+      }
     }
   }
 }

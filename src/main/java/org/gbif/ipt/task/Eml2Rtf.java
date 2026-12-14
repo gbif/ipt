@@ -21,6 +21,8 @@ import org.gbif.ipt.model.VocabularyConcept;
 import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.utils.CoordinateUtils;
+import org.gbif.ipt.utils.DocBookLanguages;
+import org.gbif.metadata.eml.ipt.model.Address;
 import org.gbif.metadata.eml.ipt.model.Agent;
 import org.gbif.metadata.eml.ipt.model.BBox;
 import org.gbif.metadata.eml.ipt.model.Citation;
@@ -75,6 +77,7 @@ public class Eml2Rtf {
   private final Font fontLinkTitle = FontFactory.getFont(FontFactory.TIMES_BOLD, 12, Font.UNDERLINE, Color.BLUE);
   private final Font fontLink = FontFactory.getFont(FontFactory.TIMES_ROMAN, 12, Font.UNDERLINE, Color.BLUE);
   private static final String DEFAULT_LANGUAGE = Locale.ENGLISH.getLanguage();
+  private final DocBookRtf docBook = new DocBookRtf(font, fontTitle, fontLink);
   private ResourceBundle resourceBundle;
 
   private AppConfig appConfig;
@@ -93,15 +96,15 @@ public class Eml2Rtf {
    * @throws DocumentException if problem occurs during add
    */
   private void addAbstract(Document doc, Eml eml) throws DocumentException {
-    if (exists(eml.getDescription())) {
+    String description = DocBookLanguages.defaultContent(eml.getDescription(), eml.getMetadataLanguage());
+    if (exists(description)) {
       Paragraph p = new Paragraph();
       p.setAlignment(Element.ALIGN_JUSTIFIED);
       p.setFont(font);
       p.add(new Phrase(getText("rtf.abstract"), fontTitle));
       p.add(Chunk.NEWLINE);
       p.add(Chunk.NEWLINE);
-      p.add(eml.getDescription());
-      p.add(Chunk.NEWLINE);
+      docBook.append(p, description);
       doc.add(p);
       p.clear();
     }
@@ -213,6 +216,10 @@ public class Eml2Rtf {
           p.add(agentsArray[c].getFirstName() + " ");
         }
         p.add(agentsArray[c].getLastName());
+        // no number for an author without an affiliation
+        if (affiliation(agentsArray[c]).isEmpty()) {
+          continue;
+        }
         // Looking for addresses and organisations of other authors
         // (superscripts should not be repeated).
         boolean isRepeated = false;
@@ -246,28 +253,7 @@ public class Eml2Rtf {
         p.add("; ");
       }
       p.add((c + 1) + " ");
-      if (exists(affiliations.get(c).getOrganisation())) {
-        p.add(affiliations.get(c).getOrganisation() + ", ");
-      }
-      if (exists(affiliations.get(c).getAddress().getAddress())) {
-        p.add(affiliations.get(c).getAddress().getAddress() + ", ");
-      }
-      if (exists(affiliations.get(c).getAddress().getPostalCode())) {
-        p.add(affiliations.get(c).getAddress().getPostalCode() + ", ");
-      }
-      if (exists(affiliations.get(c).getAddress().getCity())) {
-        p.add(affiliations.get(c).getAddress().getCity());
-      }
-      if (exists(affiliations.get(c).getAddress().getCountry())) {
-        VocabularyConcept concept =
-          vocabManager.get(Constants.VOCAB_URI_COUNTRY).findConcept(affiliations.get(c).getAddress().getCountry());
-        // write country in default language as matched from vocabulary or original value
-        if (exists(concept)) {
-          p.add(", " + WordUtils.capitalizeFully(concept.getPreferredTerm(DEFAULT_LANGUAGE).getTitle()));
-        } else {
-          p.add(", " + WordUtils.capitalizeFully(affiliations.get(c).getAddress().getCountry()));
-        }
-      }
+      p.add(affiliation(affiliations.get(c)));
     }
     doc.add(p);
     p.clear();
@@ -279,6 +265,9 @@ public class Eml2Rtf {
     p.setFont(font);
     boolean isFirst = true;
     for (Agent creator: eml.getCreators()) {
+      if (!isFirst) {
+        p.add(", ");
+      }
       if (StringUtils.isNotBlank(creator.getFirstName())) {
         p.add(creator.getFirstName() + " ");
       }
@@ -314,6 +303,43 @@ public class Eml2Rtf {
     p.add(Chunk.NEWLINE);
     doc.add(p);
     p.clear();
+  }
+
+  /**
+   * The affiliation of an agent: organisation, street address lines, postal code, city and country, separated by
+   * commas, leaving out the parts that are empty.
+   */
+  private String affiliation(Agent agent) {
+    java.util.List<String> parts = new ArrayList<>();
+    if (exists(agent.getOrganisation())) {
+      parts.add(agent.getOrganisation());
+    }
+    Address address = agent.getAddress();
+    if (address != null) {
+      if (address.getAddress() != null) {
+        for (String line : address.getAddress()) {
+          if (StringUtils.isNotBlank(line)) {
+            parts.add(line.trim());
+          }
+        }
+      }
+      if (exists(address.getPostalCode())) {
+        parts.add(address.getPostalCode());
+      }
+      if (exists(address.getCity())) {
+        parts.add(address.getCity());
+      }
+      if (exists(address.getCountry())) {
+        VocabularyConcept concept = vocabManager.get(Constants.VOCAB_URI_COUNTRY).findConcept(address.getCountry());
+        // write country in default language as matched from vocabulary or original value
+        if (exists(concept)) {
+          parts.add(WordUtils.capitalizeFully(concept.getPreferredTerm(DEFAULT_LANGUAGE).getTitle()));
+        } else {
+          parts.add(WordUtils.capitalizeFully(address.getCountry()));
+        }
+      }
+    }
+    return String.join(", ", parts);
   }
 
   /**
@@ -535,8 +561,7 @@ public class Eml2Rtf {
       p.add(Chunk.NEWLINE);
       if (exists(eml.getPurpose())) {
         p.add(new Phrase(getText("rtf.purpose") + ": ", fontTitle));
-        p.add(eml.getPurpose().replace("\r\n", "\n"));
-        p.add(Chunk.NEWLINE);
+        docBook.append(p, eml.getPurpose());
       }
       if (exists(eml.getAdditionalInfo())) {
         p.add(new Phrase("Additional information" + ": ", fontTitle));
@@ -621,7 +646,7 @@ public class Eml2Rtf {
    */
   private void addMethods(Document doc, Eml eml) throws DocumentException {
     if ((exists(eml.getMethodSteps()) && !eml.getMethodSteps().isEmpty())
-        || exists(eml.getStudyExtent()) || exists(eml.getStudyExtent()) || exists(eml.getStudyExtent())) {
+        || exists(eml.getStudyExtent()) || exists(eml.getSampleDescription()) || exists(eml.getQualityControl())) {
       Paragraph p = new Paragraph();
       p.setAlignment(Element.ALIGN_JUSTIFIED);
       p.setFont(font);
@@ -637,6 +662,8 @@ public class Eml2Rtf {
         p.add(Chunk.NEWLINE);
         List list = new List(List.UNORDERED, 0);
         list.setIndentationLeft(20);
+        // the default symbol is written as "- ."
+        list.setListSymbol(new Chunk("\u2022", font));
         for (String method : eml.getMethodSteps()) {
           list.add(new ListItem(method.replace("\r\n", "\n"), font));
         }
@@ -647,7 +674,7 @@ public class Eml2Rtf {
         p.add(eml.getStudyExtent().replace("\r\n", "\n"));
         p.add(Chunk.NEWLINE);
       }
-      if (exists(eml.getStudyExtent())) {
+      if (exists(eml.getSampleDescription())) {
         p.add(new Phrase(getText("rtf.methods.sampling") + ": ", fontTitle));
         p.add(eml.getSampleDescription().replace("\r\n", "\n"));
         p.add(Chunk.NEWLINE);

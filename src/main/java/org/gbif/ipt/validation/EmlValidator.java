@@ -22,6 +22,8 @@ import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.voc.MetadataSection;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
+import org.gbif.ipt.utils.DocBookLanguages;
+import org.gbif.ipt.utils.MetadataUtils;
 import org.gbif.metadata.eml.EMLProfileVersion;
 import org.gbif.metadata.eml.InvalidEmlException;
 import org.gbif.metadata.eml.ipt.IptEmlWriter;
@@ -36,6 +38,7 @@ import org.gbif.metadata.eml.ipt.model.JGTICuratorialUnit;
 import org.gbif.metadata.eml.ipt.model.JGTICuratorialUnitType;
 import org.gbif.metadata.eml.ipt.model.KeywordSet;
 import org.gbif.metadata.eml.ipt.model.MaintenanceUpdateFrequency;
+import org.gbif.metadata.eml.ipt.model.Party;
 import org.gbif.metadata.eml.ipt.model.PhysicalData;
 import org.gbif.metadata.eml.ipt.model.Point;
 import org.gbif.metadata.eml.ipt.model.Project;
@@ -51,10 +54,9 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.regex.Pattern;
 
 import jakarta.inject.Inject;
@@ -79,23 +81,6 @@ public class EmlValidator extends BaseValidator {
   private RegistrationManager regManager;
   private SimpleTextProvider simpleTextProvider;
   private org.gbif.metadata.eml.EmlValidator emlProfileValidator;
-
-  private static final Map<String, String> TAG_REPLACEMENTS;
-
-  static {
-    TAG_REPLACEMENTS = new HashMap<>();
-    TAG_REPLACEMENTS.put("title", "h");
-    TAG_REPLACEMENTS.put("section", "div");
-    TAG_REPLACEMENTS.put("para", "p");
-    TAG_REPLACEMENTS.put("value", "value"); // no change
-    TAG_REPLACEMENTS.put("itemizedlist", "ul");
-    TAG_REPLACEMENTS.put("orderedlist", "ol");
-    TAG_REPLACEMENTS.put("emphasis", "b");
-    TAG_REPLACEMENTS.put("subscript", "sub");
-    TAG_REPLACEMENTS.put("superscript", "sup");
-    TAG_REPLACEMENTS.put("literalLayout", "pre");
-    TAG_REPLACEMENTS.put("ulink", "a");
-  }
 
   @Inject
   public EmlValidator(
@@ -195,6 +180,18 @@ public class EmlValidator extends BaseValidator {
     return !problemsEncountered;
   }
 
+  /**
+   * Validates all sections, as the resource overview does, outside an action (bulk and auto-publishing).
+   *
+   * @return the errors per section
+   */
+  public SectionErrorCollector validateAllSections(Resource resource) {
+    BaseAction action = new BaseAction(simpleTextProvider, cfg, regManager);
+    SectionErrorCollector ec = new SectionErrorCollector();
+    areAllSectionsValid(resource, ec, new StrutsI18n(action));
+    return ec;
+  }
+
   public boolean isSectionValid(Resource resource, MetadataSection section, ErrorCollector ec, I18n i18n) {
     validate(resource, section, ec, i18n);
 
@@ -244,9 +241,12 @@ public class EmlValidator extends BaseValidator {
             ec.addActionWarning(i18n.getText("eml.title.shortname.match"));
           }
 
-          String strippedDescription = Optional.ofNullable(eml.getDescription())
+          // only the description in the metadata language is mandatory, translations are optional
+          String strippedDescription = Optional.ofNullable(
+                  DocBookLanguages.defaultContent(eml.getDescription(), eml.getMetadataLanguage()))
               .map(d -> d.replaceAll("<[^>]*>", "")) // get rid of tags
-              .map(d -> d.replace("&nbsp;", " ")) // replace &nbsp; with a space
+              // no-break spaces don't count as content (the character, or the entity from older HTML values)
+              .map(d -> d.replace('\u00A0', ' ').replace("&nbsp;", " "))
               .map(String::trim)
               .orElse("");
 
@@ -261,35 +261,17 @@ public class EmlValidator extends BaseValidator {
           } else if (emlProfileValidator == null) {
             ec.addActionError(i18n.getText("validation.cannnot.be.performed"));
           } else {
-            try {
-              Eml stubValidationEml = getStubEml();
-
-              String descriptionWithNbspReplaced = Optional.ofNullable(eml.getDescription())
-                  .map(d -> d.replace("&nbsp;", " ")) // replace &nbsp; with a space
-                  .orElse("");
-
-              stubValidationEml.setDescription(descriptionWithNbspReplaced);
-              String emlString = IptEmlWriter.writeEmlAsString(stubValidationEml);
-              emlProfileValidator.validate(emlString);
-            } catch (InvalidEmlException e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.invalid.ext",
-                      i18n.getText("eml.description"),
-                      simplifyDocBookValidationErrorMessage(e.getMessage())));
-            } catch (Exception e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.failed.see.logs",
-                      i18n.getText("eml.description")));
-              LOG.error("Failed to validate description", e);
-            }
+            validateDocBook(eml.getDescription(), Eml::setDescription, "eml.description", ec, i18n);
           }
 
-          // intellectual rights - mandatory
+          // intellectual rights - mandatory, a license GBIF supports, as the license dropdown only offers those. An
+          // uploaded or imported EML can have another one.
           if (StringUtils.isBlank(eml.getIntellectualRights())) {
             ec.addFieldError("eml.intellectualRights.license",
                 i18n.getText("validation.required", i18n.getText("eml.intellectualRights.license")));
+          } else if (MetadataUtils.gbifLicense(eml) == null) {
+            ec.addFieldError("eml.intellectualRights.license",
+                i18n.getText("validation.license.gbif.unsupported", MetadataUtils.licenseLabel(eml)));
           }
 
           // type - mandatory
@@ -327,688 +309,180 @@ public class EmlValidator extends BaseValidator {
             }
           }
 
+
+          // purpose, introduction, getting started (were the Additional Description page, #3319); without the profile
+          // validator the description check above has already said validation can't be performed
+          if (emlProfileValidator != null) {
+            validateDocBook(eml.getPurpose(), Eml::setPurpose, "eml.purpose", ec, i18n);
+            validateDocBook(eml.getGettingStarted(), Eml::setGettingStarted, "manage.metadata.gettingStarted", ec, i18n);
+            validateDocBook(eml.getIntroduction(), Eml::setIntroduction, "manage.metadata.introduction", ec, i18n);
+          }
+
+          // the keyword sets (were the Keywords page, #3319)
+          // at least one field has to have had data entered into it to qualify for validation
+          if (!isKeywordsPageEmpty(eml)) {
+            int index = 0;
+            for (KeywordSet ks : eml.getKeywords()) {
+              if (!exists(ks.getKeywordsString())) {
+                ec.addFieldError(
+                    "eml.keywords[" + index + "].keywordsString",
+                    i18n.getText(
+                        "validation.required",
+                        i18n.getText("eml.keywords.keywordsString")));
+              }
+              if (!exists(ks.getKeywordThesaurus())) {
+                ec.addFieldError(
+                    "eml.keywords[" + index + "].keywordThesaurus",
+                    i18n.getText(
+                        "validation.required",
+                        i18n.getText("eml.keywords.keywordThesaurus")));
+              }
+              index++;
+            }
+          }
+
           break;
 
         case CONTACTS_SECTION:
-          // Contacts list: at least one field has to have had data entered into it to qualify for validation
+          // contacts, creators, metadata providers and associated parties are one list of parties, each with roles
           if (isAgentsListEmpty(eml.getContacts())) {
             ec.addActionError(i18n.getText("eml.contact.required"));
-          } else {
-            for (int index = 0; index < eml.getContacts().size(); index++) {
-              Agent c = eml.getContacts().get(index);
-
-              // firstName - optional. But if firstName exists, lastName have to exist
-              if (exists(c.getFirstName()) && !exists(c.getLastName())) {
-                ec.addFieldError("eml.contacts[" + index + "].lastName",
-                    i18n.getText("validation.firstname.lastname"));
-              }
-
-              // directory and personnel id both required (if either is supplied)
-              if (!c.getUserIds().isEmpty()) {
-                for (int identifierIndex = 0; identifierIndex < c.getUserIds().size(); identifierIndex++) {
-                  if (exists(c.getUserIds().get(identifierIndex).getDirectory()) && !exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.contacts[" + index + "].userIds[" + identifierIndex + "].identifier",
-                        i18n.getText("validation.personnel"));
-                  } else if (!exists(c.getUserIds().get(identifierIndex).getDirectory()) && exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.contacts[" + index + "].userIds[" + identifierIndex + "].directory",
-                        i18n.getText("validation.directory"));
-                  } else if (!exists(c.getUserIds().get(identifierIndex).getDirectory()) && !exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.contacts[" + index + "].userIds[" + identifierIndex + "].identifier",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.identifier")));
-                    ec.addFieldError("eml.contacts[" + index + "].userIds[" + identifierIndex + "].directory",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.directory")));
-                  }
-                }
-              }
-
-              // At least one of organisation, position, or a lastName have to exist
-              if (!exists(c.getOrganisation()) && !exists(c.getLastName()) && (c.getPosition().isEmpty() || !exists(c.getPosition().get(0)))) {
-                ec.addActionError(i18n.getText("validation.lastname.organisation.position"));
-                ec.addFieldError(
-                    "eml.contacts[" + index + "].organisation",
-                    i18n.getText("validation.required", i18n.getText("eml.contact.organisation")));
-                ec.addFieldError(
-                    "eml.contacts[" + index + "].lastName",
-                    i18n.getText("validation.required", i18n.getText("eml.contact.lastName")));
-                ec.addFieldError(
-                    "eml.contacts[" + index + "].position",
-                    i18n.getText("validation.required", i18n.getText("eml.contact.position")));
-              }
-
-              if (StringUtils.isNotEmpty(c.getOrganisation()) && c.getOrganisation().length() < 2) {
-                ec.addFieldError("eml.contacts[" + index + "].organisation",
-                    i18n.getText("validation.short", i18n.getText("eml.contact.organisation"), "2"));
-              }
-
-              /* address(es) are optional. But if they exist, they should not be empty */
-              if (c.getAddress() != null
-                  && c.getAddress().getAddress() != null
-                  && !c.getAddress().getAddress().isEmpty()) {
-                for (int addressIndex = 0; addressIndex < c.getAddress().getAddress().size(); addressIndex++) {
-                  if (StringUtils.isBlank(c.getAddress().getAddress().get(addressIndex))) {
-                    ec.addFieldError(
-                        "eml.contacts[" + index + "].address.address[" + addressIndex + "]",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.address.address")));
-                  }
-                }
-              }
-
-              /* position(s) are optional. But if they exist, they should not be empty */
-              if (!c.getPosition().isEmpty()) {
-                for (int positionIndex = 0; positionIndex < c.getPosition().size(); positionIndex++) {
-                  if (StringUtils.isBlank(c.getPosition().get(positionIndex))) {
-                    ec.addFieldError("eml.contacts[" + index + "].position[" + positionIndex + "]",
-                        i18n.getText("validation.invalid", i18n.getText("eml.contact.position")));
-                  }
-                }
-              }
-
-              /* email(s) are optional. But if they exist, they should be valid email addresses */
-              ValidationResult emailValidationResult;
-              if (!c.getEmail().isEmpty()) {
-                for (int emailIndex = 0; emailIndex < c.getEmail().size(); emailIndex++) {
-                  emailValidationResult = checkEmailValid(c.getEmail().get(emailIndex));
-                  if (!emailValidationResult.isValid()) {
-                    ec.addFieldError(
-                        "eml.contacts[" + index + "].email[" + emailIndex + "]",
-                        i18n.getText(
-                            EMAIL_ERROR_TRANSLATIONS.getOrDefault(
-                                emailValidationResult.getMessage(),
-                                "validation.email.invalid"))
-                    );
-                  }
-                }
-              }
-
-              /* phone(s) are optional. But if they exist, should match the pattern */
-              if (!c.getPhone().isEmpty()) {
-                for (int phoneIndex = 0; phoneIndex < c.getPhone().size(); phoneIndex++) {
-                  if (!isValidPhoneNumber(c.getPhone().get(phoneIndex))) {
-                    ec.addFieldError("eml.contacts[" + index + "].phone[" + phoneIndex + "]",
-                        i18n.getText("validation.invalid", i18n.getText("eml.contact.phone")));
-                  }
-                }
-              }
-
-              /* Validate the homepage URL from each contact */
-              if (!c.getHomepage().isEmpty()) {
-                for (int homepageIndex = 0; homepageIndex < c.getHomepage().size(); homepageIndex++) {
-                  if (formatURL(c.getHomepage().get(homepageIndex)) == null) {
-                    ec.addFieldError(
-                        "eml.contacts[" + index + "].homepage[" + homepageIndex + "]",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.homepage")));
-                  } else {
-                    c.getHomepage().set(homepageIndex, formatURL(c.getHomepage().get(homepageIndex)));
-                  }
-                }
-              }
-            }
           }
-
-          // Creators' list: at least one contact is required, and
-          // at least one field has to have had data entered into it to qualify for validation
           if (isAgentsListEmpty(eml.getCreators())) {
             ec.addActionError(i18n.getText("eml.resourceCreator.required"));
-          } else {
-            for (int index = 0; index < eml.getCreators().size(); index++) {
-              Agent c = eml.getCreators().get(index);
-
-              // firstName - optional. But if firstName exists, lastName have to exist
-              if (exists(c.getFirstName()) && !exists(c.getLastName())) {
-                ec.addFieldError("eml.creators[" + index + "].lastName",
-                    i18n.getText("validation.firstname.lastname"));
-              }
-
-              // directory and personnel id both required (if either is supplied)
-              if (!c.getUserIds().isEmpty()) {
-                for (int identifierIndex = 0; identifierIndex < c.getUserIds().size(); identifierIndex++) {
-                  if (exists(c.getUserIds().get(identifierIndex).getDirectory()) && !exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].userIds[" + identifierIndex + "].identifier",
-                        i18n.getText("validation.personnel"));
-                  } else if (!exists(c.getUserIds().get(identifierIndex).getDirectory()) && exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].userIds[" + identifierIndex + "].directory",
-                        i18n.getText("validation.directory"));
-                  } else if (!exists(c.getUserIds().get(identifierIndex).getDirectory()) && !exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].userIds[" + identifierIndex + "].identifier",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.identifier")));
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].userIds[" + identifierIndex + "].directory",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.directory")));
-                  }
-                }
-              }
-
-              // At least one of organisation, position, or a lastName have to exist
-              if (!exists(c.getOrganisation()) && !exists(c.getLastName()) && (c.getPosition().isEmpty() || !exists(c.getPosition().get(0)))) {
-                ec.addActionError(i18n.getText("validation.lastname.organisation.position"));
-                ec.addFieldError(
-                    "eml.creators[" + index + "].organisation",
-                    i18n.getText(
-                        "validation.required",
-                        i18n.getText("eml.resourceCreator.organisation")));
-                ec.addFieldError(
-                    "eml.creators[" + index + "].lastName",
-                    i18n.getText(
-                        "validation.required",
-                        i18n.getText("eml.resourceCreator.lastName")));
-                ec.addFieldError(
-                    "eml.creators[" + index + "].position",
-                    i18n.getText(
-                        "validation.required",
-                        i18n.getText("eml.resourceCreator.position")));
-              }
-
-              if (StringUtils.isNotEmpty(c.getOrganisation()) && c.getOrganisation().length() < 2) {
-                ec.addFieldError("eml.creators[" + index + "].organisation",
-                    i18n.getText("validation.short", i18n.getText("eml.resourceCreator.organisation"), "2"));
-              }
-
-              /* address(es) are optional. But if they exist, they should not be empty */
-              if (c.getAddress() != null
-                  && c.getAddress().getAddress() != null
-                  && !c.getAddress().getAddress().isEmpty()) {
-                for (int addressIndex = 0; addressIndex < c.getAddress().getAddress().size(); addressIndex++) {
-                  if (StringUtils.isBlank(c.getAddress().getAddress().get(addressIndex))) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].address.address[" + addressIndex + "]",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.address.address")));
-                  }
-                }
-              }
-
-              /* position(s) are optional. But if they exist, they should not be empty */
-              if (!c.getPosition().isEmpty()) {
-                for (int positionIndex = 0; positionIndex < c.getPosition().size(); positionIndex++) {
-                  if (StringUtils.isBlank(c.getPosition().get(positionIndex))) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].position[" + positionIndex + "]",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.contact.position")));
-                  }
-                }
-              }
-
-              /* email(s) are optional. But if they exist, they should be valid email addresses */
-              ValidationResult emailValidationResult;
-              if (!c.getEmail().isEmpty()) {
-                for (int emailIndex = 0; emailIndex < c.getEmail().size(); emailIndex++) {
-                  emailValidationResult = checkEmailValid(c.getEmail().get(emailIndex));
-                  if (!emailValidationResult.isValid()) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].email[" + emailIndex + "]",
-                        i18n.getText(
-                            EMAIL_ERROR_TRANSLATIONS.getOrDefault(
-                                emailValidationResult.getMessage(),
-                                "validation.email.invalid"))
-                    );
-                  }
-                }
-              }
-
-              /* phone(s) are optional. But if they exist, should match the pattern */
-              if (!c.getPhone().isEmpty()) {
-                for (int phoneIndex = 0; phoneIndex < c.getPhone().size(); phoneIndex++) {
-                  if (!isValidPhoneNumber(c.getPhone().get(phoneIndex))) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].phone[" + phoneIndex + "]",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.resourceCreator.phone")));
-                  }
-                }
-              }
-
-              /* Validate the homepage URL from each creator */
-              if (!c.getHomepage().isEmpty()) {
-                for (int homepageIndex = 0; homepageIndex < c.getHomepage().size(); homepageIndex++) {
-                  if (formatURL(c.getHomepage().get(homepageIndex)) == null) {
-                    ec.addFieldError(
-                        "eml.creators[" + index + "].homepage[" + homepageIndex + "]",
-                        i18n.getText(
-                            "validation.invalid",
-                            i18n.getText("eml.resourceCreator.homepage")));
-                  } else {
-                    c.getHomepage().set(homepageIndex, formatURL(c.getHomepage().get(homepageIndex)));
-                  }
-                }
-              }
-            }
           }
 
-          // MetadataProviders list: at least one field has to have had data entered into it to qualify for validation
-          for (int index = 0; index < eml.getMetadataProviders().size(); index++) {
-            Agent c = eml.getMetadataProviders().get(index);
+          // the action errors below are shown once, however many parties have the problem; the field errors mark each
+          boolean anyPartyWithoutRole = false;
+          boolean anyAgentWithoutName = false;
+          for (int index = 0; index < eml.getParties().size(); index++) {
+            Party party = eml.getParties().get(index);
+            String path = "eml.parties[" + index + "]";
 
-            // firstName - optional. But if firstName exists, lastName have to exist
-            if (exists(c.getFirstName()) && !exists(c.getLastName())) {
-              ec.addFieldError(
-                  "eml.metadataProviders[" + index + "].lastName",
-                  i18n.getText("validation.firstname.lastname"));
+            // a party without a role is not written to the EML, so it would silently disappear
+            if (party.hasNoRole()) {
+              anyPartyWithoutRole = true;
+              ec.addFieldError(path + ".associatedPartyRoles", i18n.getText("eml.party.role.required"));
             }
 
-            // directory and personnel id both required (if either is supplied)
-            if (!c.getUserIds().isEmpty()) {
-              for (int identifierIndex = 0; identifierIndex < c.getUserIds().size(); identifierIndex++) {
-                if (exists(c.getUserIds().get(identifierIndex).getDirectory()) && !exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].userIds[" + identifierIndex + "].identifier",
-                      i18n.getText("validation.personnel"));
-                } else if (!exists(c.getUserIds().get(identifierIndex).getDirectory()) && exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].userIds[" + identifierIndex + "].directory",
-                      i18n.getText("validation.directory"));
-                } else if (!exists(c.getUserIds().get(identifierIndex).getDirectory()) && !exists(c.getUserIds().get(identifierIndex).getIdentifier())) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].userIds[" + identifierIndex + "].identifier",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.contact.identifier")));
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].userIds[" + identifierIndex + "].directory",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.contact.directory")));
-                }
-              }
-            }
-
-            // At least one of organisation, position, or a lastName have to exist
-            if (!exists(c.getOrganisation()) && !exists(c.getLastName()) && (c.getPosition().isEmpty() || !exists(c.getPosition().get(0)))) {
-              ec.addActionError(i18n.getText("validation.lastname.organisation.position"));
-              ec.addFieldError(
-                  "eml.metadataProviders[" + index + "].organisation",
-                  i18n.getText(
-                      "validation.required",
-                      i18n.getText("eml.metadataProvider.organisation")));
-              ec.addFieldError(
-                  "eml.metadataProviders[" + index + "].lastName",
-                  i18n.getText(
-                      "validation.required",
-                      i18n.getText("eml.metadataProvider.lastName")));
-              ec.addFieldError(
-                  "eml.metadataProviders[" + index + "].position",
-                  i18n.getText(
-                      "validation.required",
-                      i18n.getText("eml.metadataProvider.position")));
-            }
-
-            if (StringUtils.isNotEmpty(c.getOrganisation()) && c.getOrganisation().length() < 2) {
-              ec.addFieldError("eml.metadataProviders[" + index + "].organisation",
-                  i18n.getText("validation.short", i18n.getText("eml.metadataProvider.organisation"), "2"));
-            }
-
-            /* address(es) are optional. But if they exist, they should not be empty */
-            if (c.getAddress() != null
-                && c.getAddress().getAddress() != null
-                && !c.getAddress().getAddress().isEmpty()) {
-              for (int addressIndex = 0; addressIndex < c.getAddress().getAddress().size(); addressIndex++) {
-                if (StringUtils.isBlank(c.getAddress().getAddress().get(addressIndex))) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].address.address[" + addressIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.contact.address.address")));
-                }
-              }
-            }
-
-            /* position(s) are optional. But if they exist, they should not be empty */
-            if (!c.getPosition().isEmpty()) {
-              for (int positionIndex = 0; positionIndex < c.getPosition().size(); positionIndex++) {
-                if (StringUtils.isBlank(c.getPosition().get(positionIndex))) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].position[" + positionIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.contact.position")));
-                }
-              }
-            }
-
-            /* email(s) are optional. But if they exist, they should be valid email addresses */
-            ValidationResult emailValidationResult;
-            if (!c.getEmail().isEmpty()) {
-              for (int emailIndex = 0; emailIndex < c.getEmail().size(); emailIndex++) {
-                emailValidationResult = checkEmailValid(c.getEmail().get(emailIndex));
-                if (!emailValidationResult.isValid()) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].email[" + emailIndex + "]",
-                      i18n.getText(
-                          EMAIL_ERROR_TRANSLATIONS.getOrDefault(
-                              emailValidationResult.getMessage(),
-                              "validation.email.invalid"))
-                  );
-                }
-              }
-            }
-
-            /* phone(s) are optional. But if they exist, should match the pattern */
-            if (!c.getPhone().isEmpty()) {
-              for (int phoneIndex = 0; phoneIndex < c.getPhone().size(); phoneIndex++) {
-                if (!isValidPhoneNumber(c.getPhone().get(phoneIndex))) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].phone[" + phoneIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.metadataProvider.phone")));
-                }
-              }
-            }
-
-            /* Validate the homepage URL from each contact */
-            if (!c.getHomepage().isEmpty()) {
-              for (int homepageIndex = 0; homepageIndex < c.getHomepage().size(); homepageIndex++) {
-                if (formatURL(c.getHomepage().get(homepageIndex)) == null) {
-                  ec.addFieldError(
-                      "eml.metadataProviders[" + index + "].homepage[" + homepageIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.metadataProvider.homepage")));
-                } else {
-                  c.getHomepage().set(homepageIndex, formatURL(c.getHomepage().get(homepageIndex)));
-                }
-              }
-            }
+            anyAgentWithoutName |= !validateAgent(party.getAgent(), path + ".agent", ec, i18n);
+          }
+          if (anyPartyWithoutRole) {
+            ec.addActionError(i18n.getText("eml.party.role.required"));
+          }
+          if (anyAgentWithoutName) {
+            ec.addActionError(i18n.getText("validation.lastname.organisation.position"));
           }
 
-          // Associated parties list: at least one field has to have had data entered into it to qualify for validation
-          for (int index = 0; index < eml.getAssociatedParties().size(); index++) {
-            Agent ap = eml.getAssociatedParties().get(index);
-
-            // firstName - optional. But if firstName exists, lastName have to exist
-            if (exists(ap.getFirstName()) && !exists(ap.getLastName())) {
-              ec.addFieldError(
-                  "eml.associatedParties[" + index + "].lastName",
-                  i18n.getText("validation.firstname.lastname"));
-            }
-
-            // directory and personnel id both required (if either is supplied)
-            if (!ap.getUserIds().isEmpty()) {
-              for (int identifierIndex = 0; identifierIndex < ap.getUserIds().size(); identifierIndex++) {
-                if (exists(ap.getUserIds().get(identifierIndex).getDirectory()) && !exists(ap.getUserIds().get(identifierIndex).getIdentifier())) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].userIds[" + identifierIndex + "].identifier",
-                      i18n.getText("validation.personnel"));
-                } else if (!exists(ap.getUserIds().get(identifierIndex).getDirectory()) && exists(ap.getUserIds().get(identifierIndex).getIdentifier())) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].userIds[" + identifierIndex + "].directory",
-                      i18n.getText("validation.directory"));
-                } else if (!exists(ap.getUserIds().get(identifierIndex).getDirectory()) && !exists(ap.getUserIds().get(identifierIndex).getIdentifier())) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].userIds[" + identifierIndex + "].identifier",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.associatedParties.identifier")));
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].userIds[" + identifierIndex + "].directory",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.associatedParties.directory")));
-                }
-              }
-            }
-
-            // At least one of organisation, position, or a lastName have to exist
-            if (!exists(ap.getOrganisation()) && !exists(ap.getLastName()) && (ap.getPosition().isEmpty() || !exists(ap.getPosition().get(0)))) {
-              ec.addActionError(i18n.getText("validation.lastname.organisation.position"));
-              ec.addFieldError(
-                  "eml.associatedParties[" + index + "].organisation",
-                  i18n.getText(
-                      "validation.required",
-                      i18n.getText("eml.associatedParties.organisation")));
-              ec.addFieldError(
-                  "eml.associatedParties[" + index + "].lastName",
-                  i18n.getText(
-                      "validation.required",
-                      i18n.getText("eml.associatedParties.lastName")));
-              ec.addFieldError(
-                  "eml.associatedParties[" + index + "].position",
-                  i18n.getText(
-                      "validation.required",
-                      i18n.getText("eml.associatedParties.position")));
-            }
-
-            if (StringUtils.isNotEmpty(ap.getOrganisation()) && ap.getOrganisation().length() < 2) {
-              ec.addFieldError("eml.associatedParties[" + index + "].organisation",
-                  i18n.getText("validation.short", i18n.getText("eml.associatedParties.organisation"), "2"));
-            }
-
-            /* address(es) are optional. But if they exist, they should not be empty */
-            if (ap.getAddress() != null
-                && ap.getAddress().getAddress() != null
-                && !ap.getAddress().getAddress().isEmpty()) {
-              for (int addressIndex = 0; addressIndex < ap.getAddress().getAddress().size(); addressIndex++) {
-                if (StringUtils.isBlank(ap.getAddress().getAddress().get(addressIndex))) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].address.address[" + addressIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.contact.address.address")));
-                }
-              }
-            }
-
-            /* position(s) are optional. But if they exist, they should not be empty */
-            if (!ap.getPosition().isEmpty()) {
-              for (int positionIndex = 0; positionIndex < ap.getPosition().size(); positionIndex++) {
-                if (StringUtils.isBlank(ap.getPosition().get(positionIndex))) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].position[" + positionIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.contact.position")));
-                }
-              }
-            }
-
-            /* email(s) are optional. But if they exist, they should be valid email addresses */
-            ValidationResult emailValidationResult;
-            if (!ap.getEmail().isEmpty()) {
-              for (int emailIndex = 0; emailIndex < ap.getEmail().size(); emailIndex++) {
-                emailValidationResult = checkEmailValid(ap.getEmail().get(emailIndex));
-                if (!emailValidationResult.isValid()) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].email[" + emailIndex + "]",
-                      i18n.getText(
-                          EMAIL_ERROR_TRANSLATIONS.getOrDefault(
-                              emailValidationResult.getMessage(),
-                              "validation.email.invalid"))
-                  );
-                }
-              }
-            }
-
-            /* phone(s) are optional. But if they exist, should match the pattern */
-            if (!ap.getPhone().isEmpty()) {
-              for (int phoneIndex = 0; phoneIndex < ap.getPhone().size(); phoneIndex++) {
-                if (!isValidPhoneNumber(ap.getPhone().get(phoneIndex))) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].phone[" + phoneIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.associatedParties.phone")));
-                }
-              }
-            }
-
-            /* Validate the homepage URL from each contact */
-            if (!ap.getHomepage().isEmpty()) {
-              for (int homepageIndex = 0; homepageIndex < ap.getHomepage().size(); homepageIndex++) {
-                if (formatURL(ap.getHomepage().get(homepageIndex)) == null) {
-                  ec.addFieldError(
-                      "eml.associatedParties[" + index + "].homepage[" + homepageIndex + "]",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.associatedParties.homepage")));
-                } else {
-                  ap.getHomepage().set(homepageIndex, formatURL(ap.getHomepage().get(homepageIndex)));
-                }
-              }
-            }
-          }
-
-          break;
-
-        case ACKNOWLEDGEMENTS_SECTION:
+          // the acknowledgements (were a page of their own, #3319)
           if (emlProfileValidator == null) {
             ec.addActionError(i18n.getText("validation.cannnot.be.performed"));
           } else {
-            try {
-              Eml stubValidationEml = getStubEml();
-
-              String acknowledgementsWithNbspReplaced = Optional.ofNullable(eml.getAcknowledgements())
-                  .map(d -> d.replace("&nbsp;", " ")) // replace &nbsp; with a space
-                  .orElse("");
-
-              stubValidationEml.setAcknowledgements(acknowledgementsWithNbspReplaced);
-              String emlString = IptEmlWriter.writeEmlAsString(stubValidationEml);
-              emlProfileValidator.validate(emlString);
-            } catch (InvalidEmlException e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.invalid.ext",
-                      i18n.getText("manage.metadata.acknowledgements"),
-                      simplifyDocBookValidationErrorMessage(e.getMessage())));
-            } catch (Exception e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.failed.see.logs",
-                      i18n.getText("manage.metadata.acknowledgements")));
-              LOG.error("Failed to validate acknowledgements", e);
-            }
+            validateDocBook(eml.getAcknowledgements(), Eml::setAcknowledgements, "manage.metadata.acknowledgements", ec, i18n);
           }
 
           break;
 
-        case GEOGRAPHIC_COVERAGE_SECTION:
-          // at least one field has to have had data entered into it to qualify for validation
-          if (!isGeoPageEmpty(eml)) {
-            Double coord1;
-            Double coord2;
-            for (int index = 0; index < eml.getGeospatialCoverages().size(); index++) {
-              // The Bounding coordinates and description are mandatory.
-              if (!eml.getGeospatialCoverages().isEmpty()) {
-                coord1 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMin().getLongitude();
-                if (coord1 == null) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.longitude",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.longitude")));
-                } else if (Double.isNaN(coord1)) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.longitude",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.longitude")));
-                }
-
-                coord2 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMax().getLongitude();
-                if (coord2 == null) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.longitude",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.longitude")));
-                } else if (Double.isNaN(coord2)) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.longitude",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.longitude")));
-                }
-
-                coord1 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMax().getLatitude();
-                if (coord1 == null) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.latitude",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.latitude")));
-                } else if (Double.isNaN(coord1)) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.latitude",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.latitude")));
-                }
-
-                coord2 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMin().getLatitude();
-                if (coord2 == null) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.latitude",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.latitude")));
-                } else if (Double.isNaN(coord2)) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.latitude",
-                      i18n.getText(
-                          "validation.invalid",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.latitude")));
-                }
-
-                if (coord1 != null && coord2 != null && coord1 < coord2) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.latitude",
-                      i18n.getText(
-                          "validation.coordinates.swapped.less",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.longitude"),
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.longitude")));
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.latitude",
-                      i18n.getText(
-                          "validation.coordinates.swapped.greater",
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.longitude"),
-                          i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.longitude")));
-                }
-
-              /* description - mandatory and greater than 2 chars */
-                if (StringUtils.isBlank(eml.getGeospatialCoverages().get(index).getDescription())) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].description",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("eml.geospatialCoverages.description")));
-                } else if (!exists(eml.getGeospatialCoverages().get(index).getDescription(), 2)) {
-                  ec.addFieldError(
-                      "eml.geospatialCoverages[" + index + "].description",
-                      i18n.getText(
-                          "validation.short",
-                          i18n.getText("eml.geospatialCoverages.description"),
-                          "2"));
-                }
-              }
+        case COVERAGE_SECTION:
+          // areas without any data entered are dropped; if none is left, the <coverage> label in eml.xml is removed
+          eml.getGeospatialCoverages().removeIf(EmlValidator::isGeoAreaEmpty);
+          Double coord1;
+          Double coord2;
+          for (int index = 0; index < eml.getGeospatialCoverages().size(); index++) {
+            // The Bounding coordinates and description are mandatory.
+            coord1 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMin().getLongitude();
+            if (coord1 == null) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.longitude",
+                  i18n.getText(
+                      "validation.required",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.longitude")));
+            } else if (Double.isNaN(coord1)) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.longitude",
+                  i18n.getText(
+                      "validation.invalid",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.longitude")));
             }
-          } else {
-            // If all fields are empty, the <coverage> label in eml.xml will be removed.
-            eml.getGeospatialCoverages().clear();
+
+            coord2 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMax().getLongitude();
+            if (coord2 == null) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.longitude",
+                  i18n.getText(
+                      "validation.required",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.longitude")));
+            } else if (Double.isNaN(coord2)) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.longitude",
+                  i18n.getText(
+                      "validation.invalid",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.longitude")));
+            }
+
+            coord1 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMax().getLatitude();
+            if (coord1 == null) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.latitude",
+                  i18n.getText(
+                      "validation.required",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.latitude")));
+            } else if (Double.isNaN(coord1)) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.latitude",
+                  i18n.getText(
+                      "validation.invalid",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.latitude")));
+            }
+
+            coord2 = eml.getGeospatialCoverages().get(index).getBoundingCoordinates().getMin().getLatitude();
+            if (coord2 == null) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.latitude",
+                  i18n.getText(
+                      "validation.required",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.latitude")));
+            } else if (Double.isNaN(coord2)) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.latitude",
+                  i18n.getText(
+                      "validation.invalid",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.latitude")));
+            }
+
+            if (coord1 != null && coord2 != null && coord1 < coord2) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.min.latitude",
+                  i18n.getText(
+                      "validation.coordinates.swapped.less",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.latitude"),
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.latitude")));
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].boundingCoordinates.max.latitude",
+                  i18n.getText(
+                      "validation.coordinates.swapped.greater",
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.max.latitude"),
+                      i18n.getText("eml.geospatialCoverages.boundingCoordinates.min.latitude")));
+            }
+
+            // description - mandatory and greater than 2 chars
+            if (StringUtils.isBlank(eml.getGeospatialCoverages().get(index).getDescription())) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].description",
+                  i18n.getText(
+                      "validation.required",
+                      i18n.getText("eml.geospatialCoverages.description")));
+            } else if (!exists(eml.getGeospatialCoverages().get(index).getDescription(), 2)) {
+              ec.addFieldError(
+                  "eml.geospatialCoverages[" + index + "].description",
+                  i18n.getText(
+                      "validation.short",
+                      i18n.getText("eml.geospatialCoverages.description"),
+                      "2"));
+            }
           }
 
-          break;
-
-        case TAXANOMIC_COVERAGE_SECTION:
+          // the taxonomic coverages (were a page of their own, #3319)
           // at least one field has to have had data entered into it to qualify for validation
           if (!isTaxonomicPageEmpty(eml)) {
             // scientific name is required
@@ -1031,10 +505,7 @@ public class EmlValidator extends BaseValidator {
             }
           }
 
-          break;
-
-        case TEMPORAL_COVERAGE_SECTION:
-
+          // the temporal coverages (were a page of their own, #3319)
           // at least one field has to have had data entered into it to qualify for validation
           if (!isTemporalPageEmpty(eml)) {
             int index = 0;
@@ -1082,108 +553,6 @@ public class EmlValidator extends BaseValidator {
             }
           }
 
-          break;
-
-        case ADDITIONAL_DESCRIPTION_SECTION:
-          if (emlProfileValidator == null) {
-            ec.addActionError(i18n.getText("validation.cannnot.be.performed"));
-          } else {
-            try {
-              Eml stubValidationEml = getStubEml();
-
-              String purposeWithNbspReplaced = Optional.ofNullable(eml.getPurpose())
-                  .map(d -> d.replace("&nbsp;", " ")) // replace &nbsp; with a space
-                  .orElse("");
-
-              stubValidationEml.setGettingStarted(purposeWithNbspReplaced);
-              String emlString = IptEmlWriter.writeEmlAsString(stubValidationEml);
-              emlProfileValidator.validate(emlString);
-            } catch (InvalidEmlException e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.invalid.ext",
-                      i18n.getText("eml.purpose"),
-                      simplifyDocBookValidationErrorMessage(e.getMessage())));
-            } catch (Exception e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.failed.see.logs",
-                      i18n.getText("eml.purpose")));
-              LOG.error("Failed to validate purpose", e);
-            }
-
-            try {
-              Eml stubValidationEml = getStubEml();
-
-              String gettingStartedWithNbspReplaced = Optional.ofNullable(eml.getGettingStarted())
-                  .map(d -> d.replace("&nbsp;", " ")) // replace &nbsp; with a space
-                  .orElse("");
-
-              stubValidationEml.setGettingStarted(gettingStartedWithNbspReplaced);
-              String emlString = IptEmlWriter.writeEmlAsString(stubValidationEml);
-              emlProfileValidator.validate(emlString);
-            } catch (InvalidEmlException e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.invalid.ext",
-                      i18n.getText("manage.metadata.gettingStarted"),
-                      simplifyDocBookValidationErrorMessage(e.getMessage())));
-            } catch (Exception e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.failed.see.logs",
-                      i18n.getText("manage.metadata.gettingStarted")));
-              LOG.error("Failed to validate getting started", e);
-            }
-
-            try {
-              Eml stubValidationEml = getStubEml();
-
-              String introductionWithNbspReplaced = Optional.ofNullable(eml.getIntroduction())
-                  .map(d -> d.replace("&nbsp;", " ")) // replace &nbsp; with a space
-                  .orElse("");
-
-              stubValidationEml.setIntroduction(introductionWithNbspReplaced);
-              String emlString = IptEmlWriter.writeEmlAsString(stubValidationEml);
-              emlProfileValidator.validate(emlString);
-            } catch (InvalidEmlException e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.invalid.ext",
-                      i18n.getText("manage.metadata.introduction"),
-                      simplifyDocBookValidationErrorMessage(e.getMessage())));
-            } catch (Exception e) {
-              ec.addActionError(
-                  i18n.getText(
-                      "validation.failed.see.logs",
-                      i18n.getText("manage.metadata.introduction")));
-              LOG.error("Failed to validate introduction", e);
-            }
-          }
-          break;
-
-        case KEYWORDS_SECTION:
-          // at least one field has to have had data entered into it to qualify for validation
-          if (!isKeywordsPageEmpty(eml)) {
-            int index = 0;
-            for (KeywordSet ks : eml.getKeywords()) {
-              if (!exists(ks.getKeywordsString())) {
-                ec.addFieldError(
-                    "eml.keywords[" + index + "].keywordsString",
-                    i18n.getText(
-                        "validation.required",
-                        i18n.getText("eml.keywords.keywordsString")));
-              }
-              if (!exists(ks.getKeywordThesaurus())) {
-                ec.addFieldError(
-                    "eml.keywords[" + index + "].keywordThesaurus",
-                    i18n.getText(
-                        "validation.required",
-                        i18n.getText("eml.keywords.keywordThesaurus")));
-              }
-              index++;
-            }
-          }
           break;
 
         case PROJECT_SECTION:
@@ -1258,18 +627,8 @@ public class EmlValidator extends BaseValidator {
                             i18n.getText("eml.project.personnel.lastName")));
                   }
 
-                  // directory and personnel id both required (if either is supplied)
-                  if (!p.getUserIds().isEmpty()) {
-                    if (exists(p.getUserIds().get(0).getDirectory()) && !exists(p.getUserIds().get(0).getIdentifier())) {
-                      ec.addFieldError(
-                          "eml.project.relatedProjects[" + index + "].personnel[" + personnelIndex + "].userIds[0].identifier",
-                          i18n.getText("validation.personnel"));
-                    } else if (!exists(p.getUserIds().get(0).getDirectory()) && exists(p.getUserIds().get(0).getIdentifier())) {
-                      ec.addFieldError(
-                          "eml.project.relatedProjects[" + index + "].personnel[" + personnelIndex + "].userIds[0].directory",
-                          i18n.getText("validation.directory"));
-                    }
-                  }
+                  // directory and personnel id both required (if either is supplied), for every identifier
+                  validateUserIds(p.getUserIds(), "eml.project.relatedProjects[" + index + "].personnel[" + personnelIndex + "]", ec, i18n);
                 }
               }
             }
@@ -1297,18 +656,8 @@ public class EmlValidator extends BaseValidator {
                           i18n.getText("eml.project.personnel.lastName")));
                 }
 
-                // directory and personnel id both required (if either is supplied)
-                if (!p.getUserIds().isEmpty()) {
-                  if (exists(p.getUserIds().get(0).getDirectory()) && !exists(p.getUserIds().get(0).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.project.personnel[" + index + "].userIds[0].identifier",
-                        i18n.getText("validation.personnel"));
-                  } else if (!exists(p.getUserIds().get(0).getDirectory()) && exists(p.getUserIds().get(0).getIdentifier())) {
-                    ec.addFieldError(
-                        "eml.project.personnel[" + index + "].userIds[0].directory",
-                        i18n.getText("validation.directory"));
-                  }
-                }
+                // directory and personnel id both required (if either is supplied), for every identifier
+                validateUserIds(p.getUserIds(), "eml.project.personnel[" + index + "]", ec, i18n);
               }
             }
           }
@@ -1338,10 +687,14 @@ public class EmlValidator extends BaseValidator {
                       "eml.methodSteps[" + index + "]",
                       i18n.getText(
                           "validation.required",
-                          i18n.getText("validation.field.required")));
+                          i18n.getText("eml.methodSteps")));
                 }
               }
               index++;
+            }
+            // EML: methods have at least one method step, so sampling or quality control needs one
+            if (!emptyFields && eml.getMethodSteps().isEmpty()) {
+              ec.addFieldError("eml.methodSteps", i18n.getText("validation.methods.stepRequired"));
             }
             // both study extent and sampling description required if either one is present
             if (!emptyFields) {
@@ -1411,97 +764,13 @@ public class EmlValidator extends BaseValidator {
                     "eml.bibliographicCitationSet.bibliographicCitations[" + index + "].citation",
                     i18n.getText(
                         "validation.required",
-                        i18n.getText("validation.field.required")));
+                        i18n.getText("eml.bibliographicCitationSet.bibliographicCitations.citation")));
               }
               index++;
             }
           }
-          break;
 
-        case COLLECTIONS_SECTION:
-          // at least one field has to have had data entered into it to qualify for validation
-          if (!isCollectionsPageEmpty(eml)) {
-
-            // at least one collection with name filled in is required
-            if (eml.getCollections().isEmpty()) {
-              ec.addActionError(i18n.getText("eml.collection.required"));
-            }
-
-            for (int index = 0; index < eml.getCollections().size(); index++) {
-              Collection c = eml.getCollections().get(index);
-
-              // collection name is required, collection id and parent collection id are NOT required
-              if (!exists(c.getCollectionName())) {
-                ec.addFieldError(
-                    "eml.collections[" + index + "].collectionName",
-                    i18n.getText(
-                        "validation.required",
-                        i18n.getText("eml.collectionName")));
-              }
-            }
-
-            // TODO ensure this validation works with drop down, and bypasses default
-            for (int index = 0; index < eml.getSpecimenPreservationMethods().size(); index++) {
-              String preservationMethod = eml.getSpecimenPreservationMethods().get(index);
-
-              // collection name is required, collection id and parent collection id are NOT required
-              if (StringUtils.isBlank(preservationMethod)) {
-                ec.addFieldError(
-                    "eml.specimenPreservationMethods[" + index + "]",
-                    i18n.getText(
-                        "validation.required",
-                        i18n.getText("eml.specimenPreservationMethod")));
-              }
-            }
-
-            int index = 0;
-            for (JGTICuratorialUnit jcu : eml.getJgtiCuratorialUnits()) {
-              if (jcu.getType() == JGTICuratorialUnitType.COUNT_RANGE) {
-                if (!exists(jcu.getRangeStart())) {
-                  ec.addFieldError(
-                      "eml.jgtiCuratorialUnits[" + index + "].rangeStart",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("validation.field.required")));
-                }
-                if (!exists(jcu.getRangeEnd())) {
-                  ec.addFieldError(
-                      "eml.jgtiCuratorialUnits[" + index + "].rangeEnd",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("validation.field.required")));
-                }
-              }
-              if (jcu.getType() == JGTICuratorialUnitType.COUNT_WITH_UNCERTAINTY) {
-                if (!exists(jcu.getRangeMean())) {
-                  ec.addFieldError(
-                      "eml.jgtiCuratorialUnits[" + index + "].rangeMean",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("validation.field.required")));
-                }
-                if (!exists(jcu.getUncertaintyMeasure())) {
-                  ec.addFieldError(
-                      "eml.jgtiCuratorialUnits[" + index + "].uncertaintyMeasure",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("validation.field.required")));
-                }
-              }
-              if (!exists(jcu.getUnitType())) {
-                ec
-                  .addFieldError(
-                    "eml.jgtiCuratorialUnits[" + index + "].unitType",
-                      i18n.getText(
-                          "validation.required",
-                          i18n.getText("eml.jgtiCuratorialUnits.unitType")));
-              }
-              index++;
-            }
-          }
-          break;
-
-        case PHYSICAL_SECTION:
+          // the resource homepage and the other data formats (were the External links page, #3319)
           // at least one field has to have had data entered into it to qualify for validation
           if (!isPhysicalPageEmpty(eml)) {
             // null or empty URLs bypass validation
@@ -1569,20 +838,87 @@ public class EmlValidator extends BaseValidator {
               index++;
             }
           }
+
+          // the alternative identifiers (were on the Additional Metadata page, #3319)
+          int altIdIndex = 0;
+          for (String ai : eml.getAlternateIdentifiers()) {
+            if (!exists(ai)) {
+              ec.addFieldError(
+                  "eml.alternateIdentifiers[" + altIdIndex + "]",
+                  i18n.getText(
+                      "validation.required",
+                      i18n.getText("eml.alternateIdentifier")));
+            }
+            altIdIndex++;
+          }
           break;
 
-        case ADDITIONAL_SECTION:
+        case COLLECTIONS_SECTION:
           // at least one field has to have had data entered into it to qualify for validation
-          if (!isAdditionalPageEmpty(eml)) {
-            // ensure each alternative id is longer than min length
-            int index = 0;
-            for (String ai : eml.getAlternateIdentifiers()) {
-              if (!exists(ai)) {
+          if (!isCollectionsPageEmpty(eml)) {
+
+            // at least one collection with name filled in is required
+            if (eml.getCollections().isEmpty()) {
+              // shown under the list of collections
+              ec.addFieldError("eml.collections", i18n.getText("eml.collection.required"));
+            }
+
+            for (int index = 0; index < eml.getCollections().size(); index++) {
+              Collection c = eml.getCollections().get(index);
+
+              // collection name is required, collection id and parent collection id are NOT required
+              if (!exists(c.getCollectionName())) {
                 ec.addFieldError(
-                    "eml.alternateIdentifiers[" + index + "]",
+                    "eml.collections[" + index + "].collectionName",
                     i18n.getText(
                         "validation.required",
-                        i18n.getText("eml.alternateIdentifier")));
+                        i18n.getText("eml.collectionName")));
+              }
+            }
+
+            // preservation methods: one multi-select, which never posts a blank value, so there's nothing to check
+
+            int index = 0;
+            for (JGTICuratorialUnit jcu : eml.getJgtiCuratorialUnits()) {
+              if (jcu.getType() == JGTICuratorialUnitType.COUNT_RANGE) {
+                if (!exists(jcu.getRangeStart())) {
+                  ec.addFieldError(
+                      "eml.jgtiCuratorialUnits[" + index + "].rangeStart",
+                      i18n.getText(
+                          "validation.required",
+                          i18n.getText("eml.jgtiCuratorialUnits.rangeStart.label")));
+                }
+                if (!exists(jcu.getRangeEnd())) {
+                  ec.addFieldError(
+                      "eml.jgtiCuratorialUnits[" + index + "].rangeEnd",
+                      i18n.getText(
+                          "validation.required",
+                          i18n.getText("eml.jgtiCuratorialUnits.rangeEnd.label")));
+                }
+              }
+              if (jcu.getType() == JGTICuratorialUnitType.COUNT_WITH_UNCERTAINTY) {
+                if (!exists(jcu.getRangeMean())) {
+                  ec.addFieldError(
+                      "eml.jgtiCuratorialUnits[" + index + "].rangeMean",
+                      i18n.getText(
+                          "validation.required",
+                          i18n.getText("eml.jgtiCuratorialUnits.rangeMean")));
+                }
+                if (!exists(jcu.getUncertaintyMeasure())) {
+                  ec.addFieldError(
+                      "eml.jgtiCuratorialUnits[" + index + "].uncertaintyMeasure",
+                      i18n.getText(
+                          "validation.required",
+                          i18n.getText("eml.jgtiCuratorialUnits.uncertaintyMeasure.label")));
+                }
+              }
+              if (!exists(jcu.getUnitType())) {
+                ec
+                  .addFieldError(
+                    "eml.jgtiCuratorialUnits[" + index + "].unitType",
+                      i18n.getText(
+                          "validation.required",
+                          i18n.getText("eml.jgtiCuratorialUnits.unitType")));
               }
               index++;
             }
@@ -1597,7 +933,7 @@ public class EmlValidator extends BaseValidator {
 
   /**
    * Determine if the Project page is empty. In other words, the user hasn't entered any information for a single field
-   * yet. There is a total of 7 fields on this page.
+   * yet, and added no award or related project.
    *
    * @param eml EML
    * @return whether the Project page is empty or not.
@@ -1608,17 +944,17 @@ public class EmlValidator extends BaseValidator {
       List<Agent> personnelList = project.getPersonnel();
       StudyAreaDescription area = project.getStudyAreaDescription();
 
-      // total of 4 fields on page, plus multiple personnel composed of first name, last name, and role
-      String title = project.getTitle();
-      String funding = project.getFunding();
-      String design = project.getDesignDescription();
-      String desc = area.getDescriptorValue();
-
-      return (StringUtils.isBlank(title) &&
-        StringUtils.isBlank(funding) &&
-        StringUtils.isBlank(design) &&
-        StringUtils.isBlank(desc) &&
-        isAgentsListEmpty(personnelList));
+      // the project fields, the personnel, and the awards and related projects: any of them makes the page count
+      // as filled in, so an award or related project on its own is validated too
+      return (StringUtils.isBlank(project.getTitle()) &&
+        StringUtils.isBlank(project.getIdentifier()) &&
+        StringUtils.isBlank(project.getDescription()) &&
+        StringUtils.isBlank(project.getFunding()) &&
+        StringUtils.isBlank(project.getDesignDescription()) &&
+        (area == null || StringUtils.isBlank(area.getDescriptorValue())) &&
+        isAgentsListEmpty(personnelList) &&
+        project.getAwards().isEmpty() &&
+        project.getRelatedProjects().isEmpty());
     }
     return false;
   }
@@ -1830,34 +1166,6 @@ public class EmlValidator extends BaseValidator {
   }
 
   /**
-   * Determine if the Additional page is empty. In other words, the user hasn't entered any information for a single
-   * field yet. The alternate identifier can be multiple.
-   *
-   * @param eml EML
-   * @return whether the Additional page is empty or not.
-   */
-  private boolean isAdditionalPageEmpty(Eml eml) {
-    // total of 5 editable fields on page, including repeating alt. id
-    String logo = eml.getLogoUrl();
-    String rights = eml.getRights();
-    String info = eml.getAdditionalInfo();
-    String purpose = eml.getPurpose();
-    // skip pubDate - it's auto-set
-    // skip hierarchy - it's auto-set
-
-    for (String id : eml.getAlternateIdentifiers()) {
-      if (StringUtils.isNotBlank(id)) {
-        return false;
-      }
-    }
-
-    return (StringUtils.isBlank(logo) &&
-      StringUtils.isBlank(rights) &&
-      StringUtils.isBlank(info) && StringUtils.isBlank(purpose));
-
-  }
-
-  /**
    * Determine if the Temporal page is empty. In other words, the user hasn't entered any information for a single
    * field yet. The temporal coverages can be multiple.
    *
@@ -1920,32 +1228,18 @@ public class EmlValidator extends BaseValidator {
   }
 
   /**
-   * Determine if the Geo page is empty. In other words, the user hasn't entered any information for a single
-   * field yet. The geo coverages can be multiple.
-   *
-   * @param eml EML
-   * @return whether the Geo page is empty or not.
+   * An area of the geographic coverage that has neither coordinates nor a description: nothing was entered for it.
    */
-  private boolean isGeoPageEmpty(Eml eml) {
-    if (!eml.getGeospatialCoverages().isEmpty()) {
-      GeospatialCoverage cov1 = eml.getGeospatialCoverages().get(0);
-      String description = cov1.getDescription();
-      BBox bbox = cov1.getBoundingCoordinates();
-      Point p1 = bbox.getMin();
-      Point p2 = bbox.getMax();
-
-      if (p1 != null && p2 != null) {
-        Double lat1 = p1.getLatitude();
-        Double lon1 = p1.getLongitude();
-        Double lat2 = p2.getLatitude();
-        Double lon2 = p2.getLongitude();
-
-        return (lat1 == null && lon1 == null && lat2 == null && lon2 == null && StringUtils.isBlank(description));
-      } else {
-        return StringUtils.isBlank(description);
-      }
+  private static boolean isGeoAreaEmpty(GeospatialCoverage cov) {
+    if (cov == null) {
+      return true;
     }
-    return true;
+    BBox bbox = cov.getBoundingCoordinates();
+    Point p1 = bbox == null ? null : bbox.getMin();
+    Point p2 = bbox == null ? null : bbox.getMax();
+    boolean noCoordinates = (p1 == null || (p1.getLatitude() == null && p1.getLongitude() == null))
+        && (p2 == null || (p2.getLatitude() == null && p2.getLongitude() == null));
+    return noCoordinates && StringUtils.isBlank(cov.getDescription());
   }
 
   /**
@@ -2009,6 +1303,123 @@ public class EmlValidator extends BaseValidator {
   }
 
   /**
+   * Directory and identifier are both required, if either is supplied; checked for every user id of an agent.
+   *
+   * @param userIds user ids of the agent
+   * @param path    form path of the agent, e.g. eml.project.personnel[0], used for the field errors
+   */
+  private void validateUserIds(List<UserId> userIds, String path, ErrorCollector ec, I18n i18n) {
+    for (int identifierIndex = 0; identifierIndex < userIds.size(); identifierIndex++) {
+      UserId userId = userIds.get(identifierIndex);
+      String userIdPath = path + ".userIds[" + identifierIndex + "]";
+      if (exists(userId.getDirectory()) && !exists(userId.getIdentifier())) {
+        ec.addFieldError(userIdPath + ".identifier", i18n.getText("validation.personnel"));
+      } else if (!exists(userId.getDirectory()) && exists(userId.getIdentifier())) {
+        ec.addFieldError(userIdPath + ".directory", i18n.getText("validation.directory"));
+      } else if (!exists(userId.getDirectory()) && !exists(userId.getIdentifier())) {
+        ec.addFieldError(userIdPath + ".identifier",
+            i18n.getText("validation.invalid", i18n.getText("eml.contact.identifier")));
+        ec.addFieldError(userIdPath + ".directory",
+            i18n.getText("validation.invalid", i18n.getText("eml.contact.directory")));
+      }
+    }
+  }
+
+  /**
+   * Validates one agent of the contacts form: name, identifiers, organisation/position/last name, addresses,
+   * positions, emails, phones and homepages. Homepages are normalised in place. Only field errors are added; the
+   * caller adds the action error for a missing last name, organisation and position once for all agents.
+   *
+   * @param agent agent to validate
+   * @param path  form path of the agent, e.g. eml.parties[0].agent, used for the field errors
+   * @return false if the agent has none of last name, organisation, position and first name, true otherwise (a first
+   *         name without a last name is reported as a missing last name instead)
+   */
+  private boolean validateAgent(Agent agent, String path, ErrorCollector ec, I18n i18n) {
+    boolean hasNameOrganisationOrPosition = true;
+
+    // firstName - optional. But if firstName exists, lastName have to exist
+    if (exists(agent.getFirstName()) && !exists(agent.getLastName())) {
+      ec.addFieldError(path + ".lastName", i18n.getText("validation.firstname.lastname"));
+    }
+
+    // directory and personnel id both required (if either is supplied)
+    validateUserIds(agent.getUserIds(), path, ec, i18n);
+
+    // At least one of organisation, position, or a lastName have to exist. Any of the three is enough, so each gets
+    // the same message rather than "X is required". A too short organisation is reported as too short (below), and a
+    // first name already asks for the last name (above)
+    if (StringUtils.isBlank(agent.getOrganisation())
+        && !exists(agent.getLastName())
+        && (agent.getPosition().isEmpty() || !exists(agent.getPosition().get(0)))) {
+      if (!exists(agent.getFirstName())) {
+        hasNameOrganisationOrPosition = false;
+        String msg = i18n.getText("validation.lastname.organisation.position");
+        ec.addFieldError(path + ".lastName", msg);
+        ec.addFieldError(path + ".organisation", msg);
+        ec.addFieldError(path + ".position", msg);
+      }
+    }
+
+    if (StringUtils.isNotBlank(agent.getOrganisation()) && agent.getOrganisation().trim().length() < 2) {
+      ec.addFieldError(path + ".organisation",
+          i18n.getText("validation.short", i18n.getText("eml.contact.organisation"), "2"));
+    }
+
+    /* address(es) are optional. But if they exist, they should not be empty */
+    if (agent.getAddress() != null && agent.getAddress().getAddress() != null) {
+      for (int addressIndex = 0; addressIndex < agent.getAddress().getAddress().size(); addressIndex++) {
+        if (StringUtils.isBlank(agent.getAddress().getAddress().get(addressIndex))) {
+          ec.addFieldError(path + ".address.address[" + addressIndex + "]",
+              i18n.getText("validation.invalid", i18n.getText("eml.contact.address.address")));
+        }
+      }
+    }
+
+    /* position(s) are optional. But if they exist, they should not be empty */
+    for (int positionIndex = 0; positionIndex < agent.getPosition().size(); positionIndex++) {
+      if (StringUtils.isBlank(agent.getPosition().get(positionIndex))) {
+        ec.addFieldError(path + ".position[" + positionIndex + "]",
+            i18n.getText("validation.invalid", i18n.getText("eml.contact.position")));
+      }
+    }
+
+    /* email(s) are optional. But if they exist, they should be valid email addresses */
+    for (int emailIndex = 0; emailIndex < agent.getEmail().size(); emailIndex++) {
+      ValidationResult emailValidationResult = checkEmailValid(agent.getEmail().get(emailIndex));
+      if (!emailValidationResult.isValid()) {
+        // the reasons ("Missing domain") don't say it's about the email; the validation report lists them away from the field
+        String reasonKey = EMAIL_ERROR_TRANSLATIONS.get(emailValidationResult.getMessage());
+        String msg = reasonKey == null || "validation.email.invalid".equals(reasonKey)
+            ? i18n.getText("validation.email.invalid")
+            : i18n.getText("validation.email.invalid.reason", i18n.getText(reasonKey));
+        ec.addFieldError(path + ".email[" + emailIndex + "]", msg);
+      }
+    }
+
+    /* phone(s) are optional. But if they exist, should match the pattern */
+    for (int phoneIndex = 0; phoneIndex < agent.getPhone().size(); phoneIndex++) {
+      if (!isValidPhoneNumber(agent.getPhone().get(phoneIndex))) {
+        ec.addFieldError(path + ".phone[" + phoneIndex + "]",
+            i18n.getText("validation.invalid", i18n.getText("eml.contact.phone")));
+      }
+    }
+
+    /* homepage(s) are optional. But if they exist, they should be valid URLs */
+    for (int homepageIndex = 0; homepageIndex < agent.getHomepage().size(); homepageIndex++) {
+      String homepage = formatURL(agent.getHomepage().get(homepageIndex));
+      if (homepage == null) {
+        ec.addFieldError(path + ".homepage[" + homepageIndex + "]",
+            i18n.getText("validation.invalid", i18n.getText("eml.contact.homepage")));
+      } else {
+        agent.getHomepage().set(homepageIndex, homepage);
+      }
+    }
+
+    return hasNameOrganisationOrPosition;
+  }
+
+  /**
    * Determine if the Agent list is empty (there isn't a single non-empty agent). In other words, the user hasn't
    * entered any information for a single field yet.
    *
@@ -2045,25 +1456,42 @@ public class EmlValidator extends BaseValidator {
   }
 
   /**
-   * 1) Removes technical info from the error message (exception message, line and column number etc.)
-   * 2) Convert DocBook element names to HTML element names
+   * Validates a DocBook text field (description, purpose, introduction, getting started, acknowledgements) against
+   * the EML schema, by writing it into a minimal stub EML.
+   *
+   * @param value     DocBook value of the field
+   * @param setter    sets the value on the stub EML
+   * @param labelKey  i18n key of the field label, used in error messages
+   */
+  private void validateDocBook(String value, BiConsumer<Eml, String> setter, String labelKey, ErrorCollector ec,
+                               I18n i18n) {
+    try {
+      Eml stubValidationEml = getStubEml();
+      setter.accept(stubValidationEml, Optional.ofNullable(value).orElse(""));
+      String emlString = IptEmlWriter.writeEmlAsString(stubValidationEml);
+      emlProfileValidator.validate(emlString);
+    } catch (InvalidEmlException e) {
+      ec.addActionError(
+          i18n.getText(
+              "validation.invalid.ext",
+              i18n.getText(labelKey),
+              simplifyDocBookValidationErrorMessage(e.getMessage())));
+    } catch (Exception e) {
+      ec.addActionError(i18n.getText("validation.failed.see.logs", i18n.getText(labelKey)));
+      LOG.error("Failed to validate {}", labelKey, e);
+    }
+  }
+
+  /**
+   * Removes technical info from the error message (exception message, line and column number etc.).
+   * <p>
+   * Element names are kept as they are: they are the DocBook names used in the EML document. They used to be
+   * mapped to HTML names, which matched the HTML code view of the old editor.
    *
    * @param technicalMessage error message
-   * @return simplified and converted message
+   * @return simplified message
    */
   public static String simplifyDocBookValidationErrorMessage(String technicalMessage) {
-    // Remove the matched part of the message using the regex.
-    String simplifiedMessage = technicalMessage.replaceFirst(EML_VALIDATION_ERROR_PATTERN, "");
-
-    // Replace tags in the message
-    for (Map.Entry<String, String> entry : TAG_REPLACEMENTS.entrySet()) {
-      String originalTag = "'" + entry.getKey() + "'";
-      String replacementTag = "'" + entry.getValue() + "'";
-      simplifiedMessage = simplifiedMessage.replace(originalTag, replacementTag);
-      simplifiedMessage = simplifiedMessage.replace(entry.getKey(), entry.getValue());
-    }
-
-    // Return the simplified message
-    return simplifiedMessage.trim();
+    return technicalMessage.replaceFirst(EML_VALIDATION_ERROR_PATTERN, "").trim();
   }
 }

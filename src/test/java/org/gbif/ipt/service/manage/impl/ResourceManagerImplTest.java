@@ -33,8 +33,11 @@ import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.PhylogeneticTreeFile;
 import org.gbif.ipt.model.PropertyMapping;
+import org.gbif.ipt.model.RecordFilter;
 import org.gbif.ipt.model.Resource;
+import org.gbif.ipt.model.ResourceLoadFailure;
 import org.gbif.ipt.model.ResourceSummaryView;
+import org.gbif.ipt.model.Source;
 import org.gbif.ipt.model.SqlSource;
 import org.gbif.ipt.model.TextFileSource;
 import org.gbif.ipt.model.User;
@@ -43,12 +46,11 @@ import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.converter.ConceptTermConverter;
 import org.gbif.ipt.model.converter.DataPackageFieldConverter;
 import org.gbif.ipt.model.converter.DataPackageIdentifierConverter;
-import org.gbif.ipt.model.converter.ExtensionMappingConverter;
-import org.gbif.ipt.model.converter.TableSchemaNameConverter;
 import org.gbif.ipt.model.converter.ExtensionRowTypeConverter;
 import org.gbif.ipt.model.converter.JdbcInfoConverter;
 import org.gbif.ipt.model.converter.OrganisationKeyConverter;
 import org.gbif.ipt.model.converter.PasswordEncrypter;
+import org.gbif.ipt.model.converter.TableSchemaNameConverter;
 import org.gbif.ipt.model.converter.UserEmailConverter;
 import org.gbif.ipt.model.factory.ExtensionFactory;
 import org.gbif.ipt.model.factory.ThesaurusHandlingRule;
@@ -56,6 +58,7 @@ import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationMode;
 import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.ImportException;
+import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.InvalidFilenameException;
 import org.gbif.ipt.service.admin.DataPackageSchemaManager;
 import org.gbif.ipt.service.admin.ExtensionManager;
@@ -63,6 +66,8 @@ import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.admin.impl.ExtensionsHolder;
+import org.gbif.ipt.service.admin.impl.RegistrationManagerImpl;
+import org.gbif.ipt.service.admin.impl.UserAccountManagerImpl;
 import org.gbif.ipt.service.admin.impl.VocabulariesManagerImpl;
 import org.gbif.ipt.service.manage.MetadataReader;
 import org.gbif.ipt.service.manage.PhylogeneticTreeManager;
@@ -88,10 +93,13 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.nio.file.Files;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -107,21 +115,28 @@ import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.AssertionFailureBuilder;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.junit.jupiter.api.io.TempDir;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class ResourceManagerImplTest extends IptBaseTest {
@@ -250,7 +265,6 @@ public class ResourceManagerImplTest extends IptBaseTest {
     ResourceConvertersManager mockResourceConvertersManager = new ResourceConvertersManager(
         mockEmailConverter,
         mockOrganisationKeyConverter,
-        mock(ExtensionMappingConverter.class),
         extensionRowTypeConverter,
         conceptTermConverter,
         mock(DataPackageIdentifierConverter.class),
@@ -541,6 +555,45 @@ public class ResourceManagerImplTest extends IptBaseTest {
   }
 
   /**
+   * A plain data file is imported like a gzipped one, as an archive of just that file.
+   */
+  @Test
+  public void testCreateFromSinglePlainDataFile() throws Exception {
+    ResourceManager resourceManager = getResourceManagerImpl();
+
+    // the uploaded file, named like a temporary upload file: shortname + random number + uploaded name
+    File tmpDir = FileUtils.createTempDir();
+    File plain = CompressionUtil.ungzipFile(tmpDir, FileUtils.getClasspathFile("resources/occurrence2.txt.gz"), false).get(0);
+    File uploaded = new File(tmpDir, "res-single-txt-1234occurrence2.txt");
+    assertTrue(plain.renameTo(uploaded));
+
+    TextFileSource fileSource = new TextFileSource();
+    fileSource.setFile(uploaded);
+    fileSource.setRows(16);
+    fileSource.setIgnoreHeaderLines(1);
+    fileSource.setEncoding("UTF-8");
+    fileSource.setFieldsTerminatedByEscaped("/t");
+    fileSource.setName("occurrence2");
+    when(mockSourceManager.add(any(Resource.class), any(File.class), anyString())).thenReturn(fileSource);
+
+    resourceManager.create("res-single-txt", null, uploaded, creator, baseAction);
+
+    Resource res = resourceManager.get("res-single-txt");
+    assertEquals("res-single-txt", res.getShortname());
+    assertEquals(1, res.getMappings().size());
+    // the source is named as the file was uploaded, not after the temporary file
+    verify(mockSourceManager).add(any(Resource.class), argThat((File f) -> f.getName().equals("occurrence2.txt")), anyString());
+  }
+
+  @Test
+  public void testUploadedName() {
+    assertEquals("occurrence.txt", ResourceManagerImpl.uploadedName("res1", new File("res1-123456occurrence.txt")));
+    assertEquals("occurrence.txt", ResourceManagerImpl.uploadedName("res1", new File("res1987occurrence.txt")));
+    // not a temporary upload file
+    assertEquals("occurrence.txt", ResourceManagerImpl.uploadedName("res1", new File("occurrence.txt")));
+  }
+
+  /**
    * test resource creation from a single DwC-A gzipped file.
    */
   @Test
@@ -710,6 +763,25 @@ public class ResourceManagerImplTest extends IptBaseTest {
     // create a new resource.
     assertThrows(ImportException.class,
         () -> resourceManager.create("res1", null, zippedResourceFolder, creator, baseAction));
+    // the copy of the rejected folder is removed, else it would be loaded as a resource on the next start
+    assertFalse(new File(resourceDir, "res1").exists());
+  }
+
+  /**
+   * test resource creation from a zipped resource folder whose data package type isn't installed.
+   */
+  @Test
+  public void testCreateFromZippedFileNonInstalledDataPackageType() throws Exception {
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource_nonexistent_dp.xml");
+    when(mockedDataDir.resourceFile(anyString())).thenReturn(resourceXML);
+    when(mockedDataDir.dataFile(DataDir.RESOURCES_DIR)).thenReturn(resourceDir);
+    ResourceManager resourceManager = getResourceManagerImpl();
+    File zippedResourceFolder = FileUtils.getClasspathFile("resources/res1.zip");
+
+    assertThrows(ImportException.class,
+        () -> resourceManager.create("res1", null, zippedResourceFolder, creator, baseAction));
+    assertFalse(new File(resourceDir, "res1").exists());
+    assertNull(resourceManager.get("res1"));
   }
 
   /**
@@ -873,6 +945,69 @@ public class ResourceManagerImplTest extends IptBaseTest {
   }
 
   /**
+   * Test resource creation from a zipped occurrence DwC-A with an Image extension, which doesn't define occurrenceID.
+   * The core ID term must not be added to the extension mapping: it couldn't be read back on load (#3379).
+   */
+  @Test
+  public void testCoreIdTermNotAddedToExtensionWithoutIt() throws Exception {
+    ResourceManager resourceManager = getResourceManagerImpl();
+
+    File tmpDir = FileUtils.createTempDir();
+    File occurrenceFile = new File(tmpDir, "occurrence.txt");
+    Files.writeString(occurrenceFile.toPath(),
+        "id\toccurrenceID\tbasisOfRecord\no1\to1\tHumanObservation\n");
+    File imageFile = new File(tmpDir, "image.txt");
+    Files.writeString(imageFile.toPath(),
+        "coreid\tidentifier\no1\thttps://example.org/1.jpg\n");
+    String meta = """
+        <archive xmlns="http://rs.tdwg.org/dwc/text/">
+          <core encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" \
+        ignoreHeaderLines="1" rowType="http://rs.tdwg.org/dwc/terms/Occurrence">
+            <files><location>occurrence.txt</location></files>
+            <id index="0"/>
+            <field index="1" term="http://rs.tdwg.org/dwc/terms/occurrenceID"/>
+            <field index="2" term="http://rs.tdwg.org/dwc/terms/basisOfRecord"/>
+          </core>
+          <extension encoding="UTF-8" linesTerminatedBy="\\n" fieldsTerminatedBy="\\t" fieldsEnclosedBy="" \
+        ignoreHeaderLines="1" rowType="http://rs.gbif.org/terms/1.0/Image">
+            <files><location>image.txt</location></files>
+            <coreid index="0"/>
+            <field index="1" term="http://purl.org/dc/terms/identifier"/>
+          </extension>
+        </archive>
+        """;
+    File dwca = new File(FileUtils.createTempDir(), "dwca-image.zip");
+    try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(dwca))) {
+      for (File f : new File[] {occurrenceFile, imageFile}) {
+        zip.putNextEntry(new ZipEntry(f.getName()));
+        zip.write(Files.readAllBytes(f.toPath()));
+        zip.closeEntry();
+      }
+      zip.putNextEntry(new ZipEntry("meta.xml"));
+      zip.write(meta.getBytes(StandardCharsets.UTF_8));
+      zip.closeEntry();
+    }
+
+    TextFileSource occurrenceSource = new TextFileSource();
+    occurrenceSource.setFile(occurrenceFile);
+    occurrenceSource.setName("occurrence.txt");
+    TextFileSource imageSource = new TextFileSource();
+    imageSource.setFile(imageFile);
+    imageSource.setName("image.txt");
+    when(mockSourceManager.add(any(Resource.class), any(File.class), anyString()))
+        .thenReturn(occurrenceSource)
+        .thenReturn(imageSource);
+
+    Resource resource = resourceManager.create("res-image", null, dwca, creator, baseAction);
+
+    ExtensionMapping imageMapping = resource.getMapping("http://rs.gbif.org/terms/1.0/Image", 0);
+    assertNotNull(imageMapping);
+    assertNull(imageMapping.getField(Constants.DWC_OCCURRENCE_ID));
+    assertEquals(1, imageMapping.getFields().size());
+    assertEquals(Integer.valueOf(0), imageMapping.getIdColumn());
+  }
+
+  /**
    * test resource creation from a file, but filename presumed to contain an illegal non-alphanumeric character
    */
   @Test
@@ -938,7 +1073,273 @@ public class ResourceManagerImplTest extends IptBaseTest {
   }
 
   /**
-   * Test resource retrieval from the resource.xml file. The loadFromDir method is responsible for this retrieval.
+   * Checks that an existing data directory still loads with XStream's type allowlist ({@code XStreamSecurity}).
+   * Skipped unless a data directory is given, e.g.:
+   * <pre>
+   * mvn test -Dtest='ResourceManagerImplTest#scanDataDirForForbiddenTypes' -Dipt.scanDataDir=/path/to/datadir
+   * </pre>
+   * Reads resources/{@literal *}/resource.xml, resources/{@literal *}/inferredMetadata*.xml, config/users.xml and
+   * config/registration*.xml with the IPT's own XStream instances. Read only: nothing is saved or migrated.
+   * Fails listing each file whose XML names a class outside the allowlist. Other read errors, e.g. a resource
+   * mapped to an extension that isn't installed here, are only reported.
+   */
+  @Test
+  @EnabledIfSystemProperty(named = "ipt.scanDataDir", matches = ".+")
+  public void scanDataDirForForbiddenTypes() throws Exception {
+    File dataDirRoot = new File(System.getProperty("ipt.scanDataDir"));
+    assertTrue(new File(dataDirRoot, "resources").isDirectory(), "Not an IPT data directory: " + dataDirRoot);
+
+    com.thoughtworks.xstream.XStream resourceXStream = resourceXStream();
+    com.thoughtworks.xstream.XStream usersXStream = xstreamField(
+        new UserAccountManagerImpl(mockAppConfig, mockedDataDir, mock(org.gbif.ipt.utils.PBEEncrypt.class)), "xstream");
+    RegistrationManagerImpl registrationManager = new RegistrationManagerImpl(mockAppConfig, mockedDataDir,
+        mock(org.gbif.ipt.service.registry.RegistryManager.class), mock(PasswordEncrypter.class));
+    com.thoughtworks.xstream.XStream registrationV1XStream = xstreamField(registrationManager, "xstreamV1");
+    com.thoughtworks.xstream.XStream registrationV2XStream = xstreamField(registrationManager, "xstreamV2");
+
+    List<String> forbidden = new java.util.ArrayList<>();
+    List<String> otherErrors = new java.util.ArrayList<>();
+    int read = 0;
+
+    File[] resourceDirs = new File(dataDirRoot, "resources").listFiles(File::isDirectory);
+    for (File resourceDir : resourceDirs == null ? new File[0] : resourceDirs) {
+      File[] files = resourceDir.listFiles((d, n) -> n.equals(DataDir.PERSISTENCE_FILENAME)
+          || (n.startsWith("inferredMetadata") && n.endsWith(".xml")));
+      for (File file : files == null ? new File[0] : files) {
+        read++;
+        scanFile(file, forbidden, otherErrors, () -> {
+          try (InputStream in = new java.io.FileInputStream(file)) {
+            resourceXStream.fromXML(in);
+          }
+        });
+      }
+    }
+
+    Map<String, com.thoughtworks.xstream.XStream> configFiles = new LinkedHashMap<>();
+    configFiles.put(UserAccountManagerImpl.PERSISTENCE_FILE, usersXStream);
+    configFiles.put(RegistrationManagerImpl.PERSISTENCE_FILE_V1, registrationV1XStream);
+    configFiles.put(RegistrationManagerImpl.PERSISTENCE_FILE_V2, registrationV2XStream);
+    for (Map.Entry<String, com.thoughtworks.xstream.XStream> entry : configFiles.entrySet()) {
+      File file = new File(new File(dataDirRoot, "config"), entry.getKey());
+      if (!file.exists()) {
+        continue;
+      }
+      read++;
+      scanFile(file, forbidden, otherErrors, () -> {
+        // these files hold a stream of objects, read the same way as UserAccountManagerImpl/RegistrationManagerImpl
+        try (java.io.ObjectInputStream in = entry.getValue().createObjectInputStream(
+            org.gbif.ipt.utils.IptFileUtils.getUtf8Reader(file))) {
+          while (true) {
+            try {
+              in.readObject();
+            } catch (java.io.EOFException e) {
+              break;
+            }
+          }
+        }
+      });
+    }
+
+    System.out.println("Scanned " + read + " files in " + dataDirRoot);
+    otherErrors.forEach(e -> System.out.println("NOT CHECKED (other read error): " + e));
+    forbidden.forEach(e -> System.out.println("FORBIDDEN: " + e));
+    assertTrue(read > 0, "No files found to scan in " + dataDirRoot);
+    assertTrue(forbidden.isEmpty(),
+        forbidden.size() + " file(s) name classes outside XStreamSecurity's allowlist:\n" + String.join("\n", forbidden));
+  }
+
+  private interface XmlRead {
+    void read() throws Exception;
+  }
+
+  private static void scanFile(File file, List<String> forbidden, List<String> otherErrors, XmlRead xmlRead) {
+    try {
+      xmlRead.read();
+    } catch (Throwable e) {
+      Throwable cause = e;
+      while (cause != null && !(cause instanceof com.thoughtworks.xstream.security.ForbiddenClassException)) {
+        cause = cause.getCause();
+      }
+      if (cause != null) {
+        forbidden.add(file + " -> " + cause.getMessage());
+      } else {
+        otherErrors.add(file + " -> " + e.getClass().getSimpleName() + ": "
+            + StringUtils.substringBefore(String.valueOf(e.getMessage()), "\n"));
+      }
+    }
+  }
+
+  /**
+   * resource.xml is written to a temporary file and moved into place: a save that fails while writing, e.g. on a value
+   * XStream can't convert, leaves the saved file as it was, and no temporary file behind.
+   */
+  @Test
+  public void testFailedSaveKeepsResourceXml(@TempDir java.nio.file.Path dir) throws Exception {
+    ResourceManagerImpl manager = getResourceManagerImpl();
+    File cfgFile = dir.resolve("res/resource.xml").toFile();
+    assertTrue(cfgFile.getParentFile().mkdirs());
+    Files.writeString(cfgFile.toPath(), "<resource/>");
+    Resource resource = new Resource();
+    resource.setShortname("res");
+    when(mockedDataDir.resourceFile(resource)).thenReturn(cfgFile);
+
+    // writes part of the file, then fails
+    ResourcePersister failing = mock(ResourcePersister.class);
+    org.mockito.Mockito.doAnswer(invocation -> {
+      ((java.io.Writer) invocation.getArgument(1)).write("<resource><half");
+      throw new com.thoughtworks.xstream.converters.ConversionException("No converter available");
+    }).when(failing).save(any(Resource.class), any(java.io.Writer.class));
+    java.lang.reflect.Field field = ResourceManagerImpl.class.getDeclaredField("resourcePersister");
+    field.setAccessible(true);
+    Object original = field.get(manager);
+    field.set(manager, failing);
+
+    assertThrows(InvalidConfigException.class, () -> manager.save(resource));
+    assertEquals("<resource/>", Files.readString(cfgFile.toPath()));
+    assertArrayEquals(new String[] {"resource.xml"}, cfgFile.getParentFile().list());
+
+    // and a save that works replaces it, again without a temporary file left
+    field.set(manager, original);
+    manager.save(resource);
+    assertTrue(Files.readString(cfgFile.toPath()).contains("<resource>"));
+    assertArrayEquals(new String[] {"resource.xml"}, cfgFile.getParentFile().list());
+  }
+
+  /**
+   * @return the XStream instance ResourceManagerImpl reads and writes resource.xml with (in its XStreamResourcePersister)
+   */
+  private com.thoughtworks.xstream.XStream resourceXStream() throws Exception {
+    java.lang.reflect.Field field = ResourceManagerImpl.class.getDeclaredField("resourcePersister");
+    field.setAccessible(true);
+    return xstreamField(field.get(getResourceManagerImpl()), "xstream");
+  }
+
+  private static com.thoughtworks.xstream.XStream xstreamField(Object manager, String fieldName) throws Exception {
+    java.lang.reflect.Field field = manager.getClass().getDeclaredField(fieldName);
+    field.setAccessible(true);
+    return (com.thoughtworks.xstream.XStream) field.get(manager);
+  }
+
+  /**
+   * A resource.xml naming a class outside XStream's allowlist must be refused, not instantiated. resource.xml can come
+   * from an uploaded "IPT Resource Folder".
+   */
+  @Test
+  public void testLoadFromDirRejectsForbiddenClass() throws Exception {
+    ResourceManagerImpl resourceManager = getResourceManagerImpl();
+
+    File resourceDir = new File(FileUtils.createTempDir(), "forbidden");
+    org.apache.commons.io.FileUtils.forceMkdir(resourceDir);
+    File resourceFile = new File(resourceDir, DataDir.PERSISTENCE_FILENAME);
+    when(mockedDataDir.resourceFile("forbidden")).thenReturn(resourceFile);
+    java.nio.file.Files.writeString(resourceFile.toPath(),
+        "<resource><managers class=\"java.util.HashSet\"><java.util.Random/></managers></resource>");
+
+    InvalidConfigException e = assertThrows(InvalidConfigException.class,
+        () -> resourceManager.loadFromDir(resourceFile.getParentFile(), creator));
+    // refused by XStream's allowlist (ForbiddenClassException's message is the class name); without the allowlist
+    // Random would be instantiated and loading would fail later with a ClassCastException instead
+    assertEquals("Cannot read resource configuration for forbidden: java.util.Random", e.getMessage());
+  }
+
+  /**
+   * Mappings are read by ExtensionMappingConverter, which must apply the same allowlist as the rest of resource.xml.
+   */
+  @Test
+  public void testLoadFromDirRejectsForbiddenClassInMapping() throws Exception {
+    ResourceManagerImpl resourceManager = getResourceManagerImpl();
+
+    File resourceDir = new File(FileUtils.createTempDir(), "forbiddenmapping");
+    org.apache.commons.io.FileUtils.forceMkdir(resourceDir);
+    File resourceFile = new File(resourceDir, DataDir.PERSISTENCE_FILENAME);
+    when(mockedDataDir.resourceFile("forbiddenmapping")).thenReturn(resourceFile);
+    java.nio.file.Files.writeString(resourceFile.toPath(),
+        "<resource><mappings><mapping><filter class=\"java.util.Random\"/></mapping></mappings></resource>");
+
+    InvalidConfigException e = assertThrows(InvalidConfigException.class,
+        () -> resourceManager.loadFromDir(resourceFile.getParentFile(), creator));
+    assertEquals("Cannot read resource configuration for forbiddenmapping: java.util.Random", e.getMessage());
+  }
+
+  /**
+   * Mappings are written with fully qualified class names, as by IPT 3.2.0 to 3.3.7, so IPT 3.3.7 can still read them
+   * after a downgrade, and are read back.
+   */
+  @Test
+  public void testMappingXml() throws Exception {
+    com.thoughtworks.xstream.XStream xstream = resourceXStream();
+    String xml = xstream.toXML(resourceWithMapping());
+
+    assertTrue(xml.contains("<source class=\"org.gbif.ipt.model.SqlSource\""), xml);
+    assertTrue(xml.contains("<fields class=\"java.util.LinkedHashSet\""), xml);
+
+    Resource copy = (Resource) xstream.fromXML(xml);
+    ExtensionMapping mapping = copy.getMappings().get(0);
+    assertSame(copy.getSources().get(0), mapping.getSource());
+    assertInstanceOf(LinkedHashSet.class, mapping.getFields());
+    assertEquals(2, mapping.getIdColumn());
+    assertEquals("x", mapping.getFilter().getParam());
+  }
+
+  /**
+   * Mappings written with aliases, by IPT 3.1 and earlier, are still read.
+   */
+  @Test
+  public void testMappingXmlWithAliases() throws Exception {
+    com.thoughtworks.xstream.XStream xstream = resourceXStream();
+    String xml = xstream.toXML(resourceWithMapping())
+        .replace("<source class=\"org.gbif.ipt.model.SqlSource\"", "<source class=\"sqlsource\"")
+        .replace("<fields class=\"java.util.LinkedHashSet\"", "<fields class=\"sorted-set\"");
+
+    Resource copy = (Resource) xstream.fromXML(xml);
+    ExtensionMapping mapping = copy.getMappings().get(0);
+    assertSame(copy.getSources().get(0), mapping.getSource());
+    // sorted-set is TreeSet, which SafeTreeSetConverter reads into a LinkedHashSet
+    assertInstanceOf(LinkedHashSet.class, mapping.getFields());
+  }
+
+  /**
+   * A resource.xml saved by an older IPT version lacks the collections added since, e.g. dataPackageMappings (IPT 3.0)
+   * and publicationFailureEmails (IPT 3.3.3). They are read as empty, not null, so e.g. a source can be deleted.
+   */
+  @Test
+  public void testReadResourceWithoutNewerCollections() throws Exception {
+    com.thoughtworks.xstream.XStream xstream = resourceXStream();
+    String xml = java.nio.file.Files.readString(FileUtils.getClasspathFile("resources/res1/resource.xml").toPath());
+    assertFalse(xml.contains("dataPackageMappings"));
+    assertFalse(xml.contains("publicationFailureEmails"));
+
+    Resource resource = (Resource) xstream.fromXML(xml);
+    assertNotNull(resource.getPublicationFailureEmails());
+    assertTrue(resource.getPublicationFailureEmails().isEmpty());
+
+    Source source = resource.getSources().get(0);
+    assertTrue(resource.deleteSource(source));
+    assertTrue(resource.getSources().isEmpty());
+  }
+
+  private static Resource resourceWithMapping() throws Exception {
+    Resource resource = new Resource();
+    resource.setShortname("mappings");
+    SqlSource source = new SqlSource();
+    source.setName("db");
+    source.setResource(resource);
+    resource.addSource(source, true);
+
+    ExtensionMapping mapping = new ExtensionMapping();
+    mapping.setSource(source);
+    mapping.setFields(new LinkedHashSet<>());
+    mapping.setIdColumn(2);
+    RecordFilter filter = new RecordFilter();
+    filter.setColumn(3);
+    filter.setParam("x");
+    mapping.setFilter(filter);
+    resource.setMappings(new ArrayList<>(List.of(mapping)));
+    return resource;
+  }
+
+  /**
+   * Test resource retrieval from resource.xml file. The loadFromDir method is responsible for this retrieval.
    */
   @Test
   public void testLoadFromDir() throws Exception {
@@ -969,7 +1370,6 @@ public class ResourceManagerImplTest extends IptBaseTest {
 
     // other params
     source.setEncoding("UTF-8");
-    source.setDateFormat("YYYY-MM-DD");
     source.setReadable(true);
 
     // rdbms param
@@ -1040,7 +1440,6 @@ public class ResourceManagerImplTest extends IptBaseTest {
     assertEquals("SELECT * FROM occurrence_record where datasetID=1", persistedSource.getSql());
     assertEquals("com.mysql.cj.jdbc.Driver", persistedSource.getJdbcDriver());
     assertEquals("UTF-8", persistedSource.getEncoding());
-    assertEquals("YYYY-MM-DD", persistedSource.getDateFormat());
     assertTrue(persistedSource.isReadable());
 
   }
@@ -1221,7 +1620,7 @@ public class ResourceManagerImplTest extends IptBaseTest {
     ResourceManagerImpl resourceManager = getResourceManagerImpl();
 
     // create a new resource.
-    Resource resource = resourceManager.create(RESOURCE_SHORTNAME, null, copiedEmlXML, creator, baseAction);
+    Resource resource = resourceManager.create(RESOURCE_SHORTNAME, null, emlXML, creator, baseAction);
     resource.setMetadataVersion(BigDecimal.valueOf(3.0));
     return resource;
   }
@@ -1526,5 +1925,100 @@ public class ResourceManagerImplTest extends IptBaseTest {
     Set<String> mySet = new HashSet<>(Arrays.asList(fileNames));
     assertTrue(mySet.contains("res1"), "res1");
     assertTrue(mySet.contains("res5"), "res5");
+  }
+
+  /**
+   * A resource that fails to load is listed with the reason, and doesn't stop the others from loading.
+   */
+  @SuppressWarnings("ResultOfMethodCallIgnored")
+  @Test
+  public void testLoadRecordsFailures() throws Exception {
+    ResourceManagerImpl manager = spy(getResourceManagerImpl());
+    File resourceDirectory = FileUtils.createTempDir();
+
+    // valid resource
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource.xml");
+    when(mockedDataDir.resourceFile(anyString())).thenReturn(resourceXML);
+    doReturn(new ResourceSummaryView()).when(manager).toResourceSummaryViewReconstructed(any());
+    File res1 = new File(resourceDirectory, "res1");
+    res1.mkdir();
+    new File(res1, "resource.xml").createNewFile();
+
+    // broken resource: its resource.xml can't be read
+    File broken = new File(resourceDirectory, "broken");
+    broken.mkdir();
+    new File(broken, "eml.xml").createNewFile();
+    File missingXML = new File(broken, "resource.xml");
+    when(mockedDataDir.resourceFile("broken")).thenReturn(missingXML);
+
+    assertEquals(1, manager.load(resourceDirectory, creator));
+    assertNotNull(manager.get("res1"));
+    assertNull(manager.get("broken"));
+
+    List<ResourceLoadFailure> failures = manager.listLoadFailures();
+    assertEquals(1, failures.size());
+    assertEquals("broken", failures.get(0).getShortname());
+    assertTrue(failures.get(0).getReason().contains("resource.xml"), failures.get(0).getReason());
+    assertNotNull(failures.get(0).getFailedAt());
+
+    // the next load starts over
+    org.apache.commons.io.FileUtils.deleteDirectory(broken);
+    manager.load(resourceDirectory, creator);
+    assertTrue(manager.listLoadFailures().isEmpty());
+  }
+
+  /**
+   * A resource that failed to load can be loaded again once it's fixed, other shortnames are refused.
+   */
+  @SuppressWarnings("ResultOfMethodCallIgnored")
+  @Test
+  public void testRetryLoad() throws Exception {
+    ResourceManagerImpl manager = spy(getResourceManagerImpl());
+    File resourceDirectory = FileUtils.createTempDir();
+    when(mockedDataDir.dataFile(DataDir.RESOURCES_DIR)).thenReturn(resourceDirectory);
+    doReturn(new ResourceSummaryView()).when(manager).toResourceSummaryViewReconstructed(any());
+    File validXML = FileUtils.getClasspathFile("resources/res1/resource.xml");
+    when(mockedDataDir.resourceFile(anyString())).thenReturn(validXML);
+
+    File res1 = new File(resourceDirectory, "res1");
+    res1.mkdir();
+    new File(res1, "resource.xml").createNewFile();
+    File broken = new File(resourceDirectory, "broken");
+    broken.mkdir();
+    File brokenXML = new File(broken, "resource.xml");
+    Files.writeString(brokenXML.toPath(), "<resource><broken");
+    when(mockedDataDir.resourceFile("broken")).thenReturn(brokenXML);
+
+    manager.load(resourceDirectory, creator);
+    assertEquals(1, manager.listLoadFailures().size());
+
+    // only resources that failed to load
+    assertThrows(IllegalArgumentException.class, () -> manager.retryLoad("res1", creator));
+    assertThrows(IllegalArgumentException.class, () -> manager.retryLoad("../res1", creator));
+    assertThrows(IllegalArgumentException.class, () -> manager.retryLoad(null, creator));
+
+    // still broken: stays in the list
+    assertThrows(InvalidConfigException.class, () -> manager.retryLoad("broken", creator));
+    assertEquals(1, manager.listLoadFailures().size());
+    assertNull(manager.get("broken"));
+
+    // fixed
+    when(mockedDataDir.resourceFile("broken")).thenReturn(validXML);
+    Resource loaded = manager.retryLoad("broken", creator);
+    assertEquals("broken", loaded.getShortname());
+    assertSame(loaded, manager.get("broken"));
+    assertTrue(manager.listLoadFailures().isEmpty());
+
+    org.apache.commons.io.FileUtils.deleteDirectory(resourceDirectory);
+  }
+
+  @Test
+  public void testFailureReason() {
+    Exception root = new IllegalStateException("first line\n---- Debugging information ----\nmore");
+    Exception wrapped = new InvalidConfigException(InvalidConfigException.TYPE.RESOURCE_CONFIG,
+        "Cannot read resource configuration for x: " + root.getMessage(), root);
+    assertEquals("first line", ResourceManagerImpl.failureReason(wrapped));
+    assertEquals("NullPointerException", ResourceManagerImpl.failureReason(new NullPointerException()));
+    assertEquals(500, ResourceManagerImpl.failureReason(new RuntimeException("a".repeat(600))).length());
   }
 }

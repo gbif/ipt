@@ -24,6 +24,7 @@ import org.gbif.ipt.service.admin.DataPackageSchemaManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.ResourceDataTableViewManager;
 import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.service.manage.ResourcePublicationManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 
 import java.util.ArrayList;
@@ -81,6 +82,8 @@ class ResourceDataTableViewManagerImplTest {
   private SimpleTextProvider textProvider;
   @Mock
   private ResourceManager resourceManager;
+  @Mock
+  private ResourcePublicationManager resourcePublicationManager;
 
   private ResourceDataTableViewManager manager;
 
@@ -106,7 +109,8 @@ class ResourceDataTableViewManagerImplTest {
         resourceManager,
         vocabManager,
         schemaManager,
-        textProvider);
+        textProvider,
+        resourcePublicationManager);
   }
 
   private static ResourceSummaryView resource(String shortname) {
@@ -423,6 +427,23 @@ class ResourceDataTableViewManagerImplTest {
 
     String badge = result.getData().get(0).get(COL_CORE_TYPE_BADGE);
     assertTrue(badge.contains("my-schema"), "expected badge to fall back to schema name, was: " + badge);
+  }
+
+  @Test
+  void namesDataPackageSchemasAsOnResourceOverview() throws Exception {
+    ResourceSummaryView dwcDpResource = resource("dwc-dp-res");
+    dwcDpResource.setCoreType("dwc-dp");
+    seed(dwcDpResource);
+
+    when(schemaManager.list()).thenReturn(List.of(
+        DataPackageSchema.builder().name("dwc-dp").shortTitle("dwc-dp").build()));
+    when(textProvider.getText(any(Locale.class), eq("portal.resource.type.dwc-dp"), anyString(), anyList()))
+        .thenReturn("Darwin Core DP");
+
+    DatatableResult result = manager.listPublishedPublicResourceSummaries(request());
+
+    String badge = result.getData().get(0).get(COL_CORE_TYPE_BADGE);
+    assertTrue(badge.contains(">Darwin Core DP<"), "expected badge to contain the translated name, was: " + badge);
   }
 
   @Test

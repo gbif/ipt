@@ -18,7 +18,10 @@ import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.config.JdbcSupport;
+import org.gbif.ipt.model.ExcelFileSource;
 import org.gbif.ipt.model.Source;
+import org.gbif.ipt.model.SourceFileProblem;
+import org.gbif.ipt.model.SourceWithHeader;
 import org.gbif.ipt.model.SqlSource;
 import org.gbif.ipt.model.TextFileSource;
 import org.gbif.ipt.model.UrlSource;
@@ -28,6 +31,7 @@ import org.gbif.ipt.service.InvalidFilenameException;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.SourceManager;
+import org.gbif.ipt.struts2.RequirePost;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.utils.URLUtils;
 import org.gbif.utils.file.CompressionUtil;
@@ -36,15 +40,21 @@ import org.gbif.utils.file.CompressionUtil.UnsupportedCompressionType;
 import jakarta.activation.MimeTypeParseException;
 import jakarta.inject.Inject;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.Serial;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.Set;
 
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -65,6 +75,28 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
 
   private static final Logger LOG = LogManager.getLogger(SourceAction.class);
 
+  /**
+   * The source.*, fileSource.* and sqlSource.* parameters the source form submits. The source is the resource's live
+   * source, so any other parameter, e.g. source.readable, source.columns or sqlSource.password, is refused.
+   */
+  private static final Set<String> SOURCE_PARAMETERS = Set.of(
+      "source.name",
+      "source.encoding",
+      "source.ignoreHeaderLines",
+      "source.fieldsTerminatedByEscaped",
+      "source.fieldsEnclosedByEscaped",
+      "source.multiValueFieldsDelimitedBy",
+      "source.sheetIdx",
+      "fileSource.fieldsTerminatedByEscaped",
+      "fileSource.fieldsEnclosedByEscaped",
+      "sqlSource.host",
+      "sqlSource.database",
+      "sqlSource.username",
+      "sqlSource.sql");
+
+  // a GET request (the source page and its preview) only selects the source
+  private static final Set<String> GET_PARAMETERS = Set.of(Constants.REQ_PARAM_RESOURCE, "id");
+
   private static final Tika TIKA = new Tika();
 
   private SourceManager sourceManager;
@@ -83,9 +115,15 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   // URL
   private String url;
   private String sourceName;
+  // whether to add a source for each data file when the URL is a zip archive
+  private boolean eachArchiveFile = false;
   // file upload
   private List<UploadedFile> uploadedFiles = new ArrayList<>();
   private boolean analyze = false;
+  // how a text file source was read before the form changed it, see #readingSettings
+  private List<Object> originalReadingSettings;
+  // the column names of a mapped SQL source before the form changed its query, see #alertMovedColumns
+  private List<String> originalSqlColumns = List.of();
   // preview
   @Getter
   private List<String> columns;
@@ -111,6 +149,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     this.dataDir = dataDir;
   }
 
+  @RequirePost
   public String add() throws IOException {
     if (UiSourceType.SOURCE_URL.value.equals(sourceType)) {
       return addUrlSource();
@@ -148,7 +187,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       // check not found
       if (responseCode == 404) {
         LOG.error("Can't read URL {} : Not Found", url);
-        addActionError(getText("manage.source.url.notFound", new String[]{url}));
+        addActionError(getAlertText("manage.source.url.notFound", url));
         return ERROR;
       }
 
@@ -164,14 +203,14 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
 
         // check a mime type
         if (!URLUtils.VALID_CONTENT_TYPES.contains(contentType)) {
-          LOG.error("Not allowed content type: {}", contentType);
-          addActionError(getText("manage.source.url.invalidExtension", new String[]{url, extension}));
+          LOG.info("Not allowed content type: {}", contentType);
+          addActionError(getAlertText("manage.source.url.invalidExtension", url, extension));
           return ERROR;
         }
       }
     } catch (IOException | MimeTypeParseException e) {
-      LOG.error("Failed to create a URL source: {}", e.getMessage());
-      addActionError(getText("manage.source.url.invalid", new String[]{url}));
+      LOG.info("Failed to create a URL source from {}: {}", url, e.getMessage());
+      addActionError(getAlertText("manage.source.url.invalid", url));
       return ERROR;
     }
 
@@ -198,6 +237,13 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       String contentType = StringUtils.defaultString(upload.getContentType()).toLowerCase();
       String originalName = StringUtils.trimToNull(upload.getOriginalName());
 
+      // before the compression check: office documents are zip containers too
+      if (isUnsupportedFormat(content, originalName)) {
+        addErrorHeader("manage.source.unsupportedFormat");
+        addActionError(getText("manage.source.unsupportedFormat"));
+        return ERROR;
+      }
+
       // uploaded a new file. Is it compressed?
       // application/zip, application/x-gzip
       if (isCompressed(content, contentType, originalName)) {
@@ -209,7 +255,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
               : null;
 
           List<File> files = CompressionUtil.decompressFile(tmpDir, content, unzippedFileName);
-          addActionMessage(getText("manage.source.compressed.files", new String[]{String.valueOf(files.size())}));
+          addActionMessage(getAlertText("manage.source.compressed.files", String.valueOf(files.size())));
 
           // import each file from the archive
           for (File f : files) {
@@ -226,7 +272,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
         } catch (IOException e) {
           LOG.error(e);
           addErrorHeader("manage.source.filesystem.error");
-          addActionError(getText("manage.source.filesystem.error", new String[]{e.getMessage()}));
+          addActionError(getAlertText("manage.source.filesystem.error", e.getMessage()));
           return ERROR;
         } catch (UnsupportedCompressionType e) {
           LOG.error(e);
@@ -239,7 +285,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
           addActionError(getText("manage.source.invalidFileName.archive"));
           return ERROR;
         } catch (Exception e) {
-          LOG.error(e);
+          LOG.error("Unexpected exception while uploading {}", originalName, e);
           addErrorHeader("manage.source.upload.unexpectedException");
           addActionError(getText("manage.source.upload.unexpectedException"));
           return ERROR;
@@ -257,7 +303,7 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
           addActionError(getText("manage.source.invalidFileName"));
           return ERROR;
         } catch (Exception e) {
-          LOG.error(e);
+          LOG.error("Unexpected exception while uploading {}", originalName, e);
           addErrorHeader("manage.source.upload.unexpectedException");
           addActionError(getText("manage.source.upload.unexpectedException"));
           return ERROR;
@@ -266,21 +312,36 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     }
 
     if (createdSourceNames.isEmpty()) {
-      addErrorHeader("manage.source.upload.unexpectedException");
-      addActionError(getText("manage.source.upload.unexpectedException"));
+      // a file that couldn't be added has already said why
+      if (!hasActionErrors()) {
+        addErrorHeader("manage.source.upload.unexpectedException");
+        addActionError(getText("manage.source.upload.unexpectedException"));
+      }
       return ERROR;
     }
 
     if (createdSourceNames.size() == 1) {
-      addActionMessage(getText("manage.overview.source.created", new String[]{createdSourceNames.get(0)}));
+      addActionMessage(getAlertText("manage.overview.source.created", createdSourceNames.get(0)));
     } else {
-      addActionMessage(getText("manage.overview.sources.created", new String[]{String.join(", ", createdSourceNames)}));
+      addActionMessage(getAlertText("manage.overview.sources.created", String.join(", ", createdSourceNames)));
     }
 
     return SUCCESS;
   }
 
   private boolean isCompressed(File content, String contentType, String originalName) {
+    // Office Open XML formats (.xlsx, .xlsm, .docx, etc.) are zip containers,
+    // and Tika can misidentify minimally structured ones (e.g., produced by
+    // lightweight writer libraries lacking a theme part) as plain zip/gzip.
+    // Trust the extension for known spreadsheet formats before falling back
+    // to content sniffing.
+    if (originalName != null) {
+      String lower = originalName.toLowerCase();
+      if (lower.endsWith(".xlsx") || lower.endsWith(".xlsm") || lower.endsWith(".xls")) {
+        return false;
+      }
+    }
+
     boolean compressed;
     try {
       String realType = TIKA.detect(content);
@@ -305,6 +366,55 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     return false;
   }
 
+  /**
+   * Whether an uploaded file is in a format that can never be read as a source: XML, HTML, JSON, PDF, images, audio,
+   * video, and office documents other than Excel. Anything else, including files that aren't recognised, is tried as
+   * delimited text, so an unusual CSV is never refused.
+   */
+  static boolean isUnsupportedFormat(File content, String originalName) {
+    if (Strings.CI.equalsAny(FilenameUtils.getExtension(originalName), "xls", "xlsx")) {
+      return false;
+    }
+
+    String mediaType;
+    // the uploaded temp file has its own name, so the original one is passed for detection
+    try (InputStream in = new BufferedInputStream(Files.newInputStream(content.toPath()))) {
+      mediaType = TIKA.detect(in, originalName);
+    } catch (IOException e) {
+      LOG.warn("Failed to detect the format of uploaded file {}, trying it as a source", originalName, e);
+      return false;
+    }
+    boolean unsupported = isUnsupportedMediaType(mediaType);
+    if (unsupported) {
+      LOG.info("Refused uploaded file {} of type {}", originalName, mediaType);
+    }
+    return unsupported;
+  }
+
+  static boolean isUnsupportedMediaType(String mediaType) {
+    if (mediaType == null) {
+      return false;
+    }
+    String type = mediaType.toLowerCase();
+    return type.startsWith("image/")
+        || type.startsWith("audio/")
+        || type.startsWith("video/")
+        || type.equals("application/xml")
+        || type.equals("text/xml")
+        || type.endsWith("+xml")
+        || type.equals("text/html")
+        || type.equals("application/json")
+        || type.endsWith("+json")
+        || type.equals("application/pdf")
+        || type.equals("application/rtf")
+        || type.equals("application/msword")
+        || type.equals("application/vnd.ms-powerpoint")
+        || type.startsWith("application/vnd.openxmlformats-officedocument.wordprocessingml")
+        || type.startsWith("application/vnd.openxmlformats-officedocument.presentationml")
+        || type.startsWith("application/vnd.oasis.opendocument.")
+        || type.startsWith("application/vnd.apple.");
+  }
+
   private boolean isXmlFile(File f) {
     return f.getName().toLowerCase().endsWith(".xml");
   }
@@ -312,6 +422,10 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   private String addDataFileAndReturnSourceName(File f, String filename) throws InvalidFilenameException {
     Source existingSource = resource.getSource(filename);
     boolean replaced = existingSource != null;
+    // read before the new file overwrites the old one
+    List<String> originalColumns = replaced && resource.hasMappedSource(existingSource) && hasHeaderRow(existingSource)
+      ? sourceManager.columns(existingSource)
+      : List.of();
 
     try {
       source = sourceManager.add(resource, f, filename);
@@ -322,24 +436,36 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       id = source.getName();
 
       if (replaced) {
-        addActionMessage(getText("manage.source.replaced.existing", new String[]{source.getName()}));
-        alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(), existingSource.getColumns());
+        addActionMessage(getAlertText("manage.source.replaced.existing", source.getName()));
+        // moved or missing mapped columns say more than a different number of columns
+        if (!alertMovedColumns(originalColumns, sourceManager.columns(source))) {
+          alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(),
+            existingSource.getColumns());
+        }
       } else {
-        addActionMessage(getText("manage.source.added.new", new String[]{source.getName()}));
+        addActionMessage(getAlertText("manage.source.added.new", source.getName()));
       }
+      alertEmbeddedLineBreaksRemoved(source);
+      alertProblems(source);
 
       return source.getName();
 
     } catch (ImportException e) {
       LOG.error("Cannot add source {}: {}", filename, e.getMessage(), e);
-      addActionError(getText("manage.source.cannot.add", new String[]{filename, e.getMessage()}));
+      // the header is shown as plain text (overview.ftl), the alert as HTML
+      setErrorHeaderMessage(getText("manage.source.cannot.add", new String[]{filename, e.getMessage()}));
+      addActionError(getAlertText("manage.source.cannot.add", filename, e.getMessage()));
       return null;
     }
   }
 
   private void addErrorHeader(String value) {
+    setErrorHeaderMessage(getText(value));
+  }
+
+  private void setErrorHeaderMessage(String message) {
     HttpServletResponse response = ServletActionContext.getResponse();
-    response.setHeader("X-Error-Message", getText(value));
+    response.setHeader("X-Error-Message", message);
   }
 
   private String addSqlSource() {
@@ -374,30 +500,135 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     boolean replaced = existingSource != null;
 
     try {
-      source = sourceManager.add(resource, url, sourceName);
+      source = sourceManager.add(resource, url, sourceName, eachArchiveFile);
       resource.setSourcesModified(new Date());
       saveResource();
       id = source.getName();
 
       if (replaced) {
-        addActionMessage(getText("manage.source.replaced.existing", new String[] {source.getName()}));
+        addActionMessage(getAlertText("manage.source.replaced.existing", source.getName()));
         // alert user if the number of columns changed
         alertColumnNumberChange(resource.hasMappedSource(existingSource), source.getColumns(),
             existingSource.getColumns());
       } else {
-        addActionMessage(getText("manage.source.added.new", new String[] {source.getName()}));
+        addActionMessage(getAlertText("manage.source.added.new", source.getName()));
       }
     } catch (ImportException e) {
       // even though we have problems with this source we'll keep it for manual corrections
       LOG.error("Cannot add URL source {}", url, e);
-      addActionError(getText("manage.source.cannot.add", new String[]{sourceName, e.getMessage()}));
+      addActionError(getAlertText("manage.source.cannot.add", sourceName, e.getMessage()));
     }
   }
 
   /**
-   * Alert user if the number of columns changed, when the existing source has already been mapped.
+   * Alert the publisher if quoted embedded line breaks were found and stripped out of their file on
+   * upload, since those would otherwise silently misalign columns without any visible error.
+   * <p>
+   * Sets both an action warning (for any classic, non-AJAX form submission) and an
+   * {@code X-Warning-Message} response header, mirroring the existing {@code X-Error-Message} header
+   * set in {@link #addErrorHeader(String)}. The header exists because the upload widget
+   * in overview.ftl talks to this action over a raw XHR and reconstructs its own success banner from
+   * sessionStorage after a client-driven reload, so it never sees the action's actionWarnings/messages -
+   * reading a response header off the XHR itself is the only reliable way to get this message to it.
    *
-   * @param sourceIsMapped true if source is mapped, false otherwise
+   * @param source the just-added/replaced source
+   */
+  protected void alertEmbeddedLineBreaksRemoved(Source source) {
+    if (source instanceof TextFileSource) {
+      int removed = ((TextFileSource) source).getLinesWithEmbeddedBreaksRemoved();
+      if (removed > 0) {
+        String msg = getText("manage.source.lineBreaksRemoved",
+          new String[] {source.getName(), String.valueOf(removed)});
+        addActionWarning(msg);
+        response.setHeader("X-Warning-Message", msg);
+      }
+    }
+  }
+
+  /**
+   * Alert the publisher if problems were found in their file when it was analysed after the upload, other than empty
+   * lines, which are skipped. Not sent as a response header like {@link #alertEmbeddedLineBreaksRemoved(Source)},
+   * since the messages can have characters a header can't (e.g. the replacement character).
+   *
+   * @param source the just-added/replaced source
+   */
+  protected void alertProblems(Source source) {
+    List<SourceFileProblem> found = problems(source);
+    if (found != null) {
+      List<SourceFileProblem> problems = found.stream()
+        .filter(p -> p.getType() != SourceFileProblem.Type.EMPTY_LINES)
+        .collect(Collectors.toList());
+      // one problem fits in the warning with how to fix it, more are listed on the source page
+      if (problems.size() == 1) {
+        addActionWarning(getAlertText("manage.source.problem.found",
+          source.getName(), problemMessage(source, problems.get(0), false)));
+      } else if (problems.size() > 1) {
+        addActionWarning(getAlertText("manage.source.problems.found", source.getName()));
+      }
+    }
+  }
+
+  /**
+   * @return the problems found in a text file, Excel or URL source's file when it was last analysed, or null if it's
+   *         an SQL source or hasn't been analysed since the IPT started checking for them
+   */
+  static List<SourceFileProblem> problems(Source source) {
+    if (source instanceof TextFileSource textSource) {
+      return textSource.getProblems();
+    } else if (source instanceof ExcelFileSource excelSource) {
+      return excelSource.getProblems();
+    } else if (source instanceof UrlSource urlSource) {
+      return urlSource.getProblems();
+    }
+    return null;
+  }
+
+  /**
+   * @param brief true for the problem alone, false for the problem and how to fix it
+   */
+  private String problemMessage(Source source, SourceFileProblem problem, boolean brief) {
+    String key = brief
+      ? "manage.source.problem." + problem.getType().getKey() + ".short"
+      : SourceFileProblem.messageKey(problem.getType(), source);
+    return getText(key, new String[] {
+      String.valueOf(problem.getLines()), String.valueOf(problem.getFirstLine()), source.getEncoding()});
+  }
+
+  /**
+   * @return the problems found in the source's file when it was last analysed, in short, other than empty lines (see
+   *         {@link #getEmptyLinesMessage()}), or null if it's an SQL source or hasn't been analysed
+   *         since the IPT started checking for them
+   */
+  public List<String> getProblemMessages() {
+    List<SourceFileProblem> found = problems(source);
+    if (found != null) {
+      return found.stream()
+        .filter(p -> p.getType() != SourceFileProblem.Type.EMPTY_LINES)
+        .map(p -> problemMessage(source, p, true))
+        .collect(Collectors.toList());
+    }
+    return null;
+  }
+
+  /**
+   * @return the empty lines found in the source's file when it was last analysed, or null if none. They're skipped,
+   *         so they're shown as a note rather than a problem
+   */
+  public String getEmptyLinesMessage() {
+    List<SourceFileProblem> found = problems(source);
+    if (found != null) {
+      return found.stream()
+        .filter(p -> p.getType() == SourceFileProblem.Type.EMPTY_LINES)
+        .map(p -> problemMessage(source, p, false))
+        .findFirst().orElse(null);
+    }
+    return null;
+  }
+
+  /**
+   * Alert the user if the number of columns changed when the existing source has already been mapped.
+   *
+   * @param sourceIsMapped true if the source is mapped, false otherwise
    * @param number         current number of columns in source
    * @param originalNumber original number of columns in source
    *
@@ -406,23 +637,86 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   protected boolean alertColumnNumberChange(boolean sourceIsMapped, int number, int originalNumber) {
     if (sourceIsMapped) {
       if (originalNumber != number) {
-        addActionWarning(getText("manage.source.numColumns.changed",
-          new String[] {source.getName(), String.valueOf(originalNumber), String.valueOf(number)}));
+        addActionWarning(getAlertText("manage.source.numColumns.changed",
+          source.getName(), String.valueOf(originalNumber), String.valueOf(number)));
       return true;
       }
     }
     return false;
   }
 
+  /**
+   * Alert the publisher if columns the mappings read are elsewhere, or gone, in the source's new file or query.
+   * Mappings store column positions only, so they would read other data without any error. Compared by the column
+   * names, so files without a header row (no names) and columns without a name are skipped.
+   *
+   * @param originalColumns the column names before the file or the query was replaced, empty when the source isn't
+   *                        mapped or had no header row
+   * @param columns         the column names now
+   *
+   * @return true if an alert was sent, false otherwise
+   */
+  protected boolean alertMovedColumns(List<String> originalColumns, List<String> columns) {
+    if (originalColumns.isEmpty() || !hasHeaderRow(source)) {
+      return false;
+    }
+    List<String> moved = new ArrayList<>();
+    List<String> missing = new ArrayList<>();
+    for (Integer index : resource.mappedColumnIndexes(source)) {
+      String name = index < originalColumns.size() ? StringUtils.trimToNull(originalColumns.get(index)) : null;
+      if (name == null || (index < columns.size() && name.equals(StringUtils.trim(columns.get(index))))) {
+        continue;
+      }
+      int now = indexOfTrimmed(columns, name);
+      if (now >= 0) {
+        moved.add(getText("manage.source.columns.moved.item",
+          new String[] {name, String.valueOf(index + 1), String.valueOf(now + 1)}));
+      } else {
+        missing.add(getText("manage.source.columns.missing.item", new String[] {name, String.valueOf(index + 1)}));
+      }
+    }
+    if (!moved.isEmpty()) {
+      addActionWarning(getAlertText("manage.source.columns.moved", source.getName(), String.join(", ", moved)));
+    }
+    if (!missing.isEmpty()) {
+      addActionWarning(getAlertText("manage.source.columns.missing", source.getName(), String.join(", ", missing)));
+    }
+    return !moved.isEmpty() || !missing.isEmpty();
+  }
+
+  /**
+   * @return true if the source's columns have names: an SQL source, or a file (uploaded or from a URL) whose first line
+   *         is a header. Without names the IPT can't tell when columns move (see {@link #alertMovedColumns})
+   */
+  static boolean hasHeaderRow(Source source) {
+    if (source instanceof SourceWithHeader withHeader) {
+      return withHeader.getIgnoreHeaderLines() > 0;
+    }
+    return source instanceof SqlSource;
+  }
+
+  private static int indexOfTrimmed(List<String> columns, String name) {
+    for (int i = 0; i < columns.size(); i++) {
+      if (name.equals(StringUtils.trim(columns.get(i)))) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
   @Override
+  @RequirePost
   public String delete() {
+    if (notFound) {
+      return NOT_FOUND;
+    }
     if (sourceManager.delete(resource, resource.getSource(id))) {
-      addActionMessage(getText("manage.source.deleted", new String[] {id}));
+      addActionMessage(getAlertText("manage.source.deleted", id));
       // set sources modified date
       resource.setSourcesModified(new Date());
       saveResource();
     } else {
-      addActionMessage(getText("manage.source.deleted.couldnt", new String[] {id}));
+      addActionMessage(getAlertText("manage.source.deleted.couldnt", id));
     }
     return SUCCESS;
   }
@@ -440,7 +734,8 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   }
 
   public boolean getLogExists() {
-    return dataDir.sourceLogFile(resource.getShortname(), source.getName()).exists();
+    return dataDir.sourceLogJsonFile(resource.getShortname(), source.getName()).exists()
+           || dataDir.sourceLogFile(resource.getShortname(), source.getName()).exists();
   }
 
   public int getPreviewSize() {
@@ -459,6 +754,10 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     if (source == null) {
       return NOT_FOUND;
     }
+    // without an id, prepare() created a new, unsaved SQL source, which can't be previewed
+    if (id == null) {
+      return badRequest("manage.400.source.body", "manage.400.source.hint", resource.getShortname());
+    }
     peek = sourceManager.peek(source, peekRows);
     columns = sourceManager.columns(source);
     return SUCCESS;
@@ -468,14 +767,31 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   public void prepare() {
     super.prepare();
     session.remove(Constants.SESSION_FILE_NUMBER_COLUMNS);
+    // no resource: RequireManagerInterceptor already returned a 400 or a 404, so this only happens when the action
+    // runs without it, e.g. in tests. The action methods then return a 404 (notFound)
+    if (resource == null) {
+      return;
+    }
     if (id != null) {
       source = resource.getSource(id);
       if (source == null) {
+        // no action error here: the workflow interceptor would return the input form (without a source) for it
         LOG.error("No source with id {} found!", id);
-        addActionError(getText("manage.source.cannot.load", new String[] {id}));
+        notFound("manage.404.source.title", "manage.404.source.body", resource.getShortname(), id);
       } else {
         // store the original number of columns, in case they change, the user should be warned to update its mappings
         session.put(Constants.SESSION_FILE_NUMBER_COLUMNS, source.getColumns());
+        originalReadingSettings = readingSettings(source);
+        // the query is run once more, only when the form is saved or analysed, and only if mappings read the source
+        if (source instanceof SqlSource && isHttpPost()
+            && (req.getParameter("save") != null || req.getParameter("analyze") != null)
+            && resource.hasMappedSource(source)) {
+          List<String> named = sourceManager.columns(source);
+          // a failed connection gives an error message instead of the columns
+          if (named.size() == source.getColumns()) {
+            originalSqlColumns = named;
+          }
+        }
       }
 
       // we don't display password after saving, store password internally
@@ -510,17 +826,24 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
 
     String result = INPUT;
     if (id != null && source != null) {
-      if (this.analyze || !source.isReadable()) {
+      boolean readingSettingsChanged = readingSettingsChanged();
+      if (this.analyze || !source.isReadable() || readingSettingsChanged) {
         problem = sourceManager.analyze(source);
         result = "analyze";
         if (problem == null) {
           if (source instanceof UrlSource) {
             addActionMessage(getText("manage.source.analyze.inProcess"));
+          } else if (source instanceof SqlSource) {
+            // only the statement is tried, so there's no source log
+            addActionMessage(getAlertText("manage.source.analyzed.sql",
+              String.valueOf(source.getColumns())));
+          } else if (readingSettingsChanged && !this.analyze) {
+            addActionMessage(getText("manage.source.analyzed.settingsChanged"));
           } else {
             addActionMessage(getText("manage.source.analyzed"));
           }
         } else {
-          addActionError(getText("manage.source.analyzed.problem", new String[] {problem}));
+          addActionError(getAlertText("manage.source.analyzed.problem", problem));
         }
       } else {
         result = SUCCESS;
@@ -533,6 +856,31 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
     return result;
   }
 
+  /**
+   * @return the settings that decide how a text file or Excel source is read into rows and columns, or null for other
+   *         sources. Empty values are null, as the form sends no quote as an empty value
+   */
+  static List<Object> readingSettings(Source source) {
+    if (source instanceof TextFileSource textSource) {
+      return Arrays.asList(StringUtils.defaultIfEmpty(textSource.getEncoding(), null),
+                           textSource.getIgnoreHeaderLines(),
+                           StringUtils.defaultIfEmpty(textSource.getFieldsTerminatedBy(), null),
+                           StringUtils.defaultIfEmpty(textSource.getFieldsEnclosedBy(), null));
+    } else if (source instanceof ExcelFileSource excelSource) {
+      return Arrays.asList(excelSource.getSheetIdx(), excelSource.getIgnoreHeaderLines());
+    }
+    return null;
+  }
+
+  /**
+   * @return true if the form changed how a text file or Excel source is read, so what was found when it was last
+   *         analysed no longer holds
+   */
+  protected boolean readingSettingsChanged() {
+    return originalReadingSettings != null && !originalReadingSettings.equals(readingSettings(source));
+  }
+
+  @StrutsParameter
   public void setAnalyze(String analyze) {
     if (StringUtils.trimToNull(analyze) != null) {
       this.analyze = true;
@@ -542,6 +890,11 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   @StrutsParameter
   public void setUrl(String url) {
     this.url = url;
+  }
+
+  @StrutsParameter
+  public void setEachArchiveFile(boolean eachArchiveFile) {
+    this.eachArchiveFile = eachArchiveFile;
   }
 
   @StrutsParameter
@@ -616,14 +969,19 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
         } else if (StringUtils.trimToEmpty(src.getDatabase()).length() < 2) {
           addFieldError("sqlSource.database",
             getText("validation.short", new String[] {getText("sqlSource.database"), "2"}));
+        } else if ("duckdb".equalsIgnoreCase(rdbms) && !SqlSource.isValidDuckDbDatabase(src.getDatabase())) {
+          addFieldError("sqlSource.database", getText("manage.source.duckdb.database.invalid"));
         }
       }
 
       // alert user if the number of columns changed
       Integer originalNumberColumns = (Integer) session.get(Constants.SESSION_FILE_NUMBER_COLUMNS);
       if (originalNumberColumns != null) {
-        alertColumnNumberChange(resource.hasMappedSource(source), sourceManager.columns(source).size(),
-          originalNumberColumns);
+        List<String> currentColumns = sourceManager.columns(source);
+        // moved or missing mapped columns say more than a different number of columns
+        if (!alertMovedColumns(originalSqlColumns, currentColumns)) {
+          alertColumnNumberChange(resource.hasMappedSource(source), currentColumns.size(), originalNumberColumns);
+        }
       }
     }
   }
@@ -636,6 +994,26 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
   @StrutsParameter(depth = 2)
   public Source getSource() {
     return source;
+  }
+
+  /**
+   * The source form only sets the fields in {@link #SOURCE_PARAMETERS}, and only with a POST request. A GET request
+   * only accepts {@link #GET_PARAMETERS}: rdbms and sqlSourcePassword also change the live source.
+   */
+  @Override
+  public boolean acceptableParameterName(String parameterName) {
+    if (!isHttpPost()) {
+      return GET_PARAMETERS.contains(parameterName);
+    }
+    if (!super.acceptableParameterName(parameterName)) {
+      return false;
+    }
+    for (String property : List.of("source", "fileSource", "sqlSource")) {
+      if (isPropertyOf(parameterName, property)) {
+        return SOURCE_PARAMETERS.contains(parameterName);
+      }
+    }
+    return true;
   }
 
   enum UiSourceType {

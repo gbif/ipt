@@ -14,54 +14,62 @@
 package org.gbif.ipt.action;
 
 import org.gbif.ipt.config.AppConfig;
+import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.DataDir;
+import org.gbif.ipt.service.admin.HealthService;
 import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.struts2.RequirePost;
 import org.gbif.ipt.struts2.SimpleTextProvider;
-import org.gbif.utils.ExtendedResponse;
-import org.gbif.utils.HttpClient;
+
+import java.io.Serial;
+import java.util.Date;
+import java.util.List;
 
 import jakarta.inject.Inject;
 
 import org.apache.commons.io.FileUtils;
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.struts2.ServletActionContext;
 import org.apache.struts2.json.annotations.JSON;
-
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-
-import java.io.Serial;
 
 public class HealthAction extends BaseAction {
 
   @Serial
   private static final long serialVersionUID = 5332856472390163029L;
 
-  private static final Logger LOG = LogManager.getLogger(HealthAction.class);
-
-  private DataDir dataDir;
-  private final HttpClient http;
+  private final DataDir dataDir;
+  private final HealthService healthService;
+  private final ConfigWarnings warnings;
 
   public Status status;
+
+  // when the remote checks ran; null before the IPT is set up
+  public Date checkedAt;
 
   public String networkRegistryURL = "";
   public boolean networkRegistry = false;
 
-  public String networkRepositoryURL = "http://rs.gbif.org";
+  public String networkRepositoryURL = "";
   public boolean networkRepository = false;
 
   public String networkPublicAccessURL = "";
-  public String networkCheckPublicAccessURL = "https://tools.gbif.org/ws-validurl/?url=";
   public boolean networkPublicAccess = false;
+  // false when the validator itself failed: then nothing is known about the IPT's public access
+  public boolean networkPublicAccessChecked = false;
+  public String networkPublicAccessMessage = "";
+  public String networkPublicAccessStatus = "";
 
   public long diskTotal = 0;
   public long diskUsed = 0;
   public long diskFree = 0;
   public int diskUsedRatio = 0;
+  public String diskLevel = "ok";
+  // admins: what sets the disk level
+  public String hrPublishingNeed = "";
+  public String largestResource = "";
 
   public boolean readConfigDir = false;
+  public boolean writeConfigDir = false;
   public boolean readLogDir = false;
   public boolean writeLogDir = false;
   public boolean readTmpDir = false;
@@ -70,6 +78,19 @@ public class HealthAction extends BaseAction {
   public boolean writeResourcesDir = false;
   public boolean readSubResourcesDir = false;
   public boolean writeSubResourcesDir = false;
+
+  // for admins fixing permissions; set only for them and not part of the /api/health JSON
+  public List<String> problemResourceDirs = List.of();
+  public String dataDirPath = "";
+  public String systemUser = "";
+  // what went wrong starting the IPT, for admins
+  public List<String> startupProblems = List.of();
+  // resources that failed to load, for admins: listed with their reasons on the failed resources page
+  public int failedResources = 0;
+  // admins, release builds: "newer", "upToDate" or "notChecked"; empty otherwise (development builds)
+  public String versionState = "";
+  public String latestVersion = "";
+  public String releaseNotesUrl = "";
 
   public String hrDiskTotal = "";
   public String hrDiskUsed = "";
@@ -85,84 +106,88 @@ public class HealthAction extends BaseAction {
   public HealthAction(
       SimpleTextProvider textProvider,
       AppConfig cfg,
-      HttpClient client,
       RegistrationManager registrationManager,
-      DataDir dataDir) {
+      DataDir dataDir,
+      HealthService healthService,
+      ConfigWarnings warnings) {
     super(textProvider, cfg, registrationManager);
     this.dataDir = dataDir;
-    this.http = client;
+    this.healthService = healthService;
+    this.warnings = warnings;
+    setHealthService(healthService);
   }
 
-  @Override
-  public void prepare() {
-    super.prepare();
+  /**
+   * Runs the remote checks again whatever their age: admins only, POST only (each run calls GBIF). Others are sent
+   * to the page, which reuses checks from the last few minutes.
+   */
+  @RequirePost
+  public String check() {
+    if (isAdminRights()) {
+      healthService.refreshRemoteChecks(true);
+    }
+    return SUCCESS;
+  }
 
+  private void load() {
     // Network
-    try {
-      networkRegistryURL = cfg.getRegistryUrl();
-      ExtendedResponse resp = http.get(networkRegistryURL);
-      if ((resp != null) && (resp.getStatusCode() == 200)) {
-        networkRegistry = true;
-      }
-    } catch (Exception e) {
-      // do nothing
-    }
-
-    try {
-      ExtendedResponse resp = http.get(networkRepositoryURL);
-      if ((resp != null) && (resp.getStatusCode() == 200)) {
-        networkRepository = true;
-      }
-    } catch (Exception e) {
-      // do nothing
-    }
-
-    try {
-      networkPublicAccessURL = cfg.getBaseUrl();
-      ExtendedResponse resp = http.get(networkCheckPublicAccessURL + networkPublicAccessURL);
-      if ((resp != null) && (resp.getStatusCode() == 200)) {
-        JsonObject jsonObject = new JsonParser().parse(resp.getContent()).getAsJsonObject();
-        JsonElement success = jsonObject.get("success");
-        if ((success != null) && success.getAsBoolean()) {
-          networkPublicAccess = true;
-        }
-      }
-    } catch (Exception e) {
-      // do nothing
+    HealthService.RemoteChecks remote = healthService.refreshRemoteChecks(false);
+    if (remote != null) {
+      checkedAt = new Date(remote.checked());
+      networkRegistryURL = remote.registryUrl();
+      networkRegistry = remote.registry();
+      networkRepositoryURL = remote.repositoryUrl();
+      networkRepository = remote.repository();
+      networkPublicAccessURL = remote.publicAccessUrl();
+      networkPublicAccessChecked = remote.publicAccessChecked();
+      networkPublicAccess = remote.publicAccess();
+      networkPublicAccessStatus = remote.publicAccessStatus();
+      networkPublicAccessMessage = remote.publicAccessMessage();
     }
 
     // Disk
-    diskTotal = dataDir.getDataDirTotalSpace();
-    diskFree = dataDir.getDataDirUsableSpace();
+    HealthService.LocalChecks local = healthService.checkLocal();
+    diskTotal = local.diskTotal();
+    diskFree = local.diskFree();
     diskUsed = diskTotal - diskFree;
-    diskUsedRatio = (int) (100 * diskUsed / diskTotal);
+    diskUsedRatio = diskTotal > 0 ? (int) (100 * diskUsed / diskTotal) : 0;
     hrDiskTotal = FileUtils.byteCountToDisplaySize(diskTotal);
     hrDiskUsed = FileUtils.byteCountToDisplaySize(diskUsed);
     hrDiskFree = FileUtils.byteCountToDisplaySize(diskFree);
+    diskLevel = local.diskLevel();
+    if (isAdminRights()) {
+      hrPublishingNeed = FileUtils.byteCountToDisplaySize(local.publishingNeed());
+      largestResource = StringUtils.defaultString(local.largestResource());
+    }
 
-    // File permissions (config dir)
-    DataDir.DirStatus configDirStatus = dataDir.getDirectoryReadWriteStatus(dataDir.configDir());
-    readConfigDir = (configDirStatus == DataDir.DirStatus.READ_ONLY) || (configDirStatus == DataDir.DirStatus.READ_WRITE);
+    // File permissions
+    readConfigDir = readable(local.config());
+    writeConfigDir = local.config() == DataDir.DirStatus.READ_WRITE;
+    readLogDir = readable(local.log());
+    writeLogDir = local.log() == DataDir.DirStatus.READ_WRITE;
+    readTmpDir = readable(local.tmp());
+    writeTmpDir = local.tmp() == DataDir.DirStatus.READ_WRITE;
+    readResourcesDir = readable(local.resources());
+    writeResourcesDir = local.resources() == DataDir.DirStatus.READ_WRITE;
+    readSubResourcesDir = readable(local.subResources());
+    writeSubResourcesDir = local.subResources() == DataDir.DirStatus.READ_WRITE;
 
-    // File permissions (log dir)
-    DataDir.DirStatus logDirStatus = dataDir.getDirectoryReadWriteStatus(dataDir.loggingDir());
-    readLogDir = (logDirStatus == DataDir.DirStatus.READ_ONLY) || (logDirStatus == DataDir.DirStatus.READ_WRITE);
-    writeLogDir = (logDirStatus == DataDir.DirStatus.READ_WRITE);
-
-    // File permissions (tmp dir)
-    DataDir.DirStatus tmpDirStatus = dataDir.getDirectoryReadWriteStatus(dataDir.tmpRootDir());
-    readTmpDir = (tmpDirStatus == DataDir.DirStatus.READ_ONLY) || (tmpDirStatus == DataDir.DirStatus.READ_WRITE);
-    writeTmpDir = (tmpDirStatus == DataDir.DirStatus.READ_WRITE);
-
-    // File permissions (resources dir)
-    DataDir.DirStatus resourcesDirStatus = dataDir.getDirectoryReadWriteStatus(dataDir.resourcesDir());
-    readResourcesDir = (resourcesDirStatus == DataDir.DirStatus.READ_ONLY) || (resourcesDirStatus == DataDir.DirStatus.READ_WRITE);
-    writeResourcesDir = (resourcesDirStatus == DataDir.DirStatus.READ_WRITE);
-
-    // File permissions (sub resources dir)
-    DataDir.DirStatus subResourcesDirStatus = dataDir.getSubDirectoriesReadWriteStatus(dataDir.resourcesDir());
-    readSubResourcesDir = (subResourcesDirStatus == DataDir.DirStatus.READ_ONLY) || (subResourcesDirStatus == DataDir.DirStatus.READ_WRITE);
-    writeSubResourcesDir = (subResourcesDirStatus == DataDir.DirStatus.READ_WRITE);
+    // resource folder names include private resources, and paths and the user are server details
+    if (isAdminRights()) {
+      if (!writeSubResourcesDir) {
+        problemResourceDirs = dataDir.getSubDirectoriesNotReadWrite(dataDir.resourcesDir());
+      }
+      dataDirPath = dataDir.getDataDir().getAbsolutePath();
+      systemUser = System.getProperty("user.name", "");
+      startupProblems = warnings.getStartupErrors();
+      failedResources = healthService.countFailedResourceLoads();
+      HealthService.VersionCheck version = healthService.getVersionCheck();
+      if (version != null) {
+        versionState = version.latest() == null ? "notChecked" : version.newer() ? "newer" : "upToDate";
+        latestVersion = StringUtils.defaultString(version.latest());
+        releaseNotesUrl = StringUtils.defaultString(version.releaseNotesUrl());
+      }
+    }
 
     // System
     osName = System.getProperty("os.name");
@@ -175,20 +200,35 @@ public class HealthAction extends BaseAction {
     iptMode = ((cfg != null) && (cfg.getRegistryType() != null)) ? cfg.getRegistryType().name() : "";
   }
 
+  private static boolean readable(DataDir.DirStatus status) {
+    return status == DataDir.DirStatus.READ_ONLY || status == DataDir.DirStatus.READ_WRITE;
+  }
+
   @Override
   public String execute() {
+    load();
     status = new Status();
+    // startup problems and resources that failed to load are for admins only
+    status.setLevel((isAdminRights() ? healthService.getLevel() : healthService.getPublicLevel()).css());
     status.setNetworkRegistryURL(this.networkRegistryURL);
     status.setNetworkRegistry(this.networkRegistry);
     status.setNetworkRepositoryURL(this.networkRepositoryURL);
     status.setNetworkRepository(this.networkRepository);
     status.setNetworkPublicAccessURL(this.networkPublicAccessURL);
     status.setNetworkPublicAccess(this.networkPublicAccess);
-    status.setDiskTotal(this.diskTotal);
-    status.setDiskUsed(this.diskUsed);
-    status.setDiskFree(this.diskFree);
-    status.setDiskUsedRatio(this.diskUsedRatio);
+    status.setNetworkPublicAccessChecked(this.networkPublicAccessChecked);
+    status.setDiskLevel(this.diskLevel);
+    // the health page shows these to admins only; left out of the JSON for others
+    if (isAdminRights()) {
+      status.setNetworkPublicAccessMessage(this.networkPublicAccessMessage);
+      status.setNetworkPublicAccessStatus(this.networkPublicAccessStatus);
+      status.setDiskTotal(this.diskTotal);
+      status.setDiskUsed(this.diskUsed);
+      status.setDiskFree(this.diskFree);
+      status.setDiskUsedRatio(this.diskUsedRatio);
+    }
     status.setReadConfigDir(this.readConfigDir);
+    status.setWriteConfigDir(this.writeConfigDir);
     status.setReadLogDir(this.readLogDir);
     status.setWriteLogDir(this.writeLogDir);
     status.setReadTmpDir(this.readTmpDir);
@@ -206,17 +246,26 @@ public class HealthAction extends BaseAction {
   }
 
   public static class Status {
+    // "ok", "warn" or "bad": the health icon's state for admins
+    private String level;
     private String networkRegistryURL;
     private boolean networkRegistry;
     private String networkRepositoryURL;
     private boolean networkRepository;
     private String networkPublicAccessURL;
     private boolean networkPublicAccess;
-    private long diskTotal;
-    private long diskUsed;
-    private long diskFree;
-    private int diskUsedRatio;
+    private boolean networkPublicAccessChecked;
+    private String networkPublicAccessMessage;
+    private String networkPublicAccessStatus;
+    // "ok", "warn" (room to publish the largest resource only once more) or "bad"
+    private String diskLevel;
+    // null (left out) for anyone but an admin
+    private Long diskTotal;
+    private Long diskUsed;
+    private Long diskFree;
+    private Integer diskUsedRatio;
     private boolean readConfigDir;
+    private boolean writeConfigDir;
     private boolean readLogDir;
     private boolean writeLogDir;
     private boolean readTmpDir;
@@ -225,6 +274,22 @@ public class HealthAction extends BaseAction {
     private boolean writeResourcesDir;
     private boolean readSubResourcesDir;
     private boolean writeSubResourcesDir;
+
+    public String getLevel() {
+      return level;
+    }
+
+    public void setLevel(String level) {
+      this.level = level;
+    }
+
+    public String getDiskLevel() {
+      return diskLevel;
+    }
+
+    public void setDiskLevel(String diskLevel) {
+      this.diskLevel = diskLevel;
+    }
 
     public String getNetworkRegistryURL() {
       return networkRegistryURL;
@@ -274,35 +339,59 @@ public class HealthAction extends BaseAction {
       this.networkPublicAccess = networkPublicAccess;
     }
 
-    public long getDiskTotal() {
+    public boolean isNetworkPublicAccessChecked() {
+      return networkPublicAccessChecked;
+    }
+
+    public void setNetworkPublicAccessChecked(boolean networkPublicAccessChecked) {
+      this.networkPublicAccessChecked = networkPublicAccessChecked;
+    }
+
+    public String getNetworkPublicAccessMessage() {
+      return networkPublicAccessMessage;
+    }
+
+    public void setNetworkPublicAccessMessage(String networkPublicAccessMessage) {
+      this.networkPublicAccessMessage = networkPublicAccessMessage;
+    }
+
+    public String getNetworkPublicAccessStatus() {
+      return networkPublicAccessStatus;
+    }
+
+    public void setNetworkPublicAccessStatus(String networkPublicAccessStatus) {
+      this.networkPublicAccessStatus = networkPublicAccessStatus;
+    }
+
+    public Long getDiskTotal() {
       return diskTotal;
     }
 
-    public void setDiskTotal(long diskTotal) {
+    public void setDiskTotal(Long diskTotal) {
       this.diskTotal = diskTotal;
     }
 
-    public long getDiskUsed() {
+    public Long getDiskUsed() {
       return diskUsed;
     }
 
-    public void setDiskUsed(long diskUsed) {
+    public void setDiskUsed(Long diskUsed) {
       this.diskUsed = diskUsed;
     }
 
-    public long getDiskFree() {
+    public Long getDiskFree() {
       return diskFree;
     }
 
-    public void setDiskFree(long diskFree) {
+    public void setDiskFree(Long diskFree) {
       this.diskFree = diskFree;
     }
 
-    public int getDiskUsedRatio() {
+    public Integer getDiskUsedRatio() {
       return diskUsedRatio;
     }
 
-    public void setDiskUsedRatio(int diskUsedRatio) {
+    public void setDiskUsedRatio(Integer diskUsedRatio) {
       this.diskUsedRatio = diskUsedRatio;
     }
 
@@ -312,6 +401,14 @@ public class HealthAction extends BaseAction {
 
     public void setReadConfigDir(boolean readConfigDir) {
       this.readConfigDir = readConfigDir;
+    }
+
+    public boolean isWriteConfigDir() {
+      return writeConfigDir;
+    }
+
+    public void setWriteConfigDir(boolean writeConfigDir) {
+      this.writeConfigDir = writeConfigDir;
     }
 
     public boolean isReadLogDir() {

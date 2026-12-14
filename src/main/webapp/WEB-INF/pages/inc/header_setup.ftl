@@ -7,23 +7,23 @@
     <title>[@s.text name="admin.config.setup.title"/]</title>
 
     <!-- Bootstrap CSS -->
-    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap/bootstrap.min.css">
-
-    <!-- Bootstrap icons -->
-    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap-icons/font/bootstrap-icons.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap/bootstrap-5.3.8.min.css">
 
     <!-- IPT CSS -->
     <style>
         :root {
-            --color-gbif-primary: ${primaryColor!"97, 168, 97"};
+            --color-gbif-primary: ${primaryColor!"61, 125, 37"};
             --color-gbif-danger: ${"227, 99, 112"};
+            /* done, OK, public: fixed GBIF green (#3d7d25), not set in Appearance, so a tick never takes a custom primary colour */
+            --color-gbif-success: ${"61, 125, 37"};
             --color-gbif-secondary: ${"78, 86, 95"};
             --color-gbif-warning: ${"255, 193, 8"};
-            --navbar-color: ${navbarColor!"120, 181, 120"};
-            --navbar-link-color: ${navbarLinkColor!"255, 255, 255"};
-            --navbar-gbif-logo-color: ${navbarGbifLogoColor!"255, 255, 255"};
-            --navbar-active-tab-color: ${navbarActiveTabColor!"255, 255, 255"};
-            --link-color: ${linkColor!"75, 162, 206"};
+            --navbar-color: ${navbarColor!"255, 255, 255"};
+            --navbar-stripe-color: ${navbarStripeColor!"240, 240, 240"};
+            --navbar-link-color: ${navbarLinkColor!"78, 86, 95"};
+            --navbar-gbif-logo-color: ${navbarGbifLogoColor!"76, 156, 46"};
+            --navbar-active-tab-color: ${navbarActiveTabColor!"76, 156, 46"};
+            --link-color: ${linkColor!"61, 125, 37"};
         }
 
         #navbarNavDropdown {
@@ -32,15 +32,22 @@
         }
     </style>
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/main.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/page-heading.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/overview.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/settings.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/setup.css" />
 
     <!-- Custom CSS for customizations -->
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/custom.css" />
 
     <link rel="shortcut icon" href="${baseURL}/images/icons/favicon-16x16.png" type="image/x-icon" />
 
-    <!-- for support of old browsers, like IE8. See http://modernizr.com/docs/#html5inie -->
-    <script src="${baseURL}/js/modernizr.js"></script>
     <script src="${baseURL}/js/jquery/jquery-3.7.1.min.js"></script>
+    [#-- CSRF token of the logged-in user, sent by csrf.js with forms and AJAX requests --]
+    [#if iptCsrfToken??]
+    <meta name="ipt-csrf-token" content="${iptCsrfToken}" />
+    [/#if]
+    <script src="${baseURL}/js/csrf.js"></script>
     <script src="${baseURL}/js/global.js"></script>
 
 </head>
@@ -48,7 +55,7 @@
 
 <header>
 
-    <nav class="navbar navbar-expand-lg navbar-dark fixed-top bg-gbif-main-navbar py-1 shadow-sm border-bottom">
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top bg-gbif-main-navbar py-1 border-bottom">
         <div class="container">
             <a href="${baseURL}/" rel="home" title="Logo" class="navbar-brand" >
                 <svg id="gbif-logo-setup" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px" viewBox="0 0 539.7 523.9" style="enable-background:new 0 0 539.7 523.9;" xml:space="preserve">

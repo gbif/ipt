@@ -53,7 +53,7 @@ public class ThesaurusHandlingRule extends Rule {
           tv = vocabManager.get(url);
           // install vocabulary if it's new
           if (tv == null) {
-            LOG.warn("Installing new vocabulary with URL ({})...", attributes.getValue(i));
+            LOG.info("Installing new vocabulary with URL ({})...", attributes.getValue(i));
             tv = vocabManager.installIfAbsentOrOutdated(url);
           }
         } catch (MalformedURLException e) {

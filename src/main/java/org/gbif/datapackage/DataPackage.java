@@ -25,6 +25,10 @@ import org.gbif.dp.analysis.duckdb.DuckDbDialectRenderer;
 import org.gbif.dp.analysis.duckdb.DuckDbResourceLoader;
 import org.gbif.dp.common.descriptor.JacksonDataPackageParser;
 import org.gbif.dp.descriptor.DataPackageParser;
+import org.gbif.dp.validator.api.DescriptorViolationType;
+import org.gbif.dp.validator.api.ValidationIssue;
+import org.gbif.dp.validator.dwcdp.DwcDpDescriptorValidator;
+import org.gbif.dp.validator.eml.EmlValidator;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,12 +54,8 @@ import lombok.Getter;
 import lombok.Setter;
 
 /**
- * Equivalent to io.frictionlessdata.datapackage.Package.
- * <p>
- * This covers just the assembly/writing surface.
- * <p>
- * Deliberately NOT covered here (by design, since it lives elsewhere):
- * profile/JSON-Schema validation, field type validation, primary/foreign key checking.
+ * Frictionless data package: descriptor (datapackage.json) assembly, writing as a zip archive and validation with
+ * the DwC-DP analyser.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -90,18 +90,25 @@ public class DataPackage {
   private static final ObjectMapper MAPPER = new ObjectMapper()
       .setSerializationInclusion(JsonInclude.Include.NON_NULL);
 
+  // stricter than the analyser defaults for packages the IPT publishes:
+  // a foreign key to a table that isn't in the package leaves its values pointing at nothing
+  private static final Map<DescriptorViolationType, ValidationIssue.Severity> SEVERITY_OVERRIDES = Map.of(
+      DescriptorViolationType.FK_UNKNOWN_REFERENCE_RESOURCE, ValidationIssue.Severity.ERROR);
+
   private final DataPackageParser parser = new JacksonDataPackageParser();
   private final DuckDbDialectRenderer dialectRenderer = new DuckDbDialectRenderer();
   private final DuckDbResourceLoader loader = new DuckDbResourceLoader(dialectRenderer);
   private final DataAnalyser analyser = new DuckDbDataPackageAnalyser(parser, loader);
-  private final DataPackageAnalysisOrchestrator dpAnalysisOrchestrator = new DefaultDataPackageAnalysisOrchestrator(analyser);
+  // the DwC-DP schemas the analyser doesn't bundle (1.0 and later) are fetched from rs.tdwg.org and cached for a day
+  // (SchemaFetchPolicy.defaults()); without access, a 1.0 package gets UNRECOGNIZED_PROFILE_VERSION
+  private final DataPackageAnalysisOrchestrator dpAnalysisOrchestrator = new DefaultDataPackageAnalysisOrchestrator(
+      analyser, new DwcDpDescriptorValidator(SEVERITY_OVERRIDES), new EmlValidator());
 
   public DataPackage() {
   }
 
   /**
-   * Equivalent to `new Package(metadataFile.toPath(), false)` -- loads a user-authored
-   * descriptor (e.g. Camtrap DP's datapackage.json) as the starting point, before resources
+   * Loads a descriptor (e.g. the resource's datapackage.json) as the starting point, before resources
    * and computed properties get layered on top.
    */
   public static DataPackage load(File descriptorFile) throws IOException {
@@ -112,7 +119,7 @@ public class DataPackage {
     resources.add(resource);
   }
 
-  /** Equivalent to dataPackage.setProperty(name, value) for any spec or custom field. */
+  /** Sets any spec or custom descriptor property, null values are ignored. */
   public void setProperty(String key, Object value) {
     if (value == null) {
       return;
@@ -154,10 +161,7 @@ public class DataPackage {
   /**
    * Writes the package as a zip archive: datapackage.json at the root, plus each resource's
    * data file(s) resolved against baseDir, plus whatever `extra` writes directly into the
-   * archive. This replaces `Package.write(zip, callback, boolean)` -- callers using a method
-   * reference like `this::writeEMLMetadata` need no changes, since that method already just
-   * does `Files.copy(source, outputDir.getFileSystem().getPath("eml.xml"))`, which works
-   * identically against the zip filesystem's root Path handed to it here.
+   * archive, e.g. eml.xml. {@code extra} receives the zip filesystem's root path.
    */
   public void write(File zipFile, File baseDir, ExtraFilesWriter extra) throws IOException {
     if (zipFile.exists() && !zipFile.delete()) {

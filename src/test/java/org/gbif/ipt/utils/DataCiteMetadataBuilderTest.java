@@ -21,6 +21,7 @@ import org.gbif.doi.metadata.datacite.DescriptionType;
 import org.gbif.doi.metadata.datacite.NameIdentifier;
 import org.gbif.doi.metadata.datacite.RelatedIdentifierType;
 import org.gbif.doi.metadata.datacite.RelationType;
+import org.gbif.doi.metadata.datacite.TitleType;
 import org.gbif.doi.service.InvalidMetadataException;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.Constants;
@@ -217,7 +218,7 @@ public class DataCiteMetadataBuilderTest extends IptBaseTest {
     assertEquals("Ants of New York State", dataCiteMetadata.getTitles().getTitle().get(0).getValue());
     assertEquals("Natural History Museum", dataCiteMetadata.getPublisher().getValue());
     assertEquals("2013", dataCiteMetadata.getPublicationYear());
-    assertEquals("eng", dataCiteMetadata.getTitles().getTitle().get(0).getLang());
+    assertEquals("en", dataCiteMetadata.getTitles().getTitle().get(0).getLang());
     assertNull(dataCiteMetadata.getTitles().getTitle().get(0).getTitleType());
 
     // creator1
@@ -255,14 +256,14 @@ public class DataCiteMetadataBuilderTest extends IptBaseTest {
 
     // subjects
     assertEquals("ants", dataCiteMetadata.getSubjects().getSubject().get(0).getValue());
-    assertEquals("eng", dataCiteMetadata.getSubjects().getSubject().get(0).getLang());
+    assertEquals("en", dataCiteMetadata.getSubjects().getSubject().get(0).getLang());
     assertEquals("http://www.vocab.com/collections", dataCiteMetadata.getSubjects().getSubject().get(0).getSchemeURI());
     assertEquals("insects", dataCiteMetadata.getSubjects().getSubject().get(1).getValue());
     assertEquals("http://www.vocab.com/collections", dataCiteMetadata.getSubjects().getSubject().get(1).getSchemeURI());
-    assertEquals("eng", dataCiteMetadata.getSubjects().getSubject().get(1).getLang());
+    assertEquals("en", dataCiteMetadata.getSubjects().getSubject().get(1).getLang());
     assertEquals("New York", dataCiteMetadata.getSubjects().getSubject().get(2).getValue());
     assertEquals("Locations on earth", dataCiteMetadata.getSubjects().getSubject().get(2).getSubjectScheme());
-    assertEquals("eng", dataCiteMetadata.getSubjects().getSubject().get(2).getLang());
+    assertEquals("en", dataCiteMetadata.getSubjects().getSubject().get(2).getLang());
 
     // dates: created, updated, then ones converted from temporal coverage
     assertNotNull(dataCiteMetadata.getDates().getDate().get(0).getValue());
@@ -339,7 +340,7 @@ public class DataCiteMetadataBuilderTest extends IptBaseTest {
       dataCiteMetadata.getDescriptions().getDescription().get(0).getContent().get(0));
     assertEquals(DescriptionType.ABSTRACT,
       dataCiteMetadata.getDescriptions().getDescription().get(0).getDescriptionType());
-    assertEquals("eng", dataCiteMetadata.getDescriptions().getDescription().get(0).getLang());
+    assertEquals("en", dataCiteMetadata.getDescriptions().getDescription().get(0).getLang());
 
     // GeoLocation
     assertEquals("Box[westBoundLongitude=-115.46875, eastBoundLongitude=-112.6535, southBoundLatitude=51.8533, northBoundLatitude=51.973587]",
@@ -492,5 +493,30 @@ public class DataCiteMetadataBuilderTest extends IptBaseTest {
     List<Agent> contributors = new ArrayList<>();
     contributors.add(contributor);
     assertThrows(InvalidMetadataException.class, () -> DataCiteMetadataBuilder.convertEmlContributors(contributors));
+  }
+
+  @Test
+  public void testTranslatedTitlesAndDescriptions() throws InvalidMetadataException {
+    Eml eml = new Eml();
+    eml.setMetadataLanguage("en");
+    eml.setTitle("Birds");
+    eml.getTitleTranslations().put("es", "Aves");
+    eml.setDescription("<section xml:lang=\"en\"><para>English</para></section>"
+        + "<section xml:lang=\"es\"><para>Español</para></section>");
+
+    DataCiteMetadata.Titles titles = DataCiteMetadataBuilder.convertEmlTitles(eml);
+    assertEquals(2, titles.getTitle().size());
+    assertEquals("Birds", titles.getTitle().get(0).getValue());
+    assertNull(titles.getTitle().get(0).getTitleType());
+    assertEquals("Aves", titles.getTitle().get(1).getValue());
+    assertEquals("es", titles.getTitle().get(1).getLang());
+    assertEquals(TitleType.TRANSLATED_TITLE, titles.getTitle().get(1).getTitleType());
+
+    DataCiteMetadata.Descriptions descriptions = DataCiteMetadataBuilder.getDescriptions(eml);
+    assertEquals(2, descriptions.getDescription().size());
+    assertEquals("<para>English</para>", descriptions.getDescription().get(0).getContent().get(0));
+    assertEquals("en", descriptions.getDescription().get(0).getLang());
+    assertEquals("<para>Español</para>", descriptions.getDescription().get(1).getContent().get(0));
+    assertEquals("es", descriptions.getDescription().get(1).getLang());
   }
 }

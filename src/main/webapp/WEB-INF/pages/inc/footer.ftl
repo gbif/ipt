@@ -10,30 +10,27 @@
                 <a class="footer-link" href="https://www.gbif.org/ipt"><small><@s.text name="footer.projectHome"/></small></a>
             </li>
             <li class="list-inline-item ipt-footer-item">
-                <a class="footer-link" href="https://ipt.gbif.org/manual/" target="_blank"><small><@s.text name="footer.useManual"/></small></a>
+                <a class="footer-link" href="https://ipt.gbif.org/manual/" target="_blank" rel="noopener"><small><@s.text name="footer.useManual"/></small></a>
             </li>
             <li class="list-inline-item ipt-footer-item">
-                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new" target="_blank"><small><@s.text name="footer.bugReport"/></small></a>
+                <#-- labels are applied only for people who can triage; the version helps whoever reads the report -->
+                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=bug&amp;body=${("IPT version: " + (cfg.version)!"")?url}" target="_blank" rel="noopener"><small><@s.text name="footer.bugReport"/></small></a>
             </li>
             <li class="list-inline-item">
-                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new" target="_blank"><small><@s.text name="footer.featureRequest"/></small></a>
+                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=Type-NewFeature" target="_blank" rel="noopener"><small><@s.text name="footer.featureRequest"/></small></a>
             </li>
         </ul>
     </div>
 </footer>
 
-<div class="dataTables_processing" style="display: none;">
+<#-- Loading spinner shown by displayProcessing() in global.js. dataTables_processing is the class global.js looks for,
+     dt-processing applies the DataTables spinner styles -->
+<div class="dataTables_processing dt-processing" style="display: none;">
     <div><div></div><div></div><div></div><div></div></div>
 </div>
 
-<div id="modalbox">
-    <div id="modalback"></div>
-    <div id="modalcontainer">
-        <div id="modalcontent" class="container-fluid"></div>
-    </div>
-</div>
 
-<script src="${baseURL}/js/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="${baseURL}/js/bootstrap/bootstrap-5.3.8.bundle.min.js"></script>
 <script src="${baseURL}/js/form-validation.js"></script>
 <script src='${baseURL}/js/sortable/html5sortable-0.13.3.js'></script>
 <script>
@@ -50,7 +47,26 @@
         const bsModal = new bootstrap.Modal(modalEl);
         let hasUnsavedChanges = false;
         let redirectUrl = null;
+        // the link to follow on Leave is marked data-post (e.g. logout): it must be sent as a POST, see csrf.js
+        let redirectPost = false;
         let isIntentionalUnload = false;
+        // changes a Re-infer reload would lose: all but those inside [data-reload-keeps] (e.g. the coverage
+        // source choice, which the page keeps in its URL)
+        let hasChangesLostOnReload = false;
+        // the link to follow on Leave is a Re-infer link (data-reinfer): show the processing overlay
+        let redirectReinfer = false;
+        // the EML metadata pages' save bar (manage/eml/eml_savebar.ftl) comes up with the first change
+        const saveBar = document.getElementById('eml-savebar');
+        function markUnsaved(e) {
+            hasUnsavedChanges = true;
+            if (!(e && e.target instanceof Element && e.target.closest('[data-reload-keeps]'))) {
+                hasChangesLostOnReload = true;
+            }
+            if (saveBar) {
+                saveBar.classList.add('show');
+                saveBar.setAttribute('aria-hidden', 'false');
+            }
+        }
 
         // Track form changes
         const form = document.querySelector('.track-unsaved');
@@ -64,20 +80,29 @@
 
         if (form) {
             // inputs
-            form.addEventListener('input', () => {
-                hasUnsavedChanges = true;
+            form.addEventListener('input', (e) => {
+                markUnsaved(e);
+            });
+
+            // adding or removing an item of a list (links: ids plus*, classes remove*)
+            // only the user's clicks: pages also add an empty first item from their script (e.g. the methods page)
+            $(form).on('click', 'a[id^="plus"], a[class*="remove"]', function (e) {
+                if (e.isTrigger) {
+                    return;
+                }
+                markUnsaved();
             });
 
             // dropdowns (select2)
             $(document).on('select2:select select2:unselect change', 'select', function () {
                 if ($(this).data('select2')) {
-                    hasUnsavedChanges = true;
+                    markUnsaved();
                 }
             });
 
             // copy agent button
             document.getElementById('copy-agent-button')?.addEventListener('click', () => {
-                hasUnsavedChanges = true;
+                markUnsaved();
             });
 
             // Disable warning before submitting the form
@@ -100,12 +125,32 @@
         // Intercept internal link clicks
         document.querySelectorAll('a[href]').forEach(link => {
             link.addEventListener('click', (e) => {
-                // Skip links that should not trigger the unsaved-changes modal
-                if (link.id === 're-infer-link') {
-                    console.log("link.id=" + link.id);
-                    console.log("skipping!")
+                // Discard in the save bar: reloads the page, dropping the changes on purpose
+                if (link.hasAttribute('data-discard')) {
                     isIntentionalUnload = true;
                     hasUnsavedChanges = false;
+                    return;
+                }
+                // Re-infer (data-reinfer): reloads the page, keeping its other URL parameters (e.g. the coverage
+                // source choices); asks only when there are changes the reload would lose
+                if (link.hasAttribute('data-reinfer')) {
+                    e.preventDefault();
+                    const target = new URL(link.href);
+                    new URL(window.location.href).searchParams.forEach((value, key) => {
+                        if (!target.searchParams.has(key)) {
+                            target.searchParams.set(key, value);
+                        }
+                    });
+                    if (hasChangesLostOnReload) {
+                        redirectUrl = target.href;
+                        redirectPost = false;
+                        redirectReinfer = true;
+                        bsModal.show();
+                    } else {
+                        isIntentionalUnload = true;
+                        displayProcessing();
+                        window.location.href = target.href;
+                    }
                     return;
                 }
 
@@ -137,6 +182,8 @@
                 if (hasUnsavedChanges) {
                     e.preventDefault();
                     redirectUrl = link.href;
+                    redirectPost = link.hasAttribute('data-post');
+                    redirectReinfer = false;
                     bsModal.show();
                 }
             });
@@ -154,7 +201,14 @@
             if (redirectUrl) {
                 isIntentionalUnload = true;
                 hasUnsavedChanges = false;
-                window.location.href = redirectUrl;
+                if (redirectReinfer) {
+                    displayProcessing();
+                }
+                if (redirectPost && window.IPT_CSRF) {
+                    window.IPT_CSRF.postTo(redirectUrl);
+                } else {
+                    window.location.href = redirectUrl;
+                }
             }
         });
     });

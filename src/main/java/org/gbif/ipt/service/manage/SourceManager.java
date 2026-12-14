@@ -16,6 +16,7 @@ package org.gbif.ipt.service.manage;
 import org.gbif.ipt.model.FileSource;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.Source;
+import org.gbif.ipt.model.SourceLog;
 import org.gbif.ipt.model.UrlSource;
 import org.gbif.ipt.service.ImportException;
 import org.gbif.ipt.service.InvalidFilenameException;
@@ -44,25 +45,29 @@ public interface SourceManager {
    *
    * @return file or excel source that has been added
    *
-   * @throws ImportException if the file cant be copied or read
+   * @throws ImportException if the file is empty or cannot be copied or read
    * @throws InvalidFilenameException if the source filename contained illegal characters
    */
   FileSource add(Resource resource, File file, @Nullable String sourceName)
     throws ImportException, InvalidFilenameException;
 
   /**
-   * Adds one text file as a URL source to a resource configuration.
-   * The file will be analyzed to detect the character encoding and delimiters.
+   * Adds a URL source to a resource configuration. It's downloaded and analysed asynchronously. When the URL is a zip
+   * archive, the source reads one data file in it: the core if the archive's descriptor describes it, otherwise an
+   * occurrence file, an event file or the largest file.
    *
-   * @param resource    resource
-   * @param url         the text source file (URL) to be added to this resource
-   * @param sourceName  name of the source
+   * @param resource        resource
+   * @param url             the URL of the text file or archive
+   * @param sourceName      name of the source
+   * @param eachArchiveFile whether to also add a source for each of the other data files when the URL is a zip
+   *                        archive, named after the source and the file
    *
    * @return URL source that has been added
    *
-   * @throws ImportException if the file can't be copied or read
+   * @throws ImportException if the source can't be added
    */
-  UrlSource add(Resource resource, URI url, @Nullable String sourceName) throws ImportException;
+  UrlSource add(Resource resource, URI url, @Nullable String sourceName, boolean eachArchiveFile)
+    throws ImportException;
 
   /**
    * Checks if a source is readable and analyzes its file size, number of rows and other source properties which will
@@ -75,6 +80,22 @@ public interface SourceManager {
    * @return problem message if source is not readable
    */
   String analyze(Source source);
+
+  /**
+   * @param source a file or URL source
+   *
+   * @return what was found when the source was last analysed, or null if it hasn't been since the log was kept as
+   *         JSON. Its log may then only be in the text file, see DataDir#sourceLogFile
+   */
+  SourceLog readLog(Source source);
+
+  /**
+   * @param source the source the log is of
+   * @param log    the source's log, see {@link #readLog(Source)}
+   *
+   * @return the log as text, to download
+   */
+  String logText(Source source, SourceLog log);
 
   /**
    * Return list of source's column names.
@@ -96,17 +117,28 @@ public interface SourceManager {
   boolean delete(Resource resource, Source source);
 
   /**
-   * Retrieves a set of unique string values used in a given column of a source.
+   * Distinct values read from a source column.
+   *
+   * @param values          distinct values, in the order found
+   * @param rowLimitReached true if reading stopped at the row limit while the source had more rows, so values that
+   *                        first appear later are missing
+   */
+  record ColumnValues(Set<String> values, boolean rowLimitReached) {
+  }
+
+  /**
+   * Retrieves the unique string values used in a given column of a source.
    * The maximum number of distinct values can be restricted.
    *
    * @param source    source
    * @param column    column to inspect, zero based numbering as used in the dwc archives
-   * @param maxValues maximun number of distinct values to return. If zero or negative all values will be retrieved.
-   * @param maxRows   maximum number of rows to inspect. If zero or negative all rows will be scanned.
+   * @param maxValues maximum number of distinct values to return. If zero or negative all values will be retrieved.
+   * @param maxRows   maximum number of rows of an SQL source to inspect. If zero or negative all rows will be scanned.
+   *                  Other sources are read to the end (or until maxValues values are found).
    *
-   * @return unique values found in the column
+   * @return unique values found in the column, and whether the row limit cut the reading short
    */
-  Set<String> inspectColumn(Source source, int column, int maxValues, int maxRows) throws SourceException;
+  ColumnValues inspectColumn(Source source, int column, int maxValues, int maxRows) throws SourceException;
 
   /**
    * Return sample rows from the dataset.

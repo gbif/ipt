@@ -14,7 +14,6 @@
 package org.gbif.ipt.service.registry.impl;
 
 import org.gbif.api.model.common.DOI;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.Resource;
@@ -70,12 +69,11 @@ public class RegistryManagerImplIT extends IptMockBaseTest {
 
   @BeforeEach
   public void setup() throws SAXException, ParserConfigurationException {
-    ConfigWarnings mockConfigWarnings = mock(ConfigWarnings.class);
     SimpleTextProvider mockSimpleTextProvider = mock(SimpleTextProvider.class);
 
     // manager that issues real http requests
     manager =
-      new RegistryManagerImpl(cfg, dataDir, buildHttpClient(), buildSaxFactory(), mockConfigWarnings,
+      new RegistryManagerImpl(cfg, dataDir, buildHttpClient(), buildSaxFactory(),
         mockSimpleTextProvider);
   }
 

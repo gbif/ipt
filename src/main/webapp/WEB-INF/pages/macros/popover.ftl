@@ -1,14 +1,5 @@
 <#ftl output_format="HTML">
-<#macro popoverPropertyWarning propertyName>
-    <a tabindex="0" role="button"
-       class="popover-link"
-       data-bs-toggle="popover"
-       data-bs-trigger="focus"
-       data-bs-html="true"
-       data-bs-content="<@s.text name="${propertyName}" escapeHtml=true/>">
-        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
-    </a>
-</#macro>
+<#include "/WEB-INF/pages/macros/icon.ftl"/>
 
 <#macro popoverPropertyInfo propertyName>
     <a tabindex="0" role="button"
@@ -17,18 +8,7 @@
        data-bs-trigger="focus"
        data-bs-html="true"
        data-bs-content="<@s.text name="${propertyName}" escapeHtml=true/>">
-        <i class="bi bi-info-circle text-gbif-primary"></i>
-    </a>
-</#macro>
-
-<#macro popoverTextWarning text>
-    <a tabindex="0" role="button"
-       class="popover-link"
-       data-bs-toggle="popover"
-       data-bs-trigger="focus"
-       data-bs-html="true"
-       data-bs-content="${text}">
-        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+        <@icon name="info_outlined" class="text-gbif-primary"/>
     </a>
 </#macro>
 
@@ -38,7 +18,7 @@
        data-bs-toggle="popover"
        data-bs-trigger="focus"
        data-bs-html="true"
-       data-bs-content='${text}'>
-        <i class="bi bi-info-circle text-gbif-primary"></i>
+       data-bs-content="${text?markup_string}">
+        <@icon name="info_outlined" class="text-gbif-primary"/>
     </a>
 </#macro>

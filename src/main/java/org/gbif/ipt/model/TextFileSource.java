@@ -19,12 +19,12 @@ import org.gbif.utils.file.csv.CSVReader;
 import org.gbif.utils.file.csv.CSVReaderFactory;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
-import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -44,6 +44,10 @@ public class TextFileSource extends SourceBase implements FileSource {
   private long fileSize;
   private int rows;
   protected Date lastModified;
+  // set at upload, and kept so the source page and log can say what was fixed. See SourceManagerImpl#add
+  private int linesWithEmbeddedBreaksRemoved;
+  // problems found when the source was last analysed, null if it hasn't been since they were checked for
+  private List<SourceFileProblem> problems;
 
   public Character getFieldQuoteChar() {
     if (fieldsEnclosedBy == null || fieldsEnclosedBy.length() == 0) {
@@ -93,7 +97,8 @@ public class TextFileSource extends SourceBase implements FileSource {
   }
 
   private CSVReader getReader() throws IOException {
-    return CSVReaderFactory.build(file, encoding, fieldsTerminatedBy, getFieldQuoteChar(), ignoreHeaderLines);
+    return CSVReaderFactory.build(IptFileUtils.withoutByteOrderMark(new FileInputStream(file), encoding), encoding,
+                                  fieldsTerminatedBy, getFieldQuoteChar(), ignoreHeaderLines);
   }
 
   @Override
@@ -174,25 +179,33 @@ public class TextFileSource extends SourceBase implements FileSource {
     this.rows = rows;
   }
 
-  @Override
-  public String getPreferredFileSuffix() {
-    return SUFFIX;
+  /**
+   * @return number of embedded line breaks (inside quoted fields) that were stripped out when this
+   *         file was last uploaded, or 0 if none were found
+   */
+  public int getLinesWithEmbeddedBreaksRemoved() {
+    return linesWithEmbeddedBreaksRemoved;
+  }
+
+  public void setLinesWithEmbeddedBreaksRemoved(int linesWithEmbeddedBreaksRemoved) {
+    this.linesWithEmbeddedBreaksRemoved = linesWithEmbeddedBreaksRemoved;
+  }
+
+  /**
+   * @return problems found in the file when the source was last analysed, empty if none, or null if it hasn't been
+   *         analysed since the IPT started checking for them
+   */
+  public List<SourceFileProblem> getProblems() {
+    return problems;
+  }
+
+  public void setProblems(List<SourceFileProblem> problems) {
+    this.problems = problems;
   }
 
   @Override
-  public Set<Integer> analyze() throws IOException {
-    setFileSize(getFile().length());
-
-    CSVReader reader = getReader();
-    while (reader.hasNext()) {
-      reader.next();
-    }
-    setColumns(reader.header == null ? 0 : reader.header.length);
-    setRows(reader.getReadRows());
-    setReadable(true);
-    Set<Integer> emptyLines = reader.getEmptyLines();
-    reader.close();
-    return emptyLines;
+  public String getPreferredFileSuffix() {
+    return SUFFIX;
   }
 
   @Override

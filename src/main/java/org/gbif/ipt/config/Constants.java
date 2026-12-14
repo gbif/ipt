@@ -19,6 +19,7 @@ import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -27,16 +28,14 @@ public final class Constants {
 
   public static final String CANCEL = "cancel";
   public static final String SESSION_USER = "curr_user";
-  public static final String SESSION_RESOURCE = "curr_resource";
   public static final String SESSION_URL = "url";
   public static final String SESSION_SOURCE_NAME = "sourceName";
   public static final String SESSION_SOURCE_OVERWRITE_MESSAGE = "sourceOverwriteMessage";
   public static final String SESSION_FILE = "file";
   public static final String SESSION_FILE_NAME = "fileName";
   public static final String SESSION_REFERER = "referer";
+  public static final String SESSION_CSRF_TOKEN = "csrf_token";
   public static final String SESSION_FILE_CONTENT_TYPE = "contentType";
-  public static final String SESSION_DWC_TRANSLATION = "dwcTranslation";
-  public static final String SESSION_DP_TRANSLATION = "dwcTranslation";
   public static final String SESSION_FILE_NUMBER_COLUMNS = "numberColumns";
   // names of uploaded files (source files, phylogenetic trees): letters, numbers, ".", "-", "_", "(", ")" and spaces,
   // keep in sync with the source and phylogenetic tree upload checks in overview.ftl
@@ -129,6 +128,10 @@ public final class Constants {
   public static final String DWC_DP = "dwc-dp";
   public static final String COL_DP = "coldp";
   public static final String CAMTRAP_DP_OBSERVATIONS = "observations";
+  /**
+   * DwC-DP tables counted as a resource's records, in order of preference: the first one published is used.
+   */
+  public static final List<String> DWC_DP_RECORD_TABLES = List.of("occurrence", "event", "material");
   public static final String DWC_ARCHIVE_NAME = "dwca";
   public static final String DWC_ARCHIVE_EXTENSION = ".zip";
   public static final String DATA_PACKAGE_NAME = "datapackage";
@@ -136,7 +139,6 @@ public final class Constants {
   public static final String DATA_PACKAGE_VALIDATION_REPORT = "datapackage-validation-report.json";
 
   // Set of GBIF supported licenses
-  public static final Set<String> GBIF_SUPPORTED_LICENSES;
   public static final Set<String> GBIF_SUPPORTED_LICENSES_CODES;
   public static final Map<String, String> COLDP_LICENSES_CODES_TO_GBIF = new HashMap<>();
 
@@ -144,28 +146,20 @@ public final class Constants {
   public static final String EML_2_2_0_SCHEMA = "https://eml.ecoinformatics.org/eml-2.2.0";
 
   static {
-    Set<String> licencesInternal = new HashSet<>();
-    licencesInternal.add("http://creativecommons.org/publicdomain/zero/1.0/legalcode");
-    licencesInternal.add("https://creativecommons.org/publicdomain/zero/1.0/legalcode");
-    licencesInternal.add("http://creativecommons.org/licenses/by/4.0/legalcode");
-    licencesInternal.add("https://creativecommons.org/licenses/by/4.0/legalcode");
-    licencesInternal.add("http://creativecommons.org/licenses/by-nc/4.0/legalcode");
-    licencesInternal.add("https://creativecommons.org/licenses/by-nc/4.0/legalcode");
-    licencesInternal.add("http://www.opendatacommons.org/licenses/by/1.0/");
-    licencesInternal.add("https://www.opendatacommons.org/licenses/by/1.0/");
-    licencesInternal.add("http://www.opendatacommons.org/licenses/pddl/1.0/");
-    licencesInternal.add("https://www.opendatacommons.org/licenses/pddl/1.0/");
-    GBIF_SUPPORTED_LICENSES = Collections.unmodifiableSet(licencesInternal);
-
     Set<String> licenseCodesInternal = new HashSet<>();
     licenseCodesInternal.add("CC0-1.0");
     licenseCodesInternal.add("CC-BY-4.0");
     licenseCodesInternal.add("CC-BY-NC-4.0");
     GBIF_SUPPORTED_LICENSES_CODES = Collections.unmodifiableSet(licenseCodesInternal);
 
-    COLDP_LICENSES_CODES_TO_GBIF.put("cc by nc", "CC-BY-NC-4.0");
-    COLDP_LICENSES_CODES_TO_GBIF.put("cc by", "CC-BY-4.0");
-    COLDP_LICENSES_CODES_TO_GBIF.put("cc0", "CC0-1.0");
+    // ColDP licenses as MetadataUtils.colDpLicenseToGbifCode compares them: upper case, without spaces, hyphens and
+    // underscores, with or without the version (CC0, CC0-1.0, CC BY 4.0, CC-BY-NC-4.0, ...)
+    COLDP_LICENSES_CODES_TO_GBIF.put("CC0", "CC0-1.0");
+    COLDP_LICENSES_CODES_TO_GBIF.put("CC01.0", "CC0-1.0");
+    COLDP_LICENSES_CODES_TO_GBIF.put("CCBY", "CC-BY-4.0");
+    COLDP_LICENSES_CODES_TO_GBIF.put("CCBY4.0", "CC-BY-4.0");
+    COLDP_LICENSES_CODES_TO_GBIF.put("CCBYNC", "CC-BY-NC-4.0");
+    COLDP_LICENSES_CODES_TO_GBIF.put("CCBYNC4.0", "CC-BY-NC-4.0");
   }
 
   private Constants() {

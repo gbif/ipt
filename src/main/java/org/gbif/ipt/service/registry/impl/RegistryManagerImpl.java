@@ -19,13 +19,13 @@ import org.gbif.dwc.terms.DwcTerm;
 import org.gbif.dwc.terms.Term;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
-import org.gbif.ipt.config.ConfigWarnings;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.KeyNamePair;
 import org.gbif.ipt.model.Organisation;
+import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.Vocabulary;
@@ -36,6 +36,7 @@ import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.service.RegistryException.Type;
 import org.gbif.ipt.service.registry.RegistryManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
+import org.gbif.ipt.utils.DocBookLanguages;
 import org.gbif.ipt.utils.RegistryEntryHandler;
 import org.gbif.ipt.validation.AgentValidator;
 import org.gbif.metadata.eml.ipt.EmlFactory;
@@ -52,6 +53,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.net.ConnectException;
+import java.net.HttpURLConnection;
 import java.net.SocketTimeoutException;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
@@ -68,7 +70,6 @@ import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 
-import org.apache.commons.lang3.BooleanUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.http.NameValuePair;
 import org.apache.http.auth.UsernamePasswordCredentials;
@@ -76,8 +77,11 @@ import org.apache.http.client.entity.UrlEncodedFormEntity;
 import org.apache.http.message.BasicNameValuePair;
 import org.xml.sax.SAXException;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonSyntaxException;
 import com.google.gson.reflect.TypeToken;
 
@@ -93,6 +97,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
   }
 
   private final RegistryEntryHandler newRegistryEntryHandler = new RegistryEntryHandler();
+  private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
   private static final String SERVICE_TYPE_EML = "EML";
   private static final String SERVICE_TYPE_CAMTRAP_DP = "CAMTRAP_DP";
   private static final String SERVICE_TYPE_COLDP = "COLDP";
@@ -118,7 +123,6 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
   private final HttpClient http;
   private SAXParser saxParser;
   private Gson gson;
-  private ConfigWarnings warnings;
   // create instance of BaseAction - allows class to retrieve i18n terms via getText()
   private BaseAction baseAction;
 
@@ -128,14 +132,12 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       DataDir dataDir,
       HttpClient client,
       SAXParserFactory saxFactory,
-      ConfigWarnings warnings,
       SimpleTextProvider textProvider)
     throws ParserConfigurationException, SAXException {
     super(cfg, dataDir);
     this.saxParser = saxFactory.newSAXParser();
     this.http = client;
     this.gson = new GsonBuilder().setDateFormat("yyyy-MM-dd").create();
-    this.warnings = warnings;
     baseAction = new BaseAction(textProvider, cfg, null);
   }
 
@@ -162,7 +164,8 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
     data.add(new BasicNameValuePair("name", resource.getTitle() != null ? StringUtils.trimToEmpty(resource.getTitle())
       : StringUtils.trimToEmpty(resource.getShortname())));
 
-    data.add(new BasicNameValuePair("description", String.join(System.lineSeparator(), eml.getDescription())));
+    data.add(new BasicNameValuePair("description", String.join(System.lineSeparator(),
+        DocBookLanguages.defaultContent(eml.getDescription(), eml.getMetadataLanguage()))));
     data.add(new BasicNameValuePair("homepageURL", StringUtils.trimToEmpty(eml.getDistributionUrl())));
     data.add(new BasicNameValuePair("logoURL", StringUtils.trimToEmpty(eml.getLogoUrl())));
 
@@ -201,7 +204,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
     return data;
   }
 
-  private List<NameValuePair> buildRegistryParametersForDataPackage(Resource resource) {
+  protected List<NameValuePair> buildRegistryParametersForDataPackage(Resource resource) {
     if (COL_DP.equals(resource.getCoreType())) {
       return buildRegistryParametersForColDP(resource);
     } else if (CAMTRAP_DP.equals(resource.getCoreType())) {
@@ -275,12 +278,12 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
   private List<NameValuePair> buildRegistryParametersForDwcDP(Resource resource) {
     List<NameValuePair> data = new ArrayList<>();
 
-    DataPackageMetadata metadata = resource.getDataPackageMetadata();
-
     data.add(new BasicNameValuePair("name", resource.getTitle() != null ? StringUtils.trimToEmpty(resource.getTitle())
         : StringUtils.trimToEmpty(resource.getShortname())));
 
-    data.add(new BasicNameValuePair("description", metadata.getDescription()));
+    // DwC-DP metadata lives in EML, the data package metadata has no description
+    data.add(new BasicNameValuePair("description", String.join(System.lineSeparator(),
+        DocBookLanguages.defaultContent(resource.getEml().getDescription(), resource.getEml().getMetadataLanguage()))));
 
     // Use resource creator as a primary contact. May use one of the contributors in the future.
     data.add(new BasicNameValuePair("primaryContactType", CONTACT_TYPE_TECHNICAL));
@@ -395,14 +398,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
 
   @Override
   public List<Extension> getLatestExtensions() throws RegistryException {
-    Map<String, List<Extension>> jSONExtensions = gson
-        .fromJson(requestHttpGetFromRegistry(getExtensionsURL(true)).getContent(),
-            new TypeToken<Map<String, List<Extension>>>() {
-            }.getType());
-
-    List<Extension> allExtensions = (jSONExtensions.get("extensions") == null) ? new ArrayList<>() : jSONExtensions.get("extensions");
-
-    return allExtensions.stream()
+    return getExtensions().stream()
         .filter(Extension::isLatest)
         .collect(Collectors.toList());
   }
@@ -412,20 +408,20 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    */
   @Override
   public List<Extension> getExtensions() throws RegistryException {
-    Map<String, List<Extension>> jSONExtensions = gson
-      .fromJson(requestHttpGetFromRegistry(getExtensionsURL(true)).getContent(),
+    Map<String, List<Extension>> jSONExtensions = fromRegistryJson(getExtensionsURL(true),
         new TypeToken<Map<String, List<Extension>>>() {
         }.getType());
-    return (jSONExtensions.get("extensions") == null) ? new ArrayList<>() : jSONExtensions.get("extensions");
+    return (jSONExtensions == null || jSONExtensions.get("extensions") == null)
+        ? new ArrayList<>() : jSONExtensions.get("extensions");
   }
 
   @Override
   public List<DataPackageSchema> getLatestDataPackageSchemas() throws RegistryException {
-    Map<String, List<DataPackageSchema>> jSONDataSchemas = gson
-        .fromJson(requestHttpGetFromRegistry(getDataSchemasURL()).getContent(),
-            new TypeToken<Map<String, List<DataPackageSchema>>>() {
-            }.getType());
-    return (jSONDataSchemas.get("dataPackages") == null) ? new ArrayList<>() : jSONDataSchemas.get("dataPackages");
+    Map<String, List<DataPackageSchema>> jSONDataSchemas = fromRegistryJson(getDataSchemasURL(),
+        new TypeToken<Map<String, List<DataPackageSchema>>>() {
+        }.getType());
+    return (jSONDataSchemas == null || jSONDataSchemas.get("dataPackages") == null)
+        ? new ArrayList<>() : jSONDataSchemas.get("dataPackages");
   }
 
   @Override
@@ -442,18 +438,15 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
 
       return jSON.get("latestCompatibleVersion");
     } catch (Exception e) {
-      LOG.error("Error retrieving latest compatible schema version.\nURL: {}\nContent: {}",
-          dataSchemaVersionURL, content, e);
+      LOG.error("Error retrieving latest compatible schema version from {}, response: {}",
+          dataSchemaVersionURL, StringUtils.abbreviate(content, 500), e);
       throw new RegistryException(Type.UNKNOWN, dataSchemaVersionURL, e);
     }
   }
 
   @Override
   public DataPackageSchema getSchema(String schemaName, String schemaVersion) throws RegistryException {
-    return gson
-        .fromJson(requestHttpGetFromRegistry(getDataSchemaURL(schemaName, schemaVersion)).getContent(),
-            new TypeToken<DataPackageSchema>() {
-            }.getType());
+    return fromRegistryJson(getDataSchemaURL(schemaName, schemaVersion), DataPackageSchema.class);
   }
 
   @Override
@@ -462,14 +455,31 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
     Map<String, String> schemasWithVersions = baseAction.getCfg().getSupportedDataSchemaNamesWithVersions();
 
     for (Map.Entry<String, String> entrySchemaVersion : schemasWithVersions.entrySet()) {
-      DataPackageSchema jsonDataSchema = gson
-              .fromJson(requestHttpGetFromRegistry(getDataSchemaURL(entrySchemaVersion.getKey(), entrySchemaVersion.getValue())).getContent(),
-                      new TypeToken<DataPackageSchema>() {
-                      }.getType());
-      result.add(jsonDataSchema);
+      DataPackageSchema jsonDataSchema = getSchema(entrySchemaVersion.getKey(), entrySchemaVersion.getValue());
+      if (jsonDataSchema != null) {
+        result.add(jsonDataSchema);
+      }
     }
 
     return result;
+  }
+
+  /**
+   * Requests the URL from the registry and parses the JSON response.
+   *
+   * @return parsed response, or null if the response is empty
+   * @throws RegistryException if the request failed or the response could not be parsed, e.g. an HTML error page or
+   * a value in an unexpected format
+   */
+  private <T> T fromRegistryJson(String url, java.lang.reflect.Type type) throws RegistryException {
+    String content = requestHttpGetFromRegistry(url).getContent();
+    try {
+      return gson.fromJson(content, type);
+    } catch (JsonParseException e) {
+      // callers log the RegistryException
+      LOG.debug("Could not parse registry response from {}", url, e);
+      throw new RegistryException(Type.BAD_RESPONSE, url, "Unexpected, non-parsable response format encountered.");
+    }
   }
 
   /**
@@ -539,18 +549,11 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    * Returns the URI that will return a list of Resources associated to an Organization in JSON.
    *
    * @deprecated as of 2.6.4 due to inefficiency. Can be too many datasets in the organisation.
-   * Use {@link RegistryManagerImpl#getResourceBelongsToOrganisationUri(String, String)} instead
+   * Use {@link RegistryManagerImpl#getDataset(UUID)} instead
    */
   @Deprecated
   private String getOrganisationsResourcesUri(final String organisationKey) {
     return String.format("%s%s%s", cfg.getRegistryUrl(), "/registry/resource.json?organisationKey=", organisationKey);
-  }
-
-  /**
-   * Returns the URI that will return whether resource belongs to organisation with the key.
-   */
-  private String getResourceBelongsToOrganisationUri(final String resourceKey, final String organisationKey) {
-    return cfg.getRegistryUrl() + "/registry/resource/" + resourceKey + "/belongs/organisation/" + organisationKey;
   }
 
   /**
@@ -564,29 +567,18 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    * {@inheritDoc}
    */
   @Override
-  public List<Organisation> getOrganisations() {
-    List<Map<String, String>> organisationsTemp = new ArrayList<>();
+  public List<Organisation> getOrganisations() throws RegistryException {
+    List<Map<String, String>> organisationsTemp;
     try {
       organisationsTemp = gson
         .fromJson(requestHttpGetFromRegistry(getOrganisationsURL()).getContent(),
           new TypeToken<List<Map<String, String>>>() {
           }.getType());
-    } catch (RegistryException e) {
-      // log as specific error message as possible about why the Registry error occurred
-      String msg = RegistryException.logRegistryException(e, baseAction);
-      // add startup error message about Registry error
-      warnings.addStartupError(msg);
-      LOG.error(msg);
-
-      // add startup error message that explains the consequence of the Registry error
-      msg = baseAction.getText("admin.organisations.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
     } catch (JsonSyntaxException e) {
-      // add startup error message that explains the consequence of the error
-      String msg = baseAction.getText("admin.organisations.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
+      throw new RegistryException(Type.BAD_RESPONSE, getOrganisationsURL(), e);
+    }
+    if (organisationsTemp == null) {
+      organisationsTemp = new ArrayList<>();
     }
 
     // populate Organisation list
@@ -617,33 +609,44 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    * {@inheritDoc}
    */
   @Override
-  public Organisation getRegisteredOrganisation(String key) {
-    Organisation organisation = null;
-    if (StringUtils.isNotBlank(key)) {
-      try {
-        organisation =
-          gson.fromJson(requestHttpGetFromRegistry(getOrganisationUri(key)).getContent(), new TypeToken<Organisation>() {
-          }.getType());
-      } catch (RegistryException e) {
-        // log as specific error message as possible about why the Registry error occurred
-        String msg = RegistryException.logRegistryException(e, baseAction);
-        // add startup error message about Registry error
-        warnings.addStartupError(msg);
-        LOG.error(msg);
-
-        // add startup error message that explains the consequence of the Registry error
-        msg = baseAction.getText("admin.organisation.couldnt.load", new String[] {key, cfg.getRegistryUrl()});
-        warnings.addStartupError(msg);
-        LOG.error(msg);
-      } catch (JsonSyntaxException e) {
-        // add startup error message that explains the consequence of the error
-        String msg = baseAction.getText("admin.organisation.couldnt.load", new String[] {key, cfg.getRegistryUrl()});
-        warnings.addStartupError(msg);
-        LOG.error(msg);
-      }
+  public Organisation getOrganisationForUpdate(String key) throws RegistryException {
+    String url = getOrganisationUri(key);
+    // an unknown key gives a 404 with an empty body, so the content isn't required here
+    ExtendedResponse resp = requestHttpGetFromRegistry(url, false);
+    int status = resp.getStatusCode();
+    if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+      return null;
     }
+    if (status >= HttpURLConnection.HTTP_INTERNAL_ERROR) {
+      throw new RegistryException(Type.SITE_DOWN, url, "Registry responded with HTTP " + status);
+    }
+    if (status != HttpURLConnection.HTTP_OK) {
+      throw new RegistryException(Type.BAD_RESPONSE, url, "Registry responded with HTTP " + status);
+    }
+    try {
+      return gson.fromJson(resp.getContent(), Organisation.class);
+    } catch (JsonParseException e) {
+      throw new RegistryException(Type.BAD_RESPONSE, url, e);
+    }
+  }
 
-    return organisation;
+  /**
+   * {@inheritDoc}
+   */
+  @Override
+  public boolean isOrganisationDeleted(String key) {
+    String url = cfg.getApiUrl() + "/organization/" + key;
+    try {
+      ExtendedResponse resp = http.get(url);
+      if (resp == null || resp.getStatusCode() != HttpURLConnection.HTTP_OK || resp.getContent() == null) {
+        return false;
+      }
+      JsonNode deleted = JSON_MAPPER.readTree(resp.getContent()).get("deleted");
+      return deleted != null && !deleted.isNull();
+    } catch (Exception e) {
+      LOG.warn("Couldn't check whether organisation {} is deleted in the GBIF Registry: {}", key, e.getMessage());
+      return false;
+    }
   }
 
   /**
@@ -719,18 +722,83 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    */
   @Override
   public List<Vocabulary> getVocabularies() throws RegistryException {
-    Map<String, List<Vocabulary>> jSONVocabularies = gson
-      .fromJson(requestHttpGetFromRegistry(getVocabulariesURL(true)).getContent(),
-      new TypeToken<Map<String, List<Vocabulary>>>() {
-      }.getType());
-    return (jSONVocabularies.get("thesauri") == null) ? new ArrayList<>() : jSONVocabularies.get("thesauri");
+    String url = getVocabulariesURL(true);
+    try {
+      Map<String, List<Vocabulary>> jSONVocabularies = gson
+        .fromJson(requestHttpGetFromRegistry(url).getContent(),
+        new TypeToken<Map<String, List<Vocabulary>>>() {
+        }.getType());
+      return (jSONVocabularies == null || jSONVocabularies.get("thesauri") == null) ? new ArrayList<>() : jSONVocabularies.get("thesauri");
+    } catch (JsonSyntaxException e) {
+      // e.g. an HTML error page from a proxy, or a JSON error response
+      throw new RegistryException(Type.BAD_RESPONSE, url, "Unexpected, non-parsable response format encountered.");
+    }
   }
 
   @Override
-  public boolean isResourceBelongsToOrganisation(String key, String organisationKey) throws RegistryException {
-    String url = getResourceBelongsToOrganisationUri(key, organisationKey);
-    String rawContent = requestHttpGetFromRegistry(url).getContent();
-    return BooleanUtils.toBoolean(rawContent);
+  public RegistryDataset getDataset(UUID key) throws RegistryException {
+    JsonNode dataset = getFromApi(cfg.getApiUrl() + "/dataset/" + key);
+    if (dataset == null) {
+      return null;
+    }
+    UUID organisationKey = uuidField(dataset, "publishingOrganizationKey");
+    UUID installationKey = uuidField(dataset, "installationKey");
+    // the titles are only shown to the user: if they can't be had, they are left out
+    String organisationTitle = organisationKey == null ? null : titleOrNull("/organization/" + organisationKey);
+    String installationTitle = installationKey == null ? null : titleOrNull("/installation/" + installationKey);
+    return new RegistryDataset(key, textField(dataset, "title"), organisationKey, organisationTitle,
+        installationKey, installationTitle, textField(dataset, "deleted") != null);
+  }
+
+  /**
+   * GETs a JSON object from the GBIF API.
+   *
+   * @return the object, or null for 404 Not Found (also what the API answers for a malformed key)
+   */
+  private JsonNode getFromApi(String url) throws RegistryException {
+    ExtendedResponse resp = requestHttpGetFromRegistry(url, false);
+    int status = resp.getStatusCode();
+    if (status == HttpURLConnection.HTTP_NOT_FOUND) {
+      return null;
+    }
+    if (status >= HttpURLConnection.HTTP_INTERNAL_ERROR) {
+      throw new RegistryException(Type.SITE_DOWN, url, "Registry responded with HTTP " + status);
+    }
+    if (status != HttpURLConnection.HTTP_OK || resp.getContent() == null) {
+      throw new RegistryException(Type.BAD_RESPONSE, url, "Registry responded with HTTP " + status);
+    }
+    try {
+      JsonNode node = JSON_MAPPER.readTree(resp.getContent());
+      if (node == null || !node.isObject()) {
+        throw new RegistryException(Type.BAD_RESPONSE, url, "Unexpected, non-parsable response format encountered.");
+      }
+      return node;
+    } catch (IOException e) {
+      throw new RegistryException(Type.BAD_RESPONSE, url, e);
+    }
+  }
+
+  private String titleOrNull(String path) {
+    try {
+      return textField(getFromApi(cfg.getApiUrl() + path), "title");
+    } catch (RegistryException e) {
+      LOG.warn("Couldn't get the title of {} from the GBIF API: {}", path, e.getMessage());
+      return null;
+    }
+  }
+
+  private static String textField(JsonNode node, String field) {
+    JsonNode value = node == null ? null : node.get(field);
+    return value == null || value.isNull() ? null : value.asText();
+  }
+
+  private static UUID uuidField(JsonNode node, String field) {
+    String value = textField(node, field);
+    try {
+      return value == null ? null : UUID.fromString(value);
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
   }
 
   /**
@@ -795,10 +863,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
         networks = gson
             .fromJson(content, new TypeToken<List<Network>>() {}.getType());
       } catch (JsonSyntaxException e) {
-        // add startup error message that explains the consequence of the error
-        String msg = baseAction.getText("admin.networks.couldnt.load", new String[]{cfg.getRegistryUrl()});
-        warnings.addStartupError(msg);
-        LOG.error(msg);
+        throw new RegistryException(Type.BAD_RESPONSE, getResourceListNetworksURL(resource.getKey().toString()), e);
       }
     }
 
@@ -821,10 +886,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       networks = gson
           .fromJson(content, new TypeToken<List<KeyNamePair>>() {}.getType());
     } catch (JsonSyntaxException e) {
-      // add startup error message that explains the consequence of the error
-      String msg = baseAction.getText("admin.networks.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
-      LOG.error(msg);
+      throw new RegistryException(Type.BAD_RESPONSE, getListNetworksURL(), e);
     }
 
     return networks;
@@ -845,14 +907,14 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       } else {
         throw new RegistryException(Type.NOT_AUTHORISED, null, "Credentials should be specified");
       }
+    } catch (RegistryException e) {
+      throw e;
     } catch (IOException e) {
       throw new RegistryException(Type.IO_ERROR, url, e);
     } catch (Exception e) {
-      if (!(e instanceof RegistryException)) {
-        String msg = "Bad registry response: " + e.getMessage();
-        LOG.error(msg, e);
-        throw new RegistryException(RegistryException.Type.BAD_RESPONSE, url, msg);
-      }
+      String msg = "Bad registry response: " + e.getMessage();
+      LOG.error(msg, e);
+      throw new RegistryException(RegistryException.Type.BAD_RESPONSE, url, msg);
     }
   }
 
@@ -871,14 +933,14 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       } else {
         throw new RegistryException(Type.NOT_AUTHORISED, null, "Credentials should be specified");
       }
+    } catch (RegistryException e) {
+      throw e;
     } catch (IOException e) {
       throw new RegistryException(Type.IO_ERROR, url, e);
     } catch (Exception e) {
-      if (!(e instanceof RegistryException)) {
-        String msg = "Bad registry response: " + e.getMessage();
-        LOG.error(msg, e);
-        throw new RegistryException(RegistryException.Type.BAD_RESPONSE, url, msg);
-      }
+      String msg = "Bad registry response: " + e.getMessage();
+      LOG.error(msg, e);
+      throw new RegistryException(RegistryException.Type.BAD_RESPONSE, url, msg);
     }
   }
 
@@ -891,14 +953,20 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
    * @throws RegistryException (with RegistryException.type) if the content was null or an exception occurred
    */
   private ExtendedResponse requestHttpGetFromRegistry(String url) throws RegistryException {
+    return requestHttpGetFromRegistry(url, true);
+  }
+
+  /**
+   * @param requireContent true to refuse a response without content, false to leave checking it to the caller
+   */
+  private ExtendedResponse requestHttpGetFromRegistry(String url, boolean requireContent) throws RegistryException {
     try {
       ExtendedResponse resp = http.get(url);
-      if (resp.getContent() != null) {
-        return resp;
-      } else {
+      if (resp == null || (requireContent && resp.getContent() == null)) {
         throw new RegistryException(Type.BAD_RESPONSE, url, "Response content is null");
       }
-    } catch (RegistryException e) { // The one thrown 2 lines above
+      return resp;
+    } catch (RegistryException e) { // the one thrown above
       throw e;
     } catch (ClassCastException e) {
       throw new RegistryException(Type.BAD_RESPONSE, url, e);
@@ -1170,7 +1238,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       LOG.info("Update resource registration was successful! [key={}]", resource.getKey().toString());
         // to avoid repetition, alert user here that update was successful
         baseAction.addActionMessage(
-          baseAction.getText("manage.overview.resource.update.registration", new String[] {resource.getTitle()}));
+          baseAction.getAlertText("manage.overview.resource.update.registration", resource.getTitle()));
     } else {
       Type type = getRegistryExceptionType(resp.getStatusCode());
       throw new RegistryException(type, url, "Update resource registration failed [shortname=" + resource.getShortname() + ", key=" + resource.getKey().toString() + "]: " + resp.getStatusLine());
@@ -1211,9 +1279,7 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
           http.get(getLoginURL(organisationKey), new UsernamePasswordCredentials(organisationKey, password));
       return HttpUtil.success(resp);
     } catch (Exception e) {
-      LOG.warn(
-        "The organisation could not be validated using key (" + organisationKey + ") and password (" + password + ")",
-        e);
+      LOG.warn("The organisation could not be validated using key ({}) and its shared token", organisationKey, e);
     }
     return false;
   }
@@ -1227,9 +1293,8 @@ public class RegistryManagerImpl extends BaseManager implements RegistryManager 
       BigDecimal version = new BigDecimal(lastPublishedVersion.getVersion());
       File emlFile = cfg.getDataDir().resourceEmlFile(resource.getShortname(), version);
       if (emlFile.exists()) {
-        try {
+        try (InputStream in = new FileInputStream(emlFile)) {
           LOG.debug("Loading EML from file: {}", emlFile.getAbsolutePath());
-          InputStream in = new FileInputStream(emlFile);
           Eml eml = EmlFactory.build(in);
           if (eml.getCitation() != null && StringUtils.isNotBlank(eml.getCitation().getIdentifier())) {
             String identifier = StringUtils.trimToNull(eml.getCitation().getIdentifier());

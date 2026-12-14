@@ -23,6 +23,7 @@ import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.utils.DocBookLanguages;
 import org.gbif.ipt.utils.InputStreamUtils;
 import org.gbif.ipt.utils.ResourceUtils;
 import org.gbif.metadata.eml.ipt.model.Agent;
@@ -192,6 +193,11 @@ public class GenerateDCAT {
         BigDecimal v = resource.getLastPublishedVersionsVersion();
         String shortname = resource.getShortname();
         File versionEmlFile = cfg.getDataDir().resourceEmlFile(shortname, v);
+        // the feed is built from EML: skip resources published without it, e.g. Camtrap DP and ColDP data packages
+        if (!versionEmlFile.exists()) {
+          LOG.debug("No EML for version #{} of resource {}, left out of the DCAT feed", v, shortname);
+          continue;
+        }
         Resource publishedPublicVersion = ResourceUtils.reconstructVersion(v, resource.getShortname(), resource.getCoreType(), resource.getDataPackageIdentifier(),
             resource.getAssignedDoi(), resource.getOrganisation(), resource.findVersionHistory(v), versionEmlFile,
             resource.getKey());
@@ -371,7 +377,8 @@ public class GenerateDCAT {
     Date lastModification = new Date(0);
     boolean lastPublishedDatePresent = false;
     for (Resource res : resourceManager.listPublishedPublicVersions()) {
-      if (res.getEml().parseLicenseUrl() != null) {
+      // resources without EML, e.g. Camtrap DP and ColDP data packages, aren't in the feed
+      if (res.getEml() != null && res.getEml().parseLicenseUrl() != null) {
         String uri = cfg.getResourceUrl(res.getShortname()) + "#Dataset";
         uris.add(uri);
         if (res.getCreated() != null && res.getCreated().before(firstCreation)) {
@@ -530,9 +537,10 @@ public class GenerateDCAT {
     }
 
     //dct:description
-    if (eml.getDescription() != null) {
+    String description = DocBookLanguages.defaultContent(eml.getDescription(), eml.getMetadataLanguage());
+    if (description != null) {
       addPredicateToBuilder(datasetBuilder, "dct:description");
-      addObjectToBuilder(datasetBuilder, eml.getDescription(), ObjectTypes.LITERAL);
+      addObjectToBuilder(datasetBuilder, description, ObjectTypes.LITERAL);
     }
 
     //dcat:keyword
@@ -581,17 +589,12 @@ public class GenerateDCAT {
 
     // dct:spatial
     // Uses geoJSON to represent the geospatial coverage, this can easily be verified at http://geojsonlint.com/
-    // Note, a Polygon's first and last points must be equivalent
     for (GeospatialCoverage coverage : eml.getGeospatialCoverages()) {
-      BBox bb = coverage.getBoundingCoordinates();
-      addPredicateToBuilder(datasetBuilder, "dct:spatial");
-      String spatial =
-          " a dct:Location ; locn:geometry \"" + "{ \\\"type\\\": \\\"Polygon\\\", \\\"coordinates\\\": [ [ [" + bb
-              .getMin().getLongitude() + "," + bb.getMin().getLatitude() + "], [" + bb.getMin().getLongitude() + "," + bb
-              .getMax().getLatitude() + "], [" + bb.getMax().getLongitude() + "," + bb.getMax().getLatitude() + "], [" + bb
-              .getMax().getLongitude() + "," + bb.getMin().getLatitude() + "], [" + bb.getMin().getLongitude() + "," + bb
-              .getMin().getLatitude() + "] ] ] }" + "\" ";
-      addObjectToBuilder(datasetBuilder, spatial, ObjectTypes.OBJECT);
+      String geometry = geoJsonGeometry(coverage.getBoundingCoordinates());
+      if (geometry != null) {
+        addPredicateToBuilder(datasetBuilder, "dct:spatial");
+        addObjectToBuilder(datasetBuilder, " a dct:Location ; locn:geometry \"" + geometry + "\" ", ObjectTypes.OBJECT);
+      }
     }
 
     //adms:versionInfo
@@ -651,6 +654,38 @@ public class GenerateDCAT {
 
     datasetBuilder.append(" .\n");
     return datasetBuilder.toString();
+  }
+
+  /**
+   * The GeoJSON geometry of a bounding box, with its quotes escaped for the Turtle string. A box crossing the 180th
+   * meridian (west greater than east) is cut there into a MultiPolygon, as RFC 7946 asks: a single Polygon from west
+   * to east would cover the rest of the world instead (#3320). Rings are counterclockwise, and their first and last
+   * points are the same.
+   *
+   * @return the geometry, or null when a coordinate is missing
+   */
+  protected static String geoJsonGeometry(BBox bb) {
+    if (bb == null || bb.getMin() == null || bb.getMax() == null) {
+      return null;
+    }
+    Double west = bb.getMin().getLongitude();
+    Double east = bb.getMax().getLongitude();
+    Double south = bb.getMin().getLatitude();
+    Double north = bb.getMax().getLatitude();
+    if (west == null || east == null || south == null || north == null) {
+      return null;
+    }
+    if (west > east) {
+      return "{ \\\"type\\\": \\\"MultiPolygon\\\", \\\"coordinates\\\": [ "
+          + geoJsonPolygon(west, 180d, south, north) + ", " + geoJsonPolygon(-180d, east, south, north) + " ] }";
+    }
+    return "{ \\\"type\\\": \\\"Polygon\\\", \\\"coordinates\\\": "
+        + geoJsonPolygon(west, east, south, north) + " }";
+  }
+
+  private static String geoJsonPolygon(double west, double east, double south, double north) {
+    return "[ [ [" + west + "," + south + "], [" + east + "," + south + "], [" + east + "," + north + "], ["
+        + west + "," + north + "], [" + west + "," + south + "] ] ]";
   }
 
   /**

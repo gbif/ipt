@@ -223,4 +223,53 @@ public class XSSUtilsTest extends IptBaseTest {
     assertTrue(cleaned.contains("Great dataset"));
     assertTrue(cleaned.contains("2024"));
   }
+
+  @Test
+  void docBookAllowedElementsArePreserved() {
+    String docBook = "<para>Hello <emphasis>World</emphasis> <ulink url=\"https://www.gbif.org\">"
+        + "<citetitle>GBIF</citetitle></ulink></para>"
+        + "<section><title>Title <emphasis>1</emphasis></title><para>H<subscript>2</subscript>O</para></section>"
+        + "<para><itemizedlist><listitem><para>one</para></listitem></itemizedlist></para>"
+        + "<para><literalLayout>a &lt; b\n  c</literalLayout></para>";
+    assertEquals(docBook, XSSUtils.stripDocBookXSS(docBook));
+  }
+
+  @Test
+  void docBookMaliciousContentIsRemoved() {
+    String cleaned = XSSUtils.stripDocBookXSS("<para onclick=\"evil()\">Hello</para><script>alert(1)</script>"
+        + "<ulink url=\"javascript:alert(1)\"><citetitle>click me</citetitle></ulink><img src=x onerror=alert(1)/>");
+    assertFalse(cleaned.contains("<script"), cleaned);
+    assertFalse(cleaned.contains("onclick"), cleaned);
+    assertFalse(cleaned.contains("javascript:"), cleaned);
+    assertFalse(cleaned.contains("<img"), cleaned);
+    assertTrue(cleaned.contains("<para>Hello</para>"), cleaned);
+  }
+
+  @Test
+  void docBookNullIsHandled() {
+    assertNull(XSSUtils.stripDocBookXSS(null));
+  }
+
+  @Test
+  void docBookSafeChecksNodesNotStrings() {
+    assertTrue(XSSUtils.isDocBookSafe(null));
+    assertTrue(XSSUtils.isDocBookSafe("<para>p &lt; 0.05 &amp; \u00A0</para>"));
+    assertTrue(XSSUtils.isDocBookSafe("<para><emphasis/></para>"));
+    assertTrue(XSSUtils.isDocBookSafe("<para><![CDATA[x < y]]></para>"));
+    assertTrue(XSSUtils.isDocBookSafe("<?xml version=\"1.0\"?><para>a<!-- c -->b</para>"));
+    assertFalse(XSSUtils.isDocBookSafe("<para>x<b>y</b></para>"));
+    assertFalse(XSSUtils.isDocBookSafe("<para onclick=\"x\">a</para>"));
+    assertFalse(XSSUtils.isDocBookSafe("<ulink url=\"javascript:alert(1)\"><citetitle>x</citetitle></ulink>"));
+  }
+
+  @Test
+  void docBookLanguageSectionsAreKept() {
+    String docBook = "<section xml:lang=\"en\"><para>English</para><section><title>Methods</title><para>How</para>"
+        + "</section></section><section xml:lang=\"es\"><para>Español</para></section>";
+    assertTrue(XSSUtils.isDocBookSafe(docBook));
+    assertEquals(docBook, XSSUtils.stripDocBookXSS(docBook));
+    // only on sections
+    assertFalse(XSSUtils.isDocBookSafe("<para xml:lang=\"en\">English</para>"));
+    assertFalse(XSSUtils.isDocBookSafe("<section xml:lang=\"en\" onclick=\"x\"><para>a</para></section>"));
+  }
 }

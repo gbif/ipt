@@ -24,8 +24,10 @@ import org.apache.commons.lang3.Strings;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class AppConfigTest extends IptBaseTest {
 
@@ -201,5 +203,28 @@ public class AppConfigTest extends IptBaseTest {
         Strings.CS.removeEnd("2.6.3-RC1-SNAPSHOT-r6abcbe3", AppConfig.BUILD_NUMBER_VARIABLE_SUFFIX));
     assertEquals("2.6.3-RC1-SNAPSHOT",
         Strings.CS.removeEnd("2.6.3-RC1-SNAPSHOT-r${buildNumber}", AppConfig.BUILD_NUMBER_VARIABLE_SUFFIX));
+  }
+
+  @Test
+  public void testHstsSettings() {
+    cfg.setProperty(AppConfig.HSTS_ENABLED, null);
+    cfg.setProperty(AppConfig.HSTS_MAX_AGE, null);
+    cfg.setProperty(AppConfig.HSTS_INCLUDE_SUBDOMAINS, null);
+    assertFalse(cfg.isHstsEnabled());
+    assertEquals(31536000L, cfg.getHstsMaxAge());
+    assertFalse(cfg.isHstsIncludeSubDomains());
+
+    cfg.setProperty(AppConfig.HSTS_ENABLED, " true ");
+    cfg.setProperty(AppConfig.HSTS_MAX_AGE, "600");
+    cfg.setProperty(AppConfig.HSTS_INCLUDE_SUBDOMAINS, "true");
+    assertTrue(cfg.isHstsEnabled());
+    assertEquals(600L, cfg.getHstsMaxAge());
+    assertTrue(cfg.isHstsIncludeSubDomains());
+
+    // invalid max-age falls back to the default
+    cfg.setProperty(AppConfig.HSTS_MAX_AGE, "one year");
+    assertEquals(31536000L, cfg.getHstsMaxAge());
+    cfg.setProperty(AppConfig.HSTS_MAX_AGE, "-1");
+    assertEquals(31536000L, cfg.getHstsMaxAge());
   }
 }

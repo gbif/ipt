@@ -20,6 +20,7 @@ import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.voc.MetadataSection;
+import org.gbif.ipt.i18n.I18n;
 import org.gbif.ipt.i18n.StrutsI18n;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
@@ -28,20 +29,24 @@ import org.gbif.metadata.eml.ipt.model.Agent;
 import org.gbif.metadata.eml.ipt.model.BBox;
 import org.gbif.metadata.eml.ipt.model.Collection;
 import org.gbif.metadata.eml.ipt.model.Eml;
+import org.gbif.metadata.eml.ipt.model.GeospatialCoverage;
 import org.gbif.metadata.eml.ipt.model.MaintenanceUpdateFrequency;
+import org.gbif.metadata.eml.ipt.model.Party;
+import org.gbif.metadata.eml.ipt.model.Project;
+import org.gbif.metadata.eml.ipt.model.ProjectAward;
 import org.gbif.metadata.eml.ipt.model.UserId;
 import org.gbif.utils.file.FileUtils;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 import javax.xml.parsers.ParserConfigurationException;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.xml.sax.SAXException;
 
@@ -167,7 +172,6 @@ public class EmlValidatorTest extends IptBaseTest {
     assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
   }
 
-  @Disabled("Currently not applicable because of DocBook")
   @Test
   public void testBasicPartDescriptionMissing() {
     // invalid
@@ -181,12 +185,46 @@ public class EmlValidatorTest extends IptBaseTest {
   }
 
   @Test
+  public void testBasicPartDescriptionWithMarkup() {
+    // invalid - tags and &nbsp; are not counted towards the length
+    eml.setDescription("<p></p>");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    eml.setDescription("<p>shrt</p>");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    eml.setDescription("&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    // invalid - not well-formed
+    eml.setDescription("<p>unclosed long enough");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    // valid
+    eml.setDescription("<para>long enough</para>");
+    assertTrue(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+  }
+
+  /**
+   * The license is one GBIF supports, as the license dropdown only offers those: an uploaded or imported EML can have
+   * another one. A license without a URL is recognised by the name of a license the IPT offers.
+   */
+  @Test
+  public void testBasicPartIntellectualRightsNotGbifSupported() {
+    eml.setIntellectualRights(
+      "This work is licensed under a <a href=\"http://creativecommons.org/licenses/by-sa/4.0/legalcode\">Creative Commons Attribution-ShareAlike (CC-BY-SA) 4.0 License</a>.");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    eml.setIntellectualRights("All rights reserved.");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    // without a URL, an IPT license name
+    eml.setIntellectualRights(
+      "To the extent possible under law, the publisher has waived all rights to these data and has dedicated them to the Public Domain (CC0 1.0).");
+    assertTrue(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+  }
+
+  @Test
   public void testBasicPartIntellectualRightsMissing() {
     // invalid
     eml.setIntellectualRights("");
     assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
     // valid
-    eml.setIntellectualRights("CC-BY");
+    eml.setIntellectualRights("This work is licensed under a <a href=\"http://creativecommons.org/licenses/by/4.0/legalcode\">Creative Commons Attribution (CC-BY 4.0) License</a>.");
     assertTrue(validator.isValid(resource, MetadataSection.BASIC_SECTION));
     eml.setIntellectualRights(
       "This work is licensed under a <a href=\"http://creativecommons.org/licenses/by/4.0/legalcode\">Creative Commons Attribution (CC-BY) 4.0 License</a>.");
@@ -299,6 +337,104 @@ public class EmlValidatorTest extends IptBaseTest {
   }
 
   /**
+   * The validation report lists errors away from their field, so an email reason ("Missing domain") says it's about
+   * the email.
+   */
+  @Test
+  public void testInvalidEmailMessageNamesTheField() {
+    Agent agent = new Agent();
+    agent.setLastName("Smith");
+    agent.addEmail("not-an-email");
+    eml.addContact(agent);
+    int index = eml.getParties().size() - 1;
+
+    SectionErrorCollector ec = new SectionErrorCollector();
+    ec.setCurrentSection(MetadataSection.CONTACTS_SECTION);
+    validator.validate(resource, MetadataSection.CONTACTS_SECTION, ec, ECHO_I18N);
+
+    List<ActionValidationResult.FieldError> errors =
+        ec.getResult().get(MetadataSection.CONTACTS_SECTION.toString()).getFieldErrors();
+    ActionValidationResult.FieldError email = errors.stream()
+        .filter(e -> e.getField().equals("eml.parties[" + index + "].agent.email[0]"))
+        .findFirst()
+        .orElseThrow();
+    assertEquals("validation.email.invalid.reason(validation.email.error.domain.missingFinal)", email.getMessage());
+  }
+
+  private static final I18n ECHO_I18N = new I18n() {
+    @Override
+    public String getText(String key) {
+      return key;
+    }
+
+    @Override
+    public String getText(String key, String... args) {
+      return key + "(" + String.join(",", args) + ")";
+    }
+  };
+
+  /** The contacts' field errors of the last party added, as "field: message". */
+  private List<String> lastPartyErrors(Agent agent) {
+    eml.addContact(agent);
+    String path = "eml.parties[" + (eml.getParties().size() - 1) + "].agent.";
+    SectionErrorCollector ec = new SectionErrorCollector();
+    ec.setCurrentSection(MetadataSection.CONTACTS_SECTION);
+    validator.validate(resource, MetadataSection.CONTACTS_SECTION, ec, ECHO_I18N);
+    return ec.getResult().get(MetadataSection.CONTACTS_SECTION.toString()).getFieldErrors().stream()
+        .filter(e -> e.getField().startsWith(path))
+        .map(e -> e.getField().substring(path.length()) + ": " + e.getMessage())
+        .collect(java.util.stream.Collectors.toList());
+  }
+
+  /** Any of last name, organization and position is enough, so none of them is reported as required on its own. */
+  @Test
+  public void testNameRuleSaysOneOfThree() {
+    Agent nobody = new Agent();
+    nobody.addEmail("someone@example.org");
+    assertEquals(List.of(
+        "lastName: validation.lastname.organisation.position",
+        "organisation: validation.lastname.organisation.position",
+        "position: validation.lastname.organisation.position"), lastPartyErrors(nobody));
+  }
+
+  /** A first name already asks for the last name; the one-of-three rule isn't added on top. */
+  @Test
+  public void testNameRuleWithFirstNameAsksForLastNameOnly() {
+    Agent john = new Agent();
+    john.setFirstName("John");
+    assertEquals(List.of("lastName: validation.firstname.lastname"), lastPartyErrors(john));
+  }
+
+  /** A first name asks for the last name; it isn't also counted as someone without any name. */
+  @Test
+  public void testNameRuleWithFirstNameIsNotASectionError() {
+    Agent john = new Agent();
+    john.setFirstName("John");
+    eml.addContact(john);
+    SectionErrorCollector ec = new SectionErrorCollector();
+    ec.setCurrentSection(MetadataSection.CONTACTS_SECTION);
+    validator.validate(resource, MetadataSection.CONTACTS_SECTION, ec, ECHO_I18N);
+    assertFalse(ec.getResult().get(MetadataSection.CONTACTS_SECTION.toString()).getActionErrors()
+        .contains("validation.lastname.organisation.position"));
+  }
+
+  /** Spaces around a one-letter organization don't make it long enough. */
+  @Test
+  public void testNameRuleSpacedOrganisationIsTooShort() {
+    Agent org = new Agent();
+    org.setOrganisation(" X");
+    assertEquals(List.of("organisation: validation.short(eml.contact.organisation,2)"), lastPartyErrors(org));
+  }
+
+  /** A one-letter organization is there, just too short. */
+  @Test
+  public void testNameRuleShortOrganisationIsTooShortOnly() {
+    Agent org = new Agent();
+    org.setOrganisation("X");
+    assertEquals(List.of("organisation: validation.short(eml.contact.organisation,2)"), lastPartyErrors(org));
+  }
+
+  /**
    * The Basic section requires at least one creator. This test ensures the validation for creator is working
    * checking that each creator has a last name and if a user id has been specified, that it contains both parts:
    * directory and identifier.
@@ -381,14 +517,14 @@ public class EmlValidatorTest extends IptBaseTest {
   @Test
   public void testGeoPart() {
     // valid
-    assertTrue(validator.isValid(resource, MetadataSection.GEOGRAPHIC_COVERAGE_SECTION));
+    assertTrue(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
   }
 
   @Test
   public void testGeoPartDescriptionIncomplete() {
     // invalid
     eml.getGeospatialCoverages().get(0).setDescription("");
-    assertFalse(validator.isValid(resource, MetadataSection.GEOGRAPHIC_COVERAGE_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
   }
 
   @Test
@@ -397,26 +533,64 @@ public class EmlValidatorTest extends IptBaseTest {
     BBox box = new BBox();
     box.getMin().setLongitude(null);
     eml.getGeospatialCoverages().get(0).setBoundingCoordinates(box);
-    assertFalse(validator.isValid(resource, MetadataSection.GEOGRAPHIC_COVERAGE_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
+  }
+
+  // a box as the form posts it: corners as entered, not reordered like BBox(Point, Point) does
+  private static BBox box(Double south, Double west, Double north, Double east) {
+    BBox box = new BBox();
+    box.getMin().setLatitude(south);
+    box.getMin().setLongitude(west);
+    box.getMax().setLatitude(north);
+    box.getMax().setLongitude(east);
+    return box;
+  }
+
+  @Test
+  public void testGeoPartSecondAreaChecked() {
+    // every area is checked, not only the first (#3317)
+    GeospatialCoverage second = new GeospatialCoverage();
+    second.setBoundingCoordinates(box(53.0, 4.7, 53.5, 5.4));
+    eml.addGeospatialCoverage(second);
+    assertFalse(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
+    second.setDescription("Western Wadden Sea islands");
+    assertTrue(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
+    assertEquals(2, eml.getGeospatialCoverages().size());
+  }
+
+  @Test
+  public void testGeoPartSouthNorthSwapped() {
+    eml.getGeospatialCoverages().get(0).setBoundingCoordinates(box(50.0, 4.0, 40.0, 6.0));
+    assertFalse(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
+  }
+
+  @Test
+  public void testGeoPartEmptyAreaDropped() {
+    // an area with nothing entered is removed, the others stay
+    GeospatialCoverage empty = new GeospatialCoverage();
+    empty.setBoundingCoordinates(box(null, null, null, null));
+    eml.getGeospatialCoverages().add(0, empty);
+    assertTrue(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
+    assertEquals(1, eml.getGeospatialCoverages().size());
   }
 
   @Test
   public void testTaxCovPart() {
     // valid
-    assertTrue(validator.isValid(resource, MetadataSection.TAXANOMIC_COVERAGE_SECTION));
+    assertTrue(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
   }
 
   @Test
   public void testTaxCovPartScientificNameIncomplete() {
     // invalid
     eml.getTaxonomicCoverages().get(0).getTaxonKeywords().get(0).setScientificName(null);
-    assertFalse(validator.isValid(resource, MetadataSection.TAXANOMIC_COVERAGE_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
   }
 
   @Test
   public void testTempCovPart() {
     // valid
-    assertTrue(validator.isValid(resource, MetadataSection.TEMPORAL_COVERAGE_SECTION));
+    assertTrue(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
   }
 
   @Test
@@ -424,7 +598,7 @@ public class EmlValidatorTest extends IptBaseTest {
     // invalid
     eml.getTemporalCoverages().get(0).setStartDate(null);
     eml.getTemporalCoverages().get(0).setEndDate(new Date());
-    assertFalse(validator.isValid(resource, MetadataSection.TEMPORAL_COVERAGE_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
   }
 
   @Test
@@ -434,27 +608,27 @@ public class EmlValidatorTest extends IptBaseTest {
     eml.getTemporalCoverages().get(0).setEndDate(null);
     eml.getTemporalCoverages().get(0).setFormationPeriod(null);
     eml.getTemporalCoverages().get(0).setLivingTimePeriod(null);
-    assertFalse(validator.isValid(resource, MetadataSection.TEMPORAL_COVERAGE_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.COVERAGE_SECTION));
   }
 
   @Test
   public void testKeywordsPart() {
     // valid
-    assertTrue(validator.isValid(resource, MetadataSection.KEYWORDS_SECTION));
+    assertTrue(validator.isValid(resource, MetadataSection.BASIC_SECTION));
   }
 
   @Test
   public void testKeywordsPartThesaurusIncomplete() {
     // invalid
     eml.getKeywords().get(0).setKeywordThesaurus(null);
-    assertFalse(validator.isValid(resource, MetadataSection.KEYWORDS_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
   }
 
   @Test
   public void testKeywordsPartKeywordListIncomplete() {
     // invalid
     eml.getKeywords().get(0).setKeywords(new ArrayList<>());
-    assertFalse(validator.isValid(resource, MetadataSection.KEYWORDS_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
   }
 
   @Test
@@ -525,6 +699,43 @@ public class EmlValidatorTest extends IptBaseTest {
     assertTrue(validator.isValid(resource, MetadataSection.PROJECT_SECTION));
   }
 
+  /**
+   * Every identifier of a personnel is checked, not only the first one.
+   */
+  @Test
+  public void testProjectPartPersonnelSecondUseridIncomplete() {
+    Agent personnel = eml.getProject().getPersonnel().get(0);
+    personnel.getUserIds().add(new UserId("https://orcid.org/", "0000-0002-1825-0097"));
+    assertTrue(validator.isValid(resource, MetadataSection.PROJECT_SECTION));
+    // second user id without directory
+    personnel.getUserIds().add(new UserId("", "Q42"));
+    assertFalse(validator.isValid(resource, MetadataSection.PROJECT_SECTION));
+  }
+
+  /**
+   * An award or related project on its own makes the page count as filled in, so it is validated (and a project
+   * without title, which the EML leaves out entirely, is reported).
+   */
+  @Test
+  public void testProjectPartOnlyAward() {
+    eml.setProject(new Project());
+    assertTrue(validator.isValid(resource, MetadataSection.PROJECT_SECTION));
+    ProjectAward award = new ProjectAward();
+    award.setTitle("Award");
+    award.setFunderName("Funder");
+    eml.getProject().addAward(award);
+    assertFalse(validator.isValid(resource, MetadataSection.PROJECT_SECTION));
+  }
+
+  @Test
+  public void testProjectPartOnlyRelatedProject() {
+    eml.setProject(new Project());
+    Project related = new Project();
+    related.setTitle("Related");
+    eml.getProject().addRelatedProject(related);
+    assertFalse(validator.isValid(resource, MetadataSection.PROJECT_SECTION));
+  }
+
   @Test
   public void testMethodsPart() {
     // valid
@@ -552,6 +763,35 @@ public class EmlValidatorTest extends IptBaseTest {
     // invalid
     eml.getMethodSteps().set(0, "");
     assertFalse(validator.isValid(resource, MetadataSection.METHODS_SECTION));
+  }
+
+  @Test
+  public void testMethodsPartSamplingWithoutStep() {
+    // invalid: EML methods need at least one method step
+    eml.getMethodSteps().clear();
+    eml.setStudyExtent("Non empty");
+    eml.setSampleDescription("Non empty");
+    assertFalse(validator.isValid(resource, MetadataSection.METHODS_SECTION));
+  }
+
+  @Test
+  public void testMethodsPartQualityControlWithoutStep() {
+    // invalid: EML methods need at least one method step
+    eml.getMethodSteps().clear();
+    eml.setStudyExtent(null);
+    eml.setSampleDescription(null);
+    eml.setQualityControl("Non empty");
+    assertFalse(validator.isValid(resource, MetadataSection.METHODS_SECTION));
+  }
+
+  @Test
+  public void testMethodsPartEmpty() {
+    // valid: nothing entered at all
+    eml.getMethodSteps().clear();
+    eml.setStudyExtent(null);
+    eml.setSampleDescription(null);
+    eml.setQualityControl(null);
+    assertTrue(validator.isValid(resource, MetadataSection.METHODS_SECTION));
   }
 
   @Test
@@ -639,62 +879,62 @@ public class EmlValidatorTest extends IptBaseTest {
   @Test
   public void testPhysicalPart() {
     // valid
-    assertTrue(validator.isValid(resource, MetadataSection.PHYSICAL_SECTION));
+    assertTrue(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testPhysicalPartDistributionUrlInvalid() {
     // invalid
     eml.getPhysicalData().get(0).setDistributionUrl("[hppt]");
-    assertFalse(validator.isValid(resource, MetadataSection.PHYSICAL_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testPhysicalPartNameIncomplete() {
     // invalid
     eml.getPhysicalData().get(0).setName(null);
-    assertFalse(validator.isValid(resource, MetadataSection.PHYSICAL_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testPhysicalCharSetIncomplete() {
     // invalid
     eml.getPhysicalData().get(0).setCharset(null);
-    assertFalse(validator.isValid(resource, MetadataSection.PHYSICAL_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testPhysicalDistributionIncomplete() {
     // invalid
     eml.getPhysicalData().get(0).setDistributionUrl(null);
-    assertFalse(validator.isValid(resource, MetadataSection.PHYSICAL_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testPhysicalFormatIncomplete() {
     // invalid
     eml.getPhysicalData().get(0).setFormat(null);
-    assertFalse(validator.isValid(resource, MetadataSection.PHYSICAL_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testPhysicalResourceHomepageInvalid() {
     // invalid
     eml.setDistributionUrl("[]");
-    assertFalse(validator.isValid(resource, MetadataSection.PHYSICAL_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testAdditionalPart() {
     // valid
-    assertTrue(validator.isValid(resource, MetadataSection.ADDITIONAL_SECTION));
+    assertTrue(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   @Test
   public void testAdditionalPartAlternateIdIncomplete() {
     // invalid
     eml.getAlternateIdentifiers().set(0, "1");
-    assertFalse(validator.isValid(resource, MetadataSection.ADDITIONAL_SECTION));
+    assertFalse(validator.isValid(resource, MetadataSection.CITATIONS_SECTION));
   }
 
   /**
@@ -720,7 +960,7 @@ public class EmlValidatorTest extends IptBaseTest {
     empty.setDescription("Description");
     empty.setMetadataLanguage(Language.FRENCH.getIso3LetterCode());
     empty.setLanguage(Language.SPANISH.getIso3LetterCode());
-    empty.setIntellectualRights("CC-BY");
+    empty.setIntellectualRights("This work is licensed under a <a href=\"http://creativecommons.org/licenses/by/4.0/legalcode\">Creative Commons Attribution (CC-BY 4.0) License</a>.");
 
     Agent agent = new Agent();
     agent.setLastName("Smith");
@@ -729,5 +969,105 @@ public class EmlValidatorTest extends IptBaseTest {
     empty.addMetadataProvider(agent);
 
     assertTrue(validator.areAllSectionsValid(resource, new SectionErrorCollector(), new StrutsI18n(action)));
+  }
+
+  @Test
+  public void testDocBookPurposeIsValidated() {
+    eml.setPurpose("<para>Purpose</para>");
+    assertTrue(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+
+    // a section needs at least one paragraph
+    eml.setPurpose("<section><title>Title</title></section>");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+  }
+
+  @Test
+  public void testDescriptionOfNoBreakSpacesIsMissing() {
+    eml.setDescription("<para>\u00A0\u00A0\u00A0\u00A0\u00A0\u00A0</para>");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+  }
+
+  @Test
+  public void testSimplifyDocBookValidationErrorMessageKeepsElementNames() {
+    String message = "org.xml.sax.SAXParseException; lineNumber: 1; columnNumber: 297; cvc-complex-type.2.4.a: "
+        + "Invalid content was found starting with element 'citetitle'. One of '{para, section}' is expected.";
+    assertEquals("Invalid content was found starting with element 'citetitle'. One of '{para, section}' is expected.",
+        EmlValidator.simplifyDocBookValidationErrorMessage(message));
+  }
+
+  @Test
+  public void testTranslatedDescriptionNeedsTheMetadataLanguage() {
+    eml.setMetadataLanguage("eng");
+    // valid: one section per language, validated against the GBIF profile
+    eml.setDescription("<section xml:lang=\"en\"><para>long enough</para><section><title>Methods</title>"
+        + "<para>How</para></section></section><section xml:lang=\"es\"><para>bastante largo</para></section>");
+    assertTrue(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    // translations are optional, the metadata language is not
+    eml.setDescription("<section xml:lang=\"es\"><para>bastante largo</para></section>");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+    eml.setDescription("<section xml:lang=\"en\"><para>shrt</para></section>"
+        + "<section xml:lang=\"es\"><para>bastante largo</para></section>");
+    assertFalse(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+  }
+
+  /**
+   * Several parties with the same problem give one action error each, not one per party; the field errors still mark
+   * every party.
+   */
+  @Test
+  public void testContactsActionErrorsReportedOnce() {
+    // two parties without a role, both also without any name: no last name, organisation, position or first name (a
+    // first name asks for the last name instead)
+    for (int i = 0; i < 2; i++) {
+      Agent agent = new Agent();
+      agent.addEmail("nameless" + i + "@example.org");
+      eml.getParties().add(new Party(agent));
+    }
+    int firstIndex = eml.getParties().size() - 2;
+
+    List<String> actionErrors = new ArrayList<>();
+    List<String> fieldErrors = new ArrayList<>();
+    ErrorCollector ec = new ErrorCollector() {
+      public void addFieldError(String field, String msg) {
+        fieldErrors.add(field);
+      }
+
+      public void addActionError(String msg) {
+        actionErrors.add(msg);
+      }
+
+      public void addActionWarning(String msg) {
+      }
+
+      public boolean hasActionErrors() {
+        return !actionErrors.isEmpty();
+      }
+
+      public boolean hasFieldErrors() {
+        return !fieldErrors.isEmpty();
+      }
+
+      public boolean hasErrors() {
+        return hasActionErrors() || hasFieldErrors();
+      }
+    };
+    I18n keys = new I18n() {
+      public String getText(String key) {
+        return key;
+      }
+
+      public String getText(String key, String... args) {
+        return key;
+      }
+    };
+
+    validator.validate(resource, MetadataSection.CONTACTS_SECTION, ec, keys);
+
+    assertEquals(1, actionErrors.stream().filter("eml.party.role.required"::equals).count());
+    assertEquals(1, actionErrors.stream().filter("validation.lastname.organisation.position"::equals).count());
+    for (int index = firstIndex; index < firstIndex + 2; index++) {
+      assertTrue(fieldErrors.contains("eml.parties[" + index + "].associatedPartyRoles"));
+      assertTrue(fieldErrors.contains("eml.parties[" + index + "].agent.lastName"));
+    }
   }
 }

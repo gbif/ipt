@@ -22,15 +22,15 @@ import org.gbif.ipt.model.datapackage.metadata.camtrap.Taxonomic;
 import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.voc.CamtrapMetadataSection;
 import org.gbif.ipt.model.voc.DataPackageMetadataSection;
-import org.gbif.ipt.model.voc.FrictionlessMetadataSection;
 import org.gbif.ipt.service.InvalidMetadataException;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import javax.annotation.Nullable;
 
 import jakarta.validation.ConstraintViolation;
@@ -58,43 +58,17 @@ public class DataPackageMetadataValidator {
   }
 
   public boolean isValid(Resource resource) {
+    // ColDP metadata has its own constraints, not in the frictionless sections
+    if (resource.getDataPackageMetadata() instanceof ColMetadata colMetadata) {
+      return validator.validate(colMetadata).isEmpty();
+    }
+
     Set<ConstraintViolation<DataPackageMetadata>> violations
         = validator.validate(resource.getDataPackageMetadata(), BasicMetadata.class, GeographicScopeMetadata.class,
         TaxonomicScopeMetadata.class, TemporalScopeMetadata.class, KeywordsMetadata.class, ProjectMetadata.class,
         OtherMetadata.class);
 
     return violations.isEmpty();
-  }
-
-  /**
-   * Validate that all metadata sections are valid. For the first section encountered that doesn't validate, an
-   * error message will appear for that section only.
-   *
-   * @param action   Action
-   * @param metadata metadata
-   */
-  public void validate(BaseAction action, DataPackageMetadata metadata) throws InvalidMetadataException {
-    boolean problemsEncountered = false;
-
-    if (metadata instanceof CamtrapMetadata) {
-      for (CamtrapMetadataSection section : CamtrapMetadataSection.values()) {
-        validateCamtrap(action, (CamtrapMetadata) metadata, section);
-        // only highlight first section has errors
-        if ((action.hasActionErrors() || action.hasFieldErrors()) && !problemsEncountered) {
-          problemsEncountered = true;
-        }
-      }
-    } else {
-      validateFrictionless(action, metadata, null);
-      // only highlight first section has errors
-      if ((action.hasActionErrors() || action.hasFieldErrors()) && !problemsEncountered) {
-        problemsEncountered = true;
-      }
-    }
-
-    if (problemsEncountered) {
-      throw new InvalidMetadataException("Validation failed");
-    }
   }
 
   public boolean isSectionValid(BaseAction action, Resource resource, DataPackageMetadataSection section) {
@@ -114,7 +88,7 @@ public class DataPackageMetadataValidator {
    *
    * @param action   BaseAction
    * @param resource resource
-   * @param section  EML document section name
+   * @param section  Camtrap DP section, or null for all; other data packages are always validated whole
    */
   public void validate(BaseAction action, Resource resource, @Nullable DataPackageMetadataSection section) {
     if (resource != null) {
@@ -123,9 +97,9 @@ public class DataPackageMetadataValidator {
       if (CAMTRAP_DP.equals(resource.getCoreType())) {
         validateCamtrap(action, (CamtrapMetadata) metadata, ((CamtrapMetadataSection) section));
       } else if (DWC_DP.equals(resource.getCoreType())) {
-        validateDwcDp(action, metadata, ((FrictionlessMetadataSection) section));
+        validateDwcDp(action, metadata);
       } else {
-        validateFrictionless(action, metadata, ((FrictionlessMetadataSection) section));
+        validateFrictionless(action, metadata);
       }
     }
   }
@@ -234,77 +208,120 @@ public class DataPackageMetadataValidator {
   }
 
   // TODO: consider making title, description and license optional in FrictionlessMetadata
-  public void validateDwcDp(BaseAction action, DataPackageMetadata metadata, FrictionlessMetadataSection section) {
-    // set default
-    if (section == null) {
-      section = FrictionlessMetadataSection.BASIC_SECTION;
+  public void validateDwcDp(BaseAction action, DataPackageMetadata metadata) {
+    Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
+        = validator.validate(metadata, BasicMetadata.class);
+
+    for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
+      String path = violation.getPropertyPath().toString();
+
+      // Skip title, description, and licenses - they are sourced from EML for DwC-DP
+      if (path.equals("title") || path.equals("description") || path.startsWith("licenses")) {
+        continue;
+      }
+
+      addDefaultFieldError(action, violation);
     }
+  }
 
-    if (section == FrictionlessMetadataSection.BASIC_SECTION) {
-      Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
-          = validator.validate(metadata, BasicMetadata.class);
+  /**
+   * Validate Frictionless metadata (its basic part, the only one there is).
+   *
+   * @param action   BaseAction
+   * @param metadata data package metadata
+   */
+  public void validateFrictionless(BaseAction action, DataPackageMetadata metadata) {
+    Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
+        = validator.validate(metadata, BasicMetadata.class);
 
-      for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
-        String path = violation.getPropertyPath().toString();
-
-        // Skip title, description, and licenses - they are sourced from EML for DwC-DP
-        if (path.equals("title") || path.equals("description") || path.startsWith("licenses")) {
-          continue;
+    for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
+      if (Strings.CS.equalsAny(violation.getPropertyPath().toString(), "licenses", "licenses.name", "contributors", "sources")) {
+        action.addActionError(action.getText(violation.getMessage()));
+      } else {
+        if (violation.getMessage().equals("validation.datapackage.metadata.license.name.required")) {
+          // remove all characters, we need the index
+          String index = RegExUtils.removeAll(violation.getPropertyPath().toString(), "[a-zA-z.\\[\\]]*");
+          action.addFieldError(
+              "metadata.licenses[" + index + "].name",
+              action.getText(action.getText(violation.getMessage()))
+          );
+        } else {
+          addDefaultFieldError(action, violation);
         }
-
-        addDefaultFieldError(action, violation);
       }
     }
   }
 
   /**
-   * Validate Frictionless metadata, optionally only a part of it.
-   * </br>
-   * For each section, validation only proceeds if at least one field in the section's form has been entered.
+   * Validate metadata read from a file. Each problem is an action error naming its field, as there are no form fields
+   * to show them on.
    *
    * @param action   BaseAction
-   * @param metadata data package metadata
-   * @param section  EML document section name
+   * @param metadata metadata read from a file
+   * @throws InvalidMetadataException if the metadata isn't valid
    */
-  public void validateFrictionless(BaseAction action, DataPackageMetadata metadata, @Nullable FrictionlessMetadataSection section) {
-    // set default
-    if (section == null) {
-      section = FrictionlessMetadataSection.BASIC_SECTION;
+  public void validateFile(BaseAction action, DataPackageMetadata metadata) throws InvalidMetadataException {
+    List<String> errors = metadataErrors(action, metadata);
+    if (errors.isEmpty()) {
+      return;
     }
 
-    if (section == FrictionlessMetadataSection.BASIC_SECTION) {
-      Set<ConstraintViolation<DataPackageMetadata>> basicSectionViolations
-          = validator.validate(metadata, BasicMetadata.class);
+    errors.forEach(action::addActionError);
+    throw new InvalidMetadataException("Validation failed");
+  }
 
-      for (ConstraintViolation<DataPackageMetadata> violation : basicSectionViolations) {
-        if (Strings.CS.equalsAny(violation.getPropertyPath().toString(), "licenses", "licenses.name", "contributors", "sources")) {
-          action.addActionError(action.getText(violation.getMessage()));
-        } else {
-          if (violation.getMessage().equals("validation.datapackage.metadata.license.name.required")) {
-            // remove all characters, we need the index
-            String index = RegExUtils.removeAll(violation.getPropertyPath().toString(), "[a-zA-z.\\[\\]]*");
-            action.addFieldError(
-                "metadata.licenses[" + index + "].name",
-                action.getText(action.getText(violation.getMessage()))
-            );
-          } else {
-            addDefaultFieldError(action, violation);
+  /**
+   * The checks are the ones {@link #isValid(Resource)} makes: ColDP metadata has its own constraints, Camtrap DP and
+   * Frictionless metadata the ones of the metadata pages, all sections.
+   *
+   * @return a message per metadata field that is invalid, naming the field and its value, ordered by field; HTML, with
+   * the field names and values escaped
+   */
+  public List<String> metadataErrors(BaseAction action, DataPackageMetadata metadata) {
+    Class<?>[] groups = metadata instanceof ColMetadata
+        ? new Class<?>[0]
+        : new Class<?>[]{BasicMetadata.class, GeographicScopeMetadata.class, TaxonomicScopeMetadata.class,
+            TemporalScopeMetadata.class, KeywordsMetadata.class, ProjectMetadata.class, OtherMetadata.class};
+
+    List<String> errors = new ArrayList<>(validator.validate(metadata, groups).stream()
+        .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
+        .map(violation -> {
+          String path = violation.getPropertyPath().toString();
+          String message = isValidationProperty(violation.getMessage())
+              ? action.getText(violation.getMessage(), new String[]{BaseAction.escapeHtml(path)})
+              : BaseAction.escapeHtml(violation.getMessage());
+          return fieldError(action, path, message, violation.getInvalidValue());
+        })
+        .toList());
+
+    if (metadata instanceof CamtrapMetadata camtrapMetadata) {
+      // a file can set them to null
+      List<Taxonomic> taxonomics = Objects.requireNonNullElse(camtrapMetadata.getTaxonomic(), List.of());
+      for (int i = 0; i < taxonomics.size(); i++) {
+        Taxonomic taxonomic = taxonomics.get(i);
+        Map<String, String> vernacularNames = taxonomic == null ? null : taxonomic.getVernacularNames();
+        for (String key : Objects.requireNonNullElse(vernacularNames, Map.<String, String>of()).keySet()) {
+          if (!VERNACULAR_NAME_KEY_PATTERN.matcher(key).matches()) {
+            errors.add(fieldError(action, "taxonomic[" + i + "].vernacularNames",
+                action.getText("validation.camtrap.metadata.taxonomic.vernacularNames"), key));
           }
         }
       }
     }
+
+    return errors;
   }
 
   /**
-   * Validate ColMetadata.
-   *
-   * @param action   BaseAction
-   * @param metadata col metadata
+   * @param message the problem, HTML
+   * @param value   the field's value: named if it's a single one, e.g. not a list of contributors
    */
-  public void validateColMetadata(BaseAction action, ColMetadata metadata) {
-    Set<ConstraintViolation<ColMetadata>> violations = validator.validate(metadata);
-    String violationsSquashed = violations.stream().map(ConstraintViolation::getMessage).collect(Collectors.joining("\n", "-", ""));
-    action.addActionError("Validation failed:\n" + violationsSquashed);
+  private String fieldError(BaseAction action, String path, String message, @Nullable Object value) {
+    return value instanceof String || value instanceof Number
+        ? action.getText("validation.datapackage.metadata.coldp.invalid.value",
+            new String[]{BaseAction.escapeHtml(path), message, BaseAction.escapeHtml(value)})
+        : action.getText("validation.datapackage.metadata.coldp.invalid",
+            new String[]{BaseAction.escapeHtml(path), message});
   }
 
   private boolean isValidationProperty(String message) {

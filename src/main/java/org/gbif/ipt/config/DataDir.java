@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Random;
 import java.util.stream.Stream;
 
@@ -57,6 +58,8 @@ public class DataDir {
   public static final String EML_XML_FILENAME = "eml.xml";
   public static final String FRICTIONLESS_METADATA_FILENAME = "datapackage.json";
   public static final String COL_DP_METADATA_FILENAME = "metadata.yaml";
+  // the names ColDP metadata can have in an archive, in order of preference: metadata.yaml is the standard one
+  public static final List<String> COL_DP_METADATA_FILENAMES = List.of(COL_DP_METADATA_FILENAME, "metadata.yml", "metadata.json");
   public static final String DWCA_FILENAME = "dwca.zip";
   public static final String PUBLICATION_LOG_FILENAME = "publication.log";
   public static final String PHYLOGENETIC_TREES_DIR = "phylogenies";
@@ -386,6 +389,20 @@ public class DataDir {
   }
 
   /**
+   * Deletes the resource's uploaded logo files.
+   *
+   * @param keepSuffix the format to keep, e.g. a logo that was just saved, or null to delete all
+   */
+  @SuppressWarnings("ResultOfMethodCallIgnored")
+  public void removeResourceLogoFiles(String resourceName, String keepSuffix) {
+    for (String suffix : Constants.IMAGE_TYPES) {
+      if (!suffix.equals(keepSuffix)) {
+        resourceLogoFile(resourceName, suffix).delete();
+      }
+    }
+  }
+
+  /**
    * @param suffix the logo file suffix, indicating the format. E.g. jpeg or gif
    */
   public File appLogoFile(String suffix) {
@@ -396,14 +413,24 @@ public class DataDir {
     return dataFile(CONFIG_DIR + "/.uiSettings/logos/logo." + suffix);
   }
 
-  @SuppressWarnings("ResultOfMethodCallIgnored")
   public void removeLogoFile() {
+    removeLogoFile(null);
+  }
+
+  /**
+   * Deletes the IPT logo files.
+   *
+   * @param keep a logo file to keep, e.g. one that was just saved, or null to delete all
+   */
+  @SuppressWarnings("ResultOfMethodCallIgnored")
+  public void removeLogoFile(File keep) {
     File logosDirectory = new File(dataDir, CONFIG_DIR + "/.uiSettings/logos");
     File[] logoFiles = logosDirectory.listFiles();
     if (logoFiles != null) {
       Stream.of(logoFiles)
           .filter(file -> !file.isDirectory())
           .filter(file -> file.getName().startsWith("logo"))
+          .filter(file -> !file.equals(keep))
           .forEach(File::delete);
     }
   }
@@ -515,8 +542,19 @@ public class DataDir {
     return resourceFile(resourceName, PHYLOGENETIC_TREES_DIR);
   }
 
+  /**
+   * @return the source log as text, as it was written before the log was kept as JSON only. Shown and downloaded for a
+   *         source not analysed since, and deleted when it is
+   */
   public File sourceLogFile(String resourceName, String sourceName) {
     return dataFile(RESOURCES_DIR + "/" + resourceName + "/sources/" + sourceName + ".log");
+  }
+
+  /**
+   * @return the source log as JSON, shown on the source log page and downloaded as text
+   */
+  public File sourceLogJsonFile(String resourceName, String sourceName) {
+    return dataFile(RESOURCES_DIR + "/" + resourceName + "/sources/" + sourceName + ".log.json");
   }
 
   /**
@@ -590,10 +628,10 @@ public class DataDir {
 
   /**
    * Get sub directories read/write status
-   * If one sub directory has not Read/Write status, its status is returned
+   * If one sub directory has not Read/Write status, its status is returned. Files are skipped: only folders count.
    */
   public DirStatus getSubDirectoriesReadWriteStatus(File dir) {
-    File[] files = dir.listFiles();
+    File[] files = dir.listFiles(File::isDirectory);
     if (files != null) {
       for (File subDir : files) {
         DirStatus status = getDirectoryReadWriteStatus(subDir);
@@ -605,6 +643,21 @@ public class DataDir {
     } else {
       return DirStatus.NOT_EXIST;
     }
+  }
+
+  /**
+   * @return names of the sub folders that aren't readable and writable, sorted; files are skipped
+   */
+  public List<String> getSubDirectoriesNotReadWrite(File dir) {
+    File[] subDirs = dir.listFiles(File::isDirectory);
+    if (subDirs == null) {
+      return List.of();
+    }
+    return Stream.of(subDirs)
+        .filter(subDir -> getDirectoryReadWriteStatus(subDir) != DirStatus.READ_WRITE)
+        .map(File::getName)
+        .sorted()
+        .toList();
   }
 
   public File getDataDir() {

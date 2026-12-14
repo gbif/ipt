@@ -20,9 +20,12 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.LogManager;
@@ -37,7 +40,12 @@ public abstract class ReportingTask {
   private List<TaskMessage> messages = new ArrayList<>();
   private final int reportingIntervall;
   private StatusReport lastReport;
+  // when each step started, in the order the steps ran
+  private final Map<String, Long> stepStarts = new LinkedHashMap<>();
   protected BufferedWriter publicationLogWriter;
+  // set when the publication is cancelled or the IPT shuts down: the thread's interrupt alone can get lost on the way,
+  // e.g. the sort in gbif-common catches it and falls back to another sort
+  private volatile boolean cancelled;
 
   /**
    * Constructor.
@@ -46,8 +54,6 @@ public abstract class ReportingTask {
    * @param resourceShortname  shortname of resource
    * @param handler            ReportHandler
    * @param dataDir            DataDir
-   *
-   * @throws IOException if BufferedWriter to publication log file writer could not be created
    */
   protected ReportingTask(int reportingIntervall, String resourceShortname, ReportHandler handler, DataDir dataDir) {
     this.resourceShortname = resourceShortname;
@@ -78,6 +84,20 @@ public abstract class ReportingTask {
     writePublicationLogMessage(msg);
   }
 
+  /**
+   * Asks the task to stop: it does so at its next check, like when its thread is interrupted.
+   */
+  public void cancel() {
+    cancelled = true;
+  }
+
+  /**
+   * @return true if the task was cancelled (see {@link #cancel()})
+   */
+  protected boolean isCancelled() {
+    return cancelled;
+  }
+
   protected abstract boolean completed();
 
   protected abstract Exception currentException();
@@ -85,28 +105,32 @@ public abstract class ReportingTask {
   protected abstract String currentState();
 
   /**
+   * Step the task is at, or failed or was cancelled at. Tasks without steps return null.
+   */
+  protected String currentStep() {
+    return null;
+  }
+
+  /**
    * Reports back the state of the task to the reporting handler configured.
    * Call this method at least once a second inside your task if possible, so users keep updated.
    */
   public StatusReport report() {
     Exception e = currentException();
+    if (e == null && completed() && isCancelled()) {
+      // cancelled just as it finished: the publication is cancelled all the same, and its previous version restored
+      e = new InterruptedException("Publishing was cancelled");
+    }
+    String step = currentStep();
+    // setState reports at once, so a new step is seen when it starts
+    if (step != null) {
+      stepStarts.putIfAbsent(step, System.currentTimeMillis());
+    }
 
     if (e != null) {
-      String failedStep = null;
-      if (e instanceof GeneratorException ge) {
-        failedStep = ge.getFailedStep();
-      }
-
-      lastReport = new StatusReport(
-          e,
-          currentState(),
-          failedStep,
-          messages);
+      lastReport = new StatusReport(e, currentState(), step, messages).withStepStarts(stepStarts);
     } else {
-      lastReport = new StatusReport(
-          completed(),
-          currentState(),
-          messages);
+      lastReport = new StatusReport(completed(), currentState(), step, messages).withStepStarts(stepStarts);
     }
 
     handler.report(resourceShortname, lastReport);
@@ -124,8 +148,8 @@ public abstract class ReportingTask {
   }
 
   /**
-   * Create new publication log writer ("publication.log") in resource directory. The method does not replace any
-   * existing version of the file.
+   * Create new publication log writer ("publication.log") in resource directory, emptying the file. The writer
+   * appends, so lines others add to the file meanwhile (e.g. when the IPT shuts down) are kept.
    *
    * @param resourceShortname resource short name
    *
@@ -134,7 +158,9 @@ public abstract class ReportingTask {
   protected BufferedWriter getPublicationLogWriter(String resourceShortname) {
     File logFile = dataDir.resourcePublicationLogFile(resourceShortname);
     try {
-      return Files.newBufferedWriter(logFile.toPath(), StandardCharsets.UTF_8);
+      Files.write(logFile.toPath(), new byte[0]);
+      return Files.newBufferedWriter(logFile.toPath(), StandardCharsets.UTF_8, StandardOpenOption.CREATE,
+          StandardOpenOption.APPEND);
     } catch (IOException e) {
       throw new RuntimeException(e);
     }

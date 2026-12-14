@@ -65,6 +65,16 @@ public interface ExtensionManager {
   Extension install(URL url) throws InvalidConfigException;
 
   /**
+   * Installs the latest version of an extension from the GBIF registry, e.g. one that a resource maps to but this IPT
+   * doesn't have.
+   *
+   * @param rowType row type of the extension
+   * @return the installed extension, or null if the registry has no extension with this row type
+   * @throws InvalidConfigException if the registry can't be reached or the extension can't be installed
+   */
+  Extension installLatest(String rowType) throws InvalidConfigException;
+
+  /**
    * List all installed extensions.
    *
    * @return list of installed IPT extensions
@@ -134,4 +144,12 @@ public interface ExtensionManager {
    * Checks whether the extension is the latest.
    */
   boolean isLatest(Extension extension, List<Extension> latestExtensions);
+
+  /**
+   * Checks whether an extension can be added to a core type, by its subject, the same way as {@link #list(String)}.
+   * An extension with an empty subject suits every core type.
+   *
+   * @return true if the extension is not a core type and suits the core type
+   */
+  boolean isSuitableFor(Extension extension, String coreRowType);
 }

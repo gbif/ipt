@@ -19,6 +19,7 @@ import org.gbif.ipt.service.InvalidPhylogeneticTreeException;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.manage.PhylogeneticTreeManager;
 import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.struts2.RequirePost;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.validation.PhylogeneticTreeValidator;
 
@@ -70,6 +71,7 @@ public class PhylogeneticTreeAction extends ManagerBaseAction implements Uploade
     this.treeManager = treeManager;
   }
 
+  @RequirePost
   public String upload() {
     if (resource == null) {
       return NOT_FOUND;
@@ -106,6 +108,7 @@ public class PhylogeneticTreeAction extends ManagerBaseAction implements Uploade
   }
 
   @Override
+  @RequirePost
   public String delete() {
     if (resource == null) {
       return NOT_FOUND;

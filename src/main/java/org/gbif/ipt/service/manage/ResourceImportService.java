@@ -17,7 +17,6 @@ import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
-import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapContributor;
 import org.gbif.ipt.service.AlreadyExistingException;
 import org.gbif.ipt.service.ImportException;
 import org.gbif.ipt.service.InvalidFilenameException;
@@ -162,7 +161,7 @@ public interface ResourceImportService {
   Eml copyMetadata(String shortname, File emlFile) throws ImportException;
 
   /**
-   * Validates a data package metadata file (and, for ColDP, its accompanying ColDP-specific validation).
+   * Validates a data package metadata file: ColDP metadata against its own constraints, other metadata as frictionless.
    *
    * @param action        current action, used for error reporting
    * @param metadataFile  metadata file
@@ -181,16 +180,11 @@ public interface ResourceImportService {
    * @param shortname       resource shortname
    * @param metadataFile    metadata file
    * @param datapackageType resource (core) type, used to determine the on-disk filename/metadata class
+   * @param alog            action logger, e.g. for country names of ColDP metadata written as their codes
    * @return populated metadata instance
    * @throws ImportException if the metadata file could not be read/parsed
    */
-  DataPackageMetadata copyDatapackageMetadata(String shortname, File metadataFile, String datapackageType)
+  DataPackageMetadata copyDatapackageMetadata(String shortname, File metadataFile, String datapackageType,
+                                              ActionLogger alog)
       throws ImportException;
-
-  /**
-   * Infers firstName/lastName fields from a Camtrap contributor's title field and sets them.
-   *
-   * @param contributor Camtrap contributor
-   */
-  void inferNameFieldsForCamtrapContributor(CamtrapContributor contributor);
 }

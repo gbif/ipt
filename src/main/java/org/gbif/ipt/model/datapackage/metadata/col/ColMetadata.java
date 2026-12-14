@@ -14,6 +14,7 @@
 package org.gbif.ipt.model.datapackage.metadata.col;
 
 import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
+import org.gbif.ipt.validation.GbifSupportedColDpLicense;
 
 import java.io.IOException;
 import java.net.URI;
@@ -46,7 +47,8 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
  * Generated from <a href="https://github.com/CatalogueOfLife/coldp/blob/master/metadata.json">JSON schema</a>.
  */
 @JsonInclude(JsonInclude.Include.NON_NULL)
-@JsonIgnoreProperties(ignoreUnknown = true)
+// image is the logo (getImage), which the IPT used to write as image too
+@JsonIgnoreProperties(value = "image", ignoreUnknown = true)
 @JsonPropertyOrder({
     "doi",
     "identifier",
@@ -233,6 +235,7 @@ public class ColMetadata implements DataPackageMetadata {
    */
   @JsonProperty("license")
   @NotNull
+  @GbifSupportedColDpLicense
   private String license;
 
   /**

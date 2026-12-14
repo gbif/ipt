@@ -46,7 +46,7 @@ public class ValidGeojsonValidator implements ConstraintValidator<ValidGeojson, 
 
       return true;
     } catch (IOException e) {
-      LOG.error("GeoJSON validation failed: {}", e.getMessage());
+      LOG.debug("GeoJSON validation failed: {}", e.getMessage());
       return false;
     }
   }

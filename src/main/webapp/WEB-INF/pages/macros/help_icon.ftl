@@ -6,6 +6,6 @@
        data-bs-trigger="focus"
        data-bs-html="true"
        data-bs-content="<#include '/WEB-INF/pages/macros/help_icon_popover.ftl'>">
-        <i class="bi bi-info-circle text-gbif-primary px-1"></i>
+        <@icon name="info_outlined" class="text-gbif-primary help-icon-m"/>
     </a>
 </#if>

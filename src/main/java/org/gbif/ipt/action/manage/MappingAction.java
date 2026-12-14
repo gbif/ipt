@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.action.manage;
 
+import org.gbif.dwc.ArchiveField.DataType;
 import org.gbif.dwc.terms.Term;
 import org.gbif.dwc.terms.TermFactory;
 import org.gbif.ipt.config.AppConfig;
@@ -33,6 +34,7 @@ import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.PhylogeneticTreeManager;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.SourceManager;
+import org.gbif.ipt.struts2.RequirePost;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.validation.ExtensionMappingValidator;
 import org.gbif.ipt.validation.ExtensionMappingValidator.ValidationStatus;
@@ -54,6 +56,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.math.NumberUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.struts2.interceptor.parameter.StrutsParameter;
@@ -78,6 +81,18 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
 
   @Serial
   private static final long serialVersionUID = -831969146160030857L;
+
+  /**
+   * The mapping.* parameters the mapping form submits. The mapping holds the live source and the shared extension,
+   * so any other mapping.* parameter is refused.
+   */
+  private static final Set<String> MAPPING_PARAMETERS = Set.of(
+      "mapping.idColumn",
+      "mapping.idSuffix",
+      "mapping.filter.column",
+      "mapping.filter.comparator",
+      "mapping.filter.filterTime",
+      "mapping.filter.param");
 
   private static final Logger LOG = LogManager.getLogger(MappingAction.class);
 
@@ -122,11 +137,16 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
   @Setter
   @Getter
   private PropertyMapping mappingCoreid;
+  // fields the page filled in from matching column names on this visit, not saved yet (0 when none)
+  private int automappedFields;
   @Setter
   @Getter
   private boolean doiUsedForDatasetId;
   private PhylogeneticTreeManager phylogeneticTreeManager;
   private List<String> phylogeneticTreeFileNames;
+
+  // the problem with the record ID set up, e.g. line numbers for an extension without a matching core
+  private String idProblem;
 
   @Inject
   public MappingAction(
@@ -151,21 +171,17 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
       return;
     }
 
+    // missing required fields and values of the wrong type are shown on the fields themselves (mapping.ftl),
+    // the ID problem in the record ID section
     ExtensionMappingValidator validator = new ExtensionMappingValidator();
     ValidationStatus v = validator.validate(mapping, resource, peek, columns);
     if (v != null && !v.isValid()) {
       if (v.getIdProblem() != null) {
-        addActionWarning(getText(v.getIdProblem(), v.getIdProblemParams()));
-      }
-      for (Term t : v.getMissingRequiredFields()) {
-        addActionWarning(getText("validation.required", new String[]{t.simpleName()}));
-      }
-      for (Term t : v.getWrongDataTypeFields()) {
-        addActionWarning(getText("validation.wrong.datatype", new String[]{t.simpleName()}));
+        idProblem = getText(v.getIdProblem(), v.getIdProblemParams());
       }
       // report columns that have been translated multiple times
       for (String columnName : v.getMultipleTranslationsForSameColumn()) {
-        addActionError(getText("validation.column.multipleTranslations", new String[]{columnName}));
+        addActionError(getAlertText("validation.column.multipleTranslations", columnName));
       }
     }
 
@@ -193,7 +209,7 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
     Set<String> values = new TreeSet<>();
     if (pm.getIndex() != null && pm.getIndex() >= 0) {
       try {
-        for (String value : sourceManager.inspectColumn(mapping.getSource(), pm.getIndex(), 1000, 10000)) {
+        for (String value : sourceManager.inspectColumn(mapping.getSource(), pm.getIndex(), 1000, 10000).values()) {
           // as in archive generation: translations first, then the default value for empty values
           if (pm.getTranslation() != null && pm.getTranslation().containsKey(value)) {
             value = pm.getTranslation().get(value);
@@ -309,15 +325,19 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
   }
 
   @Override
+  @RequirePost
   public String delete() {
+    if (notFound) {
+      return NOT_FOUND;
+    }
     if (resource.deleteMapping(mapping)) {
-      addActionMessage(getText("manage.mapping.deleted", new String[]{id}));
+      addActionMessage(getAlertText("manage.mapping.deleted", id));
       // set mappings modified date
       resource.setMappingsModified(new Date());
       // save resource
       saveResource();
     } else {
-      addActionMessage(getText("manage.mapping.couldnt.delete", new String[]{id}));
+      addActionMessage(getAlertText("manage.mapping.couldnt.delete", id));
     }
     return SUCCESS;
   }
@@ -414,7 +434,8 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
     // get mapping sequence id from parameters as setters are not called yet
     String midStr = StringUtils.trimToNull(req.getParameter("mid"));
     if (midStr != null) {
-      mid = Integer.valueOf(midStr);
+      // not a number: -1, which matches no mapping (404)
+      mid = NumberUtils.toInt(midStr, -1);
     }
     // id is rowtype
     if (id != null) {
@@ -435,13 +456,14 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
           defaultResult = "error";
         }
       } else {
-        List<ExtensionMapping> maps = resource.getMappings(id);
-        mapping = maps.get(mid);
-
-        Extension ext = extensionManager.get(id);
-        if (!ext.isLatest()) {
-          addActionWarning(getText("manage.overview.mappings.extension.outdated"));
+        mapping = resource.getMapping(id, mid);
+        if (mapping == null) {
+          LOG.error("No mapping {} with index {} found!", id, mid);
+          notFound("manage.404.mapping.title", "manage.404.mapping.body", resource.getShortname());
+          return;
         }
+        // an outdated extension is shown in the page heading (mapping.ftl): an action warning added here would be
+        // carried by the redirect after delete, save or back onto the next page
       }
     } else {
       // worst case, just redirect to resource not found page
@@ -452,15 +474,29 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
     if (!cancel && !delete && mapping != null && mapping.getExtension() != null) {
 
       // is the source assigned yet?
+      boolean sourceChosenNow = false;
       if (mapping.getSource() == null) {
         // get source parameter as setters are not called yet
         String source = StringUtils.trimToNull(req.getParameter("source"));
-        if (source != null) {
-          Source src = resource.getSource(source);
+        Source src = source == null ? null : resource.getSource(source);
+        if (src != null) {
           mapping.setSource(src);
+          sourceChosenNow = true;
+        } else if (mid == null) {
+          // a new mapping is added together with its source (the "Add mapping" dialog on the overview)
+          addActionError(getText("manage.mapping.source.required"));
+          defaultResult = "error";
+          return;
         } else {
-          // show set source form
-          defaultResult = "source";
+          // a mapping left without a source, e.g. by the former two-step "Add mapping": back to the overview, where
+          // cancel() removes it when it has no fields
+          if (mapping.getFields().isEmpty()) {
+            addActionMessage(getAlertText("manage.mapping.unfinished.removed",
+                StringUtils.defaultString(mapping.getExtension().getTitle())));
+          }
+          cancel = true;
+          validate = false;
+          return;
         }
       }
       // set empty filter if not existing
@@ -522,9 +558,21 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
 
       // finally, do automapping if no fields are found
       if (mapping.getFields().isEmpty()) {
-        int automapped = automap();
-        if (automapped > 0) {
-          addActionMessage(getText("manage.mapping.automaped", new String[]{String.valueOf(automapped)}));
+        automap();
+        // only fields count: the link to the core (and the field that mirrors it) is in its own section and usually
+        // saved already, so saying so on every visit of a mapping without fields is just noise
+        int filled = (int) fields.stream()
+          .filter(f -> f.getIndex() != null && f.getIndex() >= 0)
+          .filter(f -> mappingCoreid == null || !f.getTerm().equals(mappingCoreid.getTerm()))
+          .count();
+        if (filled > 0 && sourceChosenNow) {
+          // the "Add mapping" dialog posts the source here: save() keeps these fields, and the message goes along
+          // with its redirect
+          addActionMessage(getAlertText("manage.mapping.automaped", String.valueOf(filled)));
+        } else if (filled > 0 && !isHttpPost()) {
+          // the page is shown with fields that aren't saved (other POSTs redirect, and the message would go along)
+          automappedFields = filled;
+          addActionMessage(getAlertText("manage.mapping.automaped.unsaved", String.valueOf(filled)));
         }
       }
 
@@ -571,20 +619,24 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
           columns = sourceManager.columns(src);
         }
         if (columns.isEmpty() && src.getName() != null) {
-          addActionWarning(getText("manage.mapping.source.no.columns", new String[]{src.getName()}));
+          addActionWarning(getAlertText("manage.mapping.source.no.columns", src.getName()));
         }
       } catch (Exception e) {
-        addActionError(getText("manage.mapping.source.read.failed", new String[]{src.getName()}));
+        addActionError(getAlertText("manage.mapping.source.read.failed", src.getName()));
       }
     }
   }
 
   @Override
   public String save() throws IOException {
-    // a new mapping?
-    if (resource.getMapping(id, mid) == null) {
+    // a new mapping? Adding one goes through here too, before its source is chosen: no "saved" message for that
+    boolean isNew = resource.getMapping(id, mid) == null;
+    if (isNew) {
       mid = resource.addMapping(mapping);
-    } else {
+    }
+    // a new mapping added with its source ("Map to…" on the overview) keeps its automapped fields, like one whose
+    // source is chosen afterwards; otherwise the mapping page automaps again
+    if (!isNew || mapping.getSource() != null) {
       // save field mappings
       Set<PropertyMapping> mappedFields = new TreeSet<>();
       for (PropertyMapping f : fields) {
@@ -616,6 +668,9 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
 
     // save entire resource config
     saveResource();
+    if (!isNew) {
+      addActionMessage(getText("manage.mapping.saved"));
+    }
     // report validation without skipping this save
     validateAndReport();
     LOG.debug("mapping saved..");
@@ -624,10 +679,6 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
     id = URLEncoder.encode(id, StandardCharsets.UTF_8);
 
     return "save";
-  }
-
-  public String saveSetSource() {
-    return INPUT;
   }
 
   /**
@@ -640,11 +691,193 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
     return false;
   }
 
-  // by default DefaultWorkflowInterceptor redirects to "input".
-  // "error" is necessary for this action
+  // by default DefaultWorkflowInterceptor returns "input" on action errors. The result set in prepare() is used
+  // instead, e.g. "error" (the overview page) for an unknown extension. The errors can also be ones stored for a
+  // redirect, so a request for a mapping that doesn't exist is still a 404, not the mapping page without a mapping.
   @Override
   public String actionErrorOccurred(String currentResultName) {
-    return defaultResult;
+    if (notFound) {
+      return NOT_FOUND;
+    }
+    // a mapping without a source is never shown: back to the overview, as execute() does
+    return cancel ? cancel() : defaultResult;
+  }
+
+  /**
+   * @return how many fields the page filled in from matching column names on this visit; they aren't saved yet, so the
+   * page starts with its "unsaved changes" bar (js/mapping.js)
+   */
+  public int getAutomappedFields() {
+    return automappedFields;
+  }
+
+  /**
+   * @return the other mappings deleted together with this one: all of them when this is the only core mapping
+   * (see Resource.deleteMapping), none otherwise
+   */
+  public List<ExtensionMapping> getMappingsDeletedWithThis() {
+    List<ExtensionMapping> others = new ArrayList<>();
+    if (mapping != null && isCoreMapping() && resource.getMappings(resource.getCoreRowType()).size() == 1) {
+      for (ExtensionMapping m : resource.getMappings()) {
+        if (m != mapping) {
+          others.add(m);
+        }
+      }
+    }
+    return others;
+  }
+
+  public String getIdProblem() {
+    return idProblem;
+  }
+
+  /**
+   * A mapped term the installed core / extension doesn't define, e.g. one removed in a newer version, for the mapping
+   * page (#3382). The page doesn't show it as a field, publishing leaves it out and saving the page removes it.
+   *
+   * @param name the term's name, e.g. materialSampleID
+   * @param qualifiedName the term's URI
+   * @param column the source column's header, or its number if the source has no such column; null if none
+   * @param constant the constant value, null if none
+   */
+  public record UndefinedTerm(String name, String qualifiedName, String column, String constant) {
+    // getters for Freemarker, which doesn't see record accessors
+    public String getName() {
+      return name;
+    }
+
+    public String getQualifiedName() {
+      return qualifiedName;
+    }
+
+    public String getColumn() {
+      return column;
+    }
+
+    public String getConstant() {
+      return constant;
+    }
+  }
+
+  /**
+   * @return the mapped terms the installed core / extension doesn't define, in column order (#3382)
+   */
+  public List<UndefinedTerm> getUndefinedTerms() {
+    List<UndefinedTerm> undefined = new ArrayList<>();
+    if (mapping == null || mapping.getExtension() == null) {
+      return undefined;
+    }
+    for (PropertyMapping f : mapping.getUndefinedFields()) {
+      String column = null;
+      if (f.getIndex() != null && f.getIndex() >= 0) {
+        column = f.getIndex() < columns.size() && columns.get(f.getIndex()) != null
+            ? columns.get(f.getIndex()) : String.valueOf(f.getIndex() + 1);
+      }
+      undefined.add(new UndefinedTerm(ExtensionMapping.termName(f.getTerm()), f.getTerm().qualifiedName(), column,
+          StringUtils.trimToNull(f.getDefaultValue())));
+    }
+    return undefined;
+  }
+
+  /**
+   * How a core mapping sets the record ID, for the mapping page: an extension shows it next to its link to the core and
+   * checks its own suffix against it, a core mapping checks it doesn't repeat the line numbers of another one.
+   *
+   * @param source the name of the core mapping's source
+   * @param mode column, line, uuid or none
+   * @param column the name of the ID column, for mode column
+   * @param suffix the ID suffix, empty if none
+   */
+  public record CoreIdSetup(String source, String mode, String column, String suffix) {
+    // getters for Freemarker, which doesn't see record accessors
+    public String getSource() {
+      return source;
+    }
+
+    public String getMode() {
+      return mode;
+    }
+
+    public String getColumn() {
+      return column;
+    }
+
+    public String getSuffix() {
+      return suffix;
+    }
+  }
+
+  /**
+   * @return the ID set-up of the core mappings other than this one
+   */
+  public List<CoreIdSetup> getCoreIdSetups() {
+    List<CoreIdSetup> setups = new ArrayList<>();
+    for (ExtensionMapping m : resource.getCoreMappings()) {
+      if (m == mapping) {
+        continue;
+      }
+      Integer id = m.getIdColumn();
+      String suffix = StringUtils.trimToEmpty(m.getIdSuffix());
+      String sourceName = m.getSource() == null ? "" : m.getSource().getName();
+      if (id == null || id.equals(ExtensionMapping.NO_ID)) {
+        setups.add(new CoreIdSetup(sourceName, "none", null, ""));
+      } else if (id.equals(ExtensionMapping.IDGEN_LINE_NUMBER)) {
+        setups.add(new CoreIdSetup(sourceName, "line", null, suffix));
+      } else if (id.equals(ExtensionMapping.IDGEN_UUID)) {
+        setups.add(new CoreIdSetup(sourceName, "uuid", null, ""));
+      } else {
+        setups.add(new CoreIdSetup(sourceName, "column", columnName(m.getSource(), id), suffix));
+      }
+    }
+    return setups;
+  }
+
+  /**
+   * @return the name of a source column as the mapping page shows it, "Column #n" for a file without a header line
+   */
+  private String columnName(Source src, int index) {
+    String fallback = "Column #" + (index + 1);
+    if (src == null || ((src.isUrlSource() || src.isFileSource()) && ((SourceWithHeader) src).getIgnoreHeaderLines() == 0)) {
+      return fallback;
+    }
+    try {
+      List<String> cols = sourceManager.columns(src);
+      return index < cols.size() ? cols.get(index) : fallback;
+    } catch (Exception e) {
+      LOG.debug("Can't read the columns of source {}", src.getName(), e);
+      return fallback;
+    }
+  }
+
+  /**
+   * The data types each sample value can't be read as, so the mapping page can flag a value when a column is mapped to
+   * a field of that type, also after the column is changed in the page. Checked the same way as the mapping validation.
+   *
+   * @return per peek row, per column: the names of the data types (integer, decimal, date, uri) the value fails,
+   * separated by spaces
+   */
+  public List<List<String>> getSampleTypeProblems() {
+    List<List<String>> problems = new ArrayList<>();
+    if (peek == null) {
+      return problems;
+    }
+    DataType[] types = {DataType.integer, DataType.decimal, DataType.date, DataType.uri};
+    for (String[] row : peek) {
+      List<String> rowProblems = new ArrayList<>();
+      if (row != null) {
+        for (String val : row) {
+          List<String> failed = new ArrayList<>();
+          for (DataType type : types) {
+            if (!ExtensionMappingValidator.isValidValue(type, val)) {
+              failed.add(type.name());
+            }
+          }
+          rowProblems.add(String.join(" ", failed));
+        }
+      }
+      problems.add(rowProblems);
+    }
+    return problems;
   }
 
   @StrutsParameter(depth = 2)
@@ -655,5 +888,11 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
   @StrutsParameter(depth = 2)
   public ExtensionMapping getMapping() {
     return mapping;
+  }
+
+  @Override
+  public boolean acceptableParameterName(String parameterName) {
+    return super.acceptableParameterName(parameterName)
+        && (!isPropertyOf(parameterName, "mapping") || MAPPING_PARAMETERS.contains(parameterName));
   }
 }

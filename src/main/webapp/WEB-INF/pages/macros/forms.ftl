@@ -1,4 +1,6 @@
 <#ftl output_format="HTML">
+<#-- the help icons (help_icon.ftl) need the icon macro -->
+<#include "/WEB-INF/pages/macros/icon.ftl"/>
 
     <#macro input name value="" i18nkey="" errorfield="" type="text" size=-1 disabled=false help="" helpOptions=[] date=false requiredField=false maxlength=-1 withLabel=true tabindex=-1 placeholder="">
         <div>
@@ -178,24 +180,4 @@
     </#macro>
 
     <#-- Adds the CC icon. Only CC-BY-NC, CC-BY, and CC0 are supported -->
-    <#macro licenseLogoClass rights>
-        <#if rights?contains("CC-BY-NC")>
-            <a rel="license" id="cc_by_nc" class="cc_logo cc_by_nc"
-               href="http://creativecommons.org/licenses/by-nc/4.0/legalcode"
-               title="Creative Commons Attribution Non Commercial (CC-BY-NC) 4.0 License">
-                <img src="${baseURL}/images/icons/cc-by-nc.svg" alt="Sample Image">
-            </a>
-        <#elseif rights?contains("CC-BY")>
-            <a rel="license" id="cc_by" class="cc_logo cc_by"
-               href="http://creativecommons.org/licenses/by/4.0/legalcode"
-               title="Creative Commons Attribution (CC-BY) 4.0 License">
-                <img src="${baseURL}/images/icons/cc-by.svg" alt="Sample Image">
-            </a>
-        <#elseif rights?contains("CC0")>
-            <a rel="license" id="cc_zero" class="cc_logo cc_zero"
-               href="http://creativecommons.org/publicdomain/zero/1.0/legalcode"
-               title="Creative Commons CCZero (CC0) 1.0 License">
-                <img src="${baseURL}/images/icons/cc-by-nc.svg" alt="Sample Image">
-            </a>
-        </#if>
-    </#macro>
+    <#-- license: the GBIF-supported license, see BaseAction.getGbifLicense -->

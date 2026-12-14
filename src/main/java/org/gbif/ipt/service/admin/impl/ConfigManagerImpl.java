@@ -40,6 +40,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.util.List;
 import java.util.Optional;
 
 import jakarta.inject.Inject;
@@ -52,7 +53,6 @@ import org.apache.http.client.ClientProtocolException;
 import org.apache.http.client.config.RequestConfig;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.core.LoggerContext;
-import org.apache.logging.log4j.core.config.Configuration;
 
 public class ConfigManagerImpl extends BaseManager implements ConfigManager {
 
@@ -66,6 +66,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   private final HttpClient client;
   private final PublishingMonitor publishingMonitor;
   private final ExtensionMonitor extensionMonitor;
+  private final RegistryStartupSteps registryStartupSteps;
   private static final String PATH_TO_CSS = "/styles/main.css";
 
   private static final int DEFAULT_TO = 4000; // Default time out
@@ -84,7 +85,8 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       ConfigWarnings warnings,
       HttpClient client,
       PublishingMonitor publishingMonitor,
-      ExtensionMonitor extensionMonitor) {
+      ExtensionMonitor extensionMonitor,
+      RegistryStartupSteps registryStartupSteps) {
     super(cfg, dataDir);
     this.userManager = userManager;
     this.resourceManager = resourceManager;
@@ -96,6 +98,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     this.client = client;
     this.publishingMonitor = publishingMonitor;
     this.extensionMonitor = extensionMonitor;
+    this.registryStartupSteps = registryStartupSteps;
     if (dataDir.isConfigured()) {
       LOG.info("IPT DataDir configured - loading its configuration");
       try {
@@ -206,18 +209,18 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       try {
         setProxy(cfg.getProxy());
       } catch (InvalidConfigException e) {
-        warnings.addStartupError(e);
+        warnings.addStepError(ConfigWarnings.PROXY, e.getMessage(), e);
       }
     }
 
     LOG.info("Loading user accounts ...");
     userManager.load();
 
-    LOG.info("Loading vocabularies ...");
-    vocabManager.load();
+    LOG.info("Vocabularies loaded: {}", vocabManager.load());
 
     LOG.info("Ensure latest versions of default vocabularies are installed...");
-    vocabManager.installOrUpdateDefaults();
+    // a Registry failure is kept as a startup problem and tried again later, see the end
+    registryStartupSteps.installDefaultVocabularies();
 
     File vocabDir = dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER);
     File deprecatedVocabFile = new File(vocabDir, DEPRECATED_VOCAB_PERSISTENCE_FILE);
@@ -226,11 +229,9 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       FileUtils.deleteQuietly(deprecatedVocabFile);
     }
 
-    LOG.info("Loading extensions ...");
-    extensionManager.load();
+    LOG.info("Extensions loaded: {}", extensionManager.load());
 
-    LOG.info("Loading data package schemas ...");
-    schemaManager.load();
+    LOG.info("Data package schemas loaded: {}", schemaManager.load());
 
     LOG.info("Ensure supported versions of default schemas are installed...");
     schemaManager.installOrUpdateDefaults();
@@ -245,7 +246,10 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
 
     LOG.info("Loading resource configurations ...");
     // default creator used to populate missing resource creator when loading resources
-    User defaultCreator = userManager.list(Role.Admin).isEmpty() ? null : userManager.list(Role.Admin).get(0);
+    // preferably an active admin, deactivated admins are used only when there is no other
+    List<User> admins = userManager.list(Role.Admin);
+    User defaultCreator = admins.stream().filter(u -> !u.isDeactivated()).findFirst()
+        .orElse(admins.isEmpty() ? null : admins.get(0));
     File resourcesDir = dataDir.dataFile(DataDir.RESOURCES_DIR);
     checkResourcesDirAtStartup(resourcesDir);
     resourceManager.load(resourcesDir, defaultCreator);
@@ -257,6 +261,9 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     // start extension monitor
     LOG.info("Starting Extension Monitor...");
     extensionMonitor.start();
+
+    // the steps above that needed the GBIF Registry and failed
+    registryStartupSteps.retryFailedSteps();
   }
 
   private void checkResourcesDirAtStartup(File resourcesDir) {
@@ -279,8 +286,8 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
         break;
       case READ_WRITE:
         // Write access to folder /resources
-        // Check subdirectories
-        File[] files = resourcesDir.listFiles();
+        // Check subdirectories (files are skipped: only folders count)
+        File[] files = resourcesDir.listFiles(File::isDirectory);
         if (files != null) {
           for (File subResourceDir : files) {
             DataDir.DirStatus subStatus = dataDir.getDirectoryReadWriteStatus(subResourceDir);
@@ -312,10 +319,9 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
 
     LoggingConfigFactory.useDebug = cfg.debug();
 
+    // starts the new configuration, then stops the old one
     LoggerContext context = (LoggerContext) LogManager.getContext(false);
-    Configuration newConfig = LoggingConfigFactory.newConfigurationBuilder().build(true);
-    context.setConfiguration(newConfig);
-    context.reconfigure();
+    context.setConfiguration(LoggingConfigFactory.createConfiguration(context));
 
     LOG.info("Reloaded Log4J2 for {}", (cfg.debug() ? "debugging" : "production"));
     LOG.info("Logging to {}", LoggingConfiguration.logDirectory);
@@ -401,8 +407,8 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   }
 
   /**
-   * Turn archival mode on or off. If being turned off, there can be no associated organisations in the IPT that
-   * has its DOI registration agency account activated to start registering DOIs for datasets.
+   * Turn archival mode on or off. It can't be turned off while a DataCite account is active, or while any resource
+   * (deleted ones too) has a DOI, whatever account is active.
    *
    * @param archivalMode true to turn on, false to turn off
    */
@@ -410,9 +416,18 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   public void setArchivalMode(boolean archivalMode) throws InvalidConfigException {
     if (!archivalMode && registrationManager.findPrimaryDoiAgencyAccount() != null) {
       throw new InvalidConfigException(TYPE.DOI_REGISTRATION_ALREADY_ACTIVATED,
-          "Cannot turn off archival mode since" + "DOI registration has been activated");
+          "Cannot turn off archival mode since DOI registration has been activated");
+    }
+    if (!archivalMode && countResourcesWithDois() > 0) {
+      throw new InvalidConfigException(TYPE.DOI_REGISTRATION_ALREADY_ACTIVATED,
+          "Cannot turn off archival mode since resources have DOIs");
     }
     cfg.setProperty(AppConfig.ARCHIVAL_MODE, Boolean.toString(archivalMode));
+  }
+
+  @Override
+  public long countResourcesWithDois() {
+    return resourceManager.list().stream().filter(r -> r.getDoi() != null).count();
   }
 
   /**
@@ -482,6 +497,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
 
     // store in properties file
     cfg.setProperty(AppConfig.PROXY, newProxyValue);
+    warnings.clearStepErrors(ConfigWarnings.PROXY);
   }
 
   @Override
@@ -551,5 +567,18 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   public void setLogoRedirectUrl(String logoRedirectUrl) {
     Optional.ofNullable(logoRedirectUrl)
         .ifPresent(cfg::setLogoRedirectUrl);
+  }
+
+  @Override
+  public void setAutoPublishingSettings(boolean enabled, boolean adminOnly) throws InvalidConfigException {
+    boolean wasEnabled = cfg.isAutoPublishingEnabled();
+    cfg.setAutoPublishingEnabled(enabled);
+    cfg.setAutoPublishingAdminOnly(adminOnly);
+    saveConfig();
+
+    // TODO: anylyse this case
+    if (!wasEnabled && enabled) {
+      // re-enable: prevent multiple submission at the same time
+    }
   }
 }

@@ -1,67 +1,17 @@
     <#setting number_format="#####.##">
     <#include "/WEB-INF/pages/inc/header.ftl">
     <title><@s.text name='manage.metadata.methods.title'/></title>
-    <#include "/WEB-INF/pages/macros/metadata.ftl"/>
     <script>
-        $(document).ready(function(){
-            $("#removeLink-0").hide();
-            if("${eml.methodSteps?size}" == 0){
-                $("#plus").click();
-            }
-
+        $(document).ready(function () {
             $('#metadata-section').change(function () {
                 var metadataSection = $('#metadata-section').find(':selected').val()
                 $(location).attr('href', 'metadata-' + metadataSection + '.do?r=${resource.shortname!r!}');
             });
 
-            // scroll to the error if present
-            var invalidElements = $(".is-invalid");
-
-            if (invalidElements !== undefined && invalidElements.length > 0) {
-                var invalidElement = invalidElements.first();
-                var pos = invalidElement.offset().top - 100;
-                // scroll to the element
-                $('body, html').animate({scrollTop: pos});
-            }
-
-            // reordering
-            function initAndGetSortable(selector) {
-                return sortable(selector, {
-                    forcePlaceholderSize: true,
-                    placeholderClass: 'border',
-                    handle: '.handle'
-                });
-            }
-
-            const sortable_keywords = initAndGetSortable('#items');
-
-            sortable_keywords[0].addEventListener('sortupdate', changeInputNamesAfterDragging);
-            sortable_keywords[0].addEventListener('drag', dragScroll);
-
-            function dragScroll(e) {
-                var cursor = e.pageY;
-                var parentWindow = parent.window;
-                var pixelsToTop = $(parentWindow).scrollTop();
-                var screenHeight = $(parentWindow).height();
-
-                if ((cursor - pixelsToTop) > screenHeight * 0.9) {
-                    parentWindow.scrollBy(0, (screenHeight / 30));
-                } else if ((cursor - pixelsToTop) < screenHeight * 0.1) {
-                    parentWindow.scrollBy(0, -(screenHeight / 30));
-                }
-            }
-
-            function changeInputNamesAfterDragging(e) {
-                displayProcessing();
-                var contactItems = $("#items div.item");
-
-                contactItems.each(function (index) {
-                    var elementId = $(this)[0].id;
-
-                    $("div#" + elementId + " textarea").attr("name", "eml.methodSteps[" + index + "]");
-                });
-
-                hideProcessing();
+            // scroll to the first error, if any
+            var invalid = $(".is-invalid").first();
+            if (invalid.length) {
+                $('body, html').animate({scrollTop: invalid.offset().top - 120});
             }
 
             makeSureResourceParameterIsPresentInURL('${resource.shortname}');
@@ -69,46 +19,50 @@
     </script>
     <#assign currentMetadataPage = "methods"/>
     <#assign currentMenu="manage"/>
+    <#include "/WEB-INF/pages/macros/icon.ftl"/>
+    <link rel="stylesheet" href="${baseURL}/styles/overview.css">
+    <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
+    <link rel="stylesheet" href="${baseURL}/styles/eml.css">
     <#include "/WEB-INF/pages/inc/menu.ftl">
     <#include "/WEB-INF/pages/macros/forms.ftl"/>
+
+    <#function t key>
+        <#return action.getText(key)/>
+    </#function>
+
+
+    <#--
+      One method step. The script numbers the cards and sets the textarea id/name (eml.methodSteps[i]) after every add,
+      remove and move; the template (index "") has no posted errors.
+    -->
+    <#macro stepCard index="" value="">
+        <#local name = index?has_content?then("eml.methodSteps[" + index + "]", "")/>
+        <#local posted = index?has_content?then((action.fieldErrors[name])![], [])/>
+        <div class="ms-step<#if posted?has_content> invalid</#if>" data-step>
+            <div class="ms-step-head">
+                <span class="party-grip" title="${t('eml.party.dragToReorder')}" aria-hidden="true">
+                    <@icon "drag_indicator"/>
+                </span>
+                <label class="ms-step-title" for="${name}" data-step-title><#if index?has_content>${t('manage.metadata.methods.step')?replace('{0}', (index + 1)?c)}</#if></label>
+                <span class="party-order">
+                    <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}"><@icon "keyboard_arrow_up"/></button>
+                    <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}"><@icon "keyboard_arrow_down"/></button>
+                </span>
+                <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('manage.metadata.methods.removeStep')}" title="${t('manage.metadata.methods.removeStep')}"><@icon "delete"/></button>
+            </div>
+            <textarea class="form-control" rows="4" id="${name}" name="${name}">${value}</textarea>
+            <#if posted?has_content>
+                <ul id="field-error-${name}" class="invalid-feedback list-unstyled field-error d-block mb-0"><#list posted as message><li>${message}</li></#list></ul>
+            </#if>
+        </div>
+    </#macro>
 
     <div class="container px-0">
         <#include "/WEB-INF/pages/inc/action_alerts.ftl">
     </div>
 
-    <form class="needs-validation track-unsaved" action="metadata-${section}.do" method="post" novalidate>
-        <div class="container-fluid bg-body border-bottom">
-            <div class="container bg-body border rounded-2 mb-4">
-                <div class="container my-3 p-3">
-                    <div class="text-center fs-smaller">
-                        <nav style="--bs-breadcrumb-divider: url(&#34;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z' fill='currentColor'/%3E%3C/svg%3E&#34;);" aria-label="breadcrumb">
-                            <ol class="breadcrumb justify-content-center mb-0">
-                                <li class="breadcrumb-item"><a href="${baseURL}/manage/"><@s.text name="breadcrumb.manage"/></a></li>
-                                <li class="breadcrumb-item"><a href="resource?r=${resource.shortname}"><@s.text name="breadcrumb.manage.overview"/></a></li>
-                                <li class="breadcrumb-item active" aria-current="page"><@s.text name="breadcrumb.manage.overview.metadata"/></li>
-                            </ol>
-                        </nav>
-                    </div>
-
-                    <div class="text-center">
-                        <h1 class="py-2 mb-0 text-gbif-header fs-2 fw-normal">
-                            <@s.text name='manage.metadata.methods.title'/>
-                        </h1>
-                    </div>
-
-                    <div class="text-center fs-smaller">
-                        <a href="resource.do?r=${resource.shortname}" title="${resource.title!resource.shortname}">${resource.title!resource.shortname}</a>
-                    </div>
-
-                    <div class="text-center mt-2">
-                        <@s.submit cssClass="button btn btn-sm btn-outline-gbif-primary top-button" name="save" key="button.save" />
-                        <button type="button" class="btn btn-sm btn-outline-secondary top-button" onclick="window.history.back();">
-                            <@s.text name="button.back"/>
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
+    <form id="methods-form" class="needs-validation track-unsaved" action="metadata-${section}.do" method="post" novalidate>
+        <#include "eml_heading.ftl"/>
 
         <#include "metadata_section_select.ftl"/>
 
@@ -120,86 +74,179 @@
                     </div>
 
                     <div class="bd-content">
-                        <div class="my-md-3 p-3">
-                            <p class="mb-0">
-                                <@s.text name='manage.metadata.methods.intro'/>
-                            </p>
+                        <div class="my-md-3 p-3" id="s-steps" data-toc="${t('manage.metadata.methods.steps')}">
+                            <@textinline name="manage.metadata.methods.steps" i18nkey="eml.methodSteps" help="i18n"/>
+                            <p class="party-intro"><@s.text name="manage.metadata.methods.steps.intro"/></p>
 
-                            <div id="sampling" class="row g-3 mt-1">
-                                <div class="col-lg-12">
-                                    <@text name="eml.studyExtent"  i18nkey="eml.studyExtent" help="i18n" />
-                                </div>
-
-                                <div class="col-lg-12">
-                                    <@text name="eml.sampleDescription" i18nkey="eml.sampleDescription" help="i18n" />
-                                </div>
+                            <div id="ms-steps" class="ms-steps">
+                                <#list (eml.methodSteps)![] as step>
+                                    <@stepCard index=step?index value=step!""/>
+                                </#list>
                             </div>
-
-                            <div id="qualitycontrol" class="row g-3 mt-1">
-                                <div class="col-lg-12">
-                                    <@text name="eml.qualityControl" i18nkey="eml.qualityControl" help="i18n"/>
-                                </div>
-                            </div>
-
-                            <div id="items">
-                                <#if eml.methodSteps??>
-                                    <#list eml.methodSteps as item>
-                                        <div id="item-${item_index}" class="item row g-3 border-bottom pb-3 mt-1">
-                                            <div class="handle mt-2 d-flex justify-content-end">
-                                                <a id="removeLink-${item_index}" class="removeLink metadata-action-link custom-link" href="">
-                                                    <span>
-                                                        <svg viewBox="0 0 24 24" class="link-icon link-icon-danger">
-                                                            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path>
-                                                        </svg>
-                                                    </span>
-                                                    <span><@s.text name='manage.metadata.removethis'/> <@s.text name='manage.metadata.methods.item'/></span>
-                                                </a>
-                                            </div>
-                                            <div class="col-lg-12">
-                                                <@text name="eml.methodSteps[${item_index}]" i18nkey="eml.methodSteps" help="i18n" />
-                                            </div>
-                                        </div>
-                                    </#list>
-                                </#if>
-                            </div>
-
-                            <div class="addNew col-12 mt-2">
-                                <a id="plus" href="" class="metadata-action-link custom-link">
-                                    <span>
-                                        <svg viewBox="0 0 24 24" class="link-icon link-icon-primary">
-                                            <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path>
-                                        </svg>
-                                    </span>
-                                    <span><@s.text name='manage.metadata.addnew'/> <@s.text name='manage.metadata.methods.item'/></span>
-                                </a>
-                            </div>
-
-                            <!-- internal parameter -->
-                            <input name="r" type="hidden" value="${resource.shortname}" />
-
-                            <div id="baseItem" class="item row g-3 border-bottom pb-3 mt-1" style="display:none">
-                                <div class="handle d-flex justify-content-end mt-2">
-                                    <a id="removeLink" class="removeLink metadata-action-link custom-link" href="">
-                                        <span>
-                                            <svg viewBox="0 0 24 24" class="link-icon link-icon-danger">
-                                                <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"></path>
-                                            </svg>
-                                        </span>
-                                        <span><@s.text name='manage.metadata.removethis'/> <@s.text name='manage.metadata.methods.item'/></span>
-                                    </a>
-                                </div>
-                                <div class="col-lg-12">
-                                    <@text name="" i18nkey="eml.methodSteps" help="i18n" />
-                                </div>
-                            </div>
-
+                            <#-- sampling or quality control without any step (EML needs one) -->
+                            <#assign stepsErrors = (action.fieldErrors["eml.methodSteps"])![]/>
+                            <#if stepsErrors?has_content>
+                                <ul class="list-unstyled text-gbif-danger small mb-0 mt-1"><#list stepsErrors as message><li>${message}</li></#list></ul>
+                            </#if>
+                            <p id="ms-none" class="geo-hint mt-0" hidden><@s.text name="manage.metadata.methods.noStep"/></p>
+                            <a id="ms-add" href="" class="geo-add">
+                                <@icon name="add"/> <span><@s.text name="manage.metadata.methods.addStep"/></span>
+                            </a>
+                            <template id="ms-step-template"><@stepCard/></template>
                         </div>
+
+                        <div class="my-3 p-3" id="s-sampling" data-toc="${t('manage.metadata.methods.sampling')}">
+                            <@textinline name="manage.metadata.methods.sampling"/>
+                            <p class="party-intro"><@s.text name="manage.metadata.methods.sampling.intro"/></p>
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <@text name="eml.studyExtent" help="i18n" rows=3/>
+                                </div>
+                                <div class="col-12">
+                                    <@text name="eml.sampleDescription" help="i18n"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="my-3 p-3" id="s-quality" data-toc="${t('eml.qualityControl')}">
+                            <@textinline name="eml.qualityControl" help="i18n"/>
+                            <p class="party-intro"><@s.text name="manage.metadata.methods.qualityControl.intro"/></p>
+                            <#-- the heading names the field; the label stays for screen readers -->
+                            <label class="visually-hidden" for="eml.qualityControl"><@s.text name="eml.qualityControl"/></label>
+                            <textarea class="form-control" rows="4" id="eml.qualityControl" name="eml.qualityControl">${eml.qualityControl!}</textarea>
+                            <@s.fielderror id="field-error-eml.qualityControl" cssClass="invalid-feedback list-unstyled field-error my-1" fieldName="eml.qualityControl"/>
+                        </div>
+
+                        <!-- internal parameter -->
+                        <input name="r" type="hidden" value="${resource.shortname}" />
                     </div>
                 </main>
             </div>
         </div>
+
+        <#include "eml_savebar.ftl"/>
     </form>
+
+    <#-- texts for the script -->
+    <div id="ms-i18n" hidden
+         data-step="${t('manage.metadata.methods.step')}"
+         data-removed="${t('eml.party.removed')}"
+         data-moved="${t('eml.party.moved')}"></div>
 
     <#include "/WEB-INF/pages/manage/eml/unsaved_changes_modal.ftl">
 
+    <div class="party-toast" id="party-toast" role="status" aria-live="polite"></div>
+
     <#include "/WEB-INF/pages/inc/footer.ftl">
+
+    <script>
+        (function () {
+            const form = document.getElementById('methods-form');
+            const list = document.getElementById('ms-steps');
+            const none = document.getElementById('ms-none');
+            const text = document.getElementById('ms-i18n').dataset;
+
+            function steps() {
+                return Array.from(list.querySelectorAll(':scope > [data-step]'));
+            }
+
+            function changed() {
+                // tells the unsaved changes warning (footer.ftl) that something changed
+                form.dispatchEvent(new Event('input', {bubbles: true}));
+            }
+
+            function toast(message) {
+                const el = document.getElementById('party-toast');
+                el.textContent = message;
+                el.classList.add('show');
+                clearTimeout(toast.timer);
+                toast.timer = setTimeout(() => el.classList.remove('show'), 2500);
+            }
+
+            // numbers, names and the up/down state follow the order on the page
+            function reindex() {
+                const all = steps();
+                all.forEach((step, i) => {
+                    const area = step.querySelector('textarea');
+                    const name = 'eml.methodSteps[' + i + ']';
+                    area.id = name;
+                    area.name = name;
+                    const title = step.querySelector('[data-step-title]');
+                    title.htmlFor = name;
+                    title.textContent = text.step.replace('{0}', i + 1);
+                    step.querySelector('[data-act=up]').disabled = i === 0;
+                    step.querySelector('[data-act=down]').disabled = i === all.length - 1;
+                    // a field error belongs to the place it was posted for, so it goes when the step moves
+                    const error = step.querySelector('.field-error');
+                    if (error && error.id !== 'field-error-' + name) {
+                        error.remove();
+                        step.classList.remove('invalid');
+                        area.classList.remove('is-invalid');
+                    }
+                });
+                none.hidden = all.length > 0;
+            }
+
+            document.getElementById('ms-add').addEventListener('click', e => {
+                e.preventDefault();
+                const card = document.getElementById('ms-step-template').content.firstElementChild.cloneNode(true);
+                list.appendChild(card);
+                reindex();
+                card.querySelector('textarea').focus();
+                changed();
+            });
+
+            list.addEventListener('click', e => {
+                const button = e.target.closest('button[data-act]');
+                if (!button) {
+                    return;
+                }
+                const step = button.closest('[data-step]');
+                const act = button.dataset.act;
+                if (act === 'remove') {
+                    const number = steps().indexOf(step) + 1;
+                    step.remove();
+                    reindex();
+                    toast(text.removed + ' ' + text.step.replace('{0}', number));
+                } else if (act === 'up' && step.previousElementSibling) {
+                    list.insertBefore(step, step.previousElementSibling);
+                    reindex();
+                    button.disabled ? step.querySelector('[data-act=down]').focus() : button.focus();
+                    toast(text.moved + ' ' + (steps().indexOf(step) + 1));
+                } else if (act === 'down' && step.nextElementSibling) {
+                    list.insertBefore(step.nextElementSibling, step);
+                    reindex();
+                    button.disabled ? step.querySelector('[data-act=up]').focus() : button.focus();
+                    toast(text.moved + ' ' + (steps().indexOf(step) + 1));
+                } else {
+                    return;
+                }
+                changed();
+            });
+
+            // empty steps are left out, so a blank card never blocks saving
+            form.addEventListener('submit', () => {
+                steps().forEach(step => {
+                    if (!step.querySelector('textarea').value.trim()) {
+                        step.remove();
+                    }
+                });
+                reindex();
+            });
+
+            if (typeof sortable === 'function') {
+                const instance = sortable(list, {
+                    forcePlaceholderSize: true,
+                    placeholderClass: 'border',
+                    handle: '.party-grip',
+                    items: '[data-step]'
+                });
+                instance[0].addEventListener('sortupdate', () => {
+                    reindex();
+                    changed();
+                });
+            }
+
+            reindex();
+        })();
+    </script>

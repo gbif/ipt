@@ -13,7 +13,6 @@
  */
 package org.gbif.ipt.service.manage;
 
-import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
@@ -21,10 +20,10 @@ import org.gbif.ipt.model.PublicationOptions;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.PublicationException;
+import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.task.StatusReport;
 
 import java.io.File;
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
@@ -33,14 +32,12 @@ import java.util.UUID;
 import java.util.concurrent.Future;
 import java.util.concurrent.ThreadPoolExecutor;
 
-import org.apache.commons.collections4.ListValuedMap;
-
 import javax.annotation.Nullable;
 
 /**
- * Publication lifecycle for resources: publishing (EML/RTF/DwC-A/data package generation), DOI
- * registration/replacement, GBIF Registry registration and updates, version restore/removal, auto-publication
- * scheduling, checksum calculation, and tracking of in-flight publication jobs.
+ * Publication lifecycle for resources: publishing (EML/RTF/DwC-A/data package generation), GBIF Registry
+ * registration and updates, version restore/removal, auto-publication scheduling, checksum calculation, and tracking
+ * of in-flight publication jobs. DOIs are registered/replaced on publication by {@link ResourceDoiService}.
  * <p>
  * Any service, Struts action, or scheduled job that needs to publish, register, restore, or check the publication
  * status of a resource should depend on this interface directly, rather than going through {@link ResourceManager}.
@@ -60,6 +57,9 @@ public interface ResourcePublicationManager {
    * Checks whether the resource is currently locked or not. It then checks if the task is done or not. If done
    * successfully, the remaining steps in publishing are executed. If it failed for any reason,
    * the previous published version is restored.
+   * <p>
+   * A finished task is completed by only one caller, even when several check at the same time. A cancelled task isn't
+   * completed: the caller of {@link #cancelPublishing(String)} restores the previous version.
    *
    * @param shortname Resource shortname
    * @param action    the action to use for logging messages
@@ -77,6 +77,8 @@ public interface ResourcePublicationManager {
 
   /**
    * Return status report of current task either running or on queue for the requested resource or null if none exists.
+   * A publication's report is completed once the publication is finished (or failed or was cancelled), not as soon as
+   * its archive is made.
    *
    * @param shortname for the resource
    *
@@ -176,16 +178,36 @@ public interface ResourcePublicationManager {
   void removeArchiveVersion(String shortname, BigDecimal version);
 
   /**
-   * Registers the resource with the GBIF Registry. Instead of registering a new resource, the resource can instead
-   * update an existing registered resource if a UUID corresponding to an existing registered resource (owned by the
-   * specified organization) is found in the resource's alternate identifiers list.
+   * Works out what registering the resource will do: create a new GBIF dataset, take over the one dataset of the
+   * organisation whose key is among the resource's alternative identifiers, or nothing, with the reason. Changes
+   * nothing.
    *
-   * @param resource     the published resource
-   * @param organisation the organization that owns the resource
-   * @param ipt          the ipt that the resource will be published through
-   * @param action       Action used to show log messages on UI
+   * @param resource     the resource to register
+   * @param organisation the organisation it would be registered under
+   * @param action       action whose texts the reason is written in
+   *
+   * @throws RegistryException if the registry couldn't be asked about a UUID alternative identifier
    */
-  void register(Resource resource, Organisation organisation, Ipt ipt, BaseAction action) throws InvalidConfigException;
+  RegistrationCheck checkRegistration(Resource resource, Organisation organisation, BaseAction action)
+      throws RegistryException;
+
+  /**
+   * Registers the resource with the GBIF Registry. Instead of registering a new resource, the resource takes over an
+   * existing GBIF dataset if {@link #checkRegistration} finds one, but only if the user confirmed that very dataset.
+   *
+   * @param resource          the published resource
+   * @param organisation      the organization that owns the resource
+   * @param ipt               the ipt that the resource will be published through
+   * @param confirmedTakeover key of the GBIF dataset the user agreed to replace, or null if they were told a new
+   *                          dataset would be created
+   * @param action            Action used to show log messages on UI
+   *
+   * @throws InvalidConfigException (INVALID_RESOURCE_MIGRATION) if the check blocks registration, or its outcome is
+   *                                not what the user confirmed
+   * @throws RegistryException      if the registry couldn't be asked about the identifiers, or registering failed
+   */
+  void register(Resource resource, Organisation organisation, Ipt ipt, @Nullable UUID confirmedTakeover,
+      BaseAction action) throws InvalidConfigException, RegistryException;
 
   /**
    * Update the registration of the resource with the GBIF Registry. This is always done as part of a resource
@@ -236,6 +258,27 @@ public interface ResourcePublicationManager {
    */
   boolean hasMaxProcessFailures(Resource resource);
 
+  /**
+   * Whether the modification dates show that a published resource has not changed since its last publication, so a
+   * publication with "skip if not changed" would skip it. Resources with database or URL sources can't be judged by
+   * dates: they're never unchanged here, and are compared by archive checksum after they're generated.
+   *
+   * @param resource resource
+   *
+   * @return true if the resource is unchanged since its last publication
+   */
+  boolean isUnchangedSinceLastPublication(Resource resource);
+
+  /**
+   * Check if the maximum number of publish event failures has occurred for a resource.
+   *
+   * @param resource resource
+   * @param logInfo  true if logInfo should be printed, false otherwise.
+   *
+   * @return true if publication has failed the maximum allowed times for a given resource
+   */
+  boolean hasMaxProcessFailures(Resource resource, boolean logInfo);
+
   String calculateChecksum(File file) throws Exception;
 
   String calculateArchiveChecksum(File archive) throws Exception;
@@ -252,7 +295,7 @@ public interface ResourcePublicationManager {
    *
    * @return the Futures map
    */
-  Map<String, Future<Map<String, Integer>>> getProcessFutures();
+  Map<String, Future<Map<String, Long>>> getProcessFutures();
 
   /**
    * Return the failures map, representing all publishing jobs that have failed.
@@ -264,7 +307,7 @@ public interface ResourcePublicationManager {
    *
    * @return map of resource name (key) to List of Date when publishing job failed
    */
-  ListValuedMap<String, Date> getProcessFailures();
+  Map<String, List<Date>> getProcessFailures();
 
   /**
    * Return the report map.
@@ -272,37 +315,6 @@ public interface ResourcePublicationManager {
    * @return map of publication reports
    */
   Map<String, StatusReport> getProcessReports();
-
-  /**
-   * Clear the report map.
-   */
-  void clearProcessReports();
-
-  List<String> detectDuplicateUsesOfUUID(UUID candidate, String shortname);
-
-  /**
-   * Update DOI metadata. The DOI URI isn't changed. This is done for each minor version change.
-   *
-   * @param resource resource whose DOI will be updated
-   */
-  void doUpdateDoi(Resource resource);
-
-  /**
-   * Replace DOI currently assigned to resource with new DOI that has been reserved for resource.
-   * This corresponds to a new major version change.
-   *
-   * @param resource        resource whose DOI will be registered
-   * @param version         new version
-   * @param replacedVersion previous version being replaced
-   */
-  void doReplaceDoi(Resource resource, BigDecimal version, BigDecimal replacedVersion);
-
-  /**
-   * Register DOI. Corresponds to a major version change.
-   *
-   * @param resource resource whose DOI will be registered
-   */
-  void doRegisterDoi(Resource resource, @Nullable DOI replaced);
 
   void updateNextPublishedDate(Date currentDate, Resource resource) throws PublicationException;
 }

@@ -26,8 +26,8 @@ import org.gbif.ipt.service.InvalidConfigException.TYPE;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.utils.IptFileUtils;
 import org.gbif.ipt.utils.PBEEncrypt;
+import org.gbif.ipt.utils.XStreamSecurity;
 
-import jakarta.inject.Inject;
 import java.io.EOFException;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -44,9 +44,9 @@ import java.util.Map.Entry;
 import org.apache.commons.lang3.Strings;
 
 import com.thoughtworks.xstream.XStream;
-import com.thoughtworks.xstream.security.AnyTypePermission;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
+import jakarta.inject.Inject;
 
 /**
  * Reads user accounts from a simple XStream managed xml file.
@@ -74,23 +74,21 @@ public class UserAccountManagerImpl extends BaseManager implements UserAccountMa
 
   private User addUser(User user) {
     if (user != null) {
-      if (user.getRole() == Role.Admin) {
-        LOG.debug("Adding admin {}", user.getEmail());
-        if (allowSimplifiedAdminLogin) {
-          if (onlyAdminEmail == null || users.isEmpty()) {
-            // first admin - keep its email address available for simplified login
-            // without email address but keyword "admin"
-            onlyAdminEmail = user.getEmail();
-          } else {
-            // at least 2 admins exist - disable simplified admin login
-            onlyAdminEmail = null;
-            allowSimplifiedAdminLogin = false;
-          }
-        }
-      } else {
-        LOG.debug("Adding user {}", user.getEmail());
-      }
+      LOG.debug("Adding {} {}", user.getRole() == Role.Admin ? "admin" : "user", user.getEmail());
       users.put(user.getEmail().toLowerCase(), user);
+      if (user.getRole() == Role.Admin && allowSimplifiedAdminLogin) {
+        // count the admins actually stored: saving an existing admin again (e.g. on the admin user page) replaces it
+        // and must not count as a second one
+        List<User> admins = users.values().stream().filter(u -> u.getRole() == Role.Admin).toList();
+        if (admins.size() == 1) {
+          // only admin - keep its email address available for simplified login with the keyword "admin"
+          onlyAdminEmail = admins.get(0).getEmail();
+        } else {
+          // at least 2 admins exist - disable simplified admin login
+          onlyAdminEmail = null;
+          allowSimplifiedAdminLogin = false;
+        }
+      }
     }
     return user;
   }
@@ -124,7 +122,7 @@ public class UserAccountManagerImpl extends BaseManager implements UserAccountMa
   }
 
   private void defineXstreamMapping() {
-    xstream.addPermission(AnyTypePermission.ANY);
+    XStreamSecurity.restrict(xstream);
     xstream.ignoreUnknownElements();
     xstream.alias("user", User.class);
     xstream.useAttributeFor(User.class, "email");
@@ -133,6 +131,7 @@ public class UserAccountManagerImpl extends BaseManager implements UserAccountMa
     xstream.useAttributeFor(User.class, "lastname");
     xstream.useAttributeFor(User.class, "role");
     xstream.useAttributeFor(User.class, "lastLogin");
+    xstream.useAttributeFor(User.class, "deactivated");
   }
 
   @Override
@@ -228,6 +227,9 @@ public class UserAccountManagerImpl extends BaseManager implements UserAccountMa
     try (ObjectInputStream in = xstream.createObjectInputStream(
         IptFileUtils.getUtf8Reader(dataDir.configFile(PERSISTENCE_FILE)))) {
       users.clear();
+      // decided again from the accounts loaded, not kept from a previous load (another data directory)
+      allowSimplifiedAdminLogin = true;
+      onlyAdminEmail = null;
       while (true) {
         try {
           User u = (User) in.readObject();
@@ -267,7 +269,7 @@ public class UserAccountManagerImpl extends BaseManager implements UserAccountMa
       }
 
     } catch (FileNotFoundException e) {
-      LOG.warn("User accounts not existing, {} file missing  (This is normal when first setting up a new datadir)",
+      LOG.info("User accounts not existing, {} file missing (this is normal when first setting up a new datadir)",
           PERSISTENCE_FILE);
     } catch (IOException e) {
       LOG.error(e.getMessage(), e);

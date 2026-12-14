@@ -126,6 +126,8 @@ public class ResourceFileAction extends ManagerBaseAction {
       LOG.warn("Data dir file not found", e);
       return NOT_FOUND;
     }
+    // lets clients tell an interrupted download from a complete one (#2922)
+    response.setContentLengthLong(data.length());
     return SUCCESS;
   }
 

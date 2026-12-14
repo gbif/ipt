@@ -54,6 +54,10 @@ import lombok.Getter;
  * description, which is later converted to DocBook in the EML). For those parameters,
  * the safe subset of tags is preserved instead of being stripped to plain text.
  * <p>
+ * Some of these fields (see {@link #DOCBOOK_PARAMETERS}) are edited in a rich text editor that
+ * submits DocBook (see {@code js/docbook/docbook-editor.js}), so they are
+ * sanitized against a DocBook safelist instead of an HTML one (see {@link XSSUtils#stripDocBookXSS}).
+ * <p>
  * Rather than hard-rejecting the whole request with a generic HTTP 400 when something
  * suspicious is found, this filter sanitizes the offending value and records which
  * parameters were flagged in a request attribute ({@link #XSS_FLAGGED_FIELDS_ATTR}, a
@@ -79,6 +83,9 @@ public class SanitizeHtmlFilter implements Filter {
   private static final String RICH_TEXT_FLAG_MESSAGE =
       "Some HTML in this field was not in the list of allowed tags and was removed.";
 
+  private static final String DOCBOOK_FLAG_MESSAGE =
+      "Some formatting or a link address in this field is not supported and was removed. Please review your input.";
+
   /**
    * Names of request parameters that are allowed to contain a limited set of HTML tags,
    * matching what the corresponding form field's editor exposes to the user.
@@ -97,15 +104,23 @@ public class SanitizeHtmlFilter implements Filter {
       )));
 
   /**
-   * Tags allowed in rich-text parameters, matching the "Allowed HTML tags" list shown to users
-   * in the form help text: div, p, ul, ol, li, h1, pre, a, b, em, sup, sub.
+   * Subset of {@link #RICH_TEXT_PARAMETERS} whose values are submitted as DocBook rather than HTML.
+   */
+  private static final Set<String> DOCBOOK_PARAMETERS =
+      Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
+          "eml.description",
+          "eml.acknowledgements",
+          "eml.purpose",
+          "eml.introduction",
+          "eml.gettingStarted"
+      )));
+
+  /**
+   * Tags allowed in the rich-text parameters that are not DocBook (see {@link #DOCBOOK_PARAMETERS}).
    * <p>
-   * Removed {@code requireRelNofollowOnLinks()} because it causes issues with {@code eml.intellectualRights} and
-   * {@code eml.description},
-   * which are later converted into EML/DocBook {@code <ulink>} elements - an element whose
-   * schema only permits a {@code url} attribute. Injecting {@code rel="nofollow"} here would
-   * end up on the {@code <ulink>} and fail EML schema validation at publish time
-   * (cvc-complex-type.3.2.2).
+   * No {@code requireRelNofollowOnLinks()}: links in {@code eml.intellectualRights} become EML {@code <ulink>}
+   * elements, whose schema only permits a {@code url} attribute, so a {@code rel} attribute would fail EML schema
+   * validation at publish time (cvc-complex-type.3.2.2).
    */
   private static final PolicyFactory RICH_TEXT_POLICY = new HtmlPolicyBuilder()
       .allowElements("div", "p", "ul", "ol", "li", "h1", "pre", "a", "b", "em", "sup", "sub")
@@ -262,6 +277,16 @@ public class SanitizeHtmlFilter implements Filter {
      * the plain-text case) if anything was actually removed.
      */
     private String sanitizeRichText(String parameter, String value) {
+      if (DOCBOOK_PARAMETERS.contains(parameter)) {
+        String cleaned = XSSUtils.stripDocBookXSS(value);
+        // compared on the parsed nodes: the serialized forms can differ without anything being removed
+        if (!XSSUtils.isDocBookSafe(value)) {
+          LOG.warn("Parameter sanitization (DocBook). {} modified: {}  ==>  {}", parameter, value, cleaned);
+          flaggedFields.put(parameter, DOCBOOK_FLAG_MESSAGE);
+        }
+        return cleaned;
+      }
+
       String cleanedForOutput = RICH_TEXT_POLICY.sanitize(value);
 
       String normalizedValue = StringEscapeUtils.unescapeHtml4(value);

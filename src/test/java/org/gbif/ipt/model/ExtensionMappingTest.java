@@ -15,7 +15,10 @@ package org.gbif.ipt.model;
 
 import org.gbif.dwc.terms.DcTerm;
 import org.gbif.dwc.terms.DwcTerm;
+import org.gbif.dwc.terms.UnknownTerm;
+import org.gbif.ipt.config.Constants;
 
+import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
 
@@ -77,5 +80,37 @@ public class ExtensionMappingTest extends IptBaseTest {
     assertEquals(DwcTerm.catalogNumber, ((PropertyMapping)mapping.getFields().toArray()[3]).getTerm());
     assertEquals(DwcTerm.collectionCode, ((PropertyMapping)mapping.getFields().toArray()[4]).getTerm());
     assertEquals(DwcTerm.month, ((PropertyMapping)mapping.getFields().toArray()[5]).getTerm());
+  }
+
+  /**
+   * Fields whose term the extension doesn't define, in column order, with names taken from their URIs (#3382).
+   */
+  @Test
+  public void testUndefinedFields() {
+    Extension extension = new Extension();
+    extension.setRowType(Constants.DWC_ROWTYPE_OCCURRENCE);
+    extension.addProperty(new ExtensionProperty(DwcTerm.occurrenceID.qualifiedName()));
+    ExtensionMapping mapping = new ExtensionMapping();
+    mapping.setExtension(extension);
+
+    PropertyMapping defined = new PropertyMapping();
+    defined.setTerm(DwcTerm.occurrenceID);
+    defined.setIndex(0);
+    mapping.getFields().add(defined);
+    String uri = DwcTerm.materialSampleID.qualifiedName();
+    PropertyMapping undefined = new PropertyMapping();
+    undefined.setTerm(UnknownTerm.build(uri, uri));
+    undefined.setIndex(5);
+    mapping.getFields().add(undefined);
+    PropertyMapping constant = new PropertyMapping();
+    constant.setTerm(DwcTerm.sex);
+    constant.setDefaultValue("female");
+    mapping.getFields().add(constant);
+
+    assertEquals(List.of(undefined, constant), mapping.getUndefinedFields());
+    assertEquals(List.of("materialSampleID", "sex"), mapping.getUndefinedTermNames());
+    assertEquals("type", ExtensionMapping.termName(UnknownTerm.build("http://purl.org/dc/terms#type", "x")));
+
+    assertEquals(List.of(), new ExtensionMapping().getUndefinedFields());
   }
 }

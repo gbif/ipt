@@ -21,6 +21,7 @@ import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.config.TestBeanProvider;
 import org.gbif.ipt.model.Vocabulary;
 import org.gbif.ipt.model.factory.VocabularyFactory;
+import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.registry.RegistryManager;
@@ -33,9 +34,15 @@ import org.gbif.utils.file.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 import javax.xml.parsers.ParserConfigurationException;
@@ -52,10 +59,16 @@ import org.xml.sax.SAXException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 public class VocabulariesManagerImplTest extends IptBaseTest {
@@ -92,7 +105,7 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
 
     // create instance of RegistryManager
     RegistryManager mockRegistryManager =
-      new RegistryManagerImpl(appConfig, dataDir, mockHttpClient, saxf, warnings, mock(SimpleTextProvider.class));
+      new RegistryManagerImpl(appConfig, dataDir, mockHttpClient, saxf, mock(SimpleTextProvider.class));
 
     assertTrue(TMP_DIR.isDirectory());
 
@@ -242,9 +255,351 @@ public class VocabulariesManagerImplTest extends IptBaseTest {
     assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml", v.getUriResolvable().toString());
   }
 
-  // TODO: 20/09/2021 empty test
-  @Test
-  public void testUpdateIfChanged() {
+  private File vocabDirWithRank(String folder) throws IOException {
+    File vocabDir = new File(TMP_DIR, folder);
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"),
+        new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab"));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    return vocabDir;
+  }
 
+  /**
+   * Loading again (the Extensions page does) keeps the files: a vocabulary isn't a duplicate of its own file.
+   */
+  @Test
+  public void testLoadTwiceKeepsFiles() throws IOException {
+    File vocabDir = vocabDirWithRank("load-twice");
+    assertEquals(1, manager.load());
+    assertEquals(1, manager.load());
+    assertTrue(new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab").exists());
+    assertEquals(1, manager.list().size());
+  }
+
+  /**
+   * Without the Registry the files are loaded as they are, an extension finds them by URL, and a later load with the
+   * Registry clears the startup problem.
+   */
+  @Test
+  public void testLoadWithoutRegistry() throws Exception {
+    File vocabDir = vocabDirWithRank("offline");
+    RegistryManager registry = mock(RegistryManager.class);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    ConfigWarnings warnings = new ConfigWarnings();
+    VocabulariesManagerImpl offline = new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), mock(HttpClient.class), registry,
+        warnings, mock(SimpleTextProvider.class), mock(RegistrationManager.class));
+
+    assertEquals(1, offline.load());
+    assertTrue(new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab").exists());
+    assertTrue(warnings.hasStepErrors(ConfigWarnings.REGISTRY_VOCABULARIES));
+    Vocabulary rank = offline.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertNull(rank.getUriResolvable());
+
+    // as an extension's thesaurus attribute asks for it
+    assertSame(rank, offline.get(new URL("http://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+
+    Vocabulary registered = new Vocabulary();
+    registered.setUriString("http://rs.gbif.org/vocabulary/gbif/rank");
+    registered.setUriResolvable(new URI("http://rs.gbif.org/vocabulary/gbif/rank.xml"));
+    reset(registry);
+    when(registry.getVocabularies()).thenReturn(List.of(registered));
+    assertEquals(1, offline.load());
+    assertFalse(warnings.hasStepErrors(ConfigWarnings.REGISTRY_VOCABULARIES));
+
+    // the Registry failing again later (the Extensions page loads them again) is no startup problem
+    reset(registry);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    assertEquals(1, offline.load());
+    assertFalse(warnings.hasStartupErrors());
+    assertTrue(new File(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab").exists());
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml",
+        offline.get("http://rs.gbif.org/vocabulary/gbif/rank").getUriResolvable().toString());
+  }
+
+  /**
+   * A vocabulary an extension installed with https, while the Registry lists it with http, is kept on load and found
+   * by either URL. It used to be deleted on every start and downloaded again.
+   */
+  @Test
+  public void testLoadOtherScheme() throws Exception {
+    File vocabDir = new File(TMP_DIR, "other-scheme");
+    assertTrue(vocabDir.mkdir());
+    File httpsFile = new File(vocabDir, "https_rs_gbif_org_vocabulary_gbif_rank_xml.vocab");
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"), httpsFile);
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+
+    assertEquals(1, manager.load());
+    assertTrue(httpsFile.exists());
+    Vocabulary rank = manager.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    // the URL of its file, so uninstalling finds the file
+    assertEquals("https://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+    assertSame(rank, manager.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    assertSame(rank, manager.get(new URL("http://rs.gbif.org/vocabulary/gbif/rank.xml")));
+  }
+
+  /**
+   * Without the Registry, an extension asking with the other scheme finds the file too.
+   */
+  @Test
+  public void testLoadWithoutRegistryOtherScheme() throws Exception {
+    vocabDirWithRank("offline-other-scheme");
+    RegistryManager registry = mock(RegistryManager.class);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    VocabulariesManagerImpl offline = new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), mock(HttpClient.class), registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
+
+    assertEquals(1, offline.load());
+    Vocabulary rank = offline.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertSame(rank, offline.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    // the URL of its file (http), not the one asked with
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+  }
+
+  /**
+   * Without the Registry, a URL that's neither http nor https finds its file by the URL as it is.
+   */
+  @Test
+  public void testLoadWithoutRegistryOtherProtocol() throws Exception {
+    File vocabDir = new File(TMP_DIR, "offline-file-url");
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"),
+        new File(vocabDir, "file_vocabularies_rank_xml.vocab"));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    RegistryManager registry = mock(RegistryManager.class);
+    when(registry.getVocabularies())
+        .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    VocabulariesManagerImpl offline = new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), mock(HttpClient.class), registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
+
+    assertEquals(1, offline.load());
+    Vocabulary rank = offline.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertSame(rank, offline.get(new URL("file:/vocabularies/rank.xml")));
+    assertEquals("file:/vocabularies/rank.xml", rank.getUriResolvable().toString());
+  }
+
+  @Test
+  public void testWithoutHttpScheme() {
+    assertEquals("//rs.gbif.org/a.xml", VocabulariesManagerImpl.withoutHttpScheme("https://rs.gbif.org/a.xml"));
+    assertEquals("//rs.gbif.org/a.xml", VocabulariesManagerImpl.withoutHttpScheme("http://rs.gbif.org/a.xml"));
+    assertEquals("rs_gbif_org_a_xml.vocab", VocabulariesManagerImpl.withoutHttpScheme("https_rs_gbif_org_a_xml.vocab"));
+    assertEquals("rs_gbif_org_a_xml.vocab", VocabulariesManagerImpl.withoutHttpScheme("http_rs_gbif_org_a_xml.vocab"));
+  }
+
+  /**
+   * An update keeps the vocabulary's URL, so extensions still find it, and replaces its installed file, even when
+   * that file has the other scheme than the Registry's URL.
+   */
+  @Test
+  public void testUpdateIfChanged() throws Exception {
+    File vocabDir = new File(TMP_DIR, "update");
+    // installed by an extension with https, without an issued date: any registered version is newer
+    VocabulariesManagerImpl updating = updatingManager(vocabDir, "https_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "http://rs.gbif.org/vocabulary/gbif/rank.xml");
+
+    assertEquals(1, updating.load());
+    assertNull(updating.get("http://rs.gbif.org/vocabulary/gbif/rank").getIssued());
+    updating.updateIfChanged();
+
+    Vocabulary rank = updating.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertEquals(UPDATE_ISSUED, rank.getIssued());
+    assertTrue(rank.isLatest());
+    assertEquals("https://rs.gbif.org/vocabulary/gbif/rank.xml", rank.getUriResolvable().toString());
+    assertSame(rank, updating.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    // the installed file replaced, no second one
+    assertEquals(List.of("https_rs_gbif_org_vocabulary_gbif_rank_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  /**
+   * A newer version registered at another URL replaces the installed file with its own.
+   */
+  @Test
+  public void testUpdateIfChangedOtherUrl() throws Exception {
+    File vocabDir = new File(TMP_DIR, "update-other-url");
+    // the installed version is registered too, so the load keeps it
+    Vocabulary installed = new Vocabulary();
+    installed.setUriString("http://rs.gbif.org/vocabulary/gbif/rank");
+    installed.setUriResolvable(new URI("http://rs.gbif.org/vocabulary/gbif/rank.xml"));
+    VocabulariesManagerImpl updating = updatingManager(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "http://rs.gbif.org/vocabulary/gbif/rank_2015-04-24.xml", installed);
+
+    assertEquals(1, updating.load());
+    updating.updateIfChanged();
+
+    Vocabulary rank = updating.get("http://rs.gbif.org/vocabulary/gbif/rank");
+    assertEquals(UPDATE_ISSUED, rank.getIssued());
+    assertEquals("http://rs.gbif.org/vocabulary/gbif/rank_2015-04-24.xml", rank.getUriResolvable().toString());
+    assertEquals(List.of("http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  private static final String RANK_ID = "http://rs.gbif.org/vocabulary/gbif/rank";
+  private static final String RANK_OLD_URL = "http://rs.gbif.org/vocabulary/gbif/rank.xml";
+  private static final String RANK_NEW_URL = "http://rs.gbif.org/vocabulary/gbif/rank_2015-04-24.xml";
+
+  /**
+   * An extension naming an older registered version of an installed vocabulary gets the installed one, without a
+   * download. It used to download the older version on every start and never keep it.
+   */
+  @Test
+  public void testGetOlderVersion() throws Exception {
+    File vocabDir = new File(TMP_DIR, "older-version");
+    HttpClient client = mock(HttpClient.class);
+    VocabulariesManagerImpl versions = versionsManager(vocabDir,
+        "http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab", "thesauri/rank_2015-04-24.xml", client,
+        registeredRank(RANK_OLD_URL, null), registeredRank(RANK_NEW_URL, UPDATE_ISSUED));
+
+    assertEquals(1, versions.load());
+    Vocabulary rank = versions.get(RANK_ID);
+    assertSame(rank, versions.get(new URL(RANK_OLD_URL)));
+    assertSame(rank, versions.get(new URL("https://rs.gbif.org/vocabulary/gbif/rank.xml")));
+    assertEquals(RANK_NEW_URL, rank.getUriResolvable().toString());
+    verify(client, never()).download(any(URL.class), any(File.class));
+  }
+
+  /**
+   * An extension naming a newer registered version isn't given the installed older one.
+   */
+  @Test
+  public void testGetNewerVersion() throws Exception {
+    File vocabDir = new File(TMP_DIR, "newer-version");
+    VocabulariesManagerImpl versions = versionsManager(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "thesauri/rank.xml", mock(HttpClient.class), registeredRank(RANK_OLD_URL, null),
+        registeredRank(RANK_NEW_URL, UPDATE_ISSUED));
+
+    assertEquals(1, versions.load());
+    assertNull(versions.get(new URL(RANK_NEW_URL)));
+  }
+
+  /**
+   * Installing a newer version replaces the installed one, file included.
+   */
+  @Test
+  public void testInstallNewerVersion() throws Exception {
+    File vocabDir = new File(TMP_DIR, "install-newer-version");
+    HttpClient client = downloadingClient("thesauri/rank_2015-04-24.xml");
+    VocabulariesManagerImpl versions = versionsManager(vocabDir, "http_rs_gbif_org_vocabulary_gbif_rank_xml.vocab",
+        "thesauri/rank.xml", client, registeredRank(RANK_OLD_URL, null), registeredRank(RANK_NEW_URL, UPDATE_ISSUED));
+    when(dataDir.tmpFile(anyString())).thenAnswer(inv -> new File(TMP_DIR, inv.getArgument(0, String.class)));
+
+    assertEquals(1, versions.load());
+    Vocabulary rank = versions.installIfAbsentOrOutdated(new URL(RANK_NEW_URL));
+
+    assertSame(rank, versions.get(RANK_ID));
+    assertEquals(UPDATE_ISSUED, rank.getIssued());
+    assertSame(rank, versions.get(new URL(RANK_NEW_URL)));
+    assertEquals(List.of("http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  /**
+   * Without the Registry, installing an older version downloads it, but returns the installed one and keeps its file.
+   */
+  @Test
+  public void testInstallOlderVersionWithoutRegistry() throws Exception {
+    File vocabDir = new File(TMP_DIR, "install-older-version");
+    HttpClient client = downloadingClient("thesauri/rank.xml");
+    VocabulariesManagerImpl versions = versionsManager(vocabDir,
+        "http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab", "thesauri/rank_2015-04-24.xml", client);
+    File tmpFile = new File(TMP_DIR, "older-version-download.xml");
+    when(dataDir.tmpFile(anyString())).thenReturn(tmpFile);
+
+    assertEquals(1, versions.load());
+    Vocabulary rank = versions.get(RANK_ID);
+    assertNull(versions.get(new URL(RANK_OLD_URL)));
+    assertSame(rank, versions.installIfAbsentOrOutdated(new URL(RANK_OLD_URL)));
+
+    assertSame(rank, versions.get(RANK_ID));
+    assertFalse(tmpFile.exists());
+    assertEquals(List.of("http_rs_gbif_org_vocabulary_gbif_rank_2015-04-24_xml.vocab"), List.of(vocabDir.list()));
+  }
+
+  private static Vocabulary registeredRank(String url, Date issued) throws URISyntaxException {
+    Vocabulary registered = new Vocabulary();
+    registered.setUriString(RANK_ID);
+    registered.setUriResolvable(new URI(url));
+    registered.setIssued(issued);
+    return registered;
+  }
+
+  /**
+   * A client whose downloads give the given classpath file.
+   */
+  private static HttpClient downloadingClient(String classpathFile) throws IOException {
+    HttpClient client = mock(HttpClient.class);
+    StatusLine ok = mock(StatusLine.class);
+    when(ok.getStatusCode()).thenReturn(HttpStatus.SC_OK);
+    when(client.download(any(URL.class), any(File.class))).thenAnswer(inv -> {
+      org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile(classpathFile),
+          inv.getArgument(1, File.class));
+      return ok;
+    });
+    return client;
+  }
+
+  /**
+   * A manager with the given classpath vocabulary installed in the given file, and the Registry listing the given
+   * vocabularies, or unreachable if none are given.
+   */
+  private VocabulariesManagerImpl versionsManager(File vocabDir, String installedFileName, String classpathFile,
+      HttpClient client, Vocabulary... registered) throws Exception {
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile(classpathFile),
+        new File(vocabDir, installedFileName));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    when(dataDir.configFile(startsWith(VocabulariesManagerImpl.CONFIG_FOLDER + "/"))).thenAnswer(
+        inv -> new File(vocabDir, inv.getArgument(0, String.class).substring(
+            VocabulariesManagerImpl.CONFIG_FOLDER.length() + 1)));
+    RegistryManager registry = mock(RegistryManager.class);
+    if (registered.length == 0) {
+      when(registry.getVocabularies())
+          .thenThrow(new RegistryException(RegistryException.Type.SITE_DOWN, "http://registry", "down"));
+    } else {
+      when(registry.getVocabularies()).thenReturn(List.of(registered));
+    }
+    return new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), client, registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
+  }
+
+  private static final Date UPDATE_ISSUED = Date.from(LocalDate.of(2015, 4, 24).atStartOfDay(ZoneId.systemDefault()).toInstant());
+
+  /**
+   * A manager with rank.xml (no issued date) installed in the given file, and the Registry offering
+   * rank_2015-04-24.xml at the given URL as the latest version, besides any other registered vocabularies given.
+   */
+  private VocabulariesManagerImpl updatingManager(File vocabDir, String installedFileName, String registeredUrl,
+      Vocabulary... alsoRegistered) throws Exception {
+    assertTrue(vocabDir.mkdir());
+    org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank.xml"),
+        new File(vocabDir, installedFileName));
+    when(dataDir.configFile(VocabulariesManagerImpl.CONFIG_FOLDER)).thenReturn(vocabDir);
+    when(dataDir.configFile(startsWith(VocabulariesManagerImpl.CONFIG_FOLDER + "/"))).thenAnswer(
+        inv -> new File(vocabDir, inv.getArgument(0, String.class).substring(
+            VocabulariesManagerImpl.CONFIG_FOLDER.length() + 1)));
+
+    Vocabulary registered = new Vocabulary();
+    registered.setUriString("http://rs.gbif.org/vocabulary/gbif/rank");
+    registered.setUriResolvable(new URI(registeredUrl));
+    registered.setIssued(UPDATE_ISSUED);
+    registered.setLatest(true);
+    RegistryManager registry = mock(RegistryManager.class);
+    // first: with no issued date installed, the update takes the first registered version of the vocabulary
+    List<Vocabulary> vocabularies = new ArrayList<>(List.of(registered));
+    vocabularies.addAll(List.of(alsoRegistered));
+    when(registry.getVocabularies()).thenReturn(vocabularies);
+    HttpClient client = mock(HttpClient.class);
+    when(client.downloadIfChanged(any(URL.class), any(File.class))).thenAnswer(inv -> {
+      org.apache.commons.io.FileUtils.copyFile(FileUtils.getClasspathFile("thesauri/rank_2015-04-24.xml"),
+          inv.getArgument(1, File.class));
+      return true;
+    });
+    return new VocabulariesManagerImpl(appConfig, dataDir,
+        new VocabularyFactory(TestBeanProvider.provideNsAwareSaxParserFactory()), client, registry,
+        new ConfigWarnings(), mock(SimpleTextProvider.class), mock(RegistrationManager.class));
   }
 }

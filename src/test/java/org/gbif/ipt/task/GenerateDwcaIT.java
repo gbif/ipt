@@ -36,7 +36,6 @@ import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.converter.ConceptTermConverter;
 import org.gbif.ipt.model.converter.DataPackageFieldConverter;
 import org.gbif.ipt.model.converter.DataPackageIdentifierConverter;
-import org.gbif.ipt.model.converter.ExtensionMappingConverter;
 import org.gbif.ipt.model.converter.TableSchemaNameConverter;
 import org.gbif.ipt.model.converter.ExtensionRowTypeConverter;
 import org.gbif.ipt.model.converter.JdbcInfoConverter;
@@ -204,14 +203,14 @@ public class GenerateDwcaIT extends IptBaseTest {
 
     generateDwca =
         new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig, mockVocabulariesManager);
-    Map<String, Integer> recordsByExtension = generateDwca.call();
+    Map<String, Long> recordsByExtension = generateDwca.call();
     // count for occurrence core only
     assertEquals(1, recordsByExtension.size());
 
     // 1 row in result set
     String coreRowType = resource.getCoreRowType();
     assertEquals(Constants.DWC_ROWTYPE_OCCURRENCE, coreRowType);
-    int recordCount = recordsByExtension.get(resource.getCoreRowType());
+    long recordCount = recordsByExtension.get(resource.getCoreRowType());
     assertEquals(1, recordCount);
 
     // confirm existence of versioned (archived) DwC-A "dwca-3.0.zip"
@@ -316,7 +315,6 @@ public class GenerateDwcaIT extends IptBaseTest {
     ResourceConvertersManager mockResourceConvertersManager = new ResourceConvertersManager(
         mockEmailConverter,
         mockOrganisationKeyConverter,
-        mock(ExtensionMappingConverter.class),
         extensionRowTypeConverter,
         conceptTermConverter,
         mock(DataPackageIdentifierConverter.class),
@@ -374,6 +372,7 @@ public class GenerateDwcaIT extends IptBaseTest {
     when(mockDataDir.resourcePublicationLogFile(RESOURCE_SHORTNAME)).thenReturn(publicationLogFile);
     // mock log file
     when(mockDataDir.sourceLogFile(anyString(), anyString())).thenReturn(new File(resourceDir, "log.txt"));
+    when(mockDataDir.sourceLogJsonFile(anyString(), anyString())).thenReturn(new File(resourceDir, "log.json"));
     // add SourceBase.TextFileSource fileSource to test Resource
     FileSource fileSource = mockSourceManager.add(resource, sourceFile, "occurrence.txt");
     resource.getMappings().get(0).setSource(fileSource);

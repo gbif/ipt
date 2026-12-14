@@ -17,6 +17,7 @@ import org.apache.logging.log4j.Level;
 import org.apache.logging.log4j.core.Appender;
 import org.apache.logging.log4j.core.Layout;
 import org.apache.logging.log4j.core.LoggerContext;
+import org.apache.logging.log4j.core.appender.ConsoleAppender;
 import org.apache.logging.log4j.core.appender.RollingFileAppender;
 import org.apache.logging.log4j.core.appender.rolling.CompositeTriggeringPolicy;
 import org.apache.logging.log4j.core.appender.rolling.DefaultRolloverStrategy;
@@ -27,10 +28,28 @@ import org.apache.logging.log4j.core.config.xml.XmlConfiguration;
 import org.apache.logging.log4j.core.layout.PatternLayout;
 
 /**
- * Set up RollingFileAppenders, initially in the default directory, then in the data directory.
+ * Set up RollingFileAppenders in the data directory, once it is known (console only before that):
+ * <ul>
+ *   <li>debug.log: everything the loggers of log4j2.xml or log4j2-production.xml let through</li>
+ *   <li>admin.log: warnings and errors only, from the IPT and the libraries it uses alike; the Logs page shows it</li>
+ * </ul>
+ * With the environment variable IPT_LOG_CONSOLE=true (set in the Docker image) the same messages also go to the
+ * console, in production too, so a container runtime collects the log. log4j2.xml has its own console appender already.
  */
 public class LoggingConfiguration extends XmlConfiguration {
   public static String logDirectory = "";
+
+  /**
+   * Environment variable that, set to true, sends the log to the console (standard output) as well.
+   */
+  public static final String CONSOLE_ENV_VAR = "IPT_LOG_CONSOLE";
+
+  /**
+   * One line per message: "LEVEL yyyy-MM-dd HH:mm:ss [logger] - message", followed by the stack trace, if any.
+   * Line breaks in the message are written as \r and \n, so a value from a request can't start a line that looks like
+   * another message (the Logs page and js/logs.js split the log at lines that start this way).
+   */
+  public static final String PATTERN = "%-5p %d{yyyy-MM-dd HH:mm:ss} [%c] - %enc{%m}{CRLF}%n";
 
   public LoggingConfiguration(final LoggerContext loggerContext, final ConfigurationSource configSource) {
     super(loggerContext, configSource);
@@ -41,44 +60,56 @@ public class LoggingConfiguration extends XmlConfiguration {
     super.doConfigure();
 
     final Layout<?> layout = PatternLayout.newBuilder()
-        .withConfiguration(this)
-        .withPattern("%-5p %d{dd-MMM-yyyy HH:mm:ss} [%c] - %m%n")
-        .build();
-
-    final CompositeTriggeringPolicy debugPolicy = CompositeTriggeringPolicy.createPolicy(
-        OnStartupTriggeringPolicy.createPolicy(1),
-        SizeBasedTriggeringPolicy.createPolicy("10MB")
-    );
-
-    final Appender debugAppender = RollingFileAppender.newBuilder()
         .setConfiguration(this)
-        .setName("LOGFILE")
-        .setLayout(layout)
-        .withFileName(logDirectory + "debug.log")
-        .withFilePattern(logDirectory + "debug.log.%i")
-        .withPolicy(debugPolicy)
-        .withStrategy(DefaultRolloverStrategy.newBuilder().withConfig(this).build())
+        .setPattern(PATTERN)
         .build();
-    debugAppender.start();
-    addAppender(debugAppender);
-    getRootLogger().addAppender(debugAppender, null, null);
 
-    final CompositeTriggeringPolicy adminPolicy = CompositeTriggeringPolicy.createPolicy(
-        OnStartupTriggeringPolicy.createPolicy(1),
-        SizeBasedTriggeringPolicy.createPolicy("10MB")
-    );
+    if (Boolean.parseBoolean(System.getenv(CONSOLE_ENV_VAR)) && !hasConsoleAppender()) {
+      final Appender console = ConsoleAppender.newBuilder()
+          .setConfiguration(this)
+          .setName("ENVCONSOLE")
+          .setLayout(layout)
+          .setTarget(ConsoleAppender.Target.SYSTEM_OUT)
+          .build();
+      console.start();
+      addAppender(console);
+      getRootLogger().addAppender(console, null, null);
+    }
 
-    final Appender adminAppender = RollingFileAppender.newBuilder()
+    // no file logs until the data directory is known, otherwise they land in the working directory
+    if (logDirectory.isEmpty()) {
+      return;
+    }
+
+    getRootLogger().addAppender(rollingFile("LOGFILE", "debug.log", layout), null, null);
+    getRootLogger().addAppender(rollingFile("ADMINFILE", "admin.log", layout), Level.WARN, null);
+  }
+
+  /**
+   * Whether the XML configuration (log4j2.xml) has a console appender already.
+   */
+  private boolean hasConsoleAppender() {
+    return getAppenders().values().stream().anyMatch(a -> a instanceof ConsoleAppender);
+  }
+
+  /**
+   * A started log file in the log directory, that rolls over to name.1, name.2 etc. (the highest is the newest) when
+   * the JVM starts, not on a redeploy, and when it reaches 10 MB.
+   */
+  private Appender rollingFile(String appenderName, String fileName, Layout<?> layout) {
+    final Appender appender = RollingFileAppender.newBuilder()
         .setConfiguration(this)
-        .setName("ADMINFILE")
+        .setName(appenderName)
         .setLayout(layout)
-        .withFileName(logDirectory + "admin.log")
-        .withFilePattern(logDirectory + "admin.log.%i")
-        .withPolicy(adminPolicy)
-        .withStrategy(DefaultRolloverStrategy.newBuilder().withConfig(this).build())
+        .setFileName(logDirectory + fileName)
+        .setFilePattern(logDirectory + fileName + ".%i")
+        .setPolicy(CompositeTriggeringPolicy.createPolicy(
+            OnStartupTriggeringPolicy.createPolicy(1),
+            SizeBasedTriggeringPolicy.createPolicy("10MB")))
+        .setStrategy(DefaultRolloverStrategy.newBuilder().setConfig(this).build())
         .build();
-    adminAppender.start();
-    addAppender(adminAppender);
-    getLogger("org.gbif").addAppender(adminAppender, Level.WARN, null);
+    appender.start();
+    addAppender(appender);
+    return appender;
   }
 }

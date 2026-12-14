@@ -15,6 +15,7 @@ package org.gbif.ipt.action.admin;
 
 import org.gbif.ipt.action.POSTAction;
 import org.gbif.ipt.config.AppConfig;
+import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.KeyNamePair;
 import org.gbif.ipt.model.Network;
@@ -27,6 +28,7 @@ import org.gbif.ipt.service.RegistryException.Type;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.registry.RegistryManager;
+import org.gbif.ipt.struts2.RequirePost;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.validation.IptValidator;
 import org.gbif.ipt.validation.OrganisationSupport;
@@ -36,13 +38,14 @@ import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.io.Serial;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.apache.commons.lang3.StringUtils;
@@ -68,6 +71,7 @@ public class RegistrationAction extends POSTAction {
   private static final String SESSION_ORGANISATIONS_LAST_UPDATED_KEY = "organisations.lastUpdated";
   private static final String SESSION_NETWORKS_KEY = "networks";
   private static final String SESSION_NETWORKS_LAST_UPDATED_KEY = "networks.lastUpdated";
+  private static final int MAX_FAILED_NAMES = 10;
 
   private final RegistryManager registryManager;
   private final ResourceManager resourceManager;
@@ -171,10 +175,9 @@ public class RegistrationAction extends POSTAction {
     if (sessionNetworksRaw == null) {
       // null session networks cache - request registry
       requestRegistry = true;
-    } else if (sessionNetworksRaw instanceof List) {
-      // Safely cast to Map<?,?> and check if it contains String objects
-      Map<?, ?> networksGenericList = (Map<?, ?>) sessionNetworksRaw;
-      if (!networksGenericList.isEmpty() && networksGenericList.get(0) instanceof String) {
+    } else if (sessionNetworksRaw instanceof Map<?, ?> networksGenericMap) {
+      // check the cached map holds network names by key
+      if (!networksGenericMap.isEmpty() && networksGenericMap.values().iterator().next() instanceof String) {
         // The map is already in the session and is of the correct type
         //noinspection unchecked
         networks = (Map<String, String>) sessionNetworksRaw;
@@ -190,18 +193,19 @@ public class RegistrationAction extends POSTAction {
     if (requestRegistry) {
       LOG.debug("Fetching networks from registry");
       try {
+        // sorted by name for the picker
         networks = registryManager.getNetworksBrief().stream()
-            .collect(Collectors.toMap(KeyNamePair::getKey, KeyNamePair::getName));
+            .sorted(Comparator.comparing(KeyNamePair::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
+            .collect(Collectors.toMap(KeyNamePair::getKey, p -> Objects.toString(p.getName(), p.getKey()),
+                (a, b) -> a, LinkedHashMap::new));
         LOG.debug("Networks returned from the Registry: {}", networks.size());
-
-        networks.put("", getText("admin.ipt.network.selection"));
 
         session.setAttribute(SESSION_NETWORKS_KEY, networks);
         session.setAttribute(SESSION_NETWORKS_LAST_UPDATED_KEY, new Date());
       } catch (RegistryException e) {
         LOG.error("Failed to load networks", e);
         String msg = RegistryException.logRegistryException(e, this);
-        addActionWarning(getText("admin.networks.couldnt.load", new String[]{cfg.getRegistryUrl()}) + msg);
+        addActionWarning(getAlertText("admin.networks.couldnt.load", cfg.getRegistryUrl()) + msg);
         networks = new HashMap<>();
       }
     }
@@ -221,6 +225,13 @@ public class RegistrationAction extends POSTAction {
   public List<Organisation> getOrganisations() {
     loadOrganisations();
     return organisations;
+  }
+
+  /**
+   * @return the number of resources registered with GBIF: saving the registration details updates each of them
+   */
+  public int getRegisteredResourcesCount() {
+    return resourceManager.list(PublicationStatus.REGISTERED).size();
   }
 
   public String getRegistryURL() {
@@ -275,7 +286,7 @@ public class RegistrationAction extends POSTAction {
       } catch (IOException e) {
         LOG.error("The organisation association couldnt be saved: {}", e.getMessage(), e);
         addActionError(getText("admin.organisation.saveError"));
-        addActionError(e.getMessage());
+        addActionError(escapeHtml(e.getMessage()));
         return INPUT;
       }
     }
@@ -284,6 +295,7 @@ public class RegistrationAction extends POSTAction {
     return SUCCESS;
   }
 
+  @RequirePost
   public String update() {
     try {
       if (cancel) {
@@ -300,12 +312,12 @@ public class RegistrationAction extends POSTAction {
       LOG.error(msg);
 
       // add error message that explains the root cause of the Registry error
-      msg = getText("admin.registration.failed.update", new String[]{e.getMessage()});
+      msg = getAlertText("admin.registration.failed.update", e.getMessage());
       addActionError(msg);
       LOG.error(msg);
       return INPUT;
     } catch (Exception e) {
-      addActionError(e.getMessage());
+      addActionError(escapeHtml(e.getMessage()));
       LOG.error("Exception caught", e);
       return INPUT;
     }
@@ -320,13 +332,14 @@ public class RegistrationAction extends POSTAction {
         try {
           registryManager.updateResource(resource, ipt.getKey().toString());
         } catch (IllegalArgumentException e) {
-          LOG.error(e.getMessage());
+          LOG.error("Couldn't update the registration of resource {}: {}", resource.getShortname(), e.getMessage());
         }
       }
       LOG.info("Resource registrations updated successfully!");
     }
   }
 
+  @RequirePost
   public String changeTokens() {
     try {
       if (cancel) {
@@ -348,51 +361,91 @@ public class RegistrationAction extends POSTAction {
     return SUCCESS;
   }
 
+  @RequirePost
   public String associateWithNetwork() {
-    try {
-      if (cancel) {
-        return cancel();
-      }
-      if (StringUtils.isNotEmpty(networkKey)) {
-        String networkName = networks.get(networkKey);
-        registrationManager.associateWithNetwork(networkKey, networkName);
+    if (cancel) {
+      return Constants.CANCEL;
+    }
+    Network current = getNetwork();
+    String oldKey = current == null ? null : Objects.toString(current.getKey(), null);
+    String oldName = current == null ? "" : StringUtils.defaultIfBlank(current.getName(), Objects.toString(oldKey, ""));
+    String newKey = StringUtils.trimToNull(networkKey);
 
-        if (applyToExistingResources) {
-          List<Resource> resources = resourceManager.list();
-          for (Resource resource : resources) {
-            if (resource.isRegistered()) {
-              registryManager.addResourceToNetwork(resource, networkKey);
-            }
-          }
-        }
-
-        addActionMessage(getText("admin.ipt.success.associateWithNetwork", new String[]{networkName}));
-      } else {
-        Network network = getNetwork();
-
-        if (network != null) {
-          String networkName = Optional.ofNullable(network.getName()).orElse("");
-          String networkKey = Optional.ofNullable(network.getKey()).map(UUID::toString).orElse("");
-          registrationManager.removeAssociationWithNetwork();
-
-          if (applyToExistingResources) {
-            List<Resource> resources = resourceManager.list();
-            for (Resource resource : resources) {
-              if (resource.isRegistered()) {
-                registryManager.removeResourceFromNetwork(resource, networkKey);
-              }
-            }
-          }
-
-          addActionMessage(getText("admin.ipt.success.associationWithNetworkRemoved", new String[]{networkName}));
-        }
-      }
-    } catch (Exception e) {
+    if (newKey == null && oldKey == null) {
+      // no network before or after: nothing to change
+      return SUCCESS;
+    }
+    if (newKey != null && !networks.containsKey(newKey)) {
+      LOG.error("Network {} is not in the list of networks from the Registry", newKey);
       addActionError(getText("admin.ipt.update.failed"));
-      LOG.error("Exception caught", e);
       return INPUT;
     }
+
+    // the IPT setting first: if it can't be saved, no resource is touched
+    try {
+      if (newKey != null) {
+        registrationManager.associateWithNetwork(newKey, networks.get(newKey));
+      } else {
+        registrationManager.removeAssociationWithNetwork();
+      }
+    } catch (IOException e) {
+      LOG.error("Failed to save the default network", e);
+      addActionError(getText("admin.ipt.update.failed"));
+      return INPUT;
+    }
+
+    if (applyToExistingResources) {
+      List<String> failed = moveRegisteredResources(oldKey, newKey);
+      if (!failed.isEmpty()) {
+        // a long list would swamp the page: name the first few, the log has all of them
+        String names = failed.stream().limit(MAX_FAILED_NAMES).collect(Collectors.joining(", "))
+            + (failed.size() > MAX_FAILED_NAMES ? ", …" : "");
+        addActionWarning(getAlertText("admin.ipt.network.resourcesFailed", String.valueOf(failed.size()), names));
+      }
+    }
+
+    if (newKey != null) {
+      addActionMessage(getAlertText("admin.ipt.success.associateWithNetwork", networks.get(newKey)));
+    } else {
+      addActionMessage(getAlertText("admin.ipt.success.associationWithNetworkRemoved", oldName));
+    }
     return SUCCESS;
+  }
+
+  /**
+   * Moves every registered resource from the old default network to the new one. Each resource is checked against its
+   * current networks first, because the Registry refuses to add a resource twice or remove one that isn't there. It is
+   * added to the new network before it leaves the old one, so a failure doesn't leave it in neither. A failing resource
+   * doesn't stop the others.
+   *
+   * @param oldKey previous default network, null if there was none
+   * @param newKey new default network, null if the association was removed
+   * @return short names of the resources the Registry couldn't update
+   */
+  private List<String> moveRegisteredResources(String oldKey, String newKey) {
+    List<String> failed = new ArrayList<>();
+    for (Resource resource : resourceManager.list(PublicationStatus.REGISTERED)) {
+      // the Registry calls need the resource key
+      if (!resource.isRegistered()) {
+        continue;
+      }
+      try {
+        Set<String> inNetworks = registryManager.getResourceNetworks(resource).stream()
+            .map(n -> Objects.toString(n.getKey(), null))
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+        if (newKey != null && !inNetworks.contains(newKey)) {
+          registryManager.addResourceToNetwork(resource, newKey);
+        }
+        if (oldKey != null && !oldKey.equals(newKey) && inNetworks.contains(oldKey)) {
+          registryManager.removeResourceFromNetwork(resource, oldKey);
+        }
+      } catch (Exception e) {
+        LOG.error("Failed to move resource {} from network {} to network {}", resource.getShortname(), oldKey, newKey, e);
+        failed.add(resource.getShortname());
+      }
+    }
+    return failed;
   }
 
   @Override
@@ -402,6 +455,9 @@ public class RegistrationAction extends POSTAction {
     }
 
     if (tokenChange) {
+      if (StringUtils.isAllEmpty(hostingOrganisationToken, registeredIptPassword)) {
+        addActionError(getText("admin.registration.tokens.empty"));
+      }
       if (StringUtils.isNotEmpty(hostingOrganisationToken)) {
         organisationValidation.validateOrganisationToken(this, getHostingOrganisation().getKey(), hostingOrganisationToken);
       }
@@ -450,5 +506,14 @@ public class RegistrationAction extends POSTAction {
   @StrutsParameter(depth = 3)
   public Ipt getIpt() {
     return ipt;
+  }
+
+  /**
+   * The registration form edits the registered IPT (registeredIpt.*). Only this admin action binds it, not every action.
+   */
+  @StrutsParameter(depth = 2)
+  @Override
+  public Ipt getRegisteredIpt() {
+    return super.getRegisteredIpt();
   }
 }

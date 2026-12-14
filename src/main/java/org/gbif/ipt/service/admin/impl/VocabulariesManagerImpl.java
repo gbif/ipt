@@ -71,8 +71,14 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
 
   // local lookup
   private Map<String, Vocabulary> vocabulariesById = new HashMap<>();
+  // vocabularies loaded without the Registry, by file name: their resolvable URL is found from it, see get(URL)
+  private final Map<String, Vocabulary> unresolvedByFileName = new HashMap<>();
+  // every version the Registry lists, by its URL without the http or https scheme, as of the last load that reached it
+  private final Map<String, Vocabulary> registeredByUrl = new HashMap<>();
   public static final String CONFIG_FOLDER = ".vocabularies";
   public static final String VOCAB_FILE_SUFFIX = ".vocab";
+  // the schemes a vocabulary URL is compared without, see withoutHttpScheme(String)
+  private static final List<String> HTTP_SCHEMES = Arrays.asList("http", "https");
   private VocabularyFactory vocabFactory;
   private final HttpClient downloader;
   private final RegistryManager registryManager;
@@ -115,8 +121,11 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
     if (vocabulariesById.containsKey(identifier)) {
       // 1. delete persisted vocab file
       Vocabulary toUninstall = vocabulariesById.get(identifier);
-      File f = getVocabFile(toUninstall.getUriResolvable());
-      if (f.exists()) {
+      // unknown without the Registry, see load()
+      File f = toUninstall.getUriResolvable() == null ? null : getVocabFile(toUninstall.getUriResolvable());
+      if (f == null) {
+        LOG.warn("Vocabulary file unknown until the Registry can be reached - can't delete: {}", identifier);
+      } else if (f.exists()) {
         f.delete();
         LOG.debug("Successfully deleted (uninstalled) vocabulary file: {}", f.getAbsolutePath());
       } else {
@@ -138,18 +147,37 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
   @Override
   public Vocabulary get(URL url) {
     Objects.requireNonNull(url);
+    // http and https name the same vocabulary: extensions and the Registry don't always use the same one
+    String wanted = withoutHttpScheme(url.toString());
     for (Vocabulary v : list()) {
-      if (v.getUriResolvable() != null) {
-        try {
-          if (v.getUriResolvable().compareTo(url.toURI()) == 0) {
+      if (v.getUriResolvable() != null && wanted.equals(withoutHttpScheme(v.getUriResolvable().toString()))) {
+        return v;
+      }
+    }
+    // loaded without the Registry: the file name is made from the URL, with either scheme if it's http or https
+    List<String> candidates = wanted.equals(url.toString())
+        ? List.of(wanted)
+        : HTTP_SCHEMES.stream().map(scheme -> scheme + ":" + wanted).toList();
+    synchronized (this) {
+      for (String candidate : candidates) {
+        Vocabulary v = unresolvedByFileName.remove(IptFileUtils.getSuffixedFileName(candidate, VOCAB_FILE_SUFFIX));
+        if (v != null && v == vocabulariesById.get(v.getUriString())) {
+          try {
+            // the URL of its file, so uninstalling finds the file
+            v.setUriResolvable(new URI(candidate));
             return v;
+          } catch (URISyntaxException e) {
+            LOG.error("Getting vocabulary by URL failed", e);
           }
-        } catch (URISyntaxException e) {
-          LOG.error("Getting vocabulary by URL failed", e);
         }
       }
     }
-    return null;
+    // another registered version: extensions can name different versions of a vocabulary, only one is installed
+    Vocabulary installed = getInstalledNotOlderThan(registeredByUrl.get(wanted));
+    if (installed != null) {
+      LOG.debug("Vocabulary {} is installed in a version no older: {}", url, installed.getUriResolvable());
+    }
+    return installed;
   }
 
   @Override
@@ -230,22 +258,19 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
 
       if (alreadyInstalled == null) {
         finishInstall(tmpFile, vocabulary);
-      } else if (isLoadedVocabularyNewerThanInstalled(alreadyInstalled.getIssued(), vocabulary.getIssued())
-          || alreadyInstalled.getIssued() == null
-          || !alreadyInstalled.isLatest()) {
-        try {
-          updateToLatest(alreadyInstalled, vocabulary);
-        } catch (IOException e) {
-          throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_DATA_DIR,
-                  "Can't update installed vocabulary: " + alreadyInstalled.getUriString(), e);
-        }
+        return vocabulariesById.get(vocabulary.getUriString());
+      } else if (isNewer(vocabulary.getIssued(), alreadyInstalled.getIssued())) {
+        // the downloaded version replaces the installed one
+        uninstall(alreadyInstalled.getUriString());
+        finishInstall(tmpFile, vocabulary);
+        return vocabulariesById.get(vocabulary.getUriString());
       } else {
-        LOG.info("Vocabulary {} already installed (id {}), skipping", url, vocabulary.getUriString());
+        // only one version is installed: the downloaded one would be lost on the next start, and downloaded again
+        LOG.info("Vocabulary {} already installed (id {}) in a version no older, skipping", url,
+            vocabulary.getUriString());
         FileUtils.deleteQuietly(tmpFile);
-        vocabulary = alreadyInstalled;
+        return alreadyInstalled;
       }
-
-      return vocabulary;
     } catch (InvalidConfigException e) {
       throw e;
     } catch (Exception e) {
@@ -255,11 +280,32 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
     }
   }
 
-  private boolean isLoadedVocabularyNewerThanInstalled(
-      Date installedVocabularyIssuedDate, Date loadedVocabularyIssuedDate) {
-    return installedVocabularyIssuedDate != null
-        && loadedVocabularyIssuedDate != null
-        && loadedVocabularyIssuedDate.after(installedVocabularyIssuedDate);
+  /**
+   * Whether a version is newer than another, by issued date: any version with an issued date is newer than one
+   * without.
+   *
+   * @param issued issued date of the version
+   * @param otherIssued issued date of the other version
+   *
+   * @return true if the version is newer
+   */
+  private static boolean isNewer(Date issued, Date otherIssued) {
+    return issued != null && (otherIssued == null || issued.after(otherIssued));
+  }
+
+  /**
+   * The installed version of a registered vocabulary, if it isn't older than the registered version.
+   *
+   * @param registered a registered version, or null
+   *
+   * @return the installed vocabulary, or null if none is installed, it is older, or registered is null
+   */
+  private Vocabulary getInstalledNotOlderThan(Vocabulary registered) {
+    if (registered == null || registered.getUriString() == null) {
+      return null;
+    }
+    Vocabulary installed = vocabulariesById.get(registered.getUriString());
+    return installed == null || isNewer(registered.getIssued(), installed.getIssued()) ? null : installed;
   }
 
   /**
@@ -324,102 +370,149 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
     return new ArrayList<>(vocabulariesById.values());
   }
 
+  /**
+   * Loads the vocabulary files of the data directory, replacing the vocabularies loaded before.
+   * <p>
+   * Without the Registry's vocabulary list (it couldn't be reached, see {@link ConfigWarnings#REGISTRY_VOCABULARIES})
+   * the files are loaded as they are and none is deleted: a vocabulary's resolvable URL is then found from its file
+   * name when an extension asks for it (see {@link #get(URL)}), or by a later load. A vocabulary loaded before keeps
+   * its resolvable URL, so the Registry failing later (the Extensions page loads them again) is no startup problem.
+   */
   @Override
-  public int load() {
-    Map<String, Vocabulary> fileNameToVocabulary = getFileNameToVocabularyMap();
-    int counter = 0;
-    if (!fileNameToVocabulary.isEmpty()) {
-      // now iterate over all vocab files and load them
-      File dir = dataDir.configFile(CONFIG_FOLDER);
-      if (dir.isDirectory()) {
-        FilenameFilter ff = new SuffixFileFilter(VOCAB_FILE_SUFFIX, IOCase.INSENSITIVE);
-        List<File> files = new ArrayList<>(Arrays.asList(dir.listFiles(ff)));
-        for (File vf : files) {
-          try {
-            Vocabulary v = loadFromFile(vf);
-            if (fileNameToVocabulary.containsKey(vf.getName())) {
-              // populate vocabulary's resolvable URI (needed in order to properly uninstall vocabulary later)
-              v.setUriResolvable(fileNameToVocabulary.get(vf.getName()).getUriResolvable());
-
-              Vocabulary already = vocabulariesById.get(v.getUriString());
-              if (already == null) {
-                // keep vocabulary in local lookup: allowed one installed vocabulary per identifier
-                vocabulariesById.put(v.getUriString(), v);
-                counter++;
-              } else {
-                // Duplicate vocabulary identifier encountered on disk.
-                // Keep the newest one (by issued date; fallback to filesystem modified date) and delete the other file.
-                boolean keepNew = false;
-
-                Date issuedExisting = already.getIssued();
-                Date issuedNew = v.getIssued();
-
-                if (issuedExisting == null && issuedNew != null) {
-                  keepNew = true;
-                } else if (issuedExisting != null && issuedNew != null) {
-                  keepNew = issuedNew.after(issuedExisting);
-                } else if (issuedExisting == null && issuedNew == null) {
-                  // fallback: compare filesystem modified timestamps
-                  keepNew = v.getModified() != null
-                    && already.getModified() != null
-                    && v.getModified().after(already.getModified());
-                }
-
-                if (keepNew) {
-                  File oldFile = getVocabFile(already.getUriResolvable());
-                  vocabulariesById.put(v.getUriString(), v);
-                  LOG.warn("Duplicate vocabulary {} detected; keeping newer file {} and deleting {}",
-                      v.getUriString(), vf.getName(), oldFile.getName());
-                  FileUtils.deleteQuietly(oldFile);
-                } else {
-                  LOG.warn("Duplicate vocabulary {} detected; keeping existing and deleting {}",
-                      v.getUriString(), vf.getName());
-                  FileUtils.deleteQuietly(vf);
-                }
-
-                counter++;
-              }
-            } else {
-              LOG.warn("An invalid vocabulary has been encountered and will be deleted: {}", vf.getAbsolutePath());
-              FileUtils.deleteQuietly(vf);
-            }
-          } catch (InvalidConfigException e) {
-            warnings.addStartupError("Failed to load vocabulary definition file: " + vf.getAbsolutePath(), e);
-          }
-        }
+  public synchronized int load() {
+    // null when the Registry couldn't be reached, and then why
+    List<String> registryProblems = new ArrayList<>();
+    Map<String, Vocabulary> fileNameToVocabulary = getFileNameToVocabularyMap(registryProblems);
+    warnings.clearStepErrors(ConfigWarnings.VOCABULARY_FILES);
+    unresolvedByFileName.clear();
+    if (fileNameToVocabulary != null) {
+      registeredByUrl.clear();
+      for (Vocabulary registered : fileNameToVocabulary.values()) {
+        registeredByUrl.put(withoutHttpScheme(registered.getUriResolvable().toString()), registered);
       }
     }
-    return counter;
+
+    File dir = dataDir.configFile(CONFIG_FOLDER);
+    File[] files = dir.isDirectory()
+        ? dir.listFiles((FilenameFilter) new SuffixFileFilter(VOCAB_FILE_SUFFIX, IOCase.INSENSITIVE))
+        : null;
+    if (files == null) {
+      return 0;
+    }
+
+    // vocabularies of this load, and their files: one loaded before is not a duplicate of its own file
+    Map<String, Vocabulary> loaded = new HashMap<>();
+    Map<String, File> loadedFiles = new HashMap<>();
+    for (File vf : files) {
+      try {
+        Vocabulary v = loadFromFile(vf);
+        if (fileNameToVocabulary != null) {
+          Vocabulary registered = fileNameToVocabulary.get(withoutHttpScheme(vf.getName()));
+          if (registered == null) {
+            LOG.warn("An invalid vocabulary has been encountered and will be deleted: {}", vf.getAbsolutePath());
+            FileUtils.deleteQuietly(vf);
+            continue;
+          }
+          // populate vocabulary's resolvable URI (needed in order to properly uninstall vocabulary later),
+          // with the scheme of its file name: an extension may have installed it with the other one
+          v.setUriResolvable(withSchemeOfFile(registered.getUriResolvable(), vf.getName()));
+        } else {
+          // known from an earlier load, if that one had the Registry's list or found it since
+          Vocabulary before = vocabulariesById.get(v.getUriString());
+          if (before != null && before.getUriResolvable() != null && vf.getName().equals(
+              IptFileUtils.getSuffixedFileName(before.getUriResolvable().toString(), VOCAB_FILE_SUFFIX))) {
+            v.setUriResolvable(before.getUriResolvable());
+          }
+        }
+
+        Vocabulary already = loaded.get(v.getUriString());
+        if (already == null) {
+          // allowed one installed vocabulary per identifier
+          loaded.put(v.getUriString(), v);
+          loadedFiles.put(v.getUriString(), vf);
+        } else {
+          // Duplicate vocabulary identifier encountered on disk.
+          // Keep the newest one (by issued date; fallback to filesystem modified date) and delete the other file.
+          boolean keepNew = false;
+
+          Date issuedExisting = already.getIssued();
+          Date issuedNew = v.getIssued();
+
+          if (issuedExisting == null && issuedNew != null) {
+            keepNew = true;
+          } else if (issuedExisting != null && issuedNew != null) {
+            keepNew = issuedNew.after(issuedExisting);
+          } else if (issuedExisting == null && issuedNew == null) {
+            // fallback: compare filesystem modified timestamps
+            keepNew = v.getModified() != null
+              && already.getModified() != null
+              && v.getModified().after(already.getModified());
+          }
+
+          if (keepNew) {
+            File oldFile = loadedFiles.get(v.getUriString());
+            loaded.put(v.getUriString(), v);
+            loadedFiles.put(v.getUriString(), vf);
+            LOG.info("Duplicate vocabulary {} detected; keeping newer file {} and deleting {}",
+                v.getUriString(), vf.getName(), oldFile.getName());
+            FileUtils.deleteQuietly(oldFile);
+          } else {
+            LOG.info("Duplicate vocabulary {} detected; keeping existing and deleting {}",
+                v.getUriString(), vf.getName());
+            FileUtils.deleteQuietly(vf);
+          }
+        }
+      } catch (InvalidConfigException e) {
+        warnings.addStepError(ConfigWarnings.VOCABULARY_FILES,
+            "Failed to load vocabulary definition file: " + vf.getAbsolutePath(), e);
+      }
+    }
+
+    for (Map.Entry<String, Vocabulary> entry : loaded.entrySet()) {
+      if (entry.getValue().getUriResolvable() == null) {
+        unresolvedByFileName.put(loadedFiles.get(entry.getKey()).getName(), entry.getValue());
+      }
+    }
+    // a startup problem only while it matters: some vocabulary's resolvable URL is still unknown
+    if (!registryProblems.isEmpty() && !unresolvedByFileName.isEmpty()) {
+      warnings.replaceStepErrors(ConfigWarnings.REGISTRY_VOCABULARIES, registryProblems);
+    }
+    vocabulariesById.putAll(loaded);
+    return loaded.size();
   }
 
   /**
    * Iterate through all registered vocabularies and populate a map where each key is the name of the file if it were
-   * persisted, and the value is the Vocabulary object.
+   * persisted, without its http or https scheme (see {@link #withoutHttpScheme(String)}), and the value is the
+   * Vocabulary object.
    *
-   * @return map containing all registered vocabularies
+   * @param problems gets why the Registry couldn't be reached
+   * @return map containing all registered vocabularies, or null if the Registry couldn't be reached or listed none
    */
-  private Map<String, Vocabulary> getFileNameToVocabularyMap() {
+  private Map<String, Vocabulary> getFileNameToVocabularyMap(List<String> problems) {
     Map<String, Vocabulary> map = new HashMap<>();
+    boolean reached = false;
     try {
       for (Vocabulary v : registryManager.getVocabularies()) {
         if (v.getUriString() != null && v.getUriResolvable() != null) {
           String filename =
             IptFileUtils.getSuffixedFileName(v.getUriResolvable().toString(), VOCAB_FILE_SUFFIX);
-          map.put(filename, v);
+          map.put(withoutHttpScheme(filename), v);
         }
       }
+      reached = true;
+      warnings.clearStepErrors(ConfigWarnings.REGISTRY_VOCABULARIES);
     } catch (RegistryException e) {
-      // add startup error message about Registry error
+      // why the Registry error occurred, and its consequence
       String msg = RegistryException.logRegistryException(e, baseAction);
-      warnings.addStartupError(msg);
+      problems.add(msg);
       LOG.error(msg, e);
-
-      // add startup error message that explains the consequence of the Registry error
       msg = baseAction.getText("admin.extensions.vocabularies.couldnt.load", new String[] {cfg.getRegistryUrl()});
-      warnings.addStartupError(msg);
+      problems.add(msg);
       LOG.error(msg);
     }
-    return map;
+    // an empty list is no reason to delete every vocabulary file either
+    return reached && !map.isEmpty() ? map : null;
   }
 
   @Override
@@ -502,7 +595,7 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
     try (InputStream fileIn = new FileInputStream(localFile)) {
       Vocabulary v = vocabFactory.build(fileIn);
       v.setModified(new Date(localFile.lastModified())); // filesystem date
-      LOG.info("Successfully loaded vocabulary: {}", v.getUriString());
+      LOG.debug("Successfully loaded vocabulary: {}", v.getUriString());
       return v;
     } catch (IOException e) {
       LOG.error("Can't access local vocabulary file ({})", localFile.getAbsolutePath(), e);
@@ -615,12 +708,27 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
           LOG.error("Matched vocabulary {} doesn't have a URI", installed.getUriString());
         } else {
           LOG.debug("Found matching vocabulary {}", matched.getUriString());
-          File vocabFile = getVocabFile(matched.getUriResolvable());
+          // the Registry's URL with the scheme of the installed file, so the update replaces that file
+          URI resolvable = installed.getUriResolvable() == null
+              ? matched.getUriResolvable()
+              : withSchemeOfFile(matched.getUriResolvable(),
+                  IptFileUtils.getSuffixedFileName(installed.getUriResolvable().toString(), VOCAB_FILE_SUFFIX));
+          File vocabFile = getVocabFile(resolvable);
           boolean downloadResult = downloader.downloadIfChanged(matched.getUriResolvable().toURL(), vocabFile);
 
           if (downloadResult) {
             LOG.debug("Downloaded vocabulary {}", matched.getUriString());
             Vocabulary result = loadFromFile(vocabFile);
+            // not in the file: without it, extensions don't find the vocabulary by URL until the next load
+            result.setUriResolvable(resolvable);
+            result.setLatest(matched.isLatest());
+            // a newer version at another URL: its file replaces the installed one
+            if (installed.getUriResolvable() != null) {
+              File installedFile = getVocabFile(installed.getUriResolvable());
+              if (!installedFile.equals(vocabFile)) {
+                FileUtils.deleteQuietly(installedFile);
+              }
+            }
 
             // update vocabulary in local lookup
             vocabulariesById.replace(result.getUriString(), result);
@@ -630,5 +738,44 @@ public class VocabulariesManagerImpl extends BaseManager implements Vocabularies
         }
       }
     }
+  }
+
+  @Override
+  public boolean isDefault(String uri) {
+    return uri != null && DEFAULT_VOCABS.contains(uri);
+  }
+
+  /**
+   * A vocabulary URL, or a file name made from one, without its http or https scheme: "https://rs.gbif.org/a.xml"
+   * gives "//rs.gbif.org/a.xml" and "http_rs_gbif_org_a_xml.vocab" gives "rs_gbif_org_a_xml.vocab". Extensions and the
+   * Registry don't always use the same scheme for a vocabulary.
+   *
+   * @param urlOrFileName vocabulary URL or file name
+   *
+   * @return the URL or file name without its http or https scheme
+   */
+  static String withoutHttpScheme(String urlOrFileName) {
+    return urlOrFileName.replaceFirst("^(?i)https?[:_]", "");
+  }
+
+  /**
+   * The resolvable URL of a vocabulary file: the registered URL, with the scheme its file name was made with.
+   *
+   * @param registered URL the Registry gives
+   * @param fileName name of the vocabulary file
+   *
+   * @return the URL the file name is made from
+   */
+  private URI withSchemeOfFile(URI registered, String fileName) {
+    for (String scheme : HTTP_SCHEMES) {
+      if (fileName.toLowerCase().startsWith(scheme + "_") && !scheme.equalsIgnoreCase(registered.getScheme())) {
+        try {
+          return new URI(scheme + ":" + withoutHttpScheme(registered.toString()));
+        } catch (URISyntaxException e) {
+          LOG.error("Changing the scheme of vocabulary URL {} failed", registered, e);
+        }
+      }
+    }
+    return registered;
   }
 }

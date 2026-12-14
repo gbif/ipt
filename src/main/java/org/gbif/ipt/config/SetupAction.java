@@ -29,6 +29,7 @@ import org.gbif.ipt.service.admin.DataPackageSchemaManager;
 import org.gbif.ipt.service.admin.ExtensionManager;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
+import org.gbif.ipt.service.admin.impl.RegistryStartupSteps;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.utils.URLUtils;
 import org.gbif.ipt.validation.UserValidator;
@@ -69,6 +70,7 @@ public class SetupAction extends BaseAction {
   private final ExtensionManager extensionManager;
   private final DataPackageSchemaManager schemaManager;
   private final HttpClient client;
+  private final RegistryStartupSteps registryStartupSteps;
 
   private final UserValidator userValidation = new UserValidator();
 
@@ -79,7 +81,9 @@ public class SetupAction extends BaseAction {
   @Getter
   private String password2;
   protected String modeSelected;
+  // the base URL as typed in the public URL step; pages load their styles and links from getBaseURL() instead
   protected String baseURL;
+  private String detectedBaseUrl;
   @Getter
   protected String proxy;
   // can't pass a literal boolean to ftl, using int instead...
@@ -102,7 +106,8 @@ public class SetupAction extends BaseAction {
       DataDir dataDir,
       ExtensionManager extensionManager,
       DataPackageSchemaManager schemaManager,
-      HttpClient client) {
+      HttpClient client,
+      RegistryStartupSteps registryStartupSteps) {
     super(textProvider, cfg, regManager);
     this.cfg = cfg;
     this.configManager = configManager;
@@ -111,6 +116,7 @@ public class SetupAction extends BaseAction {
     this.extensionManager = extensionManager;
     this.schemaManager = schemaManager;
     this.client = client;
+    this.registryStartupSteps = registryStartupSteps;
   }
 
   public List<String> getModes() {
@@ -121,32 +127,44 @@ public class SetupAction extends BaseAction {
     return SUCCESS;
   }
 
+  /**
+   * The address the setup pages load their styles and icons from and redirect to: the configured base URL, else one
+   * detected from the request. Never the typed one, which may be wrong or not reachable yet (see getBaseUrlInput).
+   */
   @Override
   public String getBaseURL() {
-    if (StringUtils.isBlank(baseURL)) {
-      // try to detect default values if not yet configured
-      if (StringUtils.trimToNull(cfg.getBaseUrl()) == null) {
-        Enumeration<String> headerNames = req.getHeaderNames();
-        if (headerNames != null) {
-          LOG.debug("Dumping request headers used to detect initial baseURL");
-          while (headerNames.hasMoreElements()) {
-            String header = headerNames.nextElement();
-            LOG.debug("» {}: {}", header, req.getHeader(header));
-          }
-        }
+    if (StringUtils.trimToNull(cfg.getBaseUrl()) != null) {
+      return cfg.getBaseUrl();
+    }
+    if (detectedBaseUrl == null) {
+      detectedBaseUrl = detectBaseUrl();
+    }
+    return detectedBaseUrl;
+  }
 
-        // Try to guess the current baseURL on the running server from the context
-        baseURL = req.getRequestURL().toString().replaceAll(req.getServletPath(), "");
-        if ("https".equalsIgnoreCase(req.getHeader("X-Forwarded-Proto"))) {
-          baseURL = baseURL.replaceFirst("^http://", "https://");
-        }
+  /** The base URL field's value in the public URL step: what was typed, else the detected one. */
+  public String getBaseUrlInput() {
+    return StringUtils.isBlank(baseURL) ? getBaseURL() : baseURL;
+  }
 
-        LOG.info("Auto-Detected IPT BaseURL={}", baseURL);
-      } else {
-        baseURL = cfg.getBaseUrl();
+  /** Guesses the base URL of the running server from the request. */
+  private String detectBaseUrl() {
+    Enumeration<String> headerNames = req.getHeaderNames();
+    if (headerNames != null) {
+      LOG.debug("Dumping request headers used to detect initial baseURL");
+      while (headerNames.hasMoreElements()) {
+        String header = headerNames.nextElement();
+        LOG.debug("» {}: {}", header, req.getHeader(header));
       }
     }
-    return baseURL;
+
+    String detected = req.getRequestURL().toString().replaceAll(req.getServletPath(), "");
+    if ("https".equalsIgnoreCase(req.getHeader("X-Forwarded-Proto"))) {
+      detected = detected.replaceFirst("^http://", "https://");
+    }
+
+    LOG.info("Auto-Detected IPT BaseURL={}", detected);
+    return detected;
   }
 
   @StrutsParameter(depth = 2)
@@ -230,7 +248,7 @@ public class SetupAction extends BaseAction {
       } catch (InvalidConfigException e) {
         LOG.warn("Failed to setup datadir: {}", e.getMessage(), e);
         if (e.getType() == InvalidConfigException.TYPE.NON_WRITABLE_DATA_DIR) {
-          addActionError(getText("admin.config.setup.datadir.writable", new String[] {dataDirPath}));
+          addActionError(getAlertText("admin.config.setup.datadir.writable", dataDirPath));
         } else {
           addActionError(getText("admin.config.setup.datadir.error"));
         }
@@ -282,13 +300,13 @@ public class SetupAction extends BaseAction {
           userManager.setSetupUser(user);
 
           // login as new admin
-          session.put(Constants.SESSION_USER, user);
+          logIn(user);
 
           return SUCCESS;
         }
       } catch (IOException e) {
         LOG.error(e);
-        addActionError(getText("admin.config.setup2.failed", new String[] {e.getMessage()}));
+        addActionError(getAlertText("admin.config.setup2.failed", e.getMessage()));
       } catch (AlreadyExistingException e) {
         addFieldError("user.email", getText("admin.config.setup2.nonadmin"));
       }
@@ -351,6 +369,10 @@ public class SetupAction extends BaseAction {
 
     // form has been submitted
     if (isHttpPost()) {
+      // the base URL is set in memory before the proxy is checked and the config saved. Once set, this step is skipped,
+      // so on any failure it's undone, or the corrected form would never be saved
+      String previousBaseUrl = cfg.getProperty(AppConfig.BASEURL);
+      boolean saved = false;
       try {
         URL burl = null;
         if (ignoreUserValidation == 0) {
@@ -364,8 +386,8 @@ public class SetupAction extends BaseAction {
           if (registryType.name().equalsIgnoreCase(MODE_PRODUCTION) && !cfg.devMode()) {
             if (URLUtils.isLocalhost(burl)) {
               addFieldError("baseURL", getText("admin.config.baseUrl.invalidBaseURL"));
-              // get the correct baseURL from context
-              baseURL = req.getRequestURL().toString().replaceAll(req.getServletPath(), "");
+              // suggest the address detected from the request instead
+              baseURL = getBaseURL();
               return INPUT;
             } else if (URLUtils.isHostName(burl)) {
               // warn the base URL is same as machine name so user ensures it is visible on the Internet
@@ -389,6 +411,7 @@ public class SetupAction extends BaseAction {
 
         // save config
         configManager.saveConfig();
+        saved = true;
 
         addActionMessage(getText("admin.config.setup2.success"));
         addActionMessage(getText("admin.config.setup2.next"));
@@ -406,6 +429,10 @@ public class SetupAction extends BaseAction {
         String msg = RegistryException.logRegistryException(e, this);
         LOG.warn("Failed to contact the GBIF Registry ({}): {}", msg, e.getMessage(), e);
         addActionError(msg);
+      } finally {
+        if (!saved) {
+          configManager.setConfigProperty(AppConfig.BASEURL, previousBaseUrl);
+        }
       }
     }
 
@@ -426,9 +453,9 @@ public class SetupAction extends BaseAction {
     if (setupUser != null) {
       try {
         configManager.loadDataDirConfig();
-        session.put(Constants.SESSION_USER, setupUser);
+        logIn(setupUser);
       } catch (InvalidConfigException e) {
-        String msg = getText("admin.vocabulary.couldnt.install.defaults", new String[]{e.getMessage()});
+        String msg = getAlertText("admin.vocabulary.couldnt.install.defaults", e.getMessage());
         LOG.error(msg, e);
         addActionWarning(msg, e);
       } catch (RegistryException e) {
@@ -462,15 +489,17 @@ public class SetupAction extends BaseAction {
         addActionWarning(getText("admin.dataPackages.couldnt.install"), e);
       }
     }
+    // what failed above because of the GBIF Registry is tried again in the background
+    registryStartupSteps.retryFailedSteps();
 
     // install default organisation "No organisation" used to indicate resource has no publishing organisation
-    if (registrationManager.getIpt() == null || getDefaultOrganisation() == null) {
+    if (getDefaultOrganisation() == null) {
       try {
         registrationManager.addAssociatedOrganisation(createDefaultOrganisation());
         registrationManager.save();
       } catch (Exception e) {
         LOG.error(e);
-        addActionWarning(getText("admin.error.invalidConfiguration", new String[]{e.getMessage()}), e);
+        addActionWarning(getAlertText("admin.error.invalidConfiguration", e.getMessage()), e);
       }
     }
     return INPUT;

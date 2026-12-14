@@ -16,6 +16,7 @@ package org.gbif.ipt.action.portal;
 import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
+import org.gbif.ipt.model.MetadataFiles;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.VersionHistory;
 import org.gbif.ipt.model.voc.PublicationStatus;
@@ -40,6 +41,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.struts2.json.annotations.JSON;
 import org.apache.struts2.ActionSupport;
+import org.apache.struts2.interceptor.parameter.StrutsParameter;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -60,9 +62,7 @@ public class InventoryV2Action extends ActionSupport {
   private final ResourceManager resourceManager;
   @Setter
   private List<DatasetItemV2> inventory = new ArrayList<>();
-  @Setter
   private String status;
-  @Setter
   private String type;
 
   @Inject
@@ -86,6 +86,8 @@ public class InventoryV2Action extends ActionSupport {
                 return Optional.empty();
               }
             })
+            // the inventory is public: private and deleted resources are never listed
+            .filter(s -> s == PublicationStatus.PUBLIC || s == PublicationStatus.REGISTERED)
             .orElse(null);
 
     boolean statusIsPresent = parsedStatus != null;
@@ -112,10 +114,21 @@ public class InventoryV2Action extends ActionSupport {
     return switch (t) {
       case "camtrap", "camtrapdp", "camtrap-dp" -> "camtrap-dp".equalsIgnoreCase(archiveType);
       case "coldp" -> "coldp".equalsIgnoreCase(archiveType);
+      case "dwc-dp", "dwcdp" -> Constants.DWC_DP.equalsIgnoreCase(archiveType);
       case "dwca" -> dp == null && resource.getCoreRowType() != null;
-      case "datapackage" -> "camtrap-dp".equalsIgnoreCase(dp) || "coldp".equalsIgnoreCase(dp);
+      case "datapackage" -> dp != null;
       default -> false;
     };
+  }
+
+  @StrutsParameter
+  public void setStatus(String status) {
+    this.status = status;
+  }
+
+  @StrutsParameter
+  public void setType(String type) {
+    this.type = type;
   }
 
   @JSON(name = "resources")
@@ -140,7 +153,7 @@ public class InventoryV2Action extends ActionSupport {
     private BigDecimal version;
     private Date lastPublished;
     @Getter
-    private int records;
+    private long records;
     @Getter
     private List<InventoryArchiveInfo> archive = new ArrayList<>();
     @Getter
@@ -158,11 +171,11 @@ public class InventoryV2Action extends ActionSupport {
   }
 
   public enum ResourceFormatType {
-    DWCA, METADATA, CAMTRAP_DP, COLDP
+    DWCA, METADATA, CAMTRAP_DP, COLDP, DWC_DP
   }
 
   public enum ArchiveFormatType {
-    DWCA, CAMTRAP_DP, COLDP
+    DWCA, CAMTRAP_DP, COLDP, DWC_DP
   }
 
   public enum MetadataFormatType {
@@ -278,12 +291,16 @@ public class InventoryV2Action extends ActionSupport {
     String shortname = r.getShortname();
     VersionHistory versionHistory = r.getLastPublishedVersion();
     DOI doi = Optional.ofNullable(versionHistory).map(VersionHistory::getDoi).orElse(null);
-    File versionedDatapackageFile = cfg.getDataDir().resourceDatapackageMetadataFile(shortname, r.getCoreType(), version);
+    // DwC-DP versions are reconstructed from their EML, other data packages from their datapackage.json
+    MetadataFiles metadataFiles = MetadataFiles.builder()
+        .eml(cfg.getDataDir().resourceEmlFile(shortname, version))
+        .datapackage(cfg.getDataDir().resourceDatapackageMetadataFile(shortname, r.getCoreType(), version))
+        .build();
     UUID gbifKey = r.getKey();
 
     Resource lastPublished = ResourceUtils.reconstructVersion(
         version, shortname, r.getCoreType(), r.getDataPackageIdentifier(), doi, r.getOrganisation(),
-        versionHistory, versionedDatapackageFile, gbifKey
+        versionHistory, metadataFiles, gbifKey
     );
 
     // populate DatasetItem representing last published version of the registered dataset
@@ -310,14 +327,26 @@ public class InventoryV2Action extends ActionSupport {
       archives.add(archiveInfo);
       item.setArchive(archives);
       item.setFormat(ResourceFormatType.COLDP);
+    } else if (Constants.DWC_DP.equalsIgnoreCase(r.getCoreType())) {
+      archiveInfo.setType(ArchiveFormatType.DWC_DP);
+      archiveInfo.setUrl(cfg.getResourceArchiveUrl(shortname));
+      archives.add(archiveInfo);
+      item.setArchive(archives);
+      item.setFormat(ResourceFormatType.DWC_DP);
     } else {
       LOG.warn("Unsupported archive type {}", r.getCoreType());
     }
 
+    // EML is the metadata of a DwC-DP resource, datapackage.json that of the other data packages
     List<InventoryMetadataInfo> metadataList = new ArrayList<>();
     InventoryMetadataInfo metadata = new InventoryMetadataInfo();
-    metadata.setType(MetadataFormatType.FRICTIONLESS);
-    metadata.setUrl(cfg.getResourceDataPackageMetadataUrl(shortname));
+    if (Constants.DWC_DP.equalsIgnoreCase(r.getCoreType())) {
+      metadata.setType(MetadataFormatType.EML);
+      metadata.setUrl(cfg.getResourceEmlUrl(shortname));
+    } else {
+      metadata.setType(MetadataFormatType.FRICTIONLESS);
+      metadata.setUrl(cfg.getResourceDataPackageMetadataUrl(shortname));
+    }
     metadataList.add(metadata);
     item.setMetadata(metadataList);
 

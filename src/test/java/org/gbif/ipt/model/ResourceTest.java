@@ -16,7 +16,9 @@ package org.gbif.ipt.model;
 import org.gbif.api.model.common.DOI;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.Constants;
+import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.voc.IdentifierStatus;
+import org.gbif.ipt.model.voc.PublicationMode;
 import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.AlreadyExistingException;
 import org.gbif.metadata.eml.ipt.model.Agent;
@@ -29,7 +31,9 @@ import java.time.Year;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -39,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ResourceTest extends IptBaseTest {
@@ -215,6 +220,36 @@ public class ResourceTest extends IptBaseTest {
     assertEquals(0, res.getCoreMappings().size());
   }
 
+  /**
+   * deleteAllMappings deletes Darwin Core and data package mappings, also one for a schema that isn't installed, which
+   * getDataPackageMappings leaves out.
+   */
+  @Test
+  public void testDeleteAllMappings() {
+    Resource res = getResource();
+    assertFalse(res.hasAnyMapping());
+    assertFalse(res.deleteAllMappings());
+
+    res.addMapping(getOccExtensionMapping());
+    res.addMapping(getExtExtensionMapping());
+    assertTrue(res.hasAnyMapping());
+    assertTrue(res.deleteAllMappings());
+    assertFalse(res.hasAnyMapping());
+    assertTrue(res.getMappings().isEmpty());
+    assertFalse(res.hasCore());
+
+    // only a data package mapping whose schema isn't installed (null after loading)
+    res.setDataPackageIdentifier("http://example.org/dp");
+    DataPackageMapping mapping = new DataPackageMapping();
+    mapping.setDataPackageSchema(DataPackageSchema.builder().identifier("http://example.org/dp").build());
+    res.addDataPackageMapping(mapping);
+    mapping.setDataPackageSchema(null);
+    assertTrue(res.getDataPackageMappings().isEmpty());
+    assertTrue(res.hasAnyMapping());
+    assertTrue(res.deleteAllMappings());
+    assertFalse(res.hasAnyMapping());
+  }
+
   @Test
   public void testDeleteSource() throws AlreadyExistingException {
     Resource res = getResource();
@@ -320,6 +355,20 @@ public class ResourceTest extends IptBaseTest {
     resource.addVersionHistory(vh6);
 
     assertEquals(5, resource.getVersionHistory().size());
+  }
+
+  @Test
+  public void testVersionHistoryCanBeIteratedWhileChanged() {
+    Resource resource = getResource();
+
+    // publishing adds and removes versions while pages iterate the history
+    for (VersionHistory vh : resource.getVersionHistory()) {
+      resource.addVersionHistory(new VersionHistory(BigDecimal.valueOf(9.9), new Date(), PublicationStatus.PUBLIC));
+      resource.removeVersionHistory(new BigDecimal(vh.getVersion()));
+    }
+
+    assertEquals(1, resource.getVersionHistory().size());
+    assertEquals("9.9", resource.getVersionHistory().get(0).getVersion());
   }
 
   @Test
@@ -467,11 +516,8 @@ public class ResourceTest extends IptBaseTest {
     creator2.setFirstName("Paul");
     creator2.setLastName("Weir");
 
-    List<Agent> creators = new ArrayList<>();
-    creators.add(creator1);
-    creators.add(creator2);
-
-    resource.getEml().setCreators(creators);
+    resource.getEml().addCreator(creator1);
+    resource.getEml().addCreator(creator2);
 
     Organisation publisher = new Organisation();
     publisher.setName("NHM");
@@ -614,6 +660,35 @@ public class ResourceTest extends IptBaseTest {
     assertEquals("1.19", resource.getReplacedMetadataVersion().toPlainString());
     assertEquals("1.19", resource.getEmlVersion().toPlainString());
     assertEquals("1.19", resource.getEml().getEmlVersion().toPlainString());
+  }
+
+  /**
+   * Data packages: one major version after the highest version published, whatever the metadata's version says.
+   */
+  @Test
+  public void testGetNextVersionForDataPackage() {
+    Resource resource = new Resource();
+    resource.setCoreType(Constants.DWC_DP);
+    resource.setDataPackageIdentifier(Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER);
+
+    // never published: 1, even with the publisher's version in the metadata
+    resource.getDataPackageMetadata().setVersion("5");
+    assertEquals("1", resource.getNextVersion().toPlainString());
+
+    // published as 0 (publisher's version kept by older IPTs), metadata version lost afterwards
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("0"), new Date(), PublicationStatus.PUBLIC));
+    resource.setLastPublished(new Date());
+    resource.getDataPackageMetadata().setVersion(null);
+    assertEquals("1", resource.getNextVersion().toPlainString());
+
+    // highest published version counts, a minor part is ignored
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("3.0"), new Date(), PublicationStatus.PUBLIC));
+    resource.getDataPackageMetadata().setVersion("1");
+    assertEquals("4", resource.getNextVersion().toPlainString());
+
+    // a version being published (not released yet) doesn't count
+    resource.addVersionHistory(new VersionHistory(new BigDecimal("4"), PublicationStatus.PUBLIC));
+    assertEquals("4", resource.getNextVersion().toPlainString());
   }
 
   @Test
@@ -889,6 +964,33 @@ public class ResourceTest extends IptBaseTest {
     r.getEml().setIntellectualRights("This work is licensed under a <a href=\"http://www.opendatacommons.org/licenses/by/1.0/\">Open Data Commons Attribution License</a>.");
     assertEquals("http://www.opendatacommons.org/licenses/by/1.0/", r.getEml().parseLicenseUrl());
     assertTrue(r.isAssignedGBIFSupportedLicense());
+    // CC-BY, without legalcode
+    r.getEml().setIntellectualRights("This work is licensed under a <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution (CC-BY) 4.0 License</a>.");
+    assertTrue(r.isAssignedGBIFSupportedLicense());
+    // CC-BY-SA isn't supported
+    r.getEml().setIntellectualRights("This work is licensed under a <a href=\"http://creativecommons.org/licenses/by-sa/4.0/legalcode\">Creative Commons Attribution-ShareAlike (CC-BY-SA) 4.0 License</a>.");
+    assertFalse(r.isAssignedGBIFSupportedLicense());
+  }
+
+  /**
+   * A ColDP's license is checked before publishing, written as ColDP has it, e.g. CC0 or CC BY 4.0.
+   */
+  @Test
+  public void testIsAssignedGBIFSupportedLicenseColDp() {
+    Resource r = new Resource();
+    r.setCoreType(Constants.COL_DP);
+    r.setDataPackageIdentifier(Constants.DATA_PACKAGE_COLDP_IDENTIFIER);
+    ColMetadata metadata = new ColMetadata();
+    r.setDataPackageMetadata(metadata);
+
+    for (String license : List.of("CC0", "CC0-1.0", "CC BY 4.0", "CC-BY-NC-4.0")) {
+      metadata.setLicense(license);
+      assertTrue(r.isAssignedGBIFSupportedLicense(), license);
+    }
+    metadata.setLicense("CC BY-SA 4.0");
+    assertFalse(r.isAssignedGBIFSupportedLicense());
+    metadata.setLicense(null);
+    assertFalse(r.isAssignedGBIFSupportedLicense());
   }
 
   @Test
@@ -932,5 +1034,195 @@ public class ResourceTest extends IptBaseTest {
     // add occurrence extension
     r.addMapping(getOccExtensionMapping());
     assertTrue(r.hasOccurrenceMapping());
+  }
+
+  /**
+   * A mapping whose schema isn't installed (null) is left out, not failing.
+   */
+  @Test
+  public void testGetDataPackageMappingsWithoutInstalledSchema() {
+    Resource resource = new Resource();
+    resource.setDataPackageIdentifier("http://example.org/dp");
+    DataPackageMapping mapping = new DataPackageMapping();
+    mapping.setDataPackageSchema(DataPackageSchema.builder().identifier("http://example.org/dp").build());
+    resource.addDataPackageMapping(mapping);
+    mapping.setDataPackageSchema(null);
+
+    assertTrue(resource.getDataPackageMappings().isEmpty());
+  }
+
+  @Test
+  public void testInferredMetadataOutdated() {
+    Date inferred = new Date(1_000_000L);
+    Resource resource = new Resource();
+
+    // empty instance of a new resource, never inferred
+    assertTrue(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+
+    // another type, e.g. a new Camtrap DP resource with the EML default
+    InferredEmlMetadata eml = new InferredEmlMetadata();
+    eml.setLastModified(inferred);
+    resource.setInferredMetadata(eml);
+    assertTrue(resource.isInferredMetadataOutdated(InferredCamtrapMetadata.class));
+    assertFalse(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+
+    // missing
+    resource.setInferredMetadata(null);
+    assertTrue(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+
+    // mappings changed before or at the same time as inferring: up to date
+    resource.setInferredMetadata(eml);
+    resource.setMappingsModified(new Date(inferred.getTime() - 1));
+    assertFalse(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+    resource.setMappingsModified(new Date(inferred.getTime()));
+    assertFalse(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+
+    // mappings changed after inferring
+    resource.setMappingsModified(new Date(inferred.getTime() + 1));
+    assertTrue(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+
+    // sources changed after inferring, e.g. a file uploaded again
+    resource.setMappingsModified(new Date(inferred.getTime() - 1));
+    resource.setSourcesModified(new Date(inferred.getTime() - 1));
+    assertFalse(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+    resource.setSourcesModified(new Date(inferred.getTime() + 1));
+    assertTrue(resource.isInferredMetadataOutdated(InferredEmlMetadata.class));
+  }
+
+  @Test
+  public void testNormalizeRecordCounts() {
+    // legacy resource.xml files store record counts as int, possibly overflowed
+    Map<String, Integer> legacy = new HashMap<>();
+    legacy.put(Constants.DWC_ROWTYPE_EVENT, 100);
+    legacy.put("http://rs.iobis.org/obis/terms/ExtendedMeasurementOrFact", -1887636530);
+
+    Map<String, Long> normalized = Resource.normalizeRecordCounts(legacy);
+    assertEquals(100L, normalized.get(Constants.DWC_ROWTYPE_EVENT));
+    assertEquals(2407330766L, normalized.get("http://rs.iobis.org/obis/terms/ExtendedMeasurementOrFact"));
+    assertTrue(Resource.normalizeRecordCounts(null).isEmpty());
+  }
+
+  /**
+   * DwC-DP: occurrences, else events, else material entities, else the largest table; never all tables summed (#3298).
+   */
+  @Test
+  public void testCountRecordsPublishedDwcDp() {
+    Resource resource = new Resource();
+    resource.setCoreType(Constants.DWC_DP);
+    resource.setDataPackageIdentifier(Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER);
+
+    Map<String, Long> counts = new HashMap<>();
+    counts.put("agent", 1000L);
+    counts.put("media", 300L);
+    assertEquals(1000L, resource.countRecordsPublished(counts));
+    counts.put("material", 20L);
+    assertEquals(20L, resource.countRecordsPublished(counts));
+    counts.put("event", 50L);
+    assertEquals(50L, resource.countRecordsPublished(counts));
+    counts.put("occurrence", 0L);
+    assertEquals(50L, resource.countRecordsPublished(counts));
+    counts.put("occurrence", 100L);
+    assertEquals(100L, resource.countRecordsPublished(counts));
+
+    assertEquals(0L, resource.countRecordsPublished(new HashMap<>()));
+    assertEquals(0L, resource.countRecordsPublished(null));
+  }
+
+  @Test
+  public void testCountRecordsPublishedOtherTypes() {
+    Map<String, Long> counts = new HashMap<>();
+    counts.put(Constants.CAMTRAP_DP_OBSERVATIONS, 10L);
+    counts.put("media", 30L);
+
+    Resource camtrap = new Resource();
+    camtrap.setCoreType(Constants.CAMTRAP_DP);
+    camtrap.setDataPackageIdentifier(Constants.DATA_PACKAGE_CAMTRAP_DP_IDENTIFIER);
+    assertEquals(10L, camtrap.countRecordsPublished(counts));
+
+    Resource colDp = new Resource();
+    colDp.setCoreType(Constants.COL_DP);
+    colDp.setDataPackageIdentifier(Constants.DATA_PACKAGE_COLDP_IDENTIFIER);
+    assertEquals(40L, colDp.countRecordsPublished(counts));
+  }
+
+  /**
+   * A source replaced by one of the same name (a file uploaded again, a URL source refreshed): DwC-A and data package
+   * mappings both move to the new source. Otherwise a data package mapping is saved with a copy of the old source,
+   * which has no file after the next load.
+   */
+  @Test
+  public void testReplacedSourceKeepsItsMappings() throws Exception {
+    Resource resource = new Resource();
+    TextFileSource old = new TextFileSource();
+    old.setName("gaps");
+    resource.addSource(old, false);
+    ExtensionMapping ext = new ExtensionMapping();
+    ext.setSource(old);
+    resource.getMappings().add(ext);
+    DataPackageMapping dp = new DataPackageMapping();
+    dp.setDataPackageSchema(DataPackageSchema.builder().name("dwc-dp").build());
+    dp.setSource(old);
+    resource.addDataPackageMapping(dp);
+
+    TextFileSource replacement = new TextFileSource();
+    replacement.setName("gaps");
+    resource.addSource(replacement, true);
+    assertSame(replacement, ext.getSource());
+    assertSame(replacement, dp.getSource());
+    assertEquals(1, resource.getSources().size());
+
+    // a mapping saved with its own copy of the source (before this fix) gets the resource's source on load
+    TextFileSource copy = new TextFileSource();
+    copy.setName("gaps");
+    dp.setSource(copy);
+    resource.linkMappingSources();
+    assertSame(replacement, dp.getSource());
+
+    // a source the resource doesn't have stays as it is
+    TextFileSource other = new TextFileSource();
+    other.setName("other");
+    dp.setSource(other);
+    resource.linkMappingSources();
+    assertSame(other, dp.getSource());
+  }
+
+  /**
+   * A make public date is one auto-publication, only for a private resource (#3409).
+   */
+  @Test
+  public void testHasPublicDate() {
+    Resource resource = new Resource();
+    assertFalse(resource.hasPublicDate());
+    resource.setMakePublicDate(new Date());
+    assertTrue(resource.hasPublicDate());
+    resource.setStatus(PublicationStatus.PUBLIC);
+    assertFalse(resource.hasPublicDate());
+  }
+
+  /**
+   * The next unattended publication is the schedule's or the make public date's, whichever comes first (#3409).
+   */
+  @Test
+  public void testNextAutoPublication() {
+    Date soon = new Date(System.currentTimeMillis() + 3_600_000);
+    Date later = new Date(System.currentTimeMillis() + 86_400_000);
+    Resource resource = new Resource();
+    assertNull(resource.nextAutoPublication());
+
+    resource.setPublicationMode(PublicationMode.AUTO_PUBLISH_ON);
+    resource.setUpdateFrequency("weekly");
+    resource.setNextPublished(later);
+    assertEquals(later, resource.nextAutoPublication());
+
+    resource.setMakePublicDate(soon);
+    assertEquals(soon, resource.nextAutoPublication());
+
+    resource.setNextPublished(soon);
+    resource.setMakePublicDate(later);
+    assertEquals(soon, resource.nextAutoPublication());
+
+    // a schedule that is off doesn't count, its old date stays on the resource
+    resource.setPublicationMode(PublicationMode.AUTO_PUBLISH_OFF);
+    assertEquals(later, resource.nextAutoPublication());
   }
 }

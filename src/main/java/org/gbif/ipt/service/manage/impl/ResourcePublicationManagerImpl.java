@@ -14,14 +14,11 @@
 package org.gbif.ipt.service.manage.impl;
 
 import org.gbif.api.model.common.DOI;
-import org.gbif.doi.metadata.datacite.DataCiteMetadata;
-import org.gbif.doi.service.DoiException;
-import org.gbif.doi.service.DoiExistsException;
-import org.gbif.doi.service.InvalidMetadataException;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.config.DataDir;
+import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.ExtensionMapping;
 import org.gbif.ipt.model.InferredCamtrapGeographicScope;
 import org.gbif.ipt.model.InferredCamtrapMetadata;
@@ -31,6 +28,7 @@ import org.gbif.ipt.model.InferredEmlMetadata;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.PublicationOptions;
+import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.Source;
 import org.gbif.ipt.model.User;
@@ -40,15 +38,16 @@ import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.Geojson;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.RelatedIdentifier;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.Temporal;
-import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.BaseManager;
 import org.gbif.ipt.service.InvalidConfigException;
 import org.gbif.ipt.service.PublicationException;
 import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.service.manage.InferredMetadataManager;
+import org.gbif.ipt.service.manage.RegistrationCheck;
+import org.gbif.ipt.service.manage.ResourceDoiService;
 import org.gbif.ipt.service.manage.ResourceManager;
-import org.gbif.ipt.service.manage.ResourceMetadataInferringService;
 import org.gbif.ipt.service.manage.ResourcePublicationManager;
 import org.gbif.ipt.service.registry.RegistryManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
@@ -61,12 +60,12 @@ import org.gbif.ipt.task.GenerateDwca;
 import org.gbif.ipt.task.GenerateDwcaFactory;
 import org.gbif.ipt.task.GeneratorException;
 import org.gbif.ipt.task.ReportHandler;
+import org.gbif.ipt.task.ReportingTask;
 import org.gbif.ipt.task.StatusReport;
 import org.gbif.ipt.task.TaskMessage;
 import org.gbif.ipt.utils.ActionLogger;
-import org.gbif.ipt.utils.DataCiteMetadataBuilder;
+import org.gbif.ipt.utils.MetadataUtils;
 import org.gbif.ipt.utils.PublicationFailureEmailUtils;
-import org.gbif.ipt.utils.ResourceUtils;
 import org.gbif.metadata.eml.EMLProfileVersion;
 import org.gbif.metadata.eml.EmlValidator;
 import org.gbif.metadata.eml.InvalidEmlException;
@@ -78,7 +77,6 @@ import org.gbif.metadata.eml.ipt.model.TaxonomicCoverage;
 import org.gbif.metadata.eml.ipt.model.TemporalCoverage;
 import org.xml.sax.SAXException;
 
-import javax.annotation.Nullable;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -89,35 +87,41 @@ import java.io.OutputStream;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import java.util.zip.ZipFile;
+
+import javax.annotation.Nullable;
 
 import jakarta.inject.Inject;
 import jakarta.mail.MessagingException;
 import jakarta.validation.constraints.NotNull;
 
-import org.apache.commons.collections4.ListValuedMap;
-import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.Level;
@@ -129,14 +133,12 @@ import com.lowagie.text.rtf.RtfWriter2;
 import lombok.Getter;
 
 import static org.gbif.ipt.config.Constants.CAMTRAP_DP;
-import static org.gbif.ipt.config.Constants.CAMTRAP_DP_OBSERVATIONS;
 import static org.gbif.ipt.config.Constants.COL_DP;
 import static org.gbif.ipt.model.Resource.CoreRowType.METADATA;
 
 public class ResourcePublicationManagerImpl extends BaseManager implements ResourcePublicationManager, ReportHandler {
 
   private static final int MAX_PROCESS_FAILURES = 3;
-  public static final SimpleDateFormat CAMTRAP_TEMPORAL_METADATA_DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd");
 
   private final ResourceManager resourceManager;
   private final RegistryManager registryManager;
@@ -149,11 +151,14 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   @Getter
   private final GenerateDarwinCoreDataPackageFactory dwcDpFactory;
   private final SimpleTextProvider textProvider;
-  private final ResourceMetadataInferringService resourceMetadataInferringService;
+  private final InferredMetadataManager inferredMetadataManager;
+  private final ResourceDoiService resourceDoiService;
 
   private final ThreadPoolExecutor executor;
-  private final Map<String, Future<Map<String, Integer>>> processFutures = new HashMap<>();
-  private final ListValuedMap<String, Date> processFailures = new ArrayListValuedHashMap<>();
+  // how long stop() waits for interrupted publications to end before restoring their resources
+  private static final int STOP_WAIT_SECONDS = 10;
+  private final Map<String, Future<Map<String, Long>>> processFutures = new ConcurrentHashMap<>();
+  private final Map<String, List<Date>> processFailures = new ConcurrentHashMap<>();
   private final Map<String, LocalDate> lastLoggedFailures = new ConcurrentHashMap<>();
   private final Map<String, StatusReport> processReports = new ConcurrentHashMap<>();
   private final List<String> resourcesToSkip = new CopyOnWriteArrayList<>();
@@ -170,7 +175,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
       GenerateDataPackageFactory dataPackageFactory,
       GenerateDarwinCoreDataPackageFactory dwcDpFactory,
       SimpleTextProvider textProvider,
-      ResourceMetadataInferringService resourceMetadataInferringService) {
+      InferredMetadataManager inferredMetadataManager,
+      ResourceDoiService resourceDoiService) {
     super(cfg, dataDir);
     this.resourceManager = resourceManager;
     this.registryManager = registryManager;
@@ -180,7 +186,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     this.dataPackageFactory = dataPackageFactory;
     this.dwcDpFactory = dwcDpFactory;
     this.textProvider = textProvider;
-    this.resourceMetadataInferringService = resourceMetadataInferringService;
+    this.inferredMetadataManager = inferredMetadataManager;
+    this.resourceDoiService = resourceDoiService;
     this.executor = (ThreadPoolExecutor) Executors.newFixedThreadPool(cfg.getMaxThreads());
   }
 
@@ -188,13 +195,19 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   public boolean cancelPublishing(String shortname) {
     boolean canceled = false;
     // get future
-    Future<Map<String, Integer>> f = processFutures.get(shortname);
+    Future<Map<String, Long>> f = processFutures.get(shortname);
     if (f != null) {
       // cancel job, even if it's running
       canceled = f.cancel(true);
       if (canceled) {
-        // remove process from locking list
-        processFutures.remove(shortname);
+        // remove process from locking list, unless it was replaced by a new publication meanwhile
+        processFutures.remove(shortname, f);
+        // a generator that never ran, or had just made the archive, won't report its cancellation: report it here
+        StatusReport report = processReports.get(shortname);
+        if (report != null && !report.isCompleted()) {
+          processReports.put(shortname, new StatusReport(new InterruptedException("Publishing was cancelled"),
+              report.getState(), report.getStep(), report.getMessages()).withStepStarts(report.getStepStarts()));
+        }
       } else {
         LOG.warn("Canceling publication of resource {} failed", shortname);
       }
@@ -213,212 +226,239 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
 
   @Override
   public boolean isLocked(String shortname, BaseAction action) {
-    if (processFutures.containsKey(shortname)) {
-      Resource resource = resourceManager.get(shortname);
-      BigDecimal version = resource.getMetadataVersion();
+    // is listed as locked, but the task might be finished, check
+    Future<Map<String, Long>> f = processFutures.get(shortname);
+    if (f == null) {
+      return false;
+    }
+    if (!f.isDone()) {
+      return true;
+    }
 
-      // is listed as locked, but the task might be finished, check
-      Future<Map<String, Integer>> f = processFutures.get(shortname);
-      // if this task finished
-      if (f.isDone()) {
-        // remove the process from the locking list immediately! Fixes Issue 1141
-        processFutures.remove(shortname);
-        boolean succeeded = false;
-        boolean checksumMatches = false;
-        boolean metadataChanged = isMetadataModifiedSinceLastPublication(resource);
-        boolean dataOrMetadataChanged = true;
-        boolean skipIfNotChanged = resourcesToSkip.contains(shortname) || resource.isSkipPublicationIfNotChanged();
-        boolean noSignificantRecordsDrop = true;
-        double dropPercentage;
-        String reasonFailed = null;
-        Throwable cause = null;
+    // remove the process from the locking list immediately! Fixes Issue 1141
+    // Only the caller that removes it finishes the publication: callers checking at the same time (e.g. the publishing
+    // monitor and a request) see the resource unlocked, and don't finish it again
+    if (!processFutures.remove(shortname, f)) {
+      return false;
+    }
+
+    // cancelled by cancelPublishing, whose caller restores the previous version
+    if (f.isCancelled()) {
+      return false;
+    }
+
+    Resource resource = resourceManager.get(shortname);
+    if (resource == null) {
+      LOG.warn("Resource {} was removed while being published", shortname);
+      // nothing will finish it, so it mustn't be listed as still publishing
+      processReports.remove(shortname);
+      resourcesToSkip.remove(shortname);
+      resourcesToNotifyPublicationFailure.remove(shortname);
+      return false;
+    }
+    BigDecimal version = resource.getMetadataVersion();
+
+    boolean succeeded = false;
+    boolean checksumMatches = false;
+    boolean metadataChanged = isMetadataModifiedSinceLastPublication(resource);
+    boolean dataOrMetadataChanged = true;
+    // only when this publication was started with "skip if not changed" (bulk "changed only" or auto-publishing),
+    // not because of the resource's auto-publishing setting: a manual publication always publishes
+    boolean skipIfNotChanged = resourcesToSkip.contains(shortname);
+    boolean noSignificantRecordsDrop = true;
+    double dropPercentage;
+    String reasonFailed = null;
+    Throwable cause = null;
+    try {
+      if (resource.isSkipPublicationIfRecordsDrop()) {
+        // check the number of records after publishing
+        long newRecordCount = getResourceRecordsCount(resource, f.get());
+        long previousRecordCount = resource.getRecordsPublished();
+        int dropThreshold = resource.getRecordsDropThreshold();
+
+        long dropAmount = previousRecordCount - newRecordCount;
+        dropPercentage = previousRecordCount == 0 ? 0 : (dropAmount * 100.0) / previousRecordCount;
+
+        if (dropPercentage > dropThreshold) {
+          // drop is too big, prevent publication
+          noSignificantRecordsDrop = false;
+          String message = String.format(
+              "The number of records dropped more than allowed %d%%: %.2f%%.",
+              dropThreshold,
+              dropPercentage
+          );
+          LOG.error(message);
+          getTaskMessages(shortname).add(new TaskMessage(Level.ERROR, message));
+        } else {
+          LOG.debug("No significant drop in records detected.");
+          getTaskMessages(shortname).add(new TaskMessage(Level.INFO,
+              "No significant drop in records detected."));
+        }
+      }
+
+      // if no significant drop (or it's switched off) - proceed with the publication
+      if (noSignificantRecordsDrop) {
+        // store record counts by extension
+        resource.setRecordsByExtension(f.get());
+        // populate record count
+        long recordCount = getResourceRecordsCount(resource);
+        resource.setRecordsPublished(recordCount);
+
+        if (skipIfNotChanged) {
+          getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "? Checking if data has been changed since last published"));
+        }
+
+        File resourceArchiveFile = dataDir.resourceArchiveFile(resource, version);
+        LOG.debug("Calculating checksum for the resource: {}", shortname);
         try {
-          if (resource.isSkipPublicationIfRecordsDrop()) {
-            // check the number of records after publishing
-            int newRecordCount = getResourceRecordsCount(resource, f.get());
-            int previousRecordCount = resource.getRecordsPublished();
-            int dropThreshold = resource.getRecordsDropThreshold();
+          String archiveChecksum = calculateArchiveChecksum(resourceArchiveFile);
+          String lastPublishedArchiveChecksum = resource.getLastPublishedArchiveChecksum();
+          checksumMatches = archiveChecksum.equals(lastPublishedArchiveChecksum);
 
-            int dropAmount = previousRecordCount - newRecordCount;
-            dropPercentage = previousRecordCount == 0 ? 0 : (dropAmount * 100.0) / previousRecordCount;
+          if (lastPublishedArchiveChecksum == null) {
+            LOG.debug("No checksum found for the resource {}", shortname);
+            resource.setLastPublishedArchiveChecksum(archiveChecksum);
 
-            if (dropPercentage > dropThreshold) {
-              // drop is too big, prevent publication
-              noSignificantRecordsDrop = false;
-              String message = String.format(
-                  "The number of records dropped more than allowed %d%%: %.2f%%.",
-                  dropThreshold,
-                  dropPercentage
-              );
-              LOG.error(message);
-              getTaskMessages(shortname).add(new TaskMessage(Level.ERROR, message));
-            } else {
-              LOG.debug("No significant drop in records detected.");
-              getTaskMessages(shortname).add(new TaskMessage(Level.ERROR,
-                  "No significant drop in records detected."));
+            // do not log additional info about checksum if it is disabled
+            if (skipIfNotChanged) {
+              getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "No checksum found for comparison, skipping."));
             }
-          }
-
-          // if no significant drop (or it's switched off) - proceed with the publication
-          if (noSignificantRecordsDrop) {
-            // store record counts by extension
-            resource.setRecordsByExtension(f.get());
-            // populate record count
-            Integer recordCount = getResourceRecordsCount(resource);
-            resource.setRecordsPublished(recordCount);
+          } else if (checksumMatches) {
+            LOG.debug("New checksum [{}] matches the stored one [{}] for the resource {}",
+                archiveChecksum, lastPublishedArchiveChecksum, resource.getShortname());
 
             if (skipIfNotChanged) {
-              getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "? Checking if data has been changed since last published"));
+              getTaskMessages(shortname).add(new TaskMessage(Level.WARN, "Checksum has not changed since last published"));
             }
 
-            File resourceArchiveFile = dataDir.resourceArchiveFile(resource, version);
-            LOG.debug("Calculating checksum for the resource: {}", shortname);
-            try {
-              String archiveChecksum = calculateArchiveChecksum(resourceArchiveFile);
-              String lastPublishedArchiveChecksum = resource.getLastPublishedArchiveChecksum();
-              checksumMatches = archiveChecksum.equals(lastPublishedArchiveChecksum);
-
-              if (lastPublishedArchiveChecksum == null) {
-                LOG.debug("No checksum found for the resource {}", shortname);
-                resource.setLastPublishedArchiveChecksum(archiveChecksum);
-
-                // do not log additional info about checksum if it is disabled
-                if (skipIfNotChanged) {
-                  getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "No checksum found for comparison, skipping."));
-                }
-              } else if (checksumMatches) {
-                LOG.debug("New checksum [{}] matches the stored one [{}] for the resource {}",
-                    archiveChecksum, lastPublishedArchiveChecksum, resource.getShortname());
-
-                if (skipIfNotChanged) {
-                  getTaskMessages(shortname).add(new TaskMessage(Level.WARN, "Checksum has not changed since last published"));
-                }
-
-                if (skipIfNotChanged && !metadataChanged) {
-                  getTaskMessages(shortname).add(new TaskMessage(Level.WARN, "Metadata has not changed since last published"));
-                  dataOrMetadataChanged = false;
-                }
-              } else {
-                LOG.debug("New checksum [{}] for the resource {}", archiveChecksum, resource.getShortname());
-                resource.setLastPublishedArchiveChecksum(archiveChecksum);
-
-                if (skipIfNotChanged) {
-                  getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "✓ Checksum has changed since last published"));
-                }
-              }
-            } catch (Exception e) {
-              LOG.error("Failed to calculate checksum for DwC-A: {}", resourceArchiveFile.getName(), e);
-
-              if (skipIfNotChanged) {
-                getTaskMessages(shortname).add(new TaskMessage(Level.WARN, "Failed to calculate checksum"));
-              }
-            }
-
-            boolean visibilityChanged = resource.getPendingStatus() != null;
-            if (visibilityChanged) {
-              getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "Visibility changed to: " + resource.getPendingStatus()));
-            }
-
-            // If all sources are file (CSV, TSV, Excel) also check when they were changed
-            boolean onlyFileSources = isOnlyFileSources(resource);
-            boolean sourcesModifiedSinceLastPublication = isSourcesModifiedSinceLastPublication(resource);
-
-            if (skipIfNotChanged && onlyFileSources && !sourcesModifiedSinceLastPublication) {
+            if (skipIfNotChanged && !metadataChanged) {
+              getTaskMessages(shortname).add(new TaskMessage(Level.WARN, "Metadata has not changed since last published"));
               dataOrMetadataChanged = false;
-
-              getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "Source files has not changed since last published"));
             }
+          } else {
+            LOG.debug("New checksum [{}] for the resource {}", archiveChecksum, resource.getShortname());
+            resource.setLastPublishedArchiveChecksum(archiveChecksum);
 
-            if (dataOrMetadataChanged || visibilityChanged) {
-              // finish publication (update registration, persist resource changes)
-              publishEnd(resource, action, version);
-              // important: indicate publishing finished successfully!
-              succeeded = true;
+            if (skipIfNotChanged) {
+              getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "✓ Checksum has changed since last published"));
             }
           }
-        } catch (ExecutionException e) {
-          // getCause holds the actual exception our callable (GenerateDwca) threw
-          cause = e.getCause();
-          if (cause instanceof GeneratorException) {
-            reasonFailed = action.getText("dwca.failed", new String[]{shortname, cause.getMessage()});
-          } else if (cause instanceof InterruptedException) {
-            reasonFailed = action.getText("dwca.interrupted", new String[]{shortname, cause.getMessage()});
-          } else {
-            reasonFailed = action.getText("dwca.failed", new String[]{shortname, cause.getMessage()});
-          }
-        } catch (InterruptedException e) {
-          reasonFailed = action.getText("dwca.interrupted", new String[]{shortname, e.getMessage()});
-          cause = e;
-        } catch (PublicationException e) {
-          reasonFailed = action.getText("publishing.error", new String[]{e.getType().toString(), e.getMessage()});
-          cause = e;
-          // this type of exception happens outside GenerateDwca - so add reason to StatusReport
-          getTaskMessages(shortname).add(new TaskMessage(Level.ERROR, reasonFailed));
-        } finally {
-          // if publication was successful
-          if (succeeded) {
-            // update StatusReport on publishing page
-            String msg =
-                action.getText("publishing.success", new String[]{version.toPlainString(), resource.getShortname()});
-            StatusReport updated = new StatusReport(true, msg, getTaskMessages(shortname));
-            processReports.put(shortname, updated);
-            resourcesToNotifyPublicationFailure.remove(resource.getShortname());
-          } else {
-            boolean failedDueToDataNotChanged = !dataOrMetadataChanged;
-            boolean failedDueToRecordsDrop = !noSignificantRecordsDrop;
+        } catch (Exception e) {
+          LOG.error("Failed to calculate checksum for DwC-A: {}", resourceArchiveFile.getName(), e);
 
-            if (failedDueToDataNotChanged) {
-              reasonFailed = action.getText("publishing.dataNotChanged");
-            }
-
-            if (failedDueToRecordsDrop) {
-              reasonFailed = action.getText("publishing.dropInRecords");
-            }
-
-            // alert user publication failed
-            String msg =
-                action.getText("publishing.failed", new String[]{version.toPlainString(), shortname, reasonFailed});
-            action.addActionError(msg);
-
-            // update StatusReport on publishing page
-            if (cause != null) {
-              // TODO: add copy constructor?
-              StatusReport previous = processReports.get(shortname);
-              StatusReport updated = new StatusReport(cause, msg, previous.getStep(), getTaskMessages(shortname));
-              processReports.put(shortname, updated);
-            }
-
-            if (failedDueToDataNotChanged) {
-              String dataNotChanged = action.getText("publishing.dataNotChanged.revert");
-              StatusReport updated = new StatusReport(true, dataNotChanged, getTaskMessages(shortname));
-              processReports.put(shortname, updated);
-              updateNextPublishedDate(new Date(), resource);
-            }
-
-            if (failedDueToRecordsDrop) {
-              String dropInRecords = action.getText("publishing.dropInRecords.revert");
-              StatusReport updated = new StatusReport(true, dropInRecords, getTaskMessages(shortname));
-              processReports.put(shortname, updated);
-              updateNextPublishedDate(new Date(), resource);
-            }
-
-            // the previous version needs to be rolled back
-            restoreVersion(resource, version, action);
-
-            // do not count "data not changed" as an actual failure
-            if (!failedDueToDataNotChanged) {
-              // keep track of how many failures on auto publication have happened
-              processFailures.put(resource.getShortname(), new Date());
-              sendPublicationFailureEmail(resource, version, reasonFailed);
-            }
-
-            resourcesToSkip.remove(resource.getShortname());
-            resourcesToNotifyPublicationFailure.remove(resource.getShortname());
+          if (skipIfNotChanged) {
+            getTaskMessages(shortname).add(new TaskMessage(Level.WARN, "Failed to calculate checksum"));
           }
         }
-        return false;
+
+        boolean visibilityChanged = resource.getPendingStatus() != null;
+        if (visibilityChanged) {
+          getTaskMessages(shortname).add(new TaskMessage(Level.INFO, "Visibility changed to: " + resource.getPendingStatus()));
+        }
+
+        if (dataOrMetadataChanged || visibilityChanged) {
+          // finish publication (update registration, persist resource changes)
+          publishEnd(resource, action, version);
+          // important: indicate publishing finished successfully!
+          succeeded = true;
+        }
       }
-      return true;
+    } catch (ExecutionException e) {
+      // getCause holds the actual exception our callable (GenerateDwca) threw
+      cause = e.getCause();
+      if (cause instanceof GeneratorException) {
+        reasonFailed = action.getText("dwca.failed", new String[]{shortname, cause.getMessage()});
+      } else if (cause instanceof InterruptedException) {
+        reasonFailed = action.getText("dwca.interrupted", new String[]{shortname, cause.getMessage()});
+      } else {
+        reasonFailed = action.getText("dwca.failed", new String[]{shortname, cause.getMessage()});
+      }
+    } catch (InterruptedException e) {
+      reasonFailed = action.getText("dwca.interrupted", new String[]{shortname, e.getMessage()});
+      cause = e;
+    } catch (PublicationException e) {
+      reasonFailed = action.getText("publishing.error", new String[]{e.getType().toString(), e.getMessage()});
+      cause = e;
+      // this type of exception happens outside GenerateDwca - so add reason to StatusReport
+      getTaskMessages(shortname).add(new TaskMessage(Level.ERROR, reasonFailed));
+    } catch (RuntimeException e) {
+      // e.g. saving the resource failed: the publication still needs a final report, or its page waits forever
+      LOG.error("Finishing the publication of {} version {} failed", shortname, version.toPlainString(), e);
+      reasonFailed = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+      cause = e;
+      getTaskMessages(shortname).add(new TaskMessage(Level.ERROR, reasonFailed));
+    } finally {
+      // the generator's last report: its step and step times are kept in the final report
+      StatusReport generatorReport = processReports.get(shortname);
+      Map<String, Long> stepStarts = generatorReport != null ? generatorReport.getStepStarts() : null;
+
+      // if publication was successful
+      if (succeeded) {
+        // update StatusReport on publishing page
+        String msg =
+            action.getText("publishing.success", new String[]{version.toPlainString(), resource.getShortname()});
+        StatusReport updated = new StatusReport(true, msg, getTaskMessages(shortname)).withStepStarts(stepStarts)
+            .withOutcome(StatusReport.Outcome.PUBLISHED);
+        processReports.put(shortname, updated);
+        resourcesToNotifyPublicationFailure.remove(resource.getShortname());
+      } else {
+        boolean failedDueToDataNotChanged = !dataOrMetadataChanged;
+        boolean failedDueToRecordsDrop = !noSignificantRecordsDrop;
+
+        if (failedDueToDataNotChanged) {
+          reasonFailed = action.getText("publishing.dataNotChanged");
+        }
+
+        if (failedDueToRecordsDrop) {
+          reasonFailed = action.getText("publishing.dropInRecords");
+        }
+
+        // alert user publication failed
+        String msg =
+            action.getText("publishing.failed", new String[]{version.toPlainString(), shortname, reasonFailed});
+        action.addActionError(msg);
+
+        // update StatusReport on publishing page
+        if (cause != null) {
+          // keep the step publication failed at
+          String step = generatorReport != null ? generatorReport.getStep() : null;
+          StatusReport updated = new StatusReport(cause, msg, step, getTaskMessages(shortname))
+              .withStepStarts(stepStarts);
+          processReports.put(shortname, updated);
+        }
+
+        if (failedDueToDataNotChanged) {
+          String dataNotChanged = action.getText("publishing.dataNotChanged.revert");
+          StatusReport updated = new StatusReport(true, dataNotChanged, getTaskMessages(shortname))
+              .withStepStarts(stepStarts).withOutcome(StatusReport.Outcome.NOT_CHANGED);
+          processReports.put(shortname, updated);
+          updateNextPublishedDate(new Date(), resource);
+        }
+
+        if (failedDueToRecordsDrop) {
+          String dropInRecords = action.getText("publishing.dropInRecords.revert");
+          StatusReport updated = new StatusReport(true, dropInRecords, getTaskMessages(shortname))
+              .withStepStarts(stepStarts).withOutcome(StatusReport.Outcome.RECORDS_DROPPED);
+          processReports.put(shortname, updated);
+          updateNextPublishedDate(new Date(), resource);
+        }
+
+        // the previous version needs to be rolled back
+        restoreVersion(resource, version, action);
+
+        // do not count "data not changed" as an actual failure
+        if (!failedDueToDataNotChanged) {
+          // keep track of how many failures on auto publication have happened
+          processFailures
+              .computeIfAbsent(resource.getShortname(), k -> new CopyOnWriteArrayList<>())
+              .add(new Date());
+
+          sendPublicationFailureEmail(resource, version, reasonFailed);
+        }
+
+        resourcesToSkip.remove(resource.getShortname());
+        resourcesToNotifyPublicationFailure.remove(resource.getShortname());
+      }
     }
     return false;
   }
@@ -451,14 +491,21 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     if (action == null) {
       action = new BaseAction(textProvider, cfg, registrationManager);
     }
-    // add new version history
-    addOrUpdateVersionHistory(resource, version, false, action);
 
     // remove StatusReport from previous publishing round
     StatusReport report = status(shortname);
     if (report != null) {
       processReports.remove(shortname);
     }
+
+    // skip before anything is generated or a new version is added, if the dates show nothing has changed
+    if (options.isSkipPublicationIfNotChanged() && isUnchangedSinceLastPublication(resource)) {
+      skipUnchanged(resource, action);
+      return false;
+    }
+
+    // add new version history
+    addOrUpdateVersionHistory(resource, version, false, action);
 
     if (!options.isSkipPublicationIfNotChanged()) {
       resourcesToSkip.remove(shortname);
@@ -467,23 +514,6 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
       resourcesToNotifyPublicationFailure.add(shortname);
     } else {
       resourcesToNotifyPublicationFailure.remove(shortname);
-    }
-
-    // Abort further publication for Metadata Only - no changes (if skipIfNotChanged activated)
-    if (resource.isMetadataOnly() && options.isSkipPublicationIfNotChanged()) {
-      Date lastPublished = resource.getLastPublished();
-      Date metadataLastModified = resource.getMetadataModified();
-
-      boolean metadataChanged = metadataLastModified == null || metadataLastModified.after(lastPublished);
-
-      if (!metadataChanged) {
-        String metadataNotChangedStatus = action.getText("publishing.metadataNotChanged");
-        StatusReport updated = new StatusReport(true, metadataNotChangedStatus, getTaskMessages(shortname));
-        processReports.put(shortname, updated);
-        resourcesToNotifyPublicationFailure.remove(shortname);
-
-        return false;
-      }
     }
 
     try {
@@ -499,7 +529,13 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         if (options.isSkipPublicationIfNotChanged()) {
           resourcesToSkip.add(shortname);
         }
-        generateArchive(resource);
+        try {
+          generateArchive(resource);
+        } catch (RejectedExecutionException e) {
+          // the publishing threads were stopped: the caller restores the previous version
+          throw new PublicationException(PublicationException.TYPE.DWCA,
+              "Publication of " + shortname + " not started because the IPT is shutting down", e);
+        }
         archive = true;
       } else {
         // set number of records published
@@ -533,10 +569,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private void generateDwca(Resource resource) {
     // use threads to run in the background as sql sources might take a long time
     GenerateDwca worker = dwcaFactory.create(resource, this);
-    Future<Map<String, Integer>> f = executor.submit(worker);
-    processFutures.put(resource.getShortname(), f);
-    // make sure we have at least a first report for this resource
-    worker.report();
+    submit(resource, worker);
   }
 
   /**
@@ -545,10 +578,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private void generateDataPackage(Resource resource) {
     // use threads to run in the background as sql sources might take a long time
     GenerateDataPackage worker = dataPackageFactory.create(resource, this);
-    Future<Map<String, Integer>> f = executor.submit(worker);
-    processFutures.put(resource.getShortname(), f);
-    // make sure we have at least a first report for this resource
-    worker.report();
+    submit(resource, worker);
   }
 
   /**
@@ -557,10 +587,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private void generateDwcDP(Resource resource) {
     // use threads to run in the background as sql sources might take a long time
     GenerateDarwinCoreDataPackage worker = dwcDpFactory.create(resource, this);
-    Future<Map<String, Integer>> f = executor.submit(worker);
-    processFutures.put(resource.getShortname(), f);
-    // make sure we have at least a first report for this resource
-    worker.report();
+    submit(resource, worker);
   }
 
   @Override
@@ -580,15 +607,25 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     // update metadata created (represents date when the resource was last published)
     resource.getDataPackageMetadata().setVersion(version.toPlainString());
 
+    // the profile of the schema the tables are written with: a profile only accepts table schemas of its own
+    // version. Uploads take the installed one, metadata uploaded before that may still have its own. The data package
+    // is generated from the metadata saved here
+    List<DataPackageMapping> mappings = resource.getDataPackageMappings();
+    if (resource.getDataPackageMetadata() instanceof CamtrapMetadata camtrapMetadata && !mappings.isEmpty()) {
+      String profile = StringUtils.trimToNull(mappings.get(0).getDataPackageSchema().getProfile());
+      if (profile != null) {
+        camtrapMetadata.setProfile(profile);
+      }
+    }
+
     // update metadata with inferred data (if infer automatically is turned on)
     if (CAMTRAP_DP.equals(resource.getCoreType())
         && (resource.isInferGeocoverageAutomatically()
         || resource.isInferTaxonomicCoverageAutomatically()
         || resource.isInferTemporalCoverageAutomatically())) {
-      InferredCamtrapMetadata inferredMetadata = (InferredCamtrapMetadata) resourceMetadataInferringService.inferMetadata(resource);
-      // save inferred metadata
-      resource.setInferredMetadata(inferredMetadata);
-      resourceManager.saveInferredMetadata(resource);
+      // inferred again only if outdated
+      InferredCamtrapMetadata inferredMetadata =
+          (InferredCamtrapMetadata) inferredMetadataManager.getUpToDateInferredMetadata(resource);
 
       if (resource.isInferGeocoverageAutomatically()) {
         updateCamtrapGeographicScopeWithInferredFromSourceData(resource, inferredMetadata);
@@ -807,65 +844,139 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   }
 
   @Override
-  public void register(Resource resource, Organisation organisation, Ipt ipt, BaseAction action)
+  public RegistrationCheck checkRegistration(Resource resource, Organisation organisation, BaseAction action)
       throws RegistryException {
+    // only keys of GBIF datasets count: any other UUID is just one of the resource's identifiers. A deleted dataset
+    // counts only if it's the organisation's own, e.g. one deleted from GBIF.org by mistake while being moved here.
+    // Sorted, so the messages list them the same way every time
+    List<RegistryDataset> datasets = new ArrayList<>();
+    for (UUID candidate : new TreeSet<>(collectCandidateResourceUUIDsFromAlternateIds(resource))) {
+      RegistryDataset dataset = registryManager.getDataset(candidate);
+      if (dataset != null && (!dataset.isDeleted() || isPublishedBy(dataset, organisation))) {
+        datasets.add(dataset);
+      }
+    }
+    if (datasets.isEmpty()) {
+      return RegistrationCheck.newDataset();
+    }
+
+    // the reason is HTML (alert, dialog, registration checklist): what's wrong, then on its own line what to do.
+    // Datasets are named by their linked title; values from the registry and resource titles are escaped
+    // at most one dataset can be taken over
+    if (datasets.size() > 1) {
+      String links = datasets.stream().map(this::datasetLink).collect(Collectors.joining(", "));
+      return RegistrationCheck.blocked(null, reason(action, resource, "manage.resource.migrate.failed.multipleUUIDs",
+          "manage.resource.migrate.failed.help", links));
+    }
+
+    RegistryDataset dataset = datasets.get(0);
+    // a resource of this IPT that is registered as the dataset already publishes it
+    String other = resourceManager.list().stream()
+        .filter(r -> !r.getShortname().equalsIgnoreCase(resource.getShortname()))
+        .filter(r -> r.getStatus() == PublicationStatus.REGISTERED && dataset.getKey().equals(r.getKey()))
+        .map(Resource::getTitleAndShortname).findFirst().orElse(null);
+    if (other != null) {
+      return RegistrationCheck.blocked(dataset, reason(action, resource, "manage.resource.migrate.failed.registered",
+          "manage.resource.migrate.failed.registered.help", datasetLink(dataset), BaseAction.escapeHtml(other)));
+    }
+    // and only one of the public resources naming it can be connected to it
+    String pending = resourceManager.list().stream()
+        .filter(r -> !r.getShortname().equalsIgnoreCase(resource.getShortname()))
+        .filter(r -> r.getStatus() == PublicationStatus.PUBLIC
+            && collectCandidateResourceUUIDsFromAlternateIds(r).contains(dataset.getKey()))
+        .map(r -> BaseAction.escapeHtml(r.getTitleAndShortname())).collect(Collectors.joining(", "));
+    if (!pending.isEmpty()) {
+      return RegistrationCheck.blocked(dataset, reason(action, resource, "manage.resource.migrate.failed.pending",
+          "manage.resource.migrate.failed.pending.help", datasetLink(dataset), pending));
+    }
+
+    // only the publishing organisation's own datasets can be taken over
+    if (!isPublishedBy(dataset, organisation)) {
+      String owner = StringUtils.defaultIfBlank(dataset.getPublishingOrganizationTitle(),
+          String.valueOf(dataset.getPublishingOrganizationKey()));
+      String ours = organisation == null ? "" : StringUtils.defaultString(organisation.getName());
+      return RegistrationCheck.blocked(dataset, reason(action, resource,
+          "manage.resource.migrate.failed.otherOrganisation", "manage.resource.migrate.failed.help",
+          datasetLink(dataset), BaseAction.escapeHtml(owner), BaseAction.escapeHtml(ours)));
+    }
+
+    // a deleted dataset isn't taken over, nor silently replaced by a new one: GBIF has to restore it first
+    if (dataset.isDeleted()) {
+      return RegistrationCheck.blocked(dataset, reason(action, resource, "manage.resource.migrate.failed.deleted",
+          "manage.resource.migrate.failed.deleted.help", datasetLink(dataset)));
+    }
+
+    return RegistrationCheck.replace(dataset);
+  }
+
+  /**
+   * Why registration is refused, as HTML: the problem, then on its own line what to do. Both texts are taken in their
+   * Camtrap DP version where the resource is one (see {@link #identifiersText}).
+   *
+   * @param args values for both texts, already HTML
+   */
+  private static String reason(BaseAction action, Resource resource, String problemKey, String helpKey,
+      String... args) {
+    return action.getText(identifiersText(resource, problemKey), args) + "<br>"
+        + action.getText(identifiersText(resource, helpKey), args);
+  }
+
+  /**
+   * A dataset for a reason text: its title (its key if it has none), linked to its page on GBIF.org.
+   */
+  private String datasetLink(RegistryDataset dataset) {
+    String title = StringUtils.defaultIfBlank(dataset.getTitle(), dataset.getKey().toString());
+    return "<a href=\"" + BaseAction.escapeHtml(cfg.getPortalUrl() + "/dataset/" + dataset.getKey())
+        + "\" target=\"_blank\" rel=\"noopener\">" + BaseAction.escapeHtml(title) + "</a>";
+  }
+
+  /**
+   * The text about the identifiers that name the dataset: a Camtrap DP has GBIF.org addresses in its related
+   * identifiers (see {@link #collectCandidateResourceUUIDsFromAlternateIds}), other resources keys in their
+   * alternative identifiers.
+   */
+  private static String identifiersText(Resource resource, String key) {
+    return resource.isDataPackage() && CAMTRAP_DP.equals(resource.getCoreType()) ? key + ".camtrap" : key;
+  }
+
+  private static boolean isPublishedBy(RegistryDataset dataset, @Nullable Organisation organisation) {
+    return organisation != null && organisation.getKey() != null
+        && organisation.getKey().equals(dataset.getPublishingOrganizationKey());
+  }
+
+  @Override
+  public void register(Resource resource, Organisation organisation, Ipt ipt, @Nullable UUID confirmedTakeover,
+      BaseAction action) throws RegistryException {
     ActionLogger alog = new ActionLogger(this.LOG, action);
 
     if (PublicationStatus.REGISTERED != resource.getStatus() && PublicationStatus.PUBLIC == resource.getStatus()) {
 
-      // Check: is there a chance this resource is meant to update an existing registered resource?
-      // Populate set of UUIDs from eml.alternateIdentifiers that could represent existing registered resource UUIDs
-      Set<UUID> candidateResourceUUIDs = collectCandidateResourceUUIDsFromAlternateIds(resource);
-
-      // there can be max 1 candidate UUID. This safeguards against migration errors
-      if (candidateResourceUUIDs.size() > 1) {
-        String reason =
-            action.getText("manage.resource.migrate.failed.multipleUUIDs", new String[]{organisation.getName()});
-        String help = action.getText("manage.resource.migrate.failed.help");
-        throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, reason + " " + help);
+      // Check: is this resource meant to take over an existing GBIF dataset, named in its alternative identifiers?
+      RegistrationCheck check = checkRegistration(resource, organisation, action);
+      if (check.getOutcome() == RegistrationCheck.Outcome.BLOCKED) {
+        throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, check.getReason());
       }
-      // resource migration can happen if a single UUID corresponding to the resource UUID of an existing registered
-      // resource owned by the specified organization has been found in the resource's alternate ids
-      else if (candidateResourceUUIDs.size() == 1) {
 
-        // there cannot be any public res with the same alternate identifier UUID, or registered res with the same UUID
-        UUID candidate = candidateResourceUUIDs.iterator().next();
-        List<String> duplicateUses = detectDuplicateUsesOfUUID(candidate, resource.getShortname());
-        if (duplicateUses.isEmpty()) {
-          if (organisation.getKey() != null && organisation.getName() != null) {
-            // check in the registry resource with the provided key has this publishing organisation
-            boolean matched =
-                registryManager.isResourceBelongsToOrganisation(candidate.toString(), organisation.getKey().toString());
+      // the user must have been told what happens: the identifiers may have changed since the dialog opened
+      UUID takeover = check.getOutcome() == RegistrationCheck.Outcome.REPLACE ? check.getDataset().getKey() : null;
+      if (!Objects.equals(takeover, confirmedTakeover)) {
+        throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION,
+            action.getText(identifiersText(resource, "manage.resource.migrate.failed.notConfirmed")));
+      }
 
-            if (matched) {
-              LOG.debug("Resource matched to existing registered resource, UUID={}", organisation.getKey());
+      if (takeover != null) {
+        LOG.debug("Resource {} takes over GBIF dataset {}", resource.getShortname(), takeover);
 
-              // fill in registration info - we've found the original resource being migrated to the IPT
-              resource.setStatus(PublicationStatus.REGISTERED);
-              resource.setKey(candidate);
-              resource.setOrganisation(organisation);
+        // fill in registration info - we've found the original resource being migrated to the IPT
+        resource.setStatus(PublicationStatus.REGISTERED);
+        resource.setKey(takeover);
+        resource.setOrganisation(organisation);
 
-              // display update about migration to user
-              alog.info("manage.resource.migrate", new String[]{organisation.getKey().toString(), organisation.getName()});
+        // display update about migration to user
+        alog.info("manage.resource.migrate", new String[] {takeover.toString()});
 
-              // update the resource, adding the new service(s)
-              updateRegistration(resource, action);
-            }
-            // if no match was ever found, this is considered a failed resource migration
-            else {
-              String reason =
-                  action.getText("manage.resource.migrate.failed.badUUID", new String[]{organisation.getName()});
-              String help = action.getText("manage.resource.migrate.failed.help");
-              throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, reason + " " + help);
-            }
-          }
-        } else {
-          String reason = action.getText("manage.resource.migrate.failed.duplicate",
-              new String[]{candidate.toString(), duplicateUses.toString()});
-          String help1 = action.getText("manage.resource.migrate.failed.help");
-          String help2 = action.getText("manage.resource.migrate.failed.duplicate.help");
-          throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_RESOURCE_MIGRATION, reason + " " + help1 + " " + help2);
-        }
+        // update the resource, adding the new service(s)
+        updateRegistration(resource, action);
       } else {
         UUID key = registryManager.register(resource, organisation, ipt);
         if (key == null) {
@@ -893,7 +1004,10 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
 
   @Override
   public synchronized void report(String shortname, StatusReport report) {
-    processReports.put(shortname, report);
+    // a generator that's done has made the archive, but the publication isn't finished until isLocked finishes it:
+    // only that final report is completed, so the publishing pages keep waiting for it
+    boolean archiveDone = report.isCompleted() && !report.hasException();
+    processReports.put(shortname, archiveDone ? report.notCompleted() : report);
   }
 
   @Override
@@ -921,13 +1035,14 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         action.addActionError(msg);
         LOG.error(msg);
         // add error message that explains the root cause of the Registry error to user
+        // the alert shows HTML, the exception's message goes on as plain text (publishing report, bulk publishing)
+        action.addActionError(action.getAlertText("admin.config.updateMetadata.resource.fail.registry", e.getMessage()));
         msg = action.getText("admin.config.updateMetadata.resource.fail.registry", new String[]{e.getMessage()});
-        action.addActionError(msg);
         LOG.error(msg);
         throw new PublicationException(PublicationException.TYPE.REGISTRY, msg, e);
       } catch (InvalidConfigException e) {
+        action.addActionError(action.getAlertText("manage.overview.failed.resource.update", e.getMessage()));
         String msg = action.getText("manage.overview.failed.resource.update", new String[]{e.getMessage()});
-        action.addActionError(msg);
         LOG.error(msg);
         throw new PublicationException(PublicationException.TYPE.REGISTRY, msg, e);
       }
@@ -991,41 +1106,49 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     if (cfg.isArchivalMode() && cfg.getArchivalLimit() != null && cfg.getArchivalLimit() > 0) {
       LOG.info("Archival mode is ON with a limit of {} elements)", cfg.getArchivalLimit());
       LOG.info("Clean archive versions, if needed, for resource: {}", resource.getShortname());
-      List<VersionHistory> history = resource.getVersionHistory();
-      if (history.size() > cfg.getArchivalLimit()) {
-        for (int i = cfg.getArchivalLimit(); i < history.size(); i++) {
-          VersionHistory oldVersion = history.get(i);
-          try {
-            BigDecimal version = new BigDecimal(oldVersion.getVersion());
-            LOG.info("Deleting archive version {} for resource: {}", version, resource.getShortname());
-            removeArchiveVersion(resource.getShortname(), version);
-          } catch (Exception e) {
-            LOG.error("Cannot delete old archive versions for resource: {}", resource.getShortname(), e);
-            return;
-          }
+      // a DOI resolves to the last version published with it (history is newest first): that version is always
+      // kept and not counted, so the DOI never points to deleted files
+      Set<DOI> doisSeen = new HashSet<>();
+      int kept = 0;
+      for (VersionHistory oldVersion : resource.getVersionHistory()) {
+        if (oldVersion.getDoi() != null && doisSeen.add(oldVersion.getDoi())) {
+          continue;
+        }
+        if (++kept <= cfg.getArchivalLimit()) {
+          continue;
+        }
+        try {
+          BigDecimal version = new BigDecimal(oldVersion.getVersion());
+          LOG.info("Deleting archive version {} for resource: {}", version, resource.getShortname());
+          removeArchiveVersion(resource.getShortname(), version);
+        } catch (Exception e) {
+          LOG.error("Cannot delete old archive versions for resource: {}", resource.getShortname(), e);
+          return;
         }
       }
     }
   }
 
   @Override
-  public boolean hasMaxProcessFailures(Resource resource) {
+  public boolean hasMaxProcessFailures(Resource resource, boolean logInfo) {
     String resourceShortname = resource.getShortname();
 
     if (processFailures.containsKey(resourceShortname)) {
       List<Date> failures = processFailures.get(resourceShortname);
       int count = failures.size();
 
-      LocalDate today = LocalDate.now();
-      LocalDate last = lastLoggedFailures.get(resourceShortname);
+      if (logInfo) {
+        LocalDate today = LocalDate.now();
+        LocalDate last = lastLoggedFailures.get(resourceShortname);
 
-      if (count < MAX_PROCESS_FAILURES) { // always log if count is below max
-        LOG.debug("Publication has failed {} time(s) for resource: {}",
-            count, resource.getTitleAndShortname());
-      } else if (last == null || !last.equals(today)) { // once the limit is reached, only log once per day
-        LOG.debug("Publication has failed {} time(s) for resource: {} (max amount of failures)",
-            count, resource.getTitleAndShortname());
-        lastLoggedFailures.put(resourceShortname, today);
+        if (count < MAX_PROCESS_FAILURES) { // always log if count is below max
+          LOG.debug("Publication has failed {} time(s) for resource: {}",
+              count, resource.getTitleAndShortname());
+        } else if (last == null || !last.equals(today)) { // once the limit is reached, only log once per day
+          LOG.debug("Publication has failed {} time(s) for resource: {} (max amount of failures)",
+              count, resource.getTitleAndShortname());
+          lastLoggedFailures.put(resourceShortname, today);
+        }
       }
 
       return count >= MAX_PROCESS_FAILURES;
@@ -1034,17 +1157,20 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   }
 
   @Override
+  public boolean hasMaxProcessFailures(Resource resource) {
+    return hasMaxProcessFailures(resource, true);
+  }
+
+  @Override
   public String calculateChecksum(File file) throws Exception {
     MessageDigest digest = MessageDigest.getInstance("SHA-256");
-    InputStream fis = new FileInputStream(file);
-
-    byte[] byteArray = new byte[1024];
-    int bytesCount = 0;
-
-    while ((bytesCount = fis.read(byteArray)) != -1) {
-      digest.update(byteArray, 0, bytesCount);
+    try (InputStream fis = new FileInputStream(file)) {
+      byte[] byteArray = new byte[1024];
+      int bytesCount;
+      while ((bytesCount = fis.read(byteArray)) != -1) {
+        digest.update(byteArray, 0, bytesCount);
+      }
     }
-    fis.close();
 
     byte[] bytes = digest.digest();
 
@@ -1103,29 +1229,109 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     return hexString.toString();
   }
 
+  /**
+   * Runs the generator in the background, and lists it as the resource's running publication.
+   */
+  private <T extends ReportingTask & Callable<Map<String, Long>>> void submit(Resource resource, T worker) {
+    PublicationTask task = new PublicationTask(worker);
+    executor.execute(task);
+    processFutures.put(resource.getShortname(), task);
+    // make sure we have at least a first report for this resource
+    worker.report();
+  }
+
+  /**
+   * A running publication: cancelling it also cancels its generator, which then stops even if the interrupt gets lost
+   * on the way (e.g. while its data is sorted).
+   */
+  private static class PublicationTask extends FutureTask<Map<String, Long>> {
+    private final ReportingTask worker;
+
+    <T extends ReportingTask & Callable<Map<String, Long>>> PublicationTask(T worker) {
+      super(worker);
+      this.worker = worker;
+    }
+
+    @Override
+    public boolean cancel(boolean mayInterruptIfRunning) {
+      worker.cancel();
+      return super.cancel(mayInterruptIfRunning);
+    }
+  }
+
   @Override
   public ThreadPoolExecutor getExecutor() {
     return executor;
   }
 
+  /**
+   * Stops the publishing threads when the IPT shuts down or is redeployed. Running publications are interrupted and,
+   * like a cancelled publication, their resources go back to the previous version: publication is all or nothing.
+   * This includes publications whose archive is done but that the publishing monitor (stopped before) didn't finish.
+   */
+  public void stop() {
+    processFutures.values().forEach(f -> f.cancel(true));
+    executor.shutdownNow();
+    try {
+      if (!executor.awaitTermination(STOP_WAIT_SECONDS, TimeUnit.SECONDS)) {
+        LOG.warn("Publishing threads still running {} seconds after being stopped", STOP_WAIT_SECONDS);
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+
+    BaseAction action = new BaseAction(textProvider, cfg, registrationManager);
+    for (String shortname : new ArrayList<>(processFutures.keySet())) {
+      processFutures.remove(shortname);
+      Resource resource = resourceManager.get(shortname);
+      if (resource == null) {
+        continue;
+      }
+      BigDecimal version = resource.getMetadataVersion();
+      try {
+        restoreVersion(resource, version, action);
+      } catch (RuntimeException e) {
+        LOG.error("Publication of {} version {} did not finish because the IPT was shut down or redeployed. "
+            + "Restoring the previous version failed", shortname, version.toPlainString(), e);
+        continue;
+      }
+      BigDecimal restored = resource.getMetadataVersion();
+      String msg = "Publication of version " + version.toPlainString()
+          + " did not finish because the IPT was shut down or redeployed. "
+          + (restored.compareTo(version) == 0
+              ? "There was no previous version to restore."
+              : "Version " + restored.toPlainString() + " has been restored.");
+      LOG.warn("{}: {}", shortname, msg);
+      appendToPublicationLog(shortname, msg);
+    }
+  }
+
+  /**
+   * Adds a line to the end of the resource's publication log, which survives a restart.
+   */
+  private void appendToPublicationLog(String shortname, String message) {
+    File logFile = dataDir.resourcePublicationLogFile(shortname);
+    try {
+      Files.writeString(logFile.toPath(), message + System.lineSeparator(), StandardCharsets.UTF_8,
+          StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    } catch (IOException | RuntimeException e) {
+      LOG.error("Failed to write to the publication log of {}", shortname, e);
+    }
+  }
+
   @Override
-  public Map<String, Future<Map<String, Integer>>> getProcessFutures() {
+  public Map<String, Future<Map<String, Long>>> getProcessFutures() {
     return processFutures;
   }
 
   @Override
-  public ListValuedMap<String, Date> getProcessFailures() {
+  public Map<String, List<Date>> getProcessFailures() {
     return processFailures;
   }
 
   @Override
   public Map<String, StatusReport> getProcessReports() {
     return processReports;
-  }
-
-  @Override
-  public void clearProcessReports() {
-    processReports.clear();
   }
 
   /**
@@ -1155,7 +1361,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     // set the next published date (if resource configured for auto-publishing)
     updateNextPublishedDate(new Date(), resource);
     // register/update DOI
-    executeDoiWorkflow(resource, version, replacedMetadataVersion, action);
+    resourceDoiService.executeDoiWorkflow(resource, version, replacedMetadataVersion, action);
     // finalise/update version history
     addOrUpdateVersionHistory(resource, version, true, action);
 
@@ -1324,49 +1530,70 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         || metadataModified.after(lastPublished);
   }
 
+  /**
+   * Whether the modification dates show that a published resource has not changed since its last publication, so a
+   * new version doesn't need to be generated. Resources with database or URL sources can't be judged by dates.
+   */
+  @Override
+  public boolean isUnchangedSinceLastPublication(@NotNull Resource resource) {
+    if (resource.getLastPublished() == null || resource.getPendingStatus() != null) {
+      return false;
+    }
+    if (resource.isMetadataOnly()) {
+      return !isMetadataModifiedSinceLastPublication(resource);
+    }
+    return isFileSourcesResourceUnchangedSinceLastPublication(resource);
+  }
+
+  /**
+   * Finish a skipped publication: report it as not changed, not as a failure, and move auto-publishing on to the next
+   * date so it isn't retried on every monitor cycle.
+   */
+  private void skipUnchanged(Resource resource, BaseAction action) {
+    String shortname = resource.getShortname();
+    LOG.info("Resource {} has not changed since the last publication, skipping", shortname);
+
+    String key = resource.isMetadataOnly() ? "publishing.metadataNotChanged" : "publishing.notChanged";
+    processReports.put(shortname, new StatusReport(true, action.getText(key), getTaskMessages(shortname))
+        .withOutcome(StatusReport.Outcome.NOT_CHANGED));
+    resourcesToSkip.remove(shortname);
+    resourcesToNotifyPublicationFailure.remove(shortname);
+
+    if (resource.usesAutoPublishing()) {
+      try {
+        updateNextPublishedDate(new Date(), resource);
+        resourceManager.save(resource);
+      } catch (PublicationException | InvalidConfigException e) {
+        LOG.error("Failed to update the next publication date of skipped resource {}", shortname, e);
+      }
+    }
+  }
+
+  /**
+   * A resource with only file sources (CSV, TSV, Excel) is unchanged if its source files, metadata and mappings were
+   * all last modified before the last publication. Unchanged source files alone are not enough.
+   */
+  boolean isFileSourcesResourceUnchangedSinceLastPublication(@NotNull Resource resource) {
+    return isOnlyFileSources(resource)
+        && !isSourcesModifiedSinceLastPublication(resource)
+        && !isMetadataModifiedSinceLastPublication(resource)
+        && !isMappingsModifiedSinceLastPublication(resource);
+  }
+
+  private boolean isMappingsModifiedSinceLastPublication(@NotNull Resource resource) {
+    Date lastPublished = resource.getLastPublished();
+    Date mappingsModified = resource.getMappingsModified();
+
+    return mappingsModified != null
+        && (lastPublished == null || mappingsModified.after(lastPublished));
+  }
+
   private boolean isSourcesModifiedSinceLastPublication(@NotNull Resource resource) {
     Date lastPublished = resource.getLastPublished();
     Date sourcesModified = resource.getSourcesModified();
 
     return sourcesModified != null
         && (lastPublished == null || sourcesModified.after(lastPublished));
-  }
-
-  /**
-   * For a candidate UUID, find out:
-   * -how many public resources have a matching alternate identifier UUID
-   * -how many registered resources have the same UUID
-   *
-   * @param candidate UUID
-   * @param shortname shortname of resource to exclude from matching
-   * @return list of names of resources that have matched candidate UUID
-   */
-  @Override
-  public List<String> detectDuplicateUsesOfUUID(UUID candidate, String shortname) {
-    ListValuedMap<UUID, String> duplicateUses = new ArrayListValuedHashMap<>();
-    for (Resource other : resourceManager.list()) {
-      // only resources having a different shortname should be matched against
-      if (!other.getShortname().equalsIgnoreCase(shortname)) {
-        // are there public resources with this alternate identifier?
-        if (other.getStatus().equals(PublicationStatus.PUBLIC)) {
-          Set<UUID> otherCandidateUUIDs = collectCandidateResourceUUIDsFromAlternateIds(other);
-          if (!otherCandidateUUIDs.isEmpty()) {
-            for (UUID otherCandidate : otherCandidateUUIDs) {
-              if (otherCandidate.equals(candidate)) {
-                duplicateUses.put(candidate, other.getTitleAndShortname());
-              }
-            }
-          }
-        }
-        // are there registered resources with this UUID?
-        else if (other.getStatus().equals(PublicationStatus.REGISTERED)) {
-          if (other.getKey().equals(candidate)) {
-            duplicateUses.put(candidate, other.getTitleAndShortname());
-          }
-        }
-      }
-    }
-    return duplicateUses.get(candidate);
   }
 
   /**
@@ -1466,8 +1693,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
       InferredCamtrapTemporalScope inferredTemporalScope = inferredMetadata.getInferredTemporalScope();
 
       Temporal temporal = new Temporal();
-      temporal.setStart(CAMTRAP_TEMPORAL_METADATA_DATE_FORMAT.format(inferredTemporalScope.getStartDate()));
-      temporal.setEnd(CAMTRAP_TEMPORAL_METADATA_DATE_FORMAT.format(inferredTemporalScope.getEndDate()));
+      temporal.setStart(MetadataUtils.formatCamtrapTemporalDate(inferredTemporalScope.getStartDate()));
+      temporal.setEnd(MetadataUtils.formatCamtrapTemporalDate(inferredTemporalScope.getEndDate()));
 
       ((CamtrapMetadata) resource.getDataPackageMetadata()).setTemporal(temporal);
     }
@@ -1481,192 +1708,6 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
       } catch (MessagingException e) {
         LOG.error("Failed to send publication failure email for resource {}", resource.getShortname(), e);
       }
-    }
-  }
-
-  /**
-   * Depending on the state of the resource and its DOI, execute one of the following operations:
-   * - Register DOI
-   * - Update DOI
-   * - Register DOI and replace previous DOI
-   *
-   * @param resource        resource published
-   * @param version         resource version being published
-   * @param versionReplaced resource version being replaced
-   * @param action          action
-   * @throws PublicationException thrown if any part of DOI workflow failed
-   */
-  private void executeDoiWorkflow(Resource resource, BigDecimal version, BigDecimal versionReplaced, BaseAction action)
-      throws PublicationException {
-    // All DOI operations require resource be publicly available, and resource DOI be PUBLIC/PUBLIC_PENDING_PUBLICATION
-    if (resource.getDoi() != null && resource.isPubliclyAvailable() && (
-        resource.getIdentifierStatus().equals(IdentifierStatus.PUBLIC_PENDING_PUBLICATION) || resource
-            .getIdentifierStatus().equals(IdentifierStatus.PUBLIC))) {
-      if (resource.getIdentifierStatus().equals(IdentifierStatus.PUBLIC_PENDING_PUBLICATION)) {
-        if (resource.isAlreadyAssignedDoi()) {
-          // another new major version that replaces previous version
-          doReplaceDoi(resource, version, versionReplaced);
-          String msg = action.getText("manage.overview.publishing.doi.publish.newMajorVersion.replaces",
-              new String[]{resource.getDoi().toString()});
-          LOG.info(msg);
-          action.addActionMessage(msg);
-        } else {
-          // initial major version
-          doRegisterDoi(resource, null);
-          String msg = action.getText("manage.overview.publishing.doi.publish.newMajorVersion",
-              new String[]{resource.getDoi().toString()});
-          LOG.info(msg);
-          action.addActionMessage(msg);
-        }
-      } else {
-        // minor version increment
-        doUpdateDoi(resource);
-        String msg = action.getText("manage.overview.publishing.doi.publish.newMinorVersion",
-            new String[]{resource.getDoi().toString()});
-        LOG.info(msg);
-        action.addActionMessage(msg);
-      }
-    }
-  }
-
-  /**
-   * Update DOI metadata. The DOI URI isn't changed. This is done for each minor version change.
-   *
-   * @param resource resource whose DOI will be updated
-   */
-  @Override
-  public void doUpdateDoi(Resource resource) {
-    Objects.requireNonNull(resource);
-
-    if (resource.getDoi() != null && resource.isPubliclyAvailable()) {
-      DOI doi = resource.getDoi();
-      try {
-        DataCiteMetadata dataCiteMetadata = DataCiteMetadataBuilder.createDataCiteMetadata(doi, resource);
-        registrationManager.getDoiService().update(doi, dataCiteMetadata);
-      } catch (DoiException e) {
-        String errorMsg = "Failed to update " + doi.toString() + " metadata: " + e.getMessage();
-        LOG.error(errorMsg);
-        throw new PublicationException(PublicationException.TYPE.DOI, errorMsg, e);
-      }
-    } else {
-      throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_DOI_REGISTRATION, "Resource not in required state to update DOI!");
-    }
-  }
-
-  /**
-   * Replace DOI currently assigned to resource with new DOI that has been reserved for resource.
-   * This corresponds to a new major version change.
-   *
-   * @param resource        resource whose DOI will be registered
-   * @param version         new version
-   * @param replacedVersion previous version being replaced
-   */
-  @Override
-  public void doReplaceDoi(Resource resource, BigDecimal version, BigDecimal replacedVersion) {
-    Objects.requireNonNull(resource);
-
-    DOI doiToRegister = resource.getDoi();
-    DOI doiToReplace = resource.getAssignedDoi();
-
-    if (doiToRegister != null && resource.isPubliclyAvailable() && doiToReplace != null
-        && resource.getMetadataVersion() != null && resource.getMetadataVersion().compareTo(version) == 0
-        && replacedVersion != null && resource.findVersionHistory(replacedVersion) != null) {
-
-      // register new DOI first, indicating it replaces former DOI
-      doRegisterDoi(resource, doiToReplace);
-
-      // update previously assigned DOI, indicating it has been replaced by new DOI
-      try {
-        // reconstruct last published version (version being replaced)
-        File replacedVersionEmlFile = dataDir.resourceEmlFile(resource.getShortname(), replacedVersion);
-        Resource lastPublishedVersion = ResourceUtils
-            .reconstructVersion(replacedVersion, resource.getShortname(), resource.getCoreType(), resource.getDataPackageIdentifier(), doiToReplace, resource.getOrganisation(),
-                resource.findVersionHistory(replacedVersion), replacedVersionEmlFile, resource.getKey());
-
-        DataCiteMetadata assignedDoiMetadata =
-            DataCiteMetadataBuilder.createDataCiteMetadata(doiToReplace, lastPublishedVersion);
-
-        // add isPreviousVersionOf new resource version registered above
-        DataCiteMetadataBuilder.addIsPreviousVersionOfDOIRelatedIdentifier(assignedDoiMetadata, doiToRegister);
-
-        // update its URI first
-        URI resourceVersionUri = cfg.getResourceVersionUri(resource.getShortname(), replacedVersion);
-        registrationManager.getDoiService().update(doiToReplace, resourceVersionUri);
-        // then update its metadata
-        registrationManager.getDoiService().update(doiToReplace, assignedDoiMetadata);
-
-      } catch (InvalidMetadataException e) {
-        String errorMsg = "Failed to update " + doiToReplace + " metadata: " + e.getMessage();
-        LOG.error(errorMsg);
-        throw new PublicationException(PublicationException.TYPE.DOI, errorMsg, e);
-      } catch (DoiException e) {
-        String errorMsg = "Failed to update " + doiToReplace + ": " + e.getMessage();
-        LOG.error(errorMsg);
-        throw new PublicationException(PublicationException.TYPE.DOI, errorMsg, e);
-      } catch (IllegalArgumentException e) {
-        String errorMsg = "Failed to update " + doiToReplace + ": " + e.getMessage();
-        LOG.error(errorMsg, e);
-        throw new PublicationException(PublicationException.TYPE.DOI, errorMsg, e);
-      }
-    } else {
-      throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_DOI_REGISTRATION, "Resource not in required state to replace DOI!");
-    }
-  }
-
-  /**
-   * Register DOI. Corresponds to a major version change.
-   *
-   * @param resource resource whose DOI will be registered
-   */
-  @Override
-  public void doRegisterDoi(Resource resource, @Nullable DOI replaced) {
-    Objects.requireNonNull(resource);
-
-    if (resource.getDoi() != null && resource.isPubliclyAvailable()) {
-      DataCiteMetadata dataCiteMetadata = null;
-      DOI doi = resource.getDoi();
-      try {
-        // DOI resolves to IPT public resource page
-        URI uri = cfg.getResourceUri(resource.getShortname());
-        dataCiteMetadata = DataCiteMetadataBuilder.createDataCiteMetadata(doi, resource);
-
-        // if this resource (DOI) replaces a former resource version (DOI) add isNewVersionOf RelatedIdentifier
-        if (replaced != null) {
-          DataCiteMetadataBuilder.addIsNewVersionOfDOIRelatedIdentifier(dataCiteMetadata, replaced);
-        }
-
-        registrationManager.getDoiService().register(doi, uri, dataCiteMetadata);
-        resource.setIdentifierStatus(IdentifierStatus.PUBLIC);
-        resource.updateAlternateIdentifierForDOI();
-        resource.updateCitationIdentifierForDOI(); // set DOI as citation identifier
-      } catch (DoiExistsException e) {
-        LOG.warn(
-            "Received DoiExistsException registering resource meaning this is an existing DOI that should be updated instead",
-            e);
-        try {
-          registrationManager.getDoiService().update(doi, dataCiteMetadata);
-          resource.setIdentifierStatus(
-              IdentifierStatus.PUBLIC); // must transition reused (registered DOI) from public_pending_publication to public
-          resource.updateAlternateIdentifierForDOI();
-          resource.updateCitationIdentifierForDOI(); // set DOI as citation identifier
-        } catch (DoiException e2) {
-          String errorMsg = "Failed to update existing DOI  " + doi.toString() + ": " + e2.getMessage();
-          LOG.error(errorMsg, e2);
-          throw new PublicationException(PublicationException.TYPE.DOI, errorMsg, e2);
-        }
-      } catch (InvalidMetadataException e) {
-        String errorMsg =
-            "Failed to register " + doi.toString() + " because DOI metadata was invalid: " + e.getMessage();
-        LOG.error(errorMsg);
-        throw new PublicationException(PublicationException.TYPE.DOI, errorMsg, e);
-      } catch (DoiException e) {
-        String errorMsg = "Failed to register " + doi.toString() + ": " + e.getMessage();
-        LOG.error(errorMsg);
-        throw new PublicationException(PublicationException.TYPE.DOI, errorMsg, e);
-      }
-    } else {
-      throw new InvalidConfigException(InvalidConfigException.TYPE.INVALID_DOI_REGISTRATION,
-          "Resource not in required state to register DOI!");
     }
   }
 
@@ -1733,9 +1774,10 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         action.addActionError(msg);
       }
       // alert user version rollback was successful
+      // the alert shows HTML, the publishing report (report.ftl) plain text
       String msg = action.getText("restore.resource.success", new String[]{toRestore.toPlainString(), shortname});
       LOG.info(msg);
-      action.addActionMessage(msg);
+      action.addActionMessage(action.getAlertText("restore.resource.success", toRestore.toPlainString(), shortname));
       // update StatusReport on publishing page
       // Warning: don't retrieve status report using status() otherwise a cyclical call to isLocked results
       StatusReport report = processReports.get(shortname);
@@ -1810,9 +1852,10 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         action.addActionError(msg);
       }
       // alert user version rollback was successful
+      // the alert shows HTML, the publishing report (report.ftl) plain text
       String msg = action.getText("restore.resource.success", new String[]{toRestore.toPlainString(), shortname});
       LOG.info(msg);
-      action.addActionMessage(msg);
+      action.addActionMessage(action.getAlertText("restore.resource.success", toRestore.toPlainString(), shortname));
       // update StatusReport on publishing page
       // Warning: don't retrieve status report using status() otherwise a cyclical call to isLocked results
       StatusReport report = processReports.get(shortname);
@@ -1885,27 +1928,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         resource.getEml().setCitation(c);
       }
     }
-    // update eml with inferred data (if infer automatically is turned on)
-    if (resource.isInferGeocoverageAutomatically()
-        || resource.isInferTaxonomicCoverageAutomatically()
-        || resource.isInferTemporalCoverageAutomatically()) {
-      InferredEmlMetadata inferredMetadata = (InferredEmlMetadata) resourceMetadataInferringService.inferMetadata(resource);
-      // save inferred metadata
-      resource.setInferredMetadata(inferredMetadata);
-      resourceManager.saveInferredMetadata(resource);
-
-      if (resource.isInferGeocoverageAutomatically()) {
-        updateEmlGeocoverageWithInferredFromSourceData(resource, inferredMetadata);
-      }
-
-      if (resource.isInferTaxonomicCoverageAutomatically()) {
-        updateEmlTaxonomicCoverageWithInferredFromSourceData(resource, inferredMetadata);
-      }
-
-      if (resource.isInferTemporalCoverageAutomatically()) {
-        updateEmlTemporalCoverageWithInferredFromSourceData(resource, inferredMetadata);
-      }
-    }
+    updateEmlWithInferredMetadata(resource);
 
     // save all changes to Eml
     resourceManager.saveEml(resource);
@@ -1986,8 +2009,35 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     }
   }
 
+  /**
+   * Updates the EML coverages with the metadata inferred from the source data, if inferring automatically is turned on.
+   */
+  void updateEmlWithInferredMetadata(Resource resource) {
+    if (!resource.isInferGeocoverageAutomatically()
+        && !resource.isInferTaxonomicCoverageAutomatically()
+        && !resource.isInferTemporalCoverageAutomatically()) {
+      return;
+    }
+
+    // inferred again only if outdated
+    InferredEmlMetadata inferredMetadata = (InferredEmlMetadata) inferredMetadataManager.getUpToDateInferredMetadata(resource);
+
+    if (resource.isInferGeocoverageAutomatically()) {
+      updateEmlGeocoverageWithInferredFromSourceData(resource, inferredMetadata);
+    }
+
+    if (resource.isInferTaxonomicCoverageAutomatically()) {
+      updateEmlTaxonomicCoverageWithInferredFromSourceData(resource, inferredMetadata);
+    }
+
+    if (resource.isInferTemporalCoverageAutomatically()) {
+      updateEmlTemporalCoverageWithInferredFromSourceData(resource, inferredMetadata);
+    }
+  }
+
   private void updateEmlTaxonomicCoverageWithInferredFromSourceData(Resource resource, InferredEmlMetadata inferredMetadata) {
-    if (!resource.getMappings().isEmpty()
+    // DwC-A or DwC-DP mappings
+    if (resource.hasAnyMappedData()
         && inferredMetadata.getInferredTaxonomicCoverage() != null
         && inferredMetadata.getInferredTaxonomicCoverage().getData() != null) {
       TaxonomicCoverage inferredTaxonomicCoverage = inferredMetadata.getInferredTaxonomicCoverage().getData();
@@ -2014,7 +2064,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   }
 
   private void updateEmlTemporalCoverageWithInferredFromSourceData(Resource resource, InferredEmlMetadata inferredMetadata) {
-    if (!resource.getMappings().isEmpty()
+    // DwC-A or DwC-DP mappings
+    if (resource.hasAnyMappedData()
         && inferredMetadata.getInferredTemporalCoverage() != null
         && inferredMetadata.getInferredTemporalCoverage().getData() != null) {
       TemporalCoverage inferredTemporalCoverage = inferredMetadata.getInferredTemporalCoverage().getData();
@@ -2045,7 +2096,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   }
 
   private void updateEmlGeocoverageWithInferredFromSourceData(Resource resource, InferredEmlMetadata inferredMetadata) {
-    if (!resource.getMappings().isEmpty()
+    // DwC-A or DwC-DP mappings
+    if (resource.hasAnyMappedData()
         && inferredMetadata.getInferredGeographicCoverage() != null
         && inferredMetadata.getInferredGeographicCoverage().getData() != null) {
       GeospatialCoverage inferredGeocoverage = inferredMetadata.getInferredGeographicCoverage().getData();
@@ -2125,40 +2177,12 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     }
   }
 
-  private Integer getResourceRecordsCount(Resource resource) {
-    Integer recordCount;
-    if (resource.isDataPackage()) {
-      // take number of observations as number of records for Camtrap
-      // for the rest data packages - total number of all records
-      if (CAMTRAP_DP.equals(resource.getCoreType())) {
-        recordCount = resource.getRecordsByExtension().get(CAMTRAP_DP_OBSERVATIONS);
-      } else {
-        recordCount = resource.getRecordsByExtension().values().stream()
-            .mapToInt(Integer::intValue)
-            .sum();
-      }
-    } else {
-      recordCount = resource.getRecordsByExtension().get(StringUtils.trimToEmpty(resource.getCoreRowType()));
-    }
-    return recordCount != null ? recordCount : 0;
+  private long getResourceRecordsCount(Resource resource) {
+    return resource.countRecordsPublished(resource.getRecordsByExtension());
   }
 
-  private Integer getResourceRecordsCount(Resource resource, Map<String, Integer> publishedRecordsByExtension) {
-    Integer recordCount;
-    if (resource.isDataPackage()) {
-      // take number of observations as number of records for Camtrap
-      // for the rest data packages - total number of all records
-      if (CAMTRAP_DP.equals(resource.getCoreType())) {
-        recordCount = publishedRecordsByExtension.get(CAMTRAP_DP_OBSERVATIONS);
-      } else {
-        recordCount = publishedRecordsByExtension.values().stream()
-            .mapToInt(Integer::intValue)
-            .sum();
-      }
-    } else {
-      recordCount = publishedRecordsByExtension.get(StringUtils.trimToEmpty(resource.getCoreRowType()));
-    }
-    return recordCount != null ? recordCount : 0;
+  private long getResourceRecordsCount(Resource resource, Map<String, Long> publishedRecordsByExtension) {
+    return resource.countRecordsPublished(publishedRecordsByExtension);
   }
 
   /**

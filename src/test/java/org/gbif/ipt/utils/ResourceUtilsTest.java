@@ -13,17 +13,29 @@
  */
 package org.gbif.ipt.utils;
 
+import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import javax.xml.parsers.ParserConfigurationException;
 
 import org.gbif.ipt.IptBaseTest;
+import org.gbif.ipt.config.Constants;
+import org.gbif.ipt.model.MetadataFiles;
+import org.gbif.ipt.model.Resource;
+import org.gbif.ipt.model.VersionHistory;
+import org.gbif.ipt.model.voc.PublicationStatus;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.xml.sax.SAXException;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class ResourceUtilsTest extends IptBaseTest {
@@ -33,6 +45,28 @@ public class ResourceUtilsTest extends IptBaseTest {
    */
   @Disabled("See ResourceManagerImplTest#testReconstructVersion()")
   public void testReconstructVersion() throws Exception {
+  }
+
+  /**
+   * A DwC-DP version is read from its EML, also when its datapackage.json is given too, and without EML it can't be
+   * reconstructed: there's no fallback to datapackage.json (#3383).
+   */
+  @Test
+  public void testReconstructDwcDpVersionFromEml(@TempDir Path dir) throws URISyntaxException, IOException {
+    File eml = new File(ResourceUtilsTest.class.getResource("/data/eml.xml").toURI());
+    File datapackage = Files.writeString(dir.resolve("datapackage-1.json"), "{}").toFile();
+    BigDecimal version = new BigDecimal("1");
+    VersionHistory history = new VersionHistory(version, PublicationStatus.PUBLIC);
+
+    Resource reconstructed = ResourceUtils.reconstructVersion(version, "dp", Constants.DWC_DP,
+        Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER, null, null, history,
+        MetadataFiles.builder().eml(eml).datapackage(datapackage).build(), null);
+    assertEquals("WII Herbarium Dataset", reconstructed.getTitle());
+
+    MetadataFiles withoutEml = MetadataFiles.builder().eml(dir.resolve("eml-1.xml").toFile()).datapackage(datapackage)
+        .build();
+    assertThrows(IllegalArgumentException.class, () -> ResourceUtils.reconstructVersion(version, "dp",
+        Constants.DWC_DP, Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER, null, null, history, withoutEml, null));
   }
 
   @Test

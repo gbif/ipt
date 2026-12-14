@@ -16,13 +16,15 @@ package org.gbif.ipt.action;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
 import org.gbif.ipt.model.User;
+import org.gbif.ipt.service.admin.LoginThrottle;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
-import org.gbif.ipt.struts2.CsrfLoginInterceptor;
+import org.gbif.ipt.struts2.CsrfInterceptor;
+import org.gbif.ipt.struts2.RequirePost;
 import org.gbif.ipt.struts2.SimpleTextProvider;
+import org.gbif.ipt.utils.CsrfTokenUtils;
 
 import jakarta.inject.Inject;
-import jakarta.servlet.http.Cookie;
 import java.io.IOException;
 import java.io.Serial;
 import java.util.List;
@@ -35,8 +37,8 @@ import org.apache.struts2.interceptor.parameter.StrutsParameter;
 import lombok.Getter;
 
 /**
- * Action handling login/logout only. Login can happen both from small login box on every page, or dedicated login
- * page that provides the IPT administrator contact in case of problems or to create a new account.
+ * Action handling login and logout only. Login happens on the login page, which also provides the IPT administrator
+ * contact in case of problems or to create a new account.
  */
 public class LoginAction extends POSTAction {
 
@@ -46,6 +48,7 @@ public class LoginAction extends POSTAction {
   private static final long serialVersionUID = -863287752175768744L;
 
   private final UserAccountManager userManager;
+  private final LoginThrottle loginThrottle;
 
   @Getter
   private String redirectUrl;
@@ -62,9 +65,11 @@ public class LoginAction extends POSTAction {
       SimpleTextProvider textProvider,
       AppConfig cfg,
       RegistrationManager registrationManager,
-      UserAccountManager userManager) {
+      UserAccountManager userManager,
+      LoginThrottle loginThrottle) {
     super(textProvider, cfg, registrationManager);
     this.userManager = userManager;
+    this.loginThrottle = loginThrottle;
   }
 
   @Override
@@ -96,7 +101,8 @@ public class LoginAction extends POSTAction {
 
     adminEmail = userManager.getDefaultAdminEmail();
     if (StringUtils.isBlank(adminEmail)) {
-      List<User> users = userManager.list(User.Role.Admin);
+      // a deactivated admin cannot be reached
+      List<User> users = userManager.list(User.Role.Admin).stream().filter(u -> !u.isDeactivated()).toList();
 
       if (!users.isEmpty()) {
         adminEmail = users.get(0).getEmail();
@@ -107,28 +113,35 @@ public class LoginAction extends POSTAction {
   }
 
   public String login() throws IOException {
-    // login
-    Cookie csrfCookie = getCookie(CsrfLoginInterceptor.CSRFtoken);
-
     // user already logged in, return
     if (session.get(Constants.SESSION_USER) != null) {
       setRedirectUrl();
       return SUCCESS;
     }
 
-    if (email != null && !StringUtils.isBlank(csrfToken) && csrfCookie != null) {
-      // prevent login CSRF
-      // Make sure the token from the login form is the same as in the cookie
-      if (csrfToken.equals(csrfCookie.getValue())) {
-        User authUser = userManager.authenticate(email.trim(), password.trim());
+    if (email != null) {
+      // prevent login CSRF: the form must send the token of this session, which another site can't know
+      if (!CsrfTokenUtils.matches((String) session.get(Constants.SESSION_CSRF_TOKEN), csrfToken)) {
+        LOG.warn("Login rejected: missing or wrong CSRF token, e.g. an expired session or a malicious attack");
+        addActionError(getText("login.token.invalid"));
+      } else if (!loginThrottle.tryAttempt(email)) {
+        // checked before the password, so a paused account gives the same answer whether the password is right or not
+        addActionError(getText("login.paused"));
+        LOG.debug("Login as {} rejected: paused after repeated failed attempts", email);
+      } else {
+        User authUser = userManager.authenticate(email.trim(), StringUtils.trimToEmpty(password));
         if (authUser == null) {
           addActionError(getText("admin.user.wrong.email.password.combination"));
           LOG.info("User {} failed to log in", email);
+        } else if (authUser.isDeactivated()) {
+          addActionError(getText("admin.user.login.deactivated"));
+          LOG.info("Deactivated user {} attempted to log in", email);
         } else {
           LOG.info("User {} logged in successfully", email);
+          loginThrottle.recordSuccess(email);
           authUser.setLastLoginToNow();
           userManager.save();
-          session.put(Constants.SESSION_USER, authUser);
+          logIn(authUser);
 
           int sessionTimeout = cfg.getSessionTimeout();
           LOG.debug("Setting session timeout to {} seconds", sessionTimeout);
@@ -138,13 +151,15 @@ public class LoginAction extends POSTAction {
           setRedirectUrl();
           return SUCCESS;
         }
-      } else {
-        LOG.warn("CSRF login token wrong! A potential malicious attack.");
       }
     }
     return INPUT;
   }
 
+  /**
+   * POST only, so another site can't log the user out with a link or an image.
+   */
+  @RequirePost
   public String logout() {
     redirectUrl = getBase() + "/";
     session.clear();
@@ -184,6 +199,30 @@ public class LoginAction extends POSTAction {
   @StrutsParameter
   public void setAdminEmail(String adminEmail) {
     this.adminEmail = adminEmail;
+  }
+
+  /**
+   * @return the CSRF token of the session for the login form, created when the form is first shown. Login replaces
+   * it with a new one (see {@link BaseAction#logIn(User)}).
+   */
+  public String getLoginToken() {
+    return CsrfInterceptor.getOrCreateToken(session);
+  }
+
+  /**
+   * @return the menu key of the section the user goes to after login, for "Log in to continue to …", when they were
+   * sent to the login page from a manager or admin page; null otherwise
+   */
+  public String getContinueToKey() {
+    String referer = session == null ? null : (String) session.get(Constants.SESSION_REFERER);
+    if (referer == null) {
+      return null;
+    } else if (referer.startsWith("/manage/")) {
+      return "menu.manage";
+    } else if (referer.startsWith("/admin/")) {
+      return "menu.admin";
+    }
+    return null;
   }
 
   @StrutsParameter

@@ -15,7 +15,6 @@ package org.gbif.ipt.task;
 
 import org.gbif.datapackage.DataPackage;
 import org.gbif.datapackage.DataPackageConstants;
-import org.gbif.datapackage.DataPackageForeignKey;
 import org.gbif.datapackage.DataPackageResource;
 import org.gbif.dp.analysis.api.AnalysisExecution;
 import org.gbif.dp.analysis.api.DatapackageAnalysisResult;
@@ -30,14 +29,17 @@ import org.gbif.ipt.model.DataPackageTableSchemaName;
 import org.gbif.ipt.model.DataPackageTableSchemaRequirement;
 import org.gbif.ipt.model.RecordFilter;
 import org.gbif.ipt.model.Resource;
-import org.gbif.ipt.service.manage.MetadataReader;
+import org.gbif.ipt.service.admin.DataPackageSchemaManager;
 import org.gbif.ipt.service.manage.SourceManager;
+import org.gbif.ipt.utils.DocBookLanguages;
 import org.gbif.ipt.utils.EmlUtils;
 import org.gbif.ipt.utils.LicenseConverterUtils;
+import org.gbif.ipt.utils.MetadataUtils;
 import org.gbif.metadata.eml.ipt.model.Agent;
 import org.gbif.metadata.eml.ipt.model.Eml;
 import org.gbif.utils.file.ClosableReportingIterator;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -48,13 +50,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.text.SimpleDateFormat;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -67,71 +67,81 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.Strings;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.apache.logging.log4j.Level;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.google.code.externalsorting.ExternalSort;
 
 import static org.gbif.ipt.config.Constants.DATA_PACKAGE_EXTENSION;
 import static org.gbif.ipt.config.Constants.DATA_PACKAGE_NAME;
 
-public class GenerateDarwinCoreDataPackage extends ReportingTask implements Callable<Map<String, Integer>> {
+public class GenerateDarwinCoreDataPackage extends ReportingTask implements Callable<Map<String, Long>> {
 
   private enum STATE {
     WAITING, STARTED, DATARESOURCES, METADATA, BUNDLING, COMPLETED, ARCHIVING, VALIDATING, CANCELLED, FAILED
   }
 
-  private static final Pattern ESCAPE_CHARS = Pattern.compile("[\t\n\r]");
+
+  // DwC-DP table schema keys on identifiers that may point outside the dataset
+  private static final String WEAK_PRIMARY_KEY = "weakPrimaryKey";
+  private static final String WEAK_FOREIGN_KEYS = "weakForeignKeys";
 
   private static final ObjectMapper MAPPER = JsonMapper.builder()
       .addModule(new JavaTimeModule())
       .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
-      .build();;
+      .build();
 
   private final Resource resource;
   private final SourceManager sourceManager;
-  private MetadataReader metadataReader;
+  private final DataPackageSchemaManager schemaManager;
   private final AppConfig cfg;
   private STATE state = STATE.WAITING;
+  // step generation failed or was cancelled at
+  private STATE failedStep;
   private Exception exception;
   private File dataPackageFolder;
   private DataPackage dataPackage;
-  private int currRecords = 0;
-  private int currRecordsSkipped = 0;
+  private long currRecords = 0;
+  private long currRecordsSkipped = 0;
   private String currTableSchema;
   // record counts by extension <rowType, count>
-  private Map<String, Integer> recordsByTableSchema = new HashMap<>();
+  private Map<String, Long> recordsByTableSchema = new HashMap<>();
 
   public GenerateDarwinCoreDataPackage(
       Resource resource,
       ReportHandler handler,
       DataDir dataDir,
       SourceManager sourceManager,
-      AppConfig cfg,
-      MetadataReader metadataReader) {
+      DataPackageSchemaManager schemaManager,
+      AppConfig cfg) {
     super(1000, resource.getShortname(), handler, dataDir);
     this.resource = resource;
     this.sourceManager = sourceManager;
+    this.schemaManager = schemaManager;
     this.cfg = cfg;
-    this.metadataReader = metadataReader;
   }
 
   @Override
-  public Map<String, Integer> call() throws Exception {
+  public Map<String, Long> call() throws Exception {
     try {
       checkForInterruption();
       setState(STATE.STARTED);
-      Thread.sleep(2000);
 
       // initial reporting
       addMessage(Level.INFO, "Data Package generation started for version #" + resource.getDataPackageMetadataVersion());
+
+      // the validation report of a previous publication must not pass for this one's
+      FileUtils.deleteQuietly(dataDir.resourceDataPackageValidationReportFile(resource.getShortname()));
 
       // create a temp dir to copy all files to
       dataPackageFolder = dataDir.tmpDir();
@@ -158,6 +168,7 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
 
       return recordsByTableSchema;
     } catch (GeneratorException e) {
+      addFailureMessage(e);
       // set the last error report!
       setState(e);
 
@@ -177,6 +188,7 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
       writeFailureToPublicationLog(e);
       throw e;
     } catch (Exception e) {
+      addFailureMessage(e);
       setState(e);
       writeFailureToPublicationLog(e);
       throw new GeneratorException(e);
@@ -188,6 +200,43 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
       // ensure publication log writer is closed
       closePublicationLogWriter();
     }
+  }
+
+  /**
+   * Adds the root cause of a failure to the messages, so it shows on the publication page and in the publication log,
+   * also outside debug mode.
+   */
+  private void addFailureMessage(Exception e) {
+    addMessage(Level.ERROR, "Data Package generation failed: " + rootCauseMessage(e));
+  }
+
+  static String rootCauseMessage(Throwable e) {
+    Throwable rootCause = ExceptionUtils.getRootCause(e);
+    if (rootCause == null) {
+      rootCause = e;
+    }
+    return StringUtils.defaultIfBlank(rootCause.getMessage(), rootCause.getClass().getSimpleName());
+  }
+
+  /**
+   * Sets the folder data resources are written to. Normally created in {@link #call()}, exposed for tests only.
+   */
+  void setDataPackageFolder(File dataPackageFolder) {
+    this.dataPackageFolder = dataPackageFolder;
+  }
+
+  /**
+   * Data package being generated, exposed for tests only.
+   */
+  DataPackage getDataPackage() {
+    return dataPackage;
+  }
+
+  /**
+   * Sets the data package being generated, exposed for tests only.
+   */
+  void setDataPackage(DataPackage dataPackage) {
+    this.dataPackage = dataPackage;
   }
 
   @Override
@@ -216,16 +265,21 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
     };
   }
 
-  private void validateArchive() throws Exception {
+  @Override
+  protected String currentStep() {
+    return failedStep != null ? failedStep.name() : state.name();
+  }
+
+  void validateArchive() throws Exception {
     checkForInterruption();
     setState(STATE.VALIDATING);
-    Thread.sleep(2000);
 
     AnalysisExecution<DatapackageAnalysisResult> validationResult;
     try {
       validationResult = dataPackage.validate(dataPackageFolder);
-    } catch (IOException e) {
-      throw new GeneratorException("Problem occurred while validating data package", e, STATE.VALIDATING.name());
+    } catch (IOException | RuntimeException e) {
+      // the analyser crashed: no validation report
+      throw new GeneratorException("Data package validation could not be run: " + rootCauseMessage(e), e);
     }
 
     // persist the report to the permanent resource dir - dataPackageFolder is a temp
@@ -236,12 +290,12 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
         !r.foreignKeyViolations().isEmpty()
             || r.primaryKeyViolation() != null
             || !r.dataTypeViolations().isEmpty())
-        || !validationResult.result().emlValidation().valid()
-        || !validationResult.result().descriptorValidation().valid();
+        || !validationResult.result().emlValidation().isValid()
+        || !validationResult.result().descriptorValidation().isValid();
 
     if (hasViolations) {
       addMessage(Level.ERROR, "Data package failed validation, see validation report for details");
-      throw new GeneratorException("Data package validation failed for resource " + resource.getShortname(), STATE.VALIDATING.name());
+      throw new GeneratorException("Data package validation failed for resource " + resource.getShortname());
     }
 
     addMessage(Level.INFO, "Data package validated successfully");
@@ -257,7 +311,6 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
   private File bundleArchive() throws Exception {
     checkForInterruption();
     setState(STATE.BUNDLING);
-    Thread.sleep(2000);
     File zip = dataDir.tmpFile(DATA_PACKAGE_NAME, DATA_PACKAGE_EXTENSION);
     try {
       dataPackage.write(zip, dataPackageFolder, this::writeEMLMetadata);
@@ -284,7 +337,6 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
   private void archive(File zip) throws Exception {
     checkForInterruption();
     setState(STATE.ARCHIVING);
-    Thread.sleep(2000);
     BigDecimal version = resource.getDataPackageMetadataVersion();
     try {
       File versionedFile = dataDir.resourceDataPackageFile(resource.getShortname(), version);
@@ -314,19 +366,6 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
   }
 
   /**
-   * Apart from a standard frictionless metadata, ColDP archive must contain a specific metadata.yaml file.
-   */
-  private void writeCustomColDPMetadata(Path outputDir) {
-    Path target = outputDir.getFileSystem().getPath("metadata.yaml");
-    try (Writer writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8, StandardOpenOption.CREATE)) {
-      metadataReader.writeValue(writer, resource.getDataPackageMetadata());
-    } catch (IOException e) {
-      log.error("Failed to write metadata.yaml", e);
-      addMessage(Level.ERROR, "Failed to write metadata.yaml");
-    }
-  }
-
-  /**
    * Apart from a standard frictionless metadata, DwCA v2 occurrence must contain a EML file.
    */
   private void writeEMLMetadata(Path outputDir) {
@@ -341,14 +380,13 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
     }
   }
 
-
   /**
-   * Checks if the executing thread has been interrupted, i.e. generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. generation was cancelled.
    *
    * @throws InterruptedException if the thread was found to be interrupted
    */
   private void checkForInterruption() throws InterruptedException {
-    if (Thread.interrupted()) {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting data package generator. Last status: " + report.getState();
       log.info(msg);
@@ -357,13 +395,13 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
   }
 
   /**
-   * Checks if the executing thread has been interrupted, i.e. package generation was cancelled.
+   * Checks if the executing thread has been interrupted or the task cancelled, i.e. package generation was cancelled.
    *
    * @param line number of lines currently processed at the time of the check
    * @throws InterruptedException if the thread was found to be interrupted
    */
-  private void checkForInterruption(int line) throws InterruptedException {
-    if (Thread.interrupted()) {
+  private void checkForInterruption(long line) throws InterruptedException {
+    if (Thread.interrupted() || isCancelled()) {
       StatusReport report = report();
       String msg = "Interrupting package generator at line " + line + ". Last status: " + report.getState();
       log.info(msg);
@@ -387,7 +425,11 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
    * @param e exception
    */
   private void setState(Exception e) {
-    exception = e;
+    // keep the first failure and the step that was running then, the most specific; later calls are for its wrappers
+    if (exception == null) {
+      failedStep = state;
+      exception = e;
+    }
     state = (exception instanceof InterruptedException) ? STATE.CANCELLED : STATE.FAILED;
     report();
   }
@@ -401,9 +443,8 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
   private void createDataResources() throws GeneratorException, InterruptedException {
     checkForInterruption();
     setState(STATE.DATARESOURCES);
-    Thread.sleep(2000);
-    if (resource.getDataPackageIdentifier() == null && CollectionUtils.isEmpty(resource.getDataPackageMappings())) {
-      throw new GeneratorException("Data package identifier or mappings are not set");
+    if (CollectionUtils.isEmpty(resource.getDataPackageMappings())) {
+      throw new GeneratorException("Data package mappings are not set");
     }
 
     List<DataPackageMapping> allMappings = resource.getDataPackageMappings();
@@ -412,10 +453,11 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
         .map(DataPackageTableSchemaName::getName)
         .collect(Collectors.toSet());
     DataPackageSchema dataPackageSchema = resource.getDataPackageMappings().get(0).getDataPackageSchema();
-    String currentSchemaName = dataPackageSchema.getName();
 
     // before starting to add a table schema, check all required schemas mapped
     checkRequiredTableSchemasMapped(mappedTableSchemas, dataPackageSchema);
+
+    checkMappingsResolved(allMappings, dataPackageSchema);
 
     for (DataPackageTableSchema tableSchema : dataPackageSchema.getTableSchemas()) {
       // skip unmapped (optional) schemas
@@ -425,7 +467,7 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
 
       report();
       try {
-        addDataResource(currentSchemaName, tableSchema, allMappings, true);
+        addDataResource(tableSchema, allMappings, true);
       } catch (IOException | IllegalArgumentException e) {
         throw new GeneratorException("Problem occurred while writing Data Resource", e);
       }
@@ -434,6 +476,35 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
     // final reporting
     addMessage(Level.INFO, "All Data Resources completed");
     report();
+  }
+
+  /**
+   * Fails if a mapping refers to a table not in the installed schema (anymore), its data would be left out. Mapped
+   * fields not in the installed schema are left out with a warning: they may be kept on purpose until reviewed.
+   *
+   * @param allMappings mappings of the resource
+   * @param dataPackageSchema installed schema
+   */
+  void checkMappingsResolved(List<DataPackageMapping> allMappings, DataPackageSchema dataPackageSchema)
+      throws GeneratorException {
+    List<String> missingTables = allMappings.stream()
+        .filter(DataPackageMapping::isTableSchemaMissing)
+        .map(DataPackageMapping::getLabel)
+        .toList();
+    if (!missingTables.isEmpty()) {
+      String msg = "Mappings refer to tables not in " + dataPackageSchema.getName() + " v" + dataPackageSchema.getVersion()
+          + ", delete or remap them: " + String.join(", ", missingTables);
+      addMessage(Level.ERROR, msg);
+      throw new GeneratorException(msg);
+    }
+
+    for (DataPackageMapping mapping : allMappings) {
+      List<String> unresolvedFields = mapping.getUnresolvedFieldNames();
+      if (!unresolvedFields.isEmpty()) {
+        addMessage(Level.WARN, "Mapping " + mapping.getLabel() + ": fields not in " + dataPackageSchema.getName() + " v"
+            + dataPackageSchema.getVersion() + " are not published: " + String.join(", ", unresolvedFields));
+      }
+    }
   }
 
   /**
@@ -463,8 +534,8 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
    * @throws IOException if problems occurred while persisting new data resources
    * @throws GeneratorException if any problem was encountered writing data resources
    */
-  public void addDataResource(String schemaName, DataPackageTableSchema tableSchema,
-                              List<DataPackageMapping> allMappings, boolean filterMapped) throws IOException,
+  public void addDataResource(DataPackageTableSchema tableSchema, List<DataPackageMapping> allMappings,
+                              boolean filterMapped) throws IOException,
       IllegalArgumentException, InterruptedException, GeneratorException {
     checkForInterruption();
     if (tableSchema == null || CollectionUtils.isEmpty(allMappings)) {
@@ -478,17 +549,15 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
 
     List<DataPackageField> fields = tableSchema.getFields();
     Set<String> mappedFieldNames = new HashSet<>();
-    // file header
-    String header;
-    // total column count (number of fields in the tableSchema)
-    int totalColumns;
+    // output columns (field names in table schema order), shared by all mappings of this table schema
+    List<String> columns;
 
     if (filterMapped) {
       for (DataPackageMapping dataPackageMapping : allMappings) {
         if (dataPackageMapping.getDataPackageTableSchemaName().getName().equals(tableSchema.getName())) {
           // filter those that are mapped or have a default value
           dataPackageMapping.getFields().stream()
-              .filter(dpfm -> dpfm.getIndex() != null || StringUtils.isNotEmpty(dpfm.getDefaultValue()))
+              .filter(DataPackageFieldMapping::isMapped)
               .forEach(dpfm -> {
                 if (dpfm.getField() != null && dpfm.getField().getName() != null) {
                   mappedFieldNames.add(dpfm.getField().getName());
@@ -499,19 +568,20 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
         }
       }
 
-      header = fields.stream()
+      columns = fields.stream()
           .map(DataPackageField::getName)
           .filter(mappedFieldNames::contains)
-          .collect(Collectors.joining(",", "", "\n"));
-
-      totalColumns = mappedFieldNames.size();
+          .collect(Collectors.toList());
     } else {
-      header = fields.stream()
+      columns = fields.stream()
           .map(DataPackageField::getName)
-          .collect(Collectors.joining(",", "", "\n"));
-
-      totalColumns = fields.size();
+          .collect(Collectors.toList());
     }
+
+    // file header
+    String header = String.join(",", columns) + "\n";
+    // total column count
+    int totalColumns = columns.size();
 
     String fn = tableSchema.getName() + ".csv";
     File dataFile = new File(dataPackageFolder, fn);
@@ -529,13 +599,7 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
             headerWritten = true;
           }
 
-          // Build a lookup map of field name -> index for quick ordering
-          Map<String, Integer> allTableFieldsInOrder = new HashMap<>();
-          for (int i = 0; i < fields.size(); i++) {
-            allTableFieldsInOrder.put(fields.get(i).getName(), i);
-          }
-
-          dumpData(writer, allTableFieldsInOrder, dataPackageMapping, dataPackageMapping.getFields(), totalColumns, filterMapped);
+          dumpData(writer, columns, dataPackageMapping, allMappings);
 
           // store record number by extension rowType
           recordsByTableSchema.put(tableSchema.getName(), currRecords);
@@ -557,14 +621,21 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
       packageResource.setSchemaUrl(tableSchema.getUrl().toString());
     }
 
+    // the installed table schema, the one the mappings were made against
+    File schemaFile = schemaManager.getTableSchemaFile(allMappings.get(0).getDataPackageSchema(), tableSchema.getName());
+    if (!schemaFile.exists()) {
+      addMessage(Level.ERROR, "Table schema " + tableSchema.getName() + " is not installed");
+      throw new GeneratorException("Table schema " + tableSchema.getName()
+          + " is not installed, reinstall the data package schema: " + schemaFile);
+    }
+
     try {
       org.gbif.datapackage.DataPackageTableSchema schema
-          = org.gbif.datapackage.DataPackageTableSchema.fromUrl(tableSchema.getUrl());
+          = org.gbif.datapackage.DataPackageTableSchema.fromFile(schemaFile);
 
       // for example, for DwC DP add only mapped fields, not all the schema
       if (filterMapped) {
-        schema.getFields().removeIf(f -> isUnusedField(f, mappedFieldNames));
-        schema.getForeignKeys().removeIf(f -> isUnusedForeignKey(f, mappedFieldNames));
+        removeUnmappedFields(schema, mappedFieldNames);
         packageResource.setInlineSchema(true);
       }
 
@@ -597,48 +668,64 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
    * Write data resource for mappings.
    *
    * @param writer file writer for single data resource
-   * @param allTableFieldsInOrder all fields of the table schema in order
+   * @param columns output columns (field names) of the data resource, in order
    * @param schemaMapping schema mapping
-   * @param tableSchemaFieldMappings field mappings
-   * @param dataFileRowSize number of columns in data resource
-   * @param filterMapped leave only those fields that are mapped
+   * @param allMappings all mappings of the resource, for keys linked to another table's mapping
    * @throws GeneratorException if there was an error writing data resource for mapping.
    * @throws InterruptedException if the thread was interrupted
    */
-  private void dumpData(Writer writer, Map<String, Integer> allTableFieldsInOrder, DataPackageMapping schemaMapping,
-                        List<DataPackageFieldMapping> tableSchemaFieldMappings, int dataFileRowSize, boolean filterMapped)
+  private void dumpData(Writer writer, List<String> columns, DataPackageMapping schemaMapping,
+                        List<DataPackageMapping> allMappings)
       throws GeneratorException, InterruptedException {
     RecordFilter filter = schemaMapping.getFilter();
-    int fieldsMapped = schemaMapping.getFieldsMapped();
-    DataPackageTableSchemaName resourceName = schemaMapping.getDataPackageTableSchemaName();
-    int recordsWithError = 0;
-    int linesWithWrongColumnNumber = 0;
-    int recordsFiltered = 0;
-    int emptyLines = 0;
+    long recordsWithError = 0;
+    long linesWithWrongColumnNumber = 0;
+    long recordsFiltered = 0;
+    long unkeyed = 0;
+    long emptyLines = 0;
     ClosableReportingIterator<String[]> iter = null;
-    int line = 0;
-    List<DataPackageFieldMapping> mappedTableSchemaFieldMappings = tableSchemaFieldMappings
-        .stream()
-        .filter(dpfm -> dpfm.getIndex() != null || StringUtils.isNotEmpty(dpfm.getDefaultValue()))
-        .sorted(Comparator.comparingInt(m -> {
-          String fieldName = m.getField().getName();
-          return allTableFieldsInOrder.getOrDefault(fieldName, Integer.MAX_VALUE);
-        })).collect(Collectors.toList());
-    List<DataPackageFieldMapping> usedMappings;
-    Optional<Integer> maxColumnIndexOpt;
+    long line = 0;
 
-    if (filterMapped) {
-      usedMappings = mappedTableSchemaFieldMappings;
-    } else {
-      usedMappings = tableSchemaFieldMappings;
+    // field mappings of this mapping that are mapped or have a default value by field name
+    Map<String, DataPackageFieldMapping> mappingsByFieldName = new HashMap<>();
+    for (DataPackageFieldMapping dpfm : schemaMapping.getFields()) {
+      if (dpfm.getField() != null && dpfm.isMapped()) {
+        mappingsByFieldName.put(dpfm.getField().getName(), dpfm);
+      }
     }
 
-    maxColumnIndexOpt = usedMappings.stream()
-        .map(DataPackageFieldMapping::getIndex)
+    // one entry per output column, null where this mapping doesn't provide the column,
+    // so rows of all mappings of the same table schema line up with the header
+    List<DataPackageFieldMapping> usedMappings = columns.stream()
+        .map(mappingsByFieldName::get)
+        .collect(Collectors.toList());
+
+    Optional<Integer> maxColumnIndexOpt = Stream.concat(
+            usedMappings.stream().filter(Objects::nonNull).map(DataPackageFieldMapping::getIndex),
+            schemaMapping.getSplitColumns() == null ? Stream.empty() : schemaMapping.getSplitColumns().stream())
         .filter(Objects::nonNull)
         .max(Comparator.naturalOrder());
 
+    // the rows of this mapping's table made from each source row: one, or one per list item, with generated values
+    DataPackageRowBuilder rowBuilder = new DataPackageRowBuilder(schemaMapping, columns, allMappings,
+        sourceManager.columns(schemaMapping.getSource()));
+    if (!rowBuilder.getProblems().isEmpty()) {
+      for (DataPackageRowBuilder.Problem problem : rowBuilder.getProblems()) {
+        addMessage(Level.ERROR, "Mapping " + schemaMapping.getLabel() + ": " + problem);
+      }
+      throw new GeneratorException("Mapping " + schemaMapping.getLabel() + " can't make its rows: "
+          + rowBuilder.getProblems().get(0));
+    }
+    // rows merging by a key (or identical rows) go to a file first, sorted by key afterwards
+    boolean merging = rowBuilder.isMerging();
+    File mergeFile = null;
+    Writer mergeWriter = null;
+
     try {
+      if (merging) {
+        mergeFile = Files.createTempFile("dp-merge", ".txt").toFile();
+        mergeWriter = org.gbif.utils.file.FileUtils.startNewUtf8File(mergeFile);
+      }
       // get the source iterator
       iter = sourceManager.rowIterator(schemaMapping.getSource());
 
@@ -707,18 +794,37 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
             applyTranslations(usedMappings, in, translated);
           }
 
-          // concatenate values
-          String newRow = commaRow(translated);
+          for (String[] built : rowBuilder.build(in)) {
+            String mergeKey = merging ? rowBuilder.mergeKey(built) : null;
+            if (mergeKey != null) {
+              mergeWriter.write(MergeLines.write(mergeKey, line, built));
+              continue;
+            }
+            // merging, but the key is empty: the row stays as it is
+            if (merging) {
+              unkeyed++;
+            }
+            // concatenate values
+            String newRow = commaRow(built);
 
-          // write a new row (skip if null)
-          if (newRow != null) {
-            writer.write(newRow);
-            currRecords++;
+            // write a new row (skip if null)
+            if (newRow != null) {
+              writer.write(newRow);
+              currRecords++;
+            }
           }
         }
       }
+      if (merging) {
+        mergeWriter.close();
+        mergeWriter = null;
+        writeMerged(writer, columns, schemaMapping, mergeFile);
+      }
     } catch (InterruptedException e) {
       // set the last error report!
+      setState(e);
+      throw e;
+    } catch (GeneratorException e) {
       setState(e);
       throw e;
     } catch (Exception e) {
@@ -729,6 +835,16 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
       throw new GeneratorException("Error writing Data Resource for mapping " + currTableSchema
           + " in source " + schemaMapping.getSource().getName() + ", line " + line, e);
     } finally {
+      if (mergeWriter != null) {
+        try {
+          mergeWriter.close();
+        } catch (IOException e) {
+          log.error("Error while closing the merge file", e);
+        }
+      }
+      if (mergeFile != null) {
+        FileUtils.deleteQuietly(mergeFile);
+      }
       if (iter != null) {
         // Exception on advancing cursor encountered?
         if (!iter.hasRowError() && iter.getErrorMessage() != null) {
@@ -773,6 +889,145 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
     } else {
       writePublicationLogMessage("All lines match the filter criteria" + mp);
     }
+
+    // rows of a merging mapping without a key
+    if (unkeyed > 0) {
+      addMessage(Level.WARN, unkeyed + " row(s) with an empty " + schemaMapping.getEffectiveMergeKey()
+          + " not merged" + mp);
+    }
+  }
+
+  /**
+   * Writes the rows of a merging mapping: sorted by key, one row per key. Rows with the same key are one row, its empty
+   * values filled from the others; rows with the same key but different values stop publishing, the IPT doesn't pick a
+   * value. A row is written once its key's last row is read.
+   */
+  private void writeMerged(Writer writer, List<String> columns, DataPackageMapping schemaMapping, File mergeFile)
+      throws IOException, GeneratorException, InterruptedException {
+    File sorted = Files.createTempFile("dp-merge-sorted", ".txt").toFile();
+    long merged = 0;
+    long conflicting = 0;
+    try {
+      List<File> batches = ExternalSort.sortInBatch(mergeFile, ExternalSort.defaultcomparator,
+          ExternalSort.DEFAULTMAXTEMPFILES, StandardCharsets.UTF_8, null, false);
+      ExternalSort.mergeSortedFiles(batches, sorted, ExternalSort.defaultcomparator, StandardCharsets.UTF_8);
+      try (BufferedReader reader = Files.newBufferedReader(sorted.toPath(), StandardCharsets.UTF_8)) {
+        MergeLines first = null;
+        String[] current = null;
+        boolean firstConflicting = false;
+        long n = 0;
+        for (String l = reader.readLine(); l != null; l = reader.readLine()) {
+          if (++n % 1000 == 0) {
+            checkForInterruption(n);
+          }
+          MergeLines row = MergeLines.read(l);
+          if (first != null && first.key().equals(row.key())) {
+            merged++;
+            List<DataPackageRowBuilder.Conflict> conflicts = DataPackageRowBuilder.compare(columns, row.key(),
+                current, first.line(), row.values(), row.line());
+            DataPackageRowBuilder.fill(current, row.values());
+            if (!conflicts.isEmpty()) {
+              if (!firstConflicting) {
+                conflicting++;
+                firstConflicting = true;
+                if (conflicting <= 20) {
+                  DataPackageRowBuilder.Conflict c = conflicts.get(0);
+                  addMessage(Level.ERROR, schemaMapping.getLabel() + ": " + schemaMapping.getEffectiveMergeKey() + " "
+                      + c.key() + " has different values for " + c.field() + ": \"" + StringUtils.defaultString(c.first())
+                      + "\" (line " + c.firstLine() + ") and \"" + StringUtils.defaultString(c.other()) + "\" (line "
+                      + c.otherLine() + ")");
+                }
+              }
+            }
+            continue;
+          }
+          writeMergedRow(writer, current);
+          first = row;
+          current = row.values().clone();
+          firstConflicting = false;
+        }
+        writeMergedRow(writer, current);
+      }
+    } finally {
+      Files.deleteIfExists(sorted.toPath());
+    }
+    if (merged > 0) {
+      addMessage(Level.INFO, merged + " repeated row(s) merged "
+          + (schemaMapping.isWholeRowMerge() ? "as identical rows" : "by " + schemaMapping.getEffectiveMergeKey())
+          + " for mapping " + schemaMapping.getLabel());
+    }
+    if (conflicting > 0) {
+      throw new GeneratorException(conflicting + " " + schemaMapping.getEffectiveMergeKey() + " value(s) of mapping "
+          + schemaMapping.getLabel() + " have rows with different values. Make the source agree, or map the fields "
+          + "that differ elsewhere.");
+    }
+  }
+
+  private void writeMergedRow(Writer writer, String[] values) throws IOException {
+    if (values == null) {
+      return;
+    }
+    String newRow = commaRow(values);
+    if (newRow != null) {
+      writer.write(newRow);
+      currRecords++;
+    }
+  }
+
+  /**
+   * A row of a merging mapping in the merge file: key, source line and values on one line, so the file sorts by key and,
+   * within a key, by line.
+   */
+  record MergeLines(String key, long line, String[] values) {
+    private static final char SEP = '\u001F';
+    private static final String NULL = "\\0";
+
+    static String write(String key, long line, String[] values) {
+      StringBuilder sb = new StringBuilder(escape(key)).append('\t').append(String.format(Locale.ROOT, "%015d", line));
+      for (String v : values) {
+        sb.append(SEP).append(v == null ? NULL : escape(v));
+      }
+      return sb.append('\n').toString();
+    }
+
+    static MergeLines read(String l) {
+      int tab = l.indexOf('\t');
+      String key = unescape(l.substring(0, tab));
+      String[] parts = l.substring(tab + 1).split(String.valueOf(SEP), -1);
+      String[] values = new String[parts.length - 1];
+      for (int i = 1; i < parts.length; i++) {
+        values[i - 1] = NULL.equals(parts[i]) ? null : unescape(parts[i]);
+      }
+      return new MergeLines(key, Long.parseLong(parts[0]), values);
+    }
+
+    private static String escape(String v) {
+      if (v == null) {
+        return "";
+      }
+      return v.replace("\\", "\\\\").replace("\t", "\\t").replace("\n", "\\n").replace("\r", "\\r")
+          .replace(String.valueOf(SEP), "\\u");
+    }
+
+    private static String unescape(String v) {
+      StringBuilder sb = new StringBuilder(v.length());
+      for (int i = 0; i < v.length(); i++) {
+        char c = v.charAt(i);
+        if (c == '\\' && i + 1 < v.length()) {
+          char n = v.charAt(++i);
+          switch (n) {
+            case 't' -> sb.append('\t');
+            case 'n' -> sb.append('\n');
+            case 'r' -> sb.append('\r');
+            case 'u' -> sb.append(SEP);
+            default -> sb.append(n);
+          }
+        } else {
+          sb.append(c);
+        }
+      }
+      return sb.toString();
+    }
   }
 
   /**
@@ -786,23 +1041,22 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
    * @param in values array, of all columns in row
    * @param translated translated values
    */
-  private void applyTranslations(List<DataPackageFieldMapping> inCols,
-                                 String[] in, String[] translated) {
+  static void applyTranslations(List<DataPackageFieldMapping> inCols, String[] in, String[] translated) {
     for (int i = 0; i < inCols.size(); i++) {
       DataPackageFieldMapping mapping = inCols.get(i);
       String val = null;
       if (mapping != null) {
         if (mapping.getIndex() != null) {
           val = in[mapping.getIndex()];
-          // translate value?
-          if (mapping.getTranslation() != null && mapping.getTranslation().containsKey(val)) {
+          // translate value? (translations are TreeMaps, which reject null keys: a missing cell)
+          if (val != null && mapping.getTranslation() != null && mapping.getTranslation().containsKey(val)) {
             val = mapping.getTranslation().get(val);
             // update value in original record
             in[mapping.getIndex()] = val;
           }
         }
-        // use default value for null values
-        if (val == null) {
+        // the constant value where the column is empty or missing
+        if (StringUtils.isBlank(val) && mapping.getDefaultValue() != null) {
           val = mapping.getDefaultValue();
         }
       }
@@ -829,7 +1083,7 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
     for (int i = 0; i < columns.length; i++) {
       if (columns[i] != null) {
         empty = false;
-        columns[i] = StringUtils.trimToNull(ESCAPE_CHARS.matcher(columns[i]).replaceAll(""));
+        columns[i] = DataPackageRowBuilder.clean(columns[i]);
 
         boolean containsDoubleQuotes = StringUtils.contains(columns[i], '"');
         boolean containsComma = StringUtils.contains(columns[i], ',');
@@ -916,7 +1170,6 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
   private void addMetadata() throws GeneratorException, InterruptedException {
     checkForInterruption();
     setState(STATE.METADATA);
-    Thread.sleep(2000);
     try {
       addDataPackageMetadata();
       addEml();
@@ -928,21 +1181,29 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
     addMessage(Level.INFO, "Metadata added");
   }
 
-  private void addDataPackageMetadata() throws Exception {
+  /**
+   * Loads the data package metadata and adds the properties computed from the resource, its EML and installed schema.
+   */
+  void addDataPackageMetadata() throws Exception {
     File metadataFile = dataDir.resourceDatapackageMetadataFile(resource.getShortname(), resource.getCoreType());
     dataPackage = DataPackage.load(metadataFile);
-    setDataPackageProperty("created", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").format(new Date()));
+    setDataPackageProperty("created", MetadataUtils.formatDataPackageCreated(Instant.now()));
 
     File emlFile = dataDir.resourceEmlFile(resource.getShortname());
     Eml eml = EmlUtils.loadWithLocale(emlFile, Locale.US);
 
-    // TODO: use a stub here to test the analyser
-//    setDataPackageProperty("profile", resource.getDataPackageIdentifier() + "/" + resource.getDataPackageVersion() + "/dwc-dp-profile.json");
-    setDataPackageProperty("profile", "https://dwc-prerelease.rs.tdwg.org/dwc-dp/1.0_DEV/dwc-dp-profile.json");
+    // the profile of the installed schema, the analyser validates against its version
+    DataPackageSchema dataPackageSchema = schemaManager.get(resource.getDataPackageIdentifier());
+    if (dataPackageSchema == null || StringUtils.isBlank(dataPackageSchema.getProfile())) {
+      throw new GeneratorException("Data package schema " + resource.getDataPackageIdentifier()
+          + " is not installed or has no profile, update or reinstall it");
+    }
+    setDataPackageProperty("profile", dataPackageSchema.getProfile());
     setDataPackageProperty("name", resource.getShortname());
     setContributorsDataPackageProperty(eml);
     setDataPackageStringProperty("title", eml.getTitle());
-    setDataPackageStringProperty("description", eml.getDescription());
+    setDataPackageStringProperty("description",
+        DocBookLanguages.defaultContent(eml.getDescription(), eml.getMetadataLanguage()));
     setLicenseDataPackageProperty(eml);
   }
 
@@ -952,40 +1213,84 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
   }
 
   private void setContributorsDataPackageProperty(Eml eml) {
+    List<Map<String, Object>> contributors = buildContributors(eml);
+    // the data package schema requires at least one contributor if the property is present
+    if (!contributors.isEmpty()) {
+      setDataPackageProperty("contributors", contributors);
+    }
+  }
+
+  /**
+   * Builds data package contributors from EML agents: creators become authors, contacts maintainers, metadata
+   * providers wranglers. Associated parties get a role derived from their EML role, see
+   * {@link #associatedPartyRole(String)}.
+   * </br>
+   * The roles round-trip with the registry's DwC-DP metadata parser (author → AUTHOR, maintainer → POINT_OF_CONTACT,
+   * wrangler → METADATA_AUTHOR, publisher → PUBLISHER).
+   */
+  List<Map<String, Object>> buildContributors(Eml eml) {
     List<Map<String, Object>> contributors = new ArrayList<>();
 
     eml.getCreators().forEach(a -> addContributor(contributors, a, "author"));
+    eml.getContacts().forEach(a -> addContributor(contributors, a, "maintainer"));
     eml.getMetadataProviders().forEach(a -> addContributor(contributors, a, "wrangler"));
-    eml.getAssociatedParties().forEach(a -> addContributor(contributors, a, "contributor"));
+    eml.getAssociatedParties().forEach(a -> addContributor(contributors, a, associatedPartyRole(a.getRole())));
 
-    setDataPackageProperty("contributors", List.copyOf(contributors));
+    return List.copyOf(contributors);
   }
 
-  private void addContributor(List<Map<String, Object>> contributors, Agent agent, String defaultRole) {
+  /**
+   * Maps an EML (GBIF agentRole vocabulary) role to a data package contributor role. Roles with an exact data package
+   * equivalent are mapped, any other role is kept verbatim (data package roles are free text), a missing role
+   * becomes "contributor".
+   */
+  static String associatedPartyRole(String emlRole) {
+    String role = StringUtils.trimToNull(emlRole);
+    if (role == null) {
+      return "contributor";
+    }
+
+    return switch (role.toLowerCase(Locale.ROOT)) {
+      case "author" -> "author";
+      case "publisher" -> "publisher";
+      case "pointofcontact" -> "maintainer";
+      case "metadataprovider" -> "wrangler";
+      default -> role;
+    };
+  }
+
+  private void addContributor(List<Map<String, Object>> contributors, Agent agent, String role) {
     if (agent == null || agent.isEmpty()) {
       return;
     }
 
-    Map<String, Object> contributor = new LinkedHashMap<>();
+    String organisation = StringUtils.trimToNull(agent.getOrganisation());
+    Optional<String> position = firstNonBlank(agent.getPosition());
 
-    String title = agent.getFullName();
+    // title is required by the data package schema: name, otherwise organisation, otherwise position
+    String title = Optional.ofNullable(agent.getFullName())
+        .or(() -> Optional.ofNullable(organisation))
+        .or(() -> position)
+        .orElse(null);
     if (title == null) {
-      title = agent.getOrganisation();
-    }
-    if (title != null) {
-      contributor.put("title", title);
+      log.warn("Contributor skipped, no name, organisation or position: {}", agent);
+      return;
     }
 
-    if (agent.getOrganisation() != null) {
-      contributor.put("organization", agent.getOrganisation());
+    Map<String, Object> contributor = new LinkedHashMap<>();
+    contributor.put("title", title);
+
+    if (organisation != null) {
+      contributor.put("organization", organisation);
     }
 
     firstNonBlank(agent.getEmail()).ifPresent(email -> contributor.put("email", email));
     firstNonBlank(agent.getHomepage()).ifPresent(path -> contributor.put("path", path));
 
-    contributor.put("role", "contributor");
+    contributor.put("role", role);
 
-    contributors.add(Map.copyOf(contributor));
+    // keep key order (title first) in the serialized descriptor
+    contributors.add(Collections.unmodifiableMap(contributor));
   }
 
   private Optional<String> firstNonBlank(List<String> values) {
@@ -1016,26 +1321,58 @@ public class GenerateDarwinCoreDataPackage extends ReportingTask implements Call
     }
   }
 
-  @SuppressWarnings("rawtypes")
-  private void setDataPackageCollectionProperty(String name, Collection property) {
-    if (property != null && !property.isEmpty()) {
-      dataPackage.setProperty(name, property);
+  /**
+   * Removes unmapped fields from the table schema, together with the keys on them, so the descriptor doesn't declare
+   * keys on columns that aren't in the data resource: primary key, foreign keys and DwC-DP's weak primary key and
+   * weak foreign keys (kept untyped in the schema's additional properties).
+   *
+   * @param schema table schema, modified in place
+   * @param mappedFieldNames names of mapped fields (or with a default value)
+   */
+  static void removeUnmappedFields(org.gbif.datapackage.DataPackageTableSchema schema, Set<String> mappedFieldNames) {
+    schema.getFields().removeIf(f -> !mappedFieldNames.contains(f.getName()));
+    schema.getForeignKeys().removeIf(fk -> isUnusedKey(fk.getFields(), mappedFieldNames));
+
+    // primary key fields are required in DwC-DP, so they should always be mapped
+    if (isUnusedKey(schema.getPrimaryKey(), mappedFieldNames)) {
+      schema.setPrimaryKey(new ArrayList<>());
+    }
+
+    Map<String, Object> properties = schema.getAdditionalProperties();
+    if (properties.containsKey(WEAK_PRIMARY_KEY)
+        && isUnusedKey(keyFields(properties.get(WEAK_PRIMARY_KEY)), mappedFieldNames)) {
+      properties.remove(WEAK_PRIMARY_KEY);
+    }
+
+    if (properties.get(WEAK_FOREIGN_KEYS) instanceof List<?> weakForeignKeys) {
+      List<?> usedWeakForeignKeys = weakForeignKeys.stream()
+          .filter(fk -> fk instanceof Map<?, ?> fkMap && !isUnusedKey(keyFields(fkMap.get("fields")), mappedFieldNames))
+          .collect(Collectors.toList());
+
+      if (usedWeakForeignKeys.isEmpty()) {
+        properties.remove(WEAK_FOREIGN_KEYS);
+      } else {
+        properties.put(WEAK_FOREIGN_KEYS, usedWeakForeignKeys);
+      }
     }
   }
 
-  private boolean isUnusedField(org.gbif.datapackage.DataPackageField field, Set<String> mappedFieldNames) {
-    return !mappedFieldNames.contains(field.getName());
+  /**
+   * A key is unused if it has no fields or any of its fields isn't mapped.
+   */
+  private static boolean isUnusedKey(List<String> keyFields, Set<String> mappedFieldNames) {
+    return keyFields == null || keyFields.isEmpty() || !mappedFieldNames.containsAll(keyFields);
   }
 
-  private boolean isUnusedForeignKey(DataPackageForeignKey fk, Set<String> mappedFieldNames) {
-    boolean result;
-
-    if (!fk.getFields().isEmpty()) {
-      result = !mappedFieldNames.contains(fk.getFields().get(0));
-    } else {
-      result = true;
+  /**
+   * Key fields from an untyped "fields" (or weak primary key) value: a field name or a list of field names.
+   */
+  private static List<String> keyFields(Object value) {
+    if (value instanceof String field) {
+      return List.of(field);
+    } else if (value instanceof List<?> fields) {
+      return fields.stream().map(String::valueOf).collect(Collectors.toList());
     }
-
-    return result;
+    return List.of();
   }
 }

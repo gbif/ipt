@@ -9,13 +9,10 @@
 <head>
 
     <!-- Bootstrap CSS -->
-    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap/bootstrap.min.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap/bootstrap-5.3.8.min.css" />
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap/bootstrap-borders.css" />
-    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/dataTables/jquery.dataTables-1.13.6.min.css" />
-    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/dataTables/responsive.dataTables-2.5.0.min.css" />
-
-    <!-- Bootstrap icons -->
-    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/bootstrap-icons/font/bootstrap-icons.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/dataTables/dataTables-3.1.5.min.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/dataTables/responsive.dataTables-4.1.1.min.css" />
 
     <!-- Google fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,18 +22,22 @@
     <!-- IPT CSS -->
     <style>
         :root {
-            --color-gbif-primary: ${primaryColor!"97, 168, 97"};
+            --color-gbif-primary: ${primaryColor!"61, 125, 37"};
             --color-gbif-danger: ${"227, 99, 112"};
+            /* done, OK, public: fixed GBIF green (#3d7d25), not set in Appearance, so a tick never takes a custom primary colour */
+            --color-gbif-success: ${"61, 125, 37"};
             --color-gbif-secondary: ${"78, 86, 95"};
             --color-gbif-warning: ${"255, 193, 8"};
-            --navbar-color: ${navbarColor!"120, 181, 120"};
-            --navbar-link-color: ${navbarLinkColor!"255, 255, 255"};
-            --navbar-gbif-logo-color: ${navbarGbifLogoColor!"255, 255, 255"};
-            --navbar-active-tab-color: ${navbarActiveTabColor!"255, 255, 255"};
-            --link-color: ${linkColor!"75, 162, 206"};
+            --navbar-color: ${navbarColor!"255, 255, 255"};
+            --navbar-stripe-color: ${navbarStripeColor!"240, 240, 240"};
+            --navbar-link-color: ${navbarLinkColor!"78, 86, 95"};
+            --navbar-gbif-logo-color: ${navbarGbifLogoColor!"76, 156, 46"};
+            --navbar-active-tab-color: ${navbarActiveTabColor!"76, 156, 46"};
+            --link-color: ${linkColor!"61, 125, 37"};
         }
     </style>
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/main.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/dialogs.css" />
 
     <!-- Custom CSS for customizations -->
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/custom.css" />
@@ -45,11 +46,15 @@
     <link rel="shortcut icon" href="${baseURL}/images/icons/favicon-16x16.png" type="image/x-icon" />
     <link href="${baseURL}/rss.do" title="Latest Resources" rel="alternate" type="application/rss+xml" />
 
-    <!-- for support of old browsers, like IE8. See http://modernizr.com/docs/#html5inie -->
-    <script src="${baseURL}/js/modernizr.js"></script>
     <script src="${baseURL}/js/jquery/jquery-3.7.1.min.js"></script>
-    <script src="${baseURL}/js/jquery/jquery-ui-1.14.2.min.js"></script>
+    [#-- CSRF token of the logged-in user, sent by csrf.js with forms and AJAX requests --]
+    [#if iptCsrfToken??]
+    <meta name="ipt-csrf-token" content="${iptCsrfToken}" />
+    [/#if]
+    <script src="${baseURL}/js/csrf.js"></script>
+    <script src="${baseURL}/js/dialog.js"></script>
     <script src="${baseURL}/js/global.js"></script>
+    <script src="${baseURL}/js/show-password.js"></script>
 
     <script>
         window.addEventListener("scroll", () => {
@@ -74,15 +79,6 @@
             gtag('js', new Date());
             gtag('config', '${cfg.analyticsKey}');
         </script>
-    [/#if]
-
-    [#-- If not logged, refresh page periodically to avoid CSRF token expiration --]
-    [#if !loggedIn]
-      <script>
-        setTimeout(function(){
-          window.location.reload();
-        }, ${cfg.getCsrfPageRefreshDelay()?c});
-      </script>
     [/#if]
 
     [#-- Metadata used by browsers (title in browser toolbar, bookmark when added to favorites), search engines (keywords) --]

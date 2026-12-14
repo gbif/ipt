@@ -29,6 +29,7 @@ import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.MetadataReader;
 import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.service.manage.ResourceCitationsManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.metadata.eml.ipt.IptEmlWriter;
 import org.gbif.metadata.eml.ipt.model.TaxonKeyword;
@@ -53,6 +54,7 @@ import org.apache.struts2.locale.DefaultLocaleProviderFactory;
 import org.apache.struts2.locale.LocaleProviderFactory;
 
 import freemarker.template.TemplateException;
+import jakarta.servlet.http.HttpServletRequest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -159,7 +161,7 @@ public class ResourceActionTest extends IptBaseTest {
     when(container.getInstance(LocaleProviderFactory.class)).thenReturn(localeProviderFactory);
 
     action = new ResourceAction(textProvider, mockCfg, mockRegistrationManager, mockResourceManager, mockVocabManager,
-        mockDataDir, mock(ExtensionManager.class), mock(MetadataReader.class));
+        mockDataDir, mock(ExtensionManager.class), mock(MetadataReader.class), mock(ResourceCitationsManager.class));
     action.setResource(resource);
     action.setContainer(container);
   }
@@ -224,6 +226,23 @@ public class ResourceActionTest extends IptBaseTest {
   }
 
   /**
+   * A logged-in user without rights on the resource is forbidden, not asked to log in (#3376).
+   */
+  @Test
+  public void testDetailForPublishedPrivateVersionOtherUser() {
+    User other = new User();
+    other.setEmail("other@example.org");
+    other.setRole(User.Role.User);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, other);
+    action.withSession(session);
+
+    assertEquals(BaseAction.FORBIDDEN, action.detail());
+    action.setVersion(RESOURCE_VERSION_ONE);
+    assertEquals(BaseAction.FORBIDDEN, action.detail());
+  }
+
+  /**
    * When manager is not logged in, ensure specific published PUBLIC versions are shown publicly.
    */
   @Test
@@ -241,6 +260,115 @@ public class ResourceActionTest extends IptBaseTest {
     // the published version 1.0 was private at time of publication
     action.setVersion(RESOURCE_VERSION_ONE);
     assertEquals(BaseAction.NOT_ALLOWED, action.detail());
+  }
+
+  /**
+   * A version the resource never published is not found, not a login prompt (#3375).
+   */
+  @Test
+  public void testDetailForUnknownVersion() {
+    action.setVersion(new BigDecimal("999"));
+    assertEquals(BaseAction.NOT_FOUND, action.detail());
+  }
+
+  /**
+   * For a manager too, an unknown version is not found, without the "not public" warning of private versions.
+   */
+  @Test
+  public void testDetailForUnknownVersionLoggedInManager() {
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, MANAGER);
+    action.withSession(session);
+
+    action.setVersion(new BigDecimal("999"));
+    assertEquals(BaseAction.NOT_FOUND, action.detail());
+    assertTrue(action.getActionWarnings().isEmpty());
+  }
+
+  /**
+   * Resources published before IPT 2.2 have no version history, so a requested version can't be checked: it isn't
+   * reported as unknown.
+   */
+  @Test
+  public void testDetailForVersionWithoutVersionHistory() {
+    action.getResource().getVersionHistory().clear();
+    action.setVersion(new BigDecimal("999"));
+    assertEquals(BaseAction.NOT_ALLOWED, action.detail());
+  }
+
+  /**
+   * No resource parameter: a resource stored in the session, e.g. by IPT versions up to 3.3.7, must not be used
+   * instead.
+   */
+  @Test
+  public void testSessionResourceIsNotUsed() {
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.get(RESOURCE_SHORT_NAME)).thenReturn(resource);
+
+    ResourceAction action = new ResourceAction(new SimpleTextProvider(), mock(AppConfig.class),
+        mock(RegistrationManager.class), resourceManager, mock(VocabulariesManager.class), mock(DataDir.class),
+        mock(ExtensionManager.class), mock(MetadataReader.class), mock(ResourceCitationsManager.class));
+    action.setServletRequest(mock(HttpServletRequest.class));
+    Map<String, Object> session = new HashMap<>();
+    session.put("curr_resource", RESOURCE_SHORT_NAME);
+    action.setSession(session);
+
+    action.prepare();
+    assertNull(action.getResource());
+    assertEquals(BaseAction.NOT_FOUND, action.detail());
+  }
+
+  /**
+   * No resource parameter: the preview returns a 404 instead of failing on the missing resource.
+   */
+  @Test
+  public void testPreviewWithoutResource() {
+    ResourceAction action = new ResourceAction(new SimpleTextProvider(), mock(AppConfig.class),
+        mock(RegistrationManager.class), mock(ResourceManager.class), mock(VocabulariesManager.class),
+        mock(DataDir.class), mock(ExtensionManager.class), mock(MetadataReader.class), mock(ResourceCitationsManager.class));
+    action.setServletRequest(mock(HttpServletRequest.class));
+    action.prepare();
+    assertEquals(BaseAction.NOT_FOUND, action.preview());
+  }
+
+  /**
+   * An unknown resource in the RSS feed: an empty feed instead of a NullPointerException.
+   */
+  @Test
+  public void testRssForUnknownResource() {
+    ResourceAction action = new ResourceAction(new SimpleTextProvider(), mock(AppConfig.class),
+        mock(RegistrationManager.class), mock(ResourceManager.class), mock(VocabulariesManager.class),
+        mock(DataDir.class), mock(ExtensionManager.class), mock(MetadataReader.class), mock(ResourceCitationsManager.class));
+    HttpServletRequest req = mock(HttpServletRequest.class);
+    when(req.getParameter(Constants.REQ_PARAM_RESOURCE)).thenReturn("unknown");
+    action.setServletRequest(req);
+    assertEquals(BaseAction.SUCCESS, action.rss());
+    assertTrue(action.getResources().isEmpty());
+  }
+
+  /**
+   * A manager opening the page of a never-published resource: there's no eml-{version}.xml, that's a 404, not a 500.
+   */
+  @Test
+  public void testDetailForNeverPublishedResource() {
+    Resource draft = new Resource();
+    draft.setShortname("draft");
+    draft.setCreator(MANAGER);
+
+    DataDir dataDir = mock(DataDir.class);
+    when(dataDir.resourceEmlFile(anyString(), any(BigDecimal.class))).thenReturn(new File("no-such-dir", "eml-1.0.xml"));
+    ResourceAction draftAction = new ResourceAction(new SimpleTextProvider(), mock(AppConfig.class),
+        mock(RegistrationManager.class), mock(ResourceManager.class), mock(VocabulariesManager.class), dataDir,
+        mock(ExtensionManager.class), mock(MetadataReader.class), mock(ResourceCitationsManager.class));
+    draftAction.setResource(draft);
+    Container container = mock(Container.class);
+    when(container.getInstance(LocaleProviderFactory.class)).thenReturn(new DefaultLocaleProviderFactory());
+    draftAction.setContainer(container);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, MANAGER);
+    draftAction.withSession(session);
+
+    assertEquals(BaseAction.NOT_FOUND, draftAction.detail());
   }
 
   /**
@@ -286,23 +414,23 @@ public class ResourceActionTest extends IptBaseTest {
 
   @Test
   public void testGetRecordsByExtensionOrdered() {
-    Map<String, Integer> counts = new LinkedHashMap<>();
-    counts.put(Constants.DWC_ROWTYPE_TAXON, 55);
-    counts.put(Constants.DWC_ROWTYPE_EVENT, 100);
-    counts.put(Constants.DWC_ROWTYPE_OCCURRENCE, 10);
+    Map<String, Long> counts = new LinkedHashMap<>();
+    counts.put(Constants.DWC_ROWTYPE_TAXON, 55L);
+    counts.put(Constants.DWC_ROWTYPE_EVENT, 100L);
+    counts.put(Constants.DWC_ROWTYPE_OCCURRENCE, 10L);
     action.setRecordsByExtensionForVersion(counts);
 
     // do ordering
-    LinkedHashMap<String, Integer> orderedCounts = action.getRecordsByExtensionOrdered();
+    LinkedHashMap<String, Long> orderedCounts = action.getRecordsByExtensionOrdered();
     assertEquals("[100, 55, 10]", orderedCounts.values().toString());
   }
 
   @Test
   public void testGetMaxRecordsInExtension() {
-    Map<String, Integer> counts = new LinkedHashMap<>();
-    counts.put(Constants.DWC_ROWTYPE_TAXON, 55);
-    counts.put(Constants.DWC_ROWTYPE_EVENT, 100);
-    counts.put(Constants.DWC_ROWTYPE_OCCURRENCE, 10);
+    Map<String, Long> counts = new LinkedHashMap<>();
+    counts.put(Constants.DWC_ROWTYPE_TAXON, 55L);
+    counts.put(Constants.DWC_ROWTYPE_EVENT, 100L);
+    counts.put(Constants.DWC_ROWTYPE_OCCURRENCE, 10L);
     action.setRecordsByExtensionForVersion(counts);
 
     // do ordering

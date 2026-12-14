@@ -2,6 +2,7 @@
 *.iml
 target/
 .idea/
+.mcp.json
 .DS_Store
 .java-version
 datadirs/
@@ -24,3 +25,9 @@ package/rpm/RPMS/noarch/*
 /res1
 /resource.xml
 /rtf*.rtf
+
+# npm (front-end libraries, see scripts/vendor/README.md) #
+node_modules/
+
+# data dir file
+src/main/webapp/WEB-INF/datadir.location

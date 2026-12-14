@@ -31,7 +31,6 @@ import java.io.InputStream;
 import java.io.Serial;
 import java.math.BigDecimal;
 
-import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -48,7 +47,6 @@ public class ResourceFileAction extends PortalBaseAction {
   private static final Logger LOG = LogManager.getLogger(ResourceFileAction.class);
 
   private final DataDir dataDir;
-  protected Source source;
   @Getter
   private InputStream inputStream;
   @Getter
@@ -235,6 +233,8 @@ public class ResourceFileAction extends PortalBaseAction {
       LOG.warn("Data dir file not found", e);
       return NOT_FOUND;
     }
+    // lets clients tell an interrupted download from a complete one (#2922)
+    response.setContentLengthLong(data.length());
     return SUCCESS;
   }
 
@@ -274,30 +274,6 @@ public class ResourceFileAction extends PortalBaseAction {
     return execute();
   }
 
-  public String sourceLog() {
-    if (resource == null) {
-      return NOT_FOUND;
-    }
-    data = dataDir.sourceLogFile(resource.getShortname(), source.getName());
-    if (data.exists()) {
-      mimeType = "text/log";
-      filename = source.getName() + ".log";
-    } else {
-      return NOT_FOUND;
-    }
-    return execute();
-  }
-
-  @Override
-  public void prepare() {
-    super.prepare();
-    // look for source parameter
-    String src = StringUtils.trimToNull(req.getParameter(Constants.REQ_PARAM_SOURCE));
-    if (StringUtils.isNotBlank(src)) {
-      source = resource.getSource(src);
-    }
-  }
-
   /**
    * Handles RTF file download request. Specific versions can also be resolved depending on the optional parameter
    * version "v". If no specific version is requested the latest published version is used.
@@ -307,6 +283,15 @@ public class ResourceFileAction extends PortalBaseAction {
   public String rtf() {
     if (resource == null) {
       return NOT_FOUND;
+    }
+
+    // if no specific version is requested, use the latest published version, like archive() and metadata()
+    if (version == null) {
+      BigDecimal latestVersion = resource.getLastPublishedVersionsVersion();
+      if (latestVersion == null) {
+        return NOT_FOUND;
+      }
+      version = latestVersion;
     }
 
     data = dataDir.resourceRtfFile(resource.getShortname(), version);

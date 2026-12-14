@@ -20,6 +20,8 @@ import org.gbif.ipt.service.registry.RegistryManager;
 import jakarta.inject.Inject;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.apache.logging.log4j.LogManager;
@@ -32,9 +34,11 @@ public class ExtensionMonitor {
 
   // 24h interval
   public static final int MONITOR_INTERVAL_MS = 86_400_000;
-  private static Thread monitorThread;
   private static final Logger LOG = LogManager.getLogger(ExtensionMonitor.class);
-  private AtomicBoolean running;
+  private final AtomicBoolean running = new AtomicBoolean();
+  // released by stop(), ends the wait between checks
+  private CountDownLatch stopSignal = new CountDownLatch(1);
+  private Thread monitorThread;
   private final ExtensionManager extensionManager;
   private final RegistryManager registryManager;
 
@@ -46,73 +50,89 @@ public class ExtensionMonitor {
 
   class QueueMonitor implements Runnable {
 
-    public QueueMonitor() {
-      running = new AtomicBoolean();
+    private final CountDownLatch stop;
+
+    QueueMonitor(CountDownLatch stop) {
+      this.stop = stop;
     }
 
     @Override
     public void run() {
-      running.set(true);
       while (running.get()) {
+        checkSafely();
         try {
-          List<Extension> installedExtensions = extensionManager.list();
-          List<Extension> registeredExtensions = registryManager.getLatestExtensions();
-
-          for (Extension extension : installedExtensions) {
-            for (Extension rExtension : registeredExtensions) {
-              // check if registered extension is latest, and if it is, try to use it in comparison
-              if (extension.getRowType().equalsIgnoreCase(rExtension.getRowType())) {
-                Date installedExtensionIssuedDate = extension.getIssued();
-                Date latestExtensionIssuedDate = rExtension.getIssued();
-                if (installedExtensionIssuedDate == null && latestExtensionIssuedDate != null) {
-                  extension.setLatest(false);
-                } else if (latestExtensionIssuedDate != null && latestExtensionIssuedDate.compareTo(installedExtensionIssuedDate) > 0) {
-                  extension.setLatest(false);
-                }
-                break;
-              }
-            }
+          // poll once every 'interval' millisecond, or end at once when stop() is called
+          if (stop.await(MONITOR_INTERVAL_MS, TimeUnit.MILLISECONDS)) {
+            break;
           }
-
-          // just poll once every 'interval' millisecond
-          Thread.sleep(MONITOR_INTERVAL_MS);
         } catch (InterruptedException e) {
-          // should the thread have been interrupted, encountered when trying to sleep
-          LOG.error("Extension monitor thread has been interrupted!", e);
+          Thread.currentThread().interrupt();
+          break;
+        }
+      }
+      LOG.debug("The extension monitor has stopped.");
+    }
+  }
+
+  /**
+   * Runs one check. Errors (e.g. the GBIF Registry can't be reached) are logged, so the monitor keeps running and
+   * checks again after the interval.
+   */
+  void checkSafely() {
+    try {
+      checkOnce();
+    } catch (Exception e) {
+      LOG.warn("Checking for newer versions of the installed extensions failed, trying again in 24 hours: {}",
+          e.getMessage(), e);
+    }
+  }
+
+  /**
+   * Marks installed extensions that have a newer version in the GBIF Registry as not latest.
+   */
+  void checkOnce() {
+    List<Extension> installedExtensions = extensionManager.list();
+    List<Extension> registeredExtensions = registryManager.getLatestExtensions();
+
+    for (Extension extension : installedExtensions) {
+      for (Extension rExtension : registeredExtensions) {
+        // check if registered extension is latest, and if it is, try to use it in comparison
+        if (extension.getRowType().equalsIgnoreCase(rExtension.getRowType())) {
+          Date installedExtensionIssuedDate = extension.getIssued();
+          Date latestExtensionIssuedDate = rExtension.getIssued();
+          if (installedExtensionIssuedDate == null && latestExtensionIssuedDate != null) {
+            extension.setLatest(false);
+          } else if (latestExtensionIssuedDate != null && latestExtensionIssuedDate.compareTo(installedExtensionIssuedDate) > 0) {
+            extension.setLatest(false);
+          }
+          break;
         }
       }
     }
   }
 
   /**
-   * Start the extension monitor thread itself.
+   * Starts the extension monitor, unless it is already running: the configuration is loaded again after setup.
    */
-  private void startMonitorThread() {
-    monitorThread = new Thread(new ExtensionMonitor.QueueMonitor());
-    monitorThread.start();
-    LOG.debug("The monitor thread has started.");
-  }
-
-  /**
-   * Starts the extension monitor once and only once.
-   */
-  public void start() {
-    if (monitorThread != null) {
-      if (!monitorThread.isAlive()) {
-        startMonitorThread();
-      } else {
-        LOG.error("The monitor thread is already running");
-      }
-    } else {
-      startMonitorThread();
+  public synchronized void start() {
+    if (monitorThread != null && monitorThread.isAlive()) {
+      return;
     }
+    running.set(true);
+    stopSignal = new CountDownLatch(1);
+    monitorThread = new Thread(new QueueMonitor(stopSignal), "extension-monitor");
+    // never keeps the IPT from shutting down
+    monitorThread.setDaemon(true);
+    monitorThread.start();
+    LOG.debug("The extension monitor has started.");
   }
 
   /**
-   * Stops the extension monitor.
+   * Stops the extension monitor. Called when the IPT shuts down or is redeployed.
    */
-  public void stop() {
+  public synchronized void stop() {
     running.set(false);
+    stopSignal.countDown();
     monitorThread = null;
   }
 }

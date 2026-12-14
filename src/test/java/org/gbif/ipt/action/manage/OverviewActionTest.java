@@ -19,11 +19,20 @@ import org.gbif.doi.service.datacite.RestJsonApiDataCiteService;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
+import jakarta.servlet.http.HttpServletRequest;
+import org.gbif.ipt.task.StatusReport;
+import org.gbif.ipt.model.ExtensionMapping;
+import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.config.DataDir;
+import org.gbif.ipt.model.DataPackageMapping;
+import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Organisation;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.VersionHistory;
+import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapLicense;
+import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
+import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.voc.DOIRegistrationAgency;
 import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationStatus;
@@ -34,8 +43,13 @@ import org.gbif.ipt.service.admin.ExtensionManager;
 import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
+import org.gbif.ipt.service.manage.MetadataReader;
+import org.gbif.ipt.service.manage.PublishingCheck;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.manage.ResourcePublicationManager;
+import org.gbif.ipt.service.manage.impl.JsonServiceImpl;
+import org.gbif.ipt.service.manage.impl.MetadataReaderImpl;
+import org.gbif.ipt.service.manage.impl.YamlServiceImpl;
 import org.gbif.ipt.service.registry.RegistryManager;
 import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.task.GenerateDataPackageFactory;
@@ -48,15 +62,20 @@ import org.gbif.metadata.eml.ipt.model.Eml;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import javax.xml.parsers.ParserConfigurationException;
 
-import org.apache.commons.collections4.ListValuedMap;
-import org.apache.commons.collections4.multimap.ArrayListValuedHashMap;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.xml.sax.SAXException;
 
 import freemarker.template.TemplateException;
@@ -65,6 +84,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -73,23 +95,40 @@ public class OverviewActionTest extends IptBaseTest {
 
   private OverviewAction action;
   private File emlFile;
+  @TempDir
+  private File publishedMetadataDir;
+  private DataPackageSchemaManager mockSchemaManager;
+  private ResourcePublicationManager publicationManager;
+  private final MetadataReader metadataReader = new MetadataReaderImpl(new JsonServiceImpl(), new YamlServiceImpl());
 
   @BeforeEach
   public void setup()
     throws IOException, ParserConfigurationException, SAXException, AlreadyExistingException, ImportException {
 
     ResourcePublicationManager mockResourcePublicationManager = mock(ResourcePublicationManager.class);
-    ListValuedMap<String, Date> processFailures = new ArrayListValuedHashMap<>();
-    processFailures.put("res1", new Date());
-    processFailures.put("res1", new Date());
+    Map<String, List<Date>> processFailures = new ConcurrentHashMap<>();
+    processFailures
+        .computeIfAbsent("res1", k -> new CopyOnWriteArrayList<>())
+        .add(new Date());
+    processFailures
+        .computeIfAbsent("res1", k -> new CopyOnWriteArrayList<>())
+        .add(new Date());
     when(mockResourcePublicationManager.getProcessFailures()).thenReturn(processFailures);
+    publicationManager = mockResourcePublicationManager;
 
     // mock returning eml-1.0.xml
     emlFile = File.createTempFile("eml-1.0", ".xml");
     AppConfig mockCfg = mock(AppConfig.class);
     DataDir mockDataDir = mock(DataDir.class);
     when(mockDataDir.resourceEmlFile(any(), any(BigDecimal.class))).thenReturn(emlFile);
+    // the metadata a data package was published with
+    when(mockDataDir.resourceDatapackageMetadataFile(any(), any(), any(BigDecimal.class))).thenAnswer(invocation ->
+        new File(publishedMetadataDir, Constants.COL_DP.equals(invocation.getArgument(1))
+            ? "metadata-" + invocation.getArgument(2, BigDecimal.class).toPlainString() + ".yaml"
+            : "datapackage-" + invocation.getArgument(2, BigDecimal.class).toPlainString() + ".json"));
     when(mockCfg.getDataDir()).thenReturn(mockDataDir);
+
+    mockSchemaManager = mock(DataPackageSchemaManager.class);
 
     // mock action
     action =
@@ -104,8 +143,58 @@ public class OverviewActionTest extends IptBaseTest {
           mock(GenerateDataPackageFactory.class),
           mock(VocabulariesManager.class),
           mock(RegistryManager.class),
-          mock(DataPackageSchemaManager.class),
-          mockResourcePublicationManager);
+          mockSchemaManager,
+          mockResourcePublicationManager,
+          metadataReader);
+  }
+
+  @Test
+  public void testLoadDataPackageSchemaVersions() {
+    DataPackageSchema schema = DataPackageSchema.builder().identifier("dwc-dp").name("dwc-dp").version("1.0").build();
+    when(mockSchemaManager.get("dwc-dp")).thenReturn(schema);
+    action.setResource(dataPackageResource(schema, "1.0", "1.0"));
+
+    action.loadDataPackageSchemaVersions();
+
+    assertEquals("1.0", action.getInstalledSchemaVersion());
+  }
+
+  @Test
+  public void testLoadDataPackageSchemaVersionsWithoutInstalledSchema() {
+    DataPackageSchema schema = DataPackageSchema.builder().identifier("dwc-dp").name("dwc-dp").version("1.0").build();
+    action.setResource(dataPackageResource(schema, "0.1"));
+
+    action.loadDataPackageSchemaVersions();
+
+    assertNull(action.getInstalledSchemaVersion());
+  }
+
+  private static Resource dataPackageResource(DataPackageSchema schema, String... mappingVersions) {
+    Resource resource = new Resource();
+    resource.setDataPackageIdentifier(schema.getIdentifier());
+    for (String version : mappingVersions) {
+      DataPackageMapping mapping = new DataPackageMapping();
+      mapping.setDataPackageSchema(schema);
+      mapping.setVersion(version);
+      resource.addDataPackageMapping(mapping);
+    }
+    return resource;
+  }
+
+  /**
+   * The Replace button of the data package metadata can be clicked without choosing a file. The missing file must
+   * give the overview page with an error, not the exception error page.
+   */
+  @Test
+  public void testReplaceMetadataWithoutFile() {
+    action.withUploadedFiles(new ArrayList<>());
+    assertEquals(OverviewAction.ERROR, action.replaceEml());
+    assertEquals(1, action.getActionErrors().size());
+
+    action.clearErrorsAndMessages();
+    action.withUploadedFiles(new ArrayList<>());
+    assertEquals(OverviewAction.ERROR, action.replaceDatapackageMetadata());
+    assertEquals(1, action.getActionErrors().size());
   }
 
   @Test
@@ -154,6 +243,119 @@ public class OverviewActionTest extends IptBaseTest {
     VersionHistory vh = new VersionHistory(new BigDecimal("1.0"), new Date(), PublicationStatus.PRIVATE);
     r.addVersionHistory(vh);
     assertTrue(action.isLastPublishedVersionAssignedGBIFSupportedLicense(r));
+  }
+
+  /**
+   * A license GBIF doesn't support, e.g. CC BY-SA, in the last published version prevents registration. A supported
+   * one without legalcode doesn't.
+   */
+  @Test
+  public void testIsLastPublishedVersionAssignedGBIFSupportedLicenseUnsupported() throws IOException, TemplateException {
+    Resource r = new Resource();
+    r.addVersionHistory(new VersionHistory(new BigDecimal("1.0"), new Date(), PublicationStatus.PRIVATE));
+
+    r.getEml().setIntellectualRights(
+      "This work is licensed under a <a href=\"http://creativecommons.org/licenses/by-sa/4.0/legalcode\">Creative Commons Attribution-ShareAlike (CC-BY-SA) 4.0 License</a>.");
+    IptEmlWriter.writeEmlFile(emlFile, r.getEml());
+    assertFalse(action.isLastPublishedVersionAssignedGBIFSupportedLicense(r));
+
+    r.getEml().setIntellectualRights(
+      "This work is licensed under a <a href=\"https://creativecommons.org/licenses/by/4.0/\">Creative Commons Attribution (CC-BY) 4.0 License</a>.");
+    IptEmlWriter.writeEmlFile(emlFile, r.getEml());
+    assertTrue(action.isLastPublishedVersionAssignedGBIFSupportedLicense(r));
+  }
+
+  /**
+   * A ColDP license can be written in many ways, e.g. Plazi's CC0.
+   */
+  @Test
+  public void testIsLastPublishedVersionAssignedGBIFSupportedLicenseColDp() throws IOException {
+    Resource r = colDpResource(null);
+
+    for (String license : List.of("CC0", "cc0", "CC0-1.0", "CC BY 4.0", "CC-BY-NC-4.0")) {
+      publishColDp(license);
+      assertTrue(action.isLastPublishedVersionAssignedGBIFSupportedLicense(r), license);
+    }
+    publishColDp("CC BY-SA 4.0");
+    assertFalse(action.isLastPublishedVersionAssignedGBIFSupportedLicense(r));
+    publishColDp(null);
+    assertFalse(action.isLastPublishedVersionAssignedGBIFSupportedLicense(r));
+  }
+
+  /**
+   * A ColDP's last published version is registered, so its license is checked, not the one it has been edited to
+   * since.
+   */
+  @Test
+  public void testIsLastPublishedVersionAssignedGBIFSupportedLicenseColDpNotEdited() throws IOException {
+    publishColDp("CC0");
+    assertTrue(action.isLastPublishedVersionAssignedGBIFSupportedLicense(colDpResource("CC BY-SA 4.0")));
+
+    publishColDp("CC BY-SA 4.0");
+    assertFalse(action.isLastPublishedVersionAssignedGBIFSupportedLicense(colDpResource("CC0")));
+  }
+
+  /**
+   * A Camtrap DP's last published version is registered, so its data license is checked, not the one it has been
+   * edited to since.
+   */
+  @Test
+  public void testIsLastPublishedVersionAssignedGBIFSupportedLicenseCamtrapDpNotEdited() throws IOException {
+    metadataReader.writeValue(new File(publishedMetadataDir, "datapackage-1.json"), camtrapMetadata("CC0-1.0"));
+    assertTrue(action.isLastPublishedVersionAssignedGBIFSupportedLicense(camtrapDpResource("CC-BY-SA-4.0")));
+
+    metadataReader.writeValue(new File(publishedMetadataDir, "datapackage-1.json"), camtrapMetadata("CC-BY-SA-4.0"));
+    assertFalse(action.isLastPublishedVersionAssignedGBIFSupportedLicense(camtrapDpResource("CC0-1.0")));
+  }
+
+  /**
+   * Without the metadata it was published with, a data package's license can't be checked.
+   */
+  @Test
+  public void testIsLastPublishedVersionAssignedGBIFSupportedLicenseWithoutPublishedMetadata() {
+    assertFalse(action.isLastPublishedVersionAssignedGBIFSupportedLicense(colDpResource("CC0")));
+    assertFalse(action.isLastPublishedVersionAssignedGBIFSupportedLicense(camtrapDpResource("CC0-1.0")));
+  }
+
+  /**
+   * A ColDP resource published as version 1, with its current license.
+   */
+  private static Resource colDpResource(String license) {
+    Resource r = new Resource();
+    r.setCoreType(Constants.COL_DP);
+    r.setDataPackageIdentifier(Constants.DATA_PACKAGE_COLDP_IDENTIFIER);
+    ColMetadata metadata = new ColMetadata();
+    metadata.setLicense(license);
+    r.setDataPackageMetadata(metadata);
+    r.addVersionHistory(new VersionHistory(new BigDecimal("1"), new Date(), PublicationStatus.PRIVATE));
+    return r;
+  }
+
+  private void publishColDp(String license) throws IOException {
+    ColMetadata published = new ColMetadata();
+    published.setLicense(license);
+    metadataReader.writeValue(new File(publishedMetadataDir, "metadata-1.yaml"), published);
+  }
+
+  /**
+   * A Camtrap DP resource published as version 1, with its current data license.
+   */
+  private static Resource camtrapDpResource(String dataLicense) {
+    Resource r = new Resource();
+    r.setCoreType(Constants.CAMTRAP_DP);
+    r.setDataPackageIdentifier(Constants.DATA_PACKAGE_CAMTRAP_DP_IDENTIFIER);
+    r.setDataPackageMetadata(camtrapMetadata(dataLicense));
+    r.addVersionHistory(new VersionHistory(new BigDecimal("1"), new Date(), PublicationStatus.PRIVATE));
+    return r;
+  }
+
+  private static CamtrapMetadata camtrapMetadata(String dataLicense) {
+    CamtrapLicense license = new CamtrapLicense();
+    license.setName(dataLicense);
+    license.setScope(CamtrapLicense.Scope.DATA);
+    CamtrapMetadata metadata = new CamtrapMetadata();
+    metadata.setLicenses(new ArrayList<>(List.of(license)));
+    return metadata;
   }
 
   @Test
@@ -206,10 +408,144 @@ public class OverviewActionTest extends IptBaseTest {
       "This work is licensed under a <a href=\"http://opendatacommons.org/licenses/odbl/1.0\">Open Data Commons Open Database License (ODbL) 1.0</a>");
     r.setKey(UUID.randomUUID());
     r.setStatus(PublicationStatus.REGISTERED);
+    r.setOrganisation(new Organisation());
     action.setResource(r);
+    loginAsPublisher();
+    action.setMetadataChecks(true, false);
     action.setPublish("true");
     assertEquals("input", action.publish());
     assertEquals(1, action.getActionErrors().size());
+    assertEquals(List.of(PublishingCheck.Blocker.NO_GBIF_LICENSE), action.getPublishingCheck().getBlockers());
+  }
+
+  /**
+   * A registered data package needs a GBIF-supported license too, as the overview says (#3364).
+   */
+  @Test
+  public void testPublishDataPackageNotGBIFSupportedLicense() throws Exception {
+    Resource r = camtrapDpResource("CC-BY-SA-4.0");
+    r.setKey(UUID.randomUUID());
+    r.setStatus(PublicationStatus.REGISTERED);
+    action.setResource(r);
+    loginAsPublisher();
+    action.setMetadataChecks(true, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertTrue(action.getPublishingCheck().getBlockers().contains(PublishingCheck.Blocker.NO_GBIF_LICENSE));
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  /**
+   * A request sent directly is refused for the same reasons the overview blocks the publish button (#3364).
+   */
+  @Test
+  public void testPublishRefusedWithInvalidMetadataAndNoOrganisation() throws Exception {
+    Resource r = new Resource();
+    action.setResource(r);
+    action.setMetadataChecks(false, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(List.of(PublishingCheck.Blocker.INVALID_METADATA, PublishingCheck.Blocker.NO_ORGANISATION),
+        action.getPublishingCheck().getBlockers());
+    assertEquals(2, action.getActionErrors().size());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  @Test
+  public void testPublishRefusedWithMissingBasicMetadata() throws Exception {
+    Resource r = new Resource();
+    r.setOrganisation(new Organisation());
+    action.setResource(r);
+    action.setMetadataChecks(false, true);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(List.of(PublishingCheck.Blocker.MISSING_BASIC_METADATA), action.getPublishingCheck().getBlockers());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  /**
+   * The error names the mappings to missing tables, escaped: alerts are shown as HTML.
+   */
+  @Test
+  public void testPublishRefusedWithMissingTablesNamesThem() throws Exception {
+    Resource r = camtrapDpResource("CC0-1.0");
+    DataPackageMapping mapping = new DataPackageMapping();
+    r.getDataPackageMappings().add(mapping);
+    action.setResource(r);
+    action.setMetadataChecks(true, false);
+    action.getDataPackageMappingsWithMissingTable().add("<b>media</b>");
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertTrue(action.getPublishingCheck().getBlockers().contains(PublishingCheck.Blocker.MISSING_TABLES));
+    assertTrue(action.getActionErrors().stream().anyMatch(e -> e != null && e.endsWith(" &lt;b&gt;media&lt;/b&gt;")),
+        action.getActionErrors().toString());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  /**
+   * While it's being published, prepare() skips the metadata and mapping checks: a second publish request says it's
+   * being published, not that the metadata is invalid (#3364).
+   */
+  @Test
+  public void testPublishRefusedWhileBeingPublished() throws Exception {
+    // no organisation, and the metadata isn't checked: without the lock check, two wrong reasons
+    Resource r = new Resource();
+    r.setShortname("res1");
+    action.setResource(r);
+    when(publicationManager.isLocked("res1")).thenReturn(true);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(1, action.getActionErrors().size(), action.getActionErrors().toString());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  @Test
+  public void testPublishRefusedForDeletedResource() throws Exception {
+    Resource r = new Resource();
+    r.setOrganisation(new Organisation());
+    r.setStatus(PublicationStatus.DELETED);
+    action.setResource(r);
+    action.setMetadataChecks(true, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(1, action.getActionErrors().size());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  /**
+   * Publishing a registered resource updates its registration: someone without registration rights who doesn't
+   * manage it can't (#3364).
+   */
+  @Test
+  public void testPublishRefusedWithoutRegistrationRights() throws Exception {
+    Resource r = new Resource();
+    r.setKey(UUID.randomUUID());
+    r.setStatus(PublicationStatus.REGISTERED);
+    r.setOrganisation(new Organisation());
+    r.getEml().setIntellectualRights(
+        "This work is licensed under a <a href=\"http://creativecommons.org/licenses/by/4.0/legalcode\">Creative Commons Attribution (CC-BY) 4.0 License</a>.");
+    assertTrue(r.isAssignedGBIFSupportedLicense());
+    action.setResource(r);
+    User user = new User();
+    user.setEmail("manager@gbif.org");
+    user.setRole(User.Role.Manager);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, user);
+    action.setSession(session);
+    action.setMetadataChecks(true, false);
+    action.setPublish("true");
+    assertEquals("input", action.publish());
+    assertEquals(List.of(PublishingCheck.Blocker.NO_REGISTRATION_RIGHTS), action.getPublishingCheck().getBlockers());
+    verify(publicationManager, never()).publish(any(), any(), any());
+  }
+
+  private void loginAsPublisher() {
+    User user = new User();
+    user.setEmail("publisher@gbif.org");
+    user.setRole(User.Role.Publisher);
+    Map<String, Object> session = new HashMap<>();
+    session.put(Constants.SESSION_USER, user);
+    action.setSession(session);
   }
 
   /**
@@ -221,7 +557,9 @@ public class OverviewActionTest extends IptBaseTest {
     Resource r = new Resource();
     r.setDoi(DOIUtils.mintDOI(DOIRegistrationAgency.DATACITE, Constants.TEST_DOI_PREFIX));
     r.setStatus(PublicationStatus.PUBLIC);
+    r.setOrganisation(new Organisation());
     action.setResource(r);
+    action.setMetadataChecks(true, false);
     action.setPublish("true");
     assertNull(action.getOrganisationWithPrimaryDoiAccount());
     assertEquals("input", action.publish());
@@ -347,7 +685,8 @@ public class OverviewActionTest extends IptBaseTest {
         mock(VocabulariesManager.class),
         mock(RegistryManager.class),
         mock(DataPackageSchemaManager.class),
-        mock(ResourcePublicationManager.class));
+        mock(ResourcePublicationManager.class),
+        metadataReader);
     action.setResource(r);
     action.setUndelete("true");
     assertEquals("input", action.undelete());
@@ -397,10 +736,72 @@ public class OverviewActionTest extends IptBaseTest {
         mock(VocabulariesManager.class),
         mock(RegistryManager.class),
         mock(DataPackageSchemaManager.class),
-        mock(ResourcePublicationManager.class));
+        mock(ResourcePublicationManager.class),
+        metadataReader);
     action.setResource(r);
     action.setUndelete("true");
     assertEquals("input", action.undelete());
     assertEquals(1, action.getActionErrors().size());
+  }
+
+  /**
+   * Mapping preview without rowType and mapping ID: 400, and an unknown mapping: 404. Both keep the message for the
+   * preview modal.
+   */
+  @Test
+  public void testMappingPeekBadRequestAndUnknownMapping() {
+    Resource r = new Resource();
+    r.setShortname("res1");
+    action.setResource(r);
+
+    assertEquals(OverviewAction.BAD_REQUEST, action.peek());
+    assertEquals(1, action.getReport().getMessages().size());
+    // not completed, so the preview doesn't say it finished successfully
+    assertFalse(action.getReport().isCompleted());
+
+    action.id = "http://rs.tdwg.org/dwc/terms/Occurrence";
+    action.setMid(5);
+    assertEquals(OverviewAction.NOT_FOUND, action.peek());
+    assertEquals(1, action.getReport().getMessages().size());
+    assertFalse(action.getReport().isCompleted());
+  }
+
+  /**
+   * While the resource is being published, report.do (polled every second), cancel.do and locked.do run prepare()
+   * without a lock check: it only loads the report, and leaves the resource that publishing reads unchanged.
+   */
+  @Test
+  public void testPrepareDoesNotChangeLockedResource() {
+    Extension occurrence = new Extension();
+    occurrence.setRowType(Constants.DWC_ROWTYPE_OCCURRENCE);
+    // a core mapping without fields, which prepare() deletes from a resource that isn't locked
+    ExtensionMapping emptyCoreMapping = new ExtensionMapping();
+    emptyCoreMapping.setExtension(occurrence);
+    Resource r = new Resource();
+    r.setShortname("res1");
+    r.addMapping(emptyCoreMapping);
+
+    StatusReport report = new StatusReport("publishing", new ArrayList<>());
+    ResourceManager resourceManager = mock(ResourceManager.class);
+    when(resourceManager.get("res1")).thenReturn(r);
+    ResourcePublicationManager publicationManager = mock(ResourcePublicationManager.class);
+    when(publicationManager.isLocked("res1")).thenReturn(true);
+    when(publicationManager.status("res1")).thenReturn(report);
+    UserAccountManager userManager = mock(UserAccountManager.class);
+
+    OverviewAction lockedAction = new OverviewAction(mock(SimpleTextProvider.class), mock(AppConfig.class),
+        mock(RegistrationManager.class), resourceManager, userManager, mock(ExtensionManager.class),
+        mock(GenerateDwcaFactory.class), mock(GenerateDataPackageFactory.class), mock(VocabulariesManager.class),
+        mock(RegistryManager.class), mock(DataPackageSchemaManager.class), publicationManager,
+        mock(MetadataReader.class));
+    HttpServletRequest req = mock(HttpServletRequest.class);
+    when(req.getParameter(Constants.REQ_PARAM_RESOURCE)).thenReturn("res1");
+    lockedAction.setServletRequest(req);
+
+    lockedAction.prepare();
+
+    assertSame(report, lockedAction.getReport());
+    assertEquals(1, r.getMappings().size());
+    verify(userManager, never()).list(any());
   }
 }

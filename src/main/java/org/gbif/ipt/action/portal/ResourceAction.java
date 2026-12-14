@@ -21,6 +21,7 @@ import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.VersionHistory;
+import org.gbif.ipt.model.Vocabulary;
 import org.gbif.ipt.model.datapackage.metadata.DataPackageMetadata;
 import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationStatus;
@@ -30,10 +31,13 @@ import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.MetadataReader;
 import org.gbif.ipt.service.manage.PhylogeneticTreeManager;
 import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.service.manage.ResourceCitationsManager;
 import org.gbif.ipt.struts2.RequireManagerInterceptor;
 import org.gbif.ipt.struts2.SimpleTextProvider;
+import org.gbif.ipt.utils.DocBookLanguages;
 import org.gbif.ipt.utils.IptFileUtils;
 import org.gbif.ipt.utils.MapUtils;
+import org.gbif.ipt.utils.MetadataLanguageTags;
 import org.gbif.ipt.utils.XSSUtils;
 import org.gbif.metadata.eml.ipt.EmlFactory;
 import org.gbif.metadata.eml.ipt.model.Agent;
@@ -50,7 +54,6 @@ import java.io.InputStream;
 import java.io.Serial;
 import java.math.BigDecimal;
 import java.net.URI;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -61,13 +64,16 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
 import jakarta.inject.Inject;
 import jakarta.validation.constraints.NotNull;
+import javax.annotation.Nullable;
 import javax.xml.parsers.ParserConfigurationException;
 
 import org.apache.commons.lang3.StringUtils;
@@ -75,6 +81,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.xml.sax.SAXException;
 
+import com.google.gson.Gson;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -87,7 +94,10 @@ public class ResourceAction extends PortalBaseAction {
 
   private static final Logger LOG = LogManager.getLogger(ResourceAction.class);
 
+  private static final Set<String> ISO_COUNTRY_CODES = Set.of(Locale.getISOCountries());
+
   private final MetadataReader metadataReader;
+  private final ResourceCitationsManager citationsManager;
   private final VocabulariesManager vocabManager;
   private PhylogeneticTreeManager phylogeneticTreeManager;
 
@@ -163,11 +173,11 @@ public class ResourceAction extends PortalBaseAction {
 
   // record count for the published version (specified from version parameter)
   @Getter
-  private int recordsPublishedForVersion;
+  private long recordsPublishedForVersion;
 
   // map of record counts by extension for the published version (specified from version parameter)
   @Setter
-  private Map<String, Integer> recordsByExtensionForVersion = new HashMap<>();
+  private Map<String, Long> recordsByExtensionForVersion = new HashMap<>();
 
   @Getter
   private String coreType;
@@ -199,12 +209,23 @@ public class ResourceAction extends PortalBaseAction {
       VocabulariesManager vocabManager,
       DataDir dataDir,
       ExtensionManager extensionManager,
-      MetadataReader metadataReader) {
+      MetadataReader metadataReader,
+      ResourceCitationsManager citationsManager) {
     super(textProvider, cfg, registrationManager, resourceManager);
     this.vocabManager = vocabManager;
     this.dataDir = dataDir;
     this.extensionManager = extensionManager;
     this.metadataReader = metadataReader;
+    this.citationsManager = citationsManager;
+  }
+
+  /**
+   * The papers citing the resource, for the version line; null if it isn't registered or the count hasn't been
+   * fetched yet.
+   */
+  @Nullable
+  public Long getGbifCitations() {
+    return resource != null && resource.isRegistered() ? citationsManager.getCitations(resource.getKey()) : null;
   }
 
   @Override
@@ -216,31 +237,29 @@ public class ResourceAction extends PortalBaseAction {
   }
 
   /**
-   * Loads a specific version of a resource's metadata from its eml-v.xml file located inside its resource directory.
-   * </br>
-   * If no specific version is requested, the latest published version is loaded.
-   * </br>
-   * If there have been no published versions yet, the resource is loaded from the default eml.xml file.
-   * </br>
-   * If no eml.xml file exists yet, an empty EML instance is loaded.
+   * Loads a specific version of a resource's metadata from its eml-{version}.xml file located inside its resource
+   * directory.
    *
    * @param shortname resource shortname
    * @param version   resource version (eml version)
    *
-   * @return EML object loaded from eml.xml file with specific version or a new EML instance if none found
+   * @return EML object loaded from the eml-{version}.xml file
    *
-   * @throws IOException                                    if problem occurred loading eml file (e.g. it doesn't
-   *                                                        exist)
-   * @throws SAXException                                   if problem occurred parsing eml file
-   * @throws javax.xml.parsers.ParserConfigurationException if problem occurred parsing eml file
+   * @throws FileNotFoundException if the eml-{version}.xml file doesn't exist, e.g. the resource was never published
+   * @throws IOException if a problem occurred reading the EML file
+   * @throws SAXException if a problem occurred parsing the EML file
+   * @throws ParserConfigurationException if a problem occurred parsing the EML file
    */
   private Eml loadEmlFromFile(String shortname, @NotNull BigDecimal version)
     throws IOException, SAXException, ParserConfigurationException {
     Objects.requireNonNull(version);
     File emlFile = dataDir.resourceEmlFile(shortname, version);
     LOG.debug("Loading EML from file: {}", emlFile.getAbsolutePath());
-    InputStream in = Files.newInputStream(emlFile.toPath());
-    return stripXSS(EmlFactory.build(in));
+    // FileInputStream, not Files.newInputStream: a missing file must be a FileNotFoundException (a 404 in detail()),
+    // not a NoSuchFileException
+    try (InputStream in = new FileInputStream(emlFile)) {
+      return stripXSS(EmlFactory.build(in));
+    }
   }
 
   /**
@@ -291,6 +310,21 @@ public class ResourceAction extends PortalBaseAction {
       }
     }
     return null;
+  }
+
+  /**
+   * Whether a version was requested that the resource never published. Resources published before IPT 2.2 have no
+   * version history; their versions can't be checked and count as known.
+   *
+   * @param resource resource
+   * @param version  version requested, null for the latest
+   *
+   * @return true if the version is not in the resource's version history
+   */
+  private static boolean isUnknownVersion(Resource resource, @Nullable BigDecimal version) {
+    return version != null
+        && !resource.getVersionHistory().isEmpty()
+        && resource.findVersionHistory(version) == null;
   }
 
   /**
@@ -356,6 +390,28 @@ public class ResourceAction extends PortalBaseAction {
     return null;
   }
 
+  /**
+   * The name of a country, e.g. "Romania" for RO, for contact addresses on the resource page. It is given in the
+   * language the metadata is written in (EML metadataLanguage), like the rest of the address, not in the visitor's
+   * language; English when the metadata doesn't say (e.g. ColDP). The country vocabulary only has upper-case English
+   * and Spanish names, so Java's locale data is used.
+   *
+   * @param code ISO 3166-1 alpha-2 code
+   * @return the country's name, or the value as given when it isn't a known code (e.g. already a name)
+   */
+  public String getCountryName(String code) {
+    String trimmed = StringUtils.trimToEmpty(code).toUpperCase(Locale.ROOT);
+    if (!ISO_COUNTRY_CODES.contains(trimmed)) {
+      return code;
+    }
+    Locale country = new Locale("", trimmed);
+    String tag = eml == null ? null : MetadataLanguageTags.toTag(null, eml.getMetadataLanguage());
+    Locale language = tag == null ? Locale.ENGLISH : Locale.forLanguageTag(tag);
+    String name = country.getDisplayCountry(language);
+    // Java has no name in that language: English
+    return StringUtils.isBlank(name) || name.equals(trimmed) ? country.getDisplayCountry(Locale.ENGLISH) : name;
+  }
+
   public Ipt getIpt() {
     if (registrationManager.getIpt() == null) {
       return new Ipt();
@@ -370,7 +426,7 @@ public class ResourceAction extends PortalBaseAction {
       resources = resourceManager.latest(page, 25);
     } else {
       Resource r = resourceManager.get(resourceShortname);
-      if (r.getStatus() == PublicationStatus.PUBLIC || r.getStatus() == PublicationStatus.REGISTERED) {
+      if (r != null && (r.getStatus() == PublicationStatus.PUBLIC || r.getStatus() == PublicationStatus.REGISTERED)) {
         resources = Collections.singletonList(resourceManager.get(resourceShortname));
       } else {
         resources = new ArrayList<>();
@@ -415,15 +471,15 @@ public class ResourceAction extends PortalBaseAction {
 
     // ensure record counts by extension always exists, defaulting to empty map
     if (recordsByExtensionForVersion == null) {
-      Map<String, Integer> m = new HashMap<>();
+      Map<String, Long> m = new HashMap<>();
       setRecordsByExtensionForVersion(m);
     }
 
     // if the record count for this published version is greater than 0, but no dwca was found, it must have been
     // deleted which means that archival mode was not turned on when the proceeding version was published
     if (metadataOnly && recordsPublishedForVersion > 0 && !resource.isDwcDp()) {
-      addActionWarning(getText("portal.resource.version.notArchived.count",
-        new String[] {String.valueOf(recordsPublishedForVersion)}));
+      addActionWarning(getAlertText("portal.resource.version.notArchived.count",
+        String.valueOf(recordsPublishedForVersion)));
     }
 
     // now prepare organized taxonomic coverages, facilitating UI display
@@ -480,7 +536,10 @@ public class ResourceAction extends PortalBaseAction {
   public void finishLoadingDetail(@NotNull Resource resource, @NotNull DataPackageMetadata metadata, @NotNull BigDecimal version) {
     String name = resource.getShortname();
     File dataPackageFile = dataDir.resourceDataPackageFile(name, version);
-    dataPackageSizeForVersion = IptFileUtils.formatSize(dataPackageFile.length(), 0);
+    // left null when there is no data package, e.g. on the preview of a never-published resource
+    if (dataPackageFile.exists()) {
+      dataPackageSizeForVersion = IptFileUtils.formatSize(dataPackageFile.length(), 0);
+    }
 
     // determine metadata file size
     File metadataFile = dataDir.resourceDatapackageMetadataFile(name, resource.getCoreType(), version);
@@ -509,6 +568,9 @@ public class ResourceAction extends PortalBaseAction {
    * @return Struts2 result string
    */
   public String preview() {
+    if (resource == null) {
+      return NOT_FOUND;
+    }
     // DwC-DP resources are described by EML, so they use the EML preview below
     if (resource.isDataPackage() && !resource.isDwcDp()) {
       return previewDataPackage();
@@ -519,18 +581,19 @@ public class ResourceAction extends PortalBaseAction {
     try {
       File emlFile = dataDir.resourceEmlFile(shortname);
       LOG.debug("Loading metadata from file: {}", emlFile.getAbsolutePath());
-      InputStream in = new FileInputStream(emlFile);
-      eml = stripXSS(EmlFactory.build(in));
+      try (InputStream in = new FileInputStream(emlFile)) {
+        eml = stripXSS(EmlFactory.build(in));
+      }
     } catch (FileNotFoundException e) {
       LOG.error("Metadata file version #{} for resource {} not found", getStringVersion(), shortname);
       return NOT_FOUND;
     } catch (IOException e) {
-      String msg = getText("portal.resource.metadata.error.load", new String[] {getStringVersion(), shortname});
+      String msg = getAlertText("portal.resource.metadata.error.load", getStringVersion(), shortname);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
     } catch (SAXException | ParserConfigurationException e) {
-      String msg = getText("portal.resource.eml.error.parse", new String[] {getStringVersion(), shortname});
+      String msg = getAlertText("portal.resource.eml.error.parse", getStringVersion(), shortname);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
@@ -560,7 +623,7 @@ public class ResourceAction extends PortalBaseAction {
       LOG.error("Metadata file version #{} for resource {} not found", getStringVersion(), shortname);
       return NOT_FOUND;
     } catch (IOException e) {
-      String msg = getText("portal.resource.metadata.error.load", new String[] {getStringVersion(), shortname});
+      String msg = getAlertText("portal.resource.metadata.error.load", getStringVersion(), shortname);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
@@ -701,6 +764,10 @@ public class ResourceAction extends PortalBaseAction {
       return NOT_FOUND;
     }
     String name = resource.getShortname();
+    // a version the resource never had: not found, for everyone (not a login prompt, #3375)
+    if (isUnknownVersion(resource, version)) {
+      return NOT_FOUND;
+    }
     try {
       // resource managers can see all published versions regardless of whether they were public or private
       if (getCurrentUser() != null && RequireManagerInterceptor.isAuthorized(getCurrentUser(), resource)) {
@@ -709,10 +776,10 @@ public class ResourceAction extends PortalBaseAction {
         PublicationStatus versionStatus = getPublishedVersionsPublicationStatus(resource, version);
         if (versionStatus.equals(PublicationStatus.PRIVATE)) {
           String status = getText("resource.status.private");
-          addActionWarning(getText("portal.resource.warning.notPublic", new String[] {status.toLowerCase()}));
+          addActionWarning(getAlertText("portal.resource.warning.notPublic", status.toLowerCase()));
         } else if (resource.getStatus().equals(PublicationStatus.DELETED)) {
           String status = getText("resource.status.deleted");
-          addActionWarning(getText("portal.resource.warning.notPublic", new String[] {status.toLowerCase()}));
+          addActionWarning(getAlertText("portal.resource.warning.notPublic", status.toLowerCase()));
         }
       }
       // otherwise, only published public versions can be shown
@@ -721,7 +788,7 @@ public class ResourceAction extends PortalBaseAction {
         if (version == null) {
           version = findLatestPublishedPublicVersion(resource);
           if (version == null) {
-            return NOT_ALLOWED;
+            return getCurrentUser() == null ? NOT_ALLOWED : FORBIDDEN;
           }
         }
         // if a specific version was requested, ensure it was public (or registered)
@@ -729,7 +796,7 @@ public class ResourceAction extends PortalBaseAction {
           VersionHistory history = resource.findVersionHistory(version);
           if (history == null || history.getPublicationStatus().equals(PublicationStatus.PRIVATE) || history
             .getPublicationStatus().equals(PublicationStatus.DELETED)) {
-            return NOT_ALLOWED;
+            return getCurrentUser() == null ? NOT_ALLOWED : FORBIDDEN;
           }
         }
       }
@@ -737,8 +804,8 @@ public class ResourceAction extends PortalBaseAction {
       // if the specific version requested is not the latest published version, warn user
       if (resource.getLastPublishedVersionsVersion() != null
           && version.compareTo(resource.getLastPublishedVersionsVersion()) != 0) {
-        addActionWarning(getText("portal.resource.warning.notLatest",
-            new String[] {cfg.getBaseUrl() + "/resource?r=" + resource.getShortname()}));
+        addActionWarning(getAlertText("portal.resource.warning.notLatest",
+            cfg.getBaseUrl() + "/resource?r=" + resource.getShortname()));
       }
 
       if (resource.isDataPackage()) {
@@ -762,12 +829,12 @@ public class ResourceAction extends PortalBaseAction {
       LOG.error("Metadata file version #{} for resource {} not found", getStringVersion(), name);
       return NOT_FOUND;
     } catch (IOException e) {
-      String msg = getText("portal.resource.metadata.error.load", new String[] {getStringVersion(), name});
+      String msg = getAlertText("portal.resource.metadata.error.load", getStringVersion(), name);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
     } catch (SAXException | ParserConfigurationException e) {
-      String msg = getText("portal.resource.eml.error.parse", new String[] {getStringVersion(), name});
+      String msg = getAlertText("portal.resource.eml.error.parse", getStringVersion(), name);
       LOG.error(msg);
       addActionError(msg);
       return ERROR;
@@ -919,7 +986,7 @@ public class ResourceAction extends PortalBaseAction {
     boolean isEmptyFullName = StringUtils.isEmpty(agent.getFullName());
     boolean isEmptyOrganization = StringUtils.isEmpty(agent.getOrganisation());
     if (isEmptyFullName && isEmptyOrganization) {
-      LOG.error("Invalid contact: fullname and/or organization not present. Check the metadata");
+      LOG.debug("Contact without name and organisation left out of the contacts list");
     }
     return !isEmptyFullName || !isEmptyOrganization;
   }
@@ -1026,11 +1093,11 @@ public class ResourceAction extends PortalBaseAction {
   /**
    * @return the largest number of records found in any extension, including the core extension
    */
-  public int getMaxRecordsInExtension() {
-    int count = 0;
+  public long getMaxRecordsInExtension() {
+    long count = 0;
     if (!recordsByExtensionForVersion.isEmpty()) {
       for (String rowType : recordsByExtensionForVersion.keySet()) {
-        int extensionCount = recordsByExtensionForVersion.get(rowType);
+        long extensionCount = recordsByExtensionForVersion.get(rowType);
         count = Math.max(extensionCount, count);
       }
     }
@@ -1041,14 +1108,65 @@ public class ResourceAction extends PortalBaseAction {
    * @return map of record counts by extension for published version (specified from version parameter), sorted by
    * count then by extension name for uniqueness (as two extensions can have the same count)
    */
-  public LinkedHashMap<String, Integer> getRecordsByExtensionOrdered() {
-    LinkedHashMap<String, Integer> result = new LinkedHashMap<>();
+  public LinkedHashMap<String, Long> getRecordsByExtensionOrdered() {
+    LinkedHashMap<String, Long> result = new LinkedHashMap<>();
     recordsByExtensionForVersion
         .entrySet().stream()
-        .sorted(Map.Entry.<String, Integer>comparingByValue(Comparator.reverseOrder()).thenComparing(Map.Entry.comparingByKey()))
+        .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder()).thenComparing(Map.Entry.comparingByKey()))
         .forEachOrdered(x -> result.put(x.getKey(), x.getValue()));
 
     return result;
+  }
+
+  /**
+   * The languages of a translated resource, for the note on the other languages of the title and description on the
+   * resource page (see js/docbook/multilingual-fields.js), as JSON; "null" if the metadata is not translated. Language
+   * names are in the language itself (e.g. "español").
+   */
+  public String getTranslationsJson() {
+    if (eml == null) {
+      return "null";
+    }
+    Vocabulary languageVocabulary = vocabManager.get(Constants.VOCAB_URI_LANGUAGE);
+    List<String> languages = MetadataLanguageTags.translationLanguages(languageVocabulary, eml);
+    if (languages.isEmpty()) {
+      return "null";
+    }
+    String defaultLanguage = Optional.ofNullable(
+        MetadataLanguageTags.toTag(languageVocabulary, eml.getMetadataLanguage())).orElse("en");
+
+    Map<String, String> names = new LinkedHashMap<>();
+    Map<String, String> titles = new LinkedHashMap<>();
+    names.put(defaultLanguage, MetadataLanguageTags.endonym(defaultLanguage));
+    titles.put(defaultLanguage, eml.getTitle());
+    for (String language : languages) {
+      names.put(language, MetadataLanguageTags.endonym(language));
+    }
+    eml.getTitleTranslations().forEach((code, title) -> {
+      String tag = MetadataLanguageTags.toTag(languageVocabulary, code);
+      if (tag != null) {
+        titles.putIfAbsent(tag, title);
+      }
+    });
+
+    // languages of the description sections as written (e.g. "spa" in imported EML) to the tags above
+    Map<String, String> codes = new LinkedHashMap<>();
+    DocBookLanguages.split(eml.getDescription()).keySet().forEach(code -> {
+      String tag = MetadataLanguageTags.toTag(languageVocabulary, code);
+      if (tag != null) {
+        codes.put(code, tag);
+      }
+    });
+
+    Map<String, Object> settings = new LinkedHashMap<>();
+    settings.put("defaultLanguage", defaultLanguage);
+    settings.put("languages", languages);
+    settings.put("names", names);
+    settings.put("titles", titles);
+    settings.put("codes", codes);
+    settings.put("preferred", MetadataLanguageTags.toTag(languageVocabulary, getLocaleLanguage()));
+    // Gson escapes <, >, & and ', so the JSON can be put in a script element as it is
+    return new Gson().toJson(settings);
   }
 
   public Eml stripXSS(Eml eml) {
@@ -1056,7 +1174,13 @@ public class ResourceAction extends PortalBaseAction {
       return null;
     }
 
-    eml.setDescription(XSSUtils.stripXSS(eml.getDescription()));
+    // DocBook fields (converted to HTML in the browser)
+    eml.setDescription(XSSUtils.stripDocBookXSS(eml.getDescription()));
+    eml.setAcknowledgements(XSSUtils.stripDocBookXSS(eml.getAcknowledgements()));
+    eml.setPurpose(XSSUtils.stripDocBookXSS(eml.getPurpose()));
+    eml.setIntroduction(XSSUtils.stripDocBookXSS(eml.getIntroduction()));
+    eml.setGettingStarted(XSSUtils.stripDocBookXSS(eml.getGettingStarted()));
+
     if (eml.getGeospatialCoverages() != null) {
       eml.getGeospatialCoverages()
           .forEach(coverage -> coverage.setDescription(XSSUtils.stripXSS(coverage.getDescription())));

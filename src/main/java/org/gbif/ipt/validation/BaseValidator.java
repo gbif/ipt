@@ -66,7 +66,7 @@ public abstract class BaseValidator {
         internetAddress.validate();
         return true;
       } catch (jakarta.mail.internet.AddressException e) {
-        LOG.error("Email address was invalid: {}. Reason: {}", StringUtils.trimToEmpty(email), e.getMessage());
+        LOG.debug("Email address was invalid: {}. Reason: {}", StringUtils.trimToEmpty(email), e.getMessage());
       }
     }
     return false;
@@ -88,7 +88,7 @@ public abstract class BaseValidator {
         }
       }
     } catch (AddressException e) {
-      LOG.error("Email address was invalid: {}. Reason: {}", StringUtils.trimToEmpty(email), e.getMessage());
+      LOG.debug("Email address was invalid: {}. Reason: {}", StringUtils.trimToEmpty(email), e.getMessage());
       result.setValid(false);
       result.setMessage(e.getMessage());
     }

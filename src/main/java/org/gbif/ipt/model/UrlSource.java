@@ -21,18 +21,12 @@ import org.gbif.utils.file.csv.CSVReaderFactory;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PipedInputStream;
-import java.io.PipedOutputStream;
 import java.io.Serial;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -56,9 +50,11 @@ public class UrlSource extends SourceBase implements RowIterable, SourceWithHead
   @Getter
   private String fieldsEnclosedBy;
   private int ignoreHeaderLines = 0;
+  // the copy of the downloaded file that earlier IPT versions kept in the resource's sources, null if none. Deleted
+  // when the source is analysed again or deleted, as the file is now analysed where it's downloaded
   @Setter
   @Getter
-  private File file; // only for analyzing
+  private File file;
   @Setter
   @Getter
   private long fileSize;
@@ -67,6 +63,16 @@ public class UrlSource extends SourceBase implements RowIterable, SourceWithHead
   private int rows;
   @Getter
   protected Date lastModified;
+  // problems found in the downloaded file when the source was last analysed, null if it hasn't been since they were
+  // checked for
+  @Setter
+  @Getter
+  private List<SourceFileProblem> problems;
+  // the file the source reads when the URL is a zip archive, without the directories it's in. Null if the URL isn't
+  // one, or the source was added before it was kept: then the first file in the archive is read
+  @Setter
+  @Getter
+  private String archiveFile;
 
   public String getFieldsEnclosedByEscaped() {
     return escape(fieldsEnclosedBy);
@@ -124,54 +130,17 @@ public class UrlSource extends SourceBase implements RowIterable, SourceWithHead
     return null;
   }
 
-  public static InputStream decompressInputStream(InputStream inputStream) throws IOException {
-    // Increase buffer size to reduce blocking between threads.
-    PipedInputStream pipedInputStream = new PipedInputStream(8192);
-    PipedOutputStream pipedOutputStream = new PipedOutputStream(pipedInputStream);
-
-    Thread producerThread = new Thread(() -> {
-      try (ZipInputStream zipStream = new ZipInputStream(inputStream);
-           PipedOutputStream out = pipedOutputStream) {
-
-        ZipEntry firstEntry = zipStream.getNextEntry();
-        if (firstEntry == null) {
-          LOG.error("Exception while reading zipped URL source: no entries in the archive");
-          throw new IOException("Exception while reading zipped URL source: no entries in the archive");
-        }
-
-        LOG.debug("Reading file {} from archive", firstEntry.getName());
-
-        byte[] buffer = new byte[8192];
-        int bytesRead;
-        while ((bytesRead = zipStream.read(buffer)) != -1) {
-          out.write(buffer, 0, bytesRead);
-        }
-
-      } catch (IOException e) {
-        LOG.error("Exception during decompression", e);
-      } finally {
-        // Always close the output stream to signal the consumer that writing is complete.
-        try {
-          pipedOutputStream.close();
-          inputStream.close();
-        } catch (IOException e) {
-          LOG.error("Error closing PipedOutputStream", e);
-        }
-      }
-    });
-
-    producerThread.start();
-    return pipedInputStream; // The caller reads from this InputStream
-  }
-
   private CSVReader getReader() throws IOException {
-    InputStream input;
-    if (url.toString().endsWith("zip")) {
-      input = decompressInputStream(url.toURL().openStream());
-    } else {
-      input = url.toURL().openStream();
+    // when the URL is a zip archive, from the file the source reads in it
+    InputStream input = IptFileUtils.fileInZipArchive(url.toURL().openStream(), archiveFile);
+    try {
+      return CSVReaderFactory.build(IptFileUtils.withoutByteOrderMark(input, encoding), encoding,
+                                    fieldsTerminatedBy, getFieldQuoteChar(), ignoreHeaderLines);
+    } catch (IOException | RuntimeException e) {
+      // the reader reads the header lines when it's made, and closes the stream only once it's made
+      input.close();
+      throw e;
     }
-    return CSVReaderFactory.build(input, encoding, fieldsTerminatedBy, getFieldQuoteChar(), ignoreHeaderLines);
   }
 
   public List<String> columns() {
@@ -192,62 +161,5 @@ public class UrlSource extends SourceBase implements RowIterable, SourceWithHead
     }
 
     return columns;
-  }
-
-  public Set<Integer> analyze() throws IOException {
-    LOG.debug("Analyzing URL source {}", url);
-    Set<Integer> emptyLines = new HashSet<>();
-
-    if (!file.exists()) {
-      boolean newFileCreated = file.createNewFile();
-
-      if (!newFileCreated) {
-        LOG.error("Failed to create new file {}", file);
-        setReadable(false);
-        return emptyLines;
-      }
-    }
-
-//    try {
-//      InputStream in = url.toURL().openStream();
-//      if (url.toString().endsWith("zip")) {
-//        File decompressedFile = new File(file.getParentFile(), name + ".txt");
-//        if (!decompressedFile.exists()) {
-//          boolean decompressedFileCreated = decompressedFile.createNewFile();
-//
-//          if (!decompressedFileCreated) {
-//            LOG.error("Failed to create decompressed file {}", decompressedFile);
-//            setReadable(false);
-//            return emptyLines;
-//          }
-//        }
-//
-//        Files.copy(decompressInputStream(in), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-//        setFile(decompressedFile);
-//      } else {
-//        Files.copy(in, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
-//        setFile(file);
-//      }
-//    } catch (IOException e) {
-//      LOG.error("URL not readable {}. Error: {}", url, e.getMessage());
-//      setReadable(false);
-//      return emptyLines;
-//    }
-
-    setFile(file);
-
-    setFileSize(file.length());
-
-    CSVReader reader = CSVReaderFactory.build(file, getEncoding(), getFieldsTerminatedBy(), getFieldQuoteChar(), getIgnoreHeaderLines());
-
-    while (reader.hasNext()) {
-      reader.next();
-    }
-    setColumns(reader.header == null ? 0 : reader.header.length);
-    setRows(reader.getReadRows());
-    setReadable(true);
-    emptyLines = reader.getEmptyLines();
-    reader.close();
-    return emptyLines;
   }
 }

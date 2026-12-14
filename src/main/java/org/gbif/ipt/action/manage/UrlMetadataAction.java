@@ -53,7 +53,7 @@ public class UrlMetadataAction extends ActionSupport {
       try {
         response.sendError(HttpServletResponse.SC_BAD_REQUEST, "Missing 'url' parameter");
       } catch (IOException e) {
-        LOG.error("Failed to send error response: {}", e.getMessage());
+        LOG.debug("Failed to send error response: {}", e.getMessage());
       }
       return NONE;
     }
@@ -75,7 +75,7 @@ public class UrlMetadataAction extends ActionSupport {
       try {
         response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Error fetching metadata: " + e.getMessage());
       } catch (IOException ex) {
-        LOG.error("Failed to send error response: {}", e.getMessage());
+        LOG.debug("Failed to send error response: {}", ex.getMessage());
       }
     }
 

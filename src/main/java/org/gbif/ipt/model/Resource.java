@@ -15,6 +15,7 @@ package org.gbif.ipt.model;
 
 import org.gbif.api.model.common.DOI;
 import org.gbif.api.vocabulary.DatasetType;
+import org.gbif.api.vocabulary.License;
 import org.gbif.dwc.terms.Term;
 import org.gbif.dwc.terms.TermFactory;
 import org.gbif.ipt.config.Constants;
@@ -23,10 +24,12 @@ import org.gbif.ipt.model.datapackage.metadata.FrictionlessMetadata;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapContributor;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapLicense;
 import org.gbif.ipt.model.datapackage.metadata.camtrap.CamtrapMetadata;
+import org.gbif.ipt.model.datapackage.metadata.col.ColMetadata;
 import org.gbif.ipt.model.voc.IdentifierStatus;
 import org.gbif.ipt.model.voc.PublicationMode;
 import org.gbif.ipt.model.voc.PublicationStatus;
 import org.gbif.ipt.service.AlreadyExistingException;
+import org.gbif.ipt.utils.MetadataUtils;
 import org.gbif.ipt.utils.ResourceUtils;
 import org.gbif.metadata.eml.ipt.model.Agent;
 import org.gbif.metadata.eml.ipt.model.Citation;
@@ -51,8 +54,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -68,6 +72,7 @@ import lombok.Getter;
 import lombok.Setter;
 
 import static org.gbif.ipt.config.Constants.CAMTRAP_DP;
+import static org.gbif.ipt.config.Constants.COL_DP;
 import static org.gbif.ipt.config.Constants.DWC_DP;
 
 /**
@@ -156,9 +161,9 @@ public class Resource implements Serializable, Comparable<Resource> {
   private Date makePublicDate;
   // core record count
   @Getter
-  private int recordsPublished = 0;
+  private long recordsPublished = 0;
   @Getter
-  private Map<String, Integer> recordsByExtension = new HashMap<>();
+  private Map<String, Long> recordsByExtension = new HashMap<>();
   // GBIF UUID, key assigned when resource is registered with GBIF
   // registry data - only exists when status=REGISTERED
   @Getter
@@ -184,17 +189,17 @@ public class Resource implements Serializable, Comparable<Resource> {
   private Set<Source> sources = new HashSet<>();
   @Getter
   private List<ExtensionMapping> mappings = new ArrayList<>();
+  // what the IPT worked around on load, not persisted: XStream skips transient fields, so it's null after loading
+  private transient List<ResourceLoadNotice> loadNotices;
   private List<DataPackageMapping> dataPackageMappings = new ArrayList<>();
   @Setter
   private String dataPackageIdentifier;
-  @Getter
-  @Setter
-  private String dataPackageVersion;
 
   // the change summary, explaining what has changed in this version compared with the last
   @Getter
   private String changeSummary;
-  private List<VersionHistory> versionHistory = new ArrayList<>();
+  // replaced, never changed in place, so pages iterating it while publishing don't fail
+  private volatile List<VersionHistory> versionHistory = new ArrayList<>();
 
   private IdentifierStatus identifierStatus = IdentifierStatus.UNRESERVED;
   private DOI doi;
@@ -211,6 +216,57 @@ public class Resource implements Serializable, Comparable<Resource> {
   private int recordsDropThreshold = 10;
   @Getter
   private List<String> publicationFailureEmails = new ArrayList<>();
+
+  /**
+   * Called by XStream after reading resource.xml. XStream doesn't run field initializers, so a collection missing from
+   * the file, e.g. one added in a later IPT version than the one that last saved it, would be null.
+   * <p>
+   * Record counts used to be stored as int, so old resource.xml files contain Integer map values (and possibly
+   * overflowed negative values). They are normalized to non-negative Longs (#2923).
+   */
+  @Serial
+  private Object readResolve() {
+    recordsPublished = normalizeRecordCount(recordsPublished);
+    // an empty map if missing from the file
+    recordsByExtension = normalizeRecordCounts(recordsByExtension);
+    if (managers == null) {
+      managers = new HashSet<>();
+    }
+    if (sources == null) {
+      sources = new HashSet<>();
+    }
+    if (mappings == null) {
+      mappings = new ArrayList<>();
+    }
+    if (dataPackageMappings == null) {
+      dataPackageMappings = new ArrayList<>();
+    }
+    if (versionHistory == null) {
+      versionHistory = new ArrayList<>();
+    }
+    if (publicationFailureEmails == null) {
+      publicationFailureEmails = new ArrayList<>();
+    }
+    // DwC-DP counts used to be the sum of all tables (#3298): recount the ones stored that way
+    if (isDwcDp()) {
+      recordsPublished = recountLegacyDwcDpRecords(recordsPublished, recordsByExtension);
+      for (VersionHistory vh : versionHistory) {
+        if (vh != null) {
+          vh.setRecordsPublished(recountLegacyDwcDpRecords(vh.getRecordsPublished(), vh.getRecordsByExtension()));
+        }
+      }
+    }
+    return this;
+  }
+
+  /**
+   * Only a count equal to the sum of all tables is recounted: a count set to 0 (metadata-only publication, imported
+   * resource) keeps the table counts of an earlier publication and must stay 0.
+   */
+  private long recountLegacyDwcDpRecords(long stored, Map<String, Long> recordsByTable) {
+    long sum = recordsByTable.values().stream().filter(Objects::nonNull).mapToLong(Long::longValue).sum();
+    return stored > 0 && stored == sum ? countRecordsPublished(recordsByTable) : stored;
+  }
 
   public void addManager(User manager) {
     if (manager != null) {
@@ -235,7 +291,9 @@ public class Resource implements Serializable, Comparable<Resource> {
     }
     if (!exists) {
       LOG.debug("Adding new version history: {}", history.getVersion());
-      versionHistory.add(0, history);
+      List<VersionHistory> updated = new ArrayList<>(getVersionHistory());
+      updated.add(0, history);
+      versionHistory = updated;
     }
   }
 
@@ -246,13 +304,9 @@ public class Resource implements Serializable, Comparable<Resource> {
    */
   public void removeVersionHistory(BigDecimal version) {
     if (version != null) {
-      Iterator<VersionHistory> iter = getVersionHistory().iterator();
-      while (iter.hasNext()) {
-        BigDecimal historyVersion = new BigDecimal(iter.next().getVersion());
-        if (version.compareTo(historyVersion) == 0) {
-          iter.remove();
-        }
-      }
+      List<VersionHistory> updated = new ArrayList<>(getVersionHistory());
+      updated.removeIf(vh -> version.compareTo(new BigDecimal(vh.getVersion())) == 0);
+      versionHistory = updated;
     }
   }
 
@@ -316,14 +370,34 @@ public class Resource implements Serializable, Comparable<Resource> {
     if (allowOverwrite && sources.contains(src)) {
       // If the source file is going to be overwritten, it should be actually re-add it.
       sources.remove(src);
-      // Changing the SourceBase in the ExtensionMapping object from the mapping list.
-      for (ExtensionMapping ext : this.getMappings()) {
-        if (ext.getSource().equals(src)) {
-          ext.setSource(src);
-        }
-      }
     }
     sources.add(src);
+    // the mappings of a replaced source move to the new one
+    linkMappingSources();
+  }
+
+  /**
+   * Points every mapping, DwC-A and data package, at the source of the same name in this resource's sources. A source
+   * replaced by a new one (a file uploaded again, a URL source refreshed) is a new object: a mapping left on the old
+   * one is saved with a copy of it, and after the next load that copy has no file.
+   */
+  public void linkMappingSources() {
+    for (ExtensionMapping m : mappings) {
+      m.setSource(sourceNamedAs(m.getSource()));
+    }
+    for (DataPackageMapping m : dataPackageMappings) {
+      m.setSource(sourceNamedAs(m.getSource()));
+    }
+  }
+
+  /**
+   * @return the source in this resource's sources with the same name as the given one, the given one if there is none
+   */
+  private Source sourceNamedAs(Source source) {
+    if (source == null) {
+      return null;
+    }
+    return sources.stream().filter(s -> Objects.equals(s.getName(), source.getName())).findFirst().orElse(source);
   }
 
   @Override
@@ -387,6 +461,27 @@ public class Resource implements Serializable, Comparable<Resource> {
     return false;
   }
 
+  /**
+   * @return true if the resource has a Darwin Core or data package mapping, also one for a schema that isn't installed
+   */
+  public boolean hasAnyMapping() {
+    return !mappings.isEmpty() || (dataPackageMappings != null && !dataPackageMappings.isEmpty());
+  }
+
+  /**
+   * Deletes every Darwin Core and data package mapping, also those for a schema that isn't installed.
+   *
+   * @return true if there was a mapping to delete
+   */
+  public boolean deleteAllMappings() {
+    boolean any = hasAnyMapping();
+    mappings.clear();
+    if (dataPackageMappings != null) {
+      dataPackageMappings.clear();
+    }
+    return any;
+  }
+
   public boolean deleteSource(Source src) {
     boolean result = false;
     if (src != null) {
@@ -412,18 +507,61 @@ public class Resource implements Serializable, Comparable<Resource> {
   }
 
   /**
-   * @return true if Source is mapped, false otherwise
+   * @return true if Source is mapped, by a Darwin Core or a data package mapping, false otherwise
    */
   public boolean hasMappedSource(Source src) {
     if (src != null) {
       for (ExtensionMapping em : new ArrayList<>(mappings)) {
         if (em.getSource() != null && src.equals(em.getSource())) {
-          LOG.debug("Source mapped to {}", em.getExtension().getTitle());
+          // not the extension's title: the extension is null when it isn't installed
+          LOG.debug("Source {} is mapped", src.getName());
+          return true;
+        }
+      }
+      for (DataPackageMapping dpm : new ArrayList<>(dataPackageMappings)) {
+        if (dpm.getSource() != null && src.equals(dpm.getSource())) {
           return true;
         }
       }
     }
     return false;
+  }
+
+  /**
+   * @return the positions (0-based) of the source's columns that its Darwin Core and data package mappings read: mapped
+   *         fields, the ID column, filter columns, and the list and pair columns of data package mappings
+   */
+  public SortedSet<Integer> mappedColumnIndexes(Source src) {
+    // null: no column; negative: a generated ID
+    List<Integer> read = new ArrayList<>();
+    if (src != null) {
+      for (ExtensionMapping em : new ArrayList<>(mappings)) {
+        if (em.getSource() != null && src.equals(em.getSource())) {
+          em.getFields().forEach(f -> read.add(f.getIndex()));
+          read.add(em.getIdColumn());
+          if (em.getFilter() != null) {
+            read.add(em.getFilter().getColumn());
+          }
+        }
+      }
+      for (DataPackageMapping dpm : new ArrayList<>(dataPackageMappings)) {
+        if (dpm.getSource() != null && src.equals(dpm.getSource())) {
+          for (DataPackageFieldMapping f : dpm.getFields()) {
+            read.add(f.getIndex());
+            if (f.getPairColumns() != null) {
+              read.addAll(f.getPairColumns());
+            }
+          }
+          if (dpm.getFilter() != null) {
+            read.add(dpm.getFilter().getColumn());
+          }
+          if (dpm.getSplitColumns() != null) {
+            read.addAll(dpm.getSplitColumns());
+          }
+        }
+      }
+    }
+    return read.stream().filter(i -> i != null && i >= 0).collect(Collectors.toCollection(TreeSet::new));
   }
 
   @Override
@@ -566,39 +704,31 @@ public class Resource implements Serializable, Comparable<Resource> {
     }
   }
 
+  /**
+   * The next major version after the highest version published, 1 if none was. Taken from the version history, not
+   * from the version in the metadata: that can be the publisher's own (e.g. 0) or missing.
+   */
   private BigDecimal getNextVersionForDataPackage() {
-    String versionAsString = Optional.ofNullable(getDataPackageMetadata())
-        .map(DataPackageMetadata::getVersion)
-        .orElse("1");
-    boolean isVersionContainsDot = versionAsString.contains(".");
+    int highestMajor = getVersionHistory().stream()
+        .filter(vh -> vh.getReleased() != null)
+        .map(VersionHistory::getVersion)
+        .map(Resource::majorVersion)
+        .filter(Objects::nonNull)
+        .max(Integer::compare)
+        .orElse(0);
+    return new BigDecimal(Math.max(highestMajor + 1, 1));
+  }
 
-    if (lastPublished == null) {
-      BigDecimal nextVersion;
-
-      try {
-        if (isVersionContainsDot) {
-          nextVersion = new BigDecimal(versionAsString.substring(0, versionAsString.indexOf(".")));
-        } else {
-          nextVersion = new BigDecimal(versionAsString);
-        }
-      } catch (NumberFormatException e) {
-        LOG.error("Invalid version number: {}. Setting version to 1", versionAsString);
-        nextVersion = new BigDecimal("1");
-      }
-
-      return nextVersion;
+  /**
+   * @return the major part of a version such as "2" or "2.0", null if it isn't a number
+   */
+  @Nullable
+  private static Integer majorVersion(@Nullable String version) {
+    try {
+      return version == null ? null : new BigDecimal(version.trim()).intValue();
+    } catch (NumberFormatException e) {
+      return null;
     }
-
-    int majorVersion;
-
-    // TODO: NumberFormatException - preserve versioning!
-    if (isVersionContainsDot) {
-      majorVersion = Integer.parseInt(versionAsString.substring(0, versionAsString.indexOf(".")));
-    } else {
-      majorVersion = Integer.parseInt(versionAsString);
-    }
-
-    return new BigDecimal(majorVersion + 1);
   }
 
   private BigDecimal getNextVersionForEml() {
@@ -733,7 +863,7 @@ public class Resource implements Serializable, Comparable<Resource> {
   public ExtensionMapping getMapping(String rowType, Integer index) {
     if (rowType != null && index != null) {
       List<ExtensionMapping> maps = getMappings(rowType);
-      if (maps.size() >= index) {
+      if (index >= 0 && index < maps.size()) {
         return maps.get(index);
       }
     }
@@ -743,7 +873,7 @@ public class Resource implements Serializable, Comparable<Resource> {
   public DataPackageMapping getDataPackageMapping(Integer index) {
     if (index != null) {
       List<DataPackageMapping> maps = getDataPackageMappings();
-      if (maps.size() >= index) {
+      if (index >= 0 && index < maps.size()) {
         return maps.get(index);
       }
     }
@@ -786,7 +916,8 @@ public class Resource implements Serializable, Comparable<Resource> {
 
     if (dataPackageIdentifier != null) {
       for (DataPackageMapping m : dataPackageMappings) {
-        if (dataPackageIdentifier.equals(m.getDataPackageSchema().getIdentifier())) {
+        // the schema is null if it isn't installed
+        if (m.getDataPackageSchema() != null && dataPackageIdentifier.equals(m.getDataPackageSchema().getIdentifier())) {
           maps.add(m);
         }
       }
@@ -1023,22 +1154,42 @@ public class Resource implements Serializable, Comparable<Resource> {
    * @return true if the resource has been assigned a GBIF-supported license, false otherwise
    */
   public boolean isAssignedGBIFSupportedLicense() {
-    if (isDataPackage() && !isDwcDp()) {
-      if (CAMTRAP_DP.equals(coreType)) {
-        CamtrapMetadata camtrapMetadata = (CamtrapMetadata) dataPackageMetadata;
-        Optional<CamtrapLicense> dataLicenseWrapped = camtrapMetadata.getLicenses()
-            .stream()
-            .filter(license -> license.getScope() == CamtrapLicense.Scope.DATA)
-            .findFirst();
+    return getGbifLicenseCode() != null;
+  }
 
-        return dataLicenseWrapped.isPresent() && Constants.GBIF_SUPPORTED_LICENSES_CODES.contains(dataLicenseWrapped.get().getName());
-      } else {
-        return false;
+  /**
+   * The GBIF-supported license of the resource: of the data for a Camtrap DP, of the package for a ColDP, of the
+   * metadata (intellectual rights) otherwise.
+   *
+   * @return CC0-1.0, CC-BY-4.0 or CC-BY-NC-4.0, null if the license isn't one GBIF supports or there's none
+   */
+  @Nullable
+  public String getGbifLicenseCode() {
+    if (isDataPackage() && !isDwcDp()) {
+      String license = null;
+      if (CAMTRAP_DP.equals(coreType) && dataPackageMetadata instanceof CamtrapMetadata camtrapMetadata) {
+        license = camtrapMetadata.getLicenses()
+            .stream()
+            .filter(l -> l.getScope() == CamtrapLicense.Scope.DATA)
+            .findFirst()
+            .map(CamtrapLicense::getName)
+            .orElse(null);
+      } else if (COL_DP.equals(coreType) && dataPackageMetadata instanceof ColMetadata colMetadata) {
+        // a ColDP license can be written in many ways, e.g. CC0 or CC BY 4.0
+        license = MetadataUtils.colDpLicenseToGbifCode(colMetadata.getLicense());
       }
-    } else {
-      String license = eml.parseLicenseUrl();
-      return license != null && Constants.GBIF_SUPPORTED_LICENSES.contains(license);
+      return license != null && Constants.GBIF_SUPPORTED_LICENSES_CODES.contains(license) ? license : null;
     }
+    License license = MetadataUtils.gbifLicense(eml);
+    if (license == null) {
+      return null;
+    }
+    return switch (license) {
+      case CC0_1_0 -> "CC0-1.0";
+      case CC_BY_4_0 -> "CC-BY-4.0";
+      case CC_BY_NC_4_0 -> "CC-BY-NC-4.0";
+      default -> null;
+    };
   }
 
   public boolean isRegistered() {
@@ -1138,7 +1289,7 @@ public class Resource implements Serializable, Comparable<Resource> {
     this.organisation = organisation;
   }
 
-  public void setRecordsPublished(int recordsPublished) {
+  public void setRecordsPublished(long recordsPublished) {
     this.recordsPublished = recordsPublished;
   }
 
@@ -1256,6 +1407,27 @@ public class Resource implements Serializable, Comparable<Resource> {
   }
 
   /**
+   * Is the private resource to be made public at a set date? That is one auto-publication on that date (#3409),
+   * besides any schedule.
+   */
+  public boolean hasPublicDate() {
+    return status == PublicationStatus.PRIVATE && makePublicDate != null;
+  }
+
+  /**
+   * The next unattended publication: the schedule's or the make public date's, whichever comes first.
+   *
+   * @return the date, or null if neither is set
+   */
+  public Date nextAutoPublication() {
+    Date next = usesAutoPublishing() ? nextPublished : null;
+    if (hasPublicDate() && (next == null || makePublicDate.before(next))) {
+      next = makePublicDate;
+    }
+    return next;
+  }
+
+  /**
    * Check if the resource is using the old configuration for auto-publishing
    */
   public boolean isDeprecatedAutoPublishingConfiguration() {
@@ -1366,10 +1538,92 @@ public class Resource implements Serializable, Comparable<Resource> {
   }
 
   /**
+   * Whether the metadata has to be inferred again: it is not of the expected type, it was never inferred (e.g. the
+   * empty instance of a new resource), or the mappings or sources changed after it was inferred.
+   *
+   * @param expectedType inferred metadata type of the resource
+   */
+  public boolean isInferredMetadataOutdated(Class<? extends InferredMetadata> expectedType) {
+    if (!expectedType.isInstance(inferredMetadata) || inferredMetadata.getLastModified() == null) {
+      return true;
+    }
+    Date inferred = inferredMetadata.getLastModified();
+    return (mappingsModified != null && mappingsModified.after(inferred))
+        || (sourcesModified != null && sourcesModified.after(inferred));
+  }
+
+  /**
    * @param recordsByExtension map of record counts (map value) by extension (map key)
    */
-  public void setRecordsByExtension(Map<String, Integer> recordsByExtension) {
+  public void setRecordsByExtension(Map<String, Long> recordsByExtension) {
     this.recordsByExtension = recordsByExtension;
+  }
+
+  /**
+   * Converts all values of a record counts map to Long, recovering counts that overflowed int.
+   *
+   * @param counts record counts map, possibly containing Integer values deserialized from an old file
+   * @return new map with Long values
+   */
+  static Map<String, Long> normalizeRecordCounts(Map<String, ? extends Number> counts) {
+    Map<String, Long> result = new HashMap<>();
+    if (counts != null) {
+      for (Map.Entry<String, ? extends Number> entry : counts.entrySet()) {
+        if (entry.getValue() != null) {
+          result.put(entry.getKey(), normalizeRecordCount(entry.getValue().longValue()));
+        }
+      }
+    }
+    return result;
+  }
+
+  /**
+   * The number of records published, taken from the record counts by extension or data package table.
+   * <ul>
+   *   <li>DwC-A: the core's count</li>
+   *   <li>Camtrap DP: the observations</li>
+   *   <li>DwC-DP: the first table of occurrence, event, material that was published, else the largest table</li>
+   *   <li>other data packages: all tables together</li>
+   * </ul>
+   *
+   * @param recordsByExtension record counts (map value) by extension rowType or data package table name (map key)
+   * @return the number of records published, 0 if unknown
+   */
+  public long countRecordsPublished(@Nullable Map<String, Long> recordsByExtension) {
+    if (recordsByExtension == null || recordsByExtension.isEmpty()) {
+      return 0;
+    }
+    Long recordCount;
+    if (isDataPackage()) {
+      if (CAMTRAP_DP.equals(coreType)) {
+        recordCount = recordsByExtension.get(Constants.CAMTRAP_DP_OBSERVATIONS);
+      } else if (isDwcDp()) {
+        recordCount = Constants.DWC_DP_RECORD_TABLES.stream()
+            .map(recordsByExtension::get)
+            .filter(count -> count != null && count > 0)
+            .findFirst()
+            .orElseGet(() -> recordsByExtension.values().stream()
+                .filter(Objects::nonNull)
+                .max(Long::compare)
+                .orElse(0L));
+      } else {
+        recordCount = recordsByExtension.values().stream()
+            .filter(Objects::nonNull)
+            .mapToLong(Long::longValue)
+            .sum();
+      }
+    } else {
+      recordCount = recordsByExtension.get(StringUtils.trimToEmpty(getCoreRowType()));
+    }
+    return recordCount != null ? recordCount : 0;
+  }
+
+  /**
+   * Record counts can't be negative: a negative count was persisted after an int overflow, recover it. Assumes the
+   * count wrapped once (up to 2^32 - 1 records); larger counts are only right again after republishing.
+   */
+  static long normalizeRecordCount(long count) {
+    return count < 0 ? count + (1L << 32) : count;
   }
 
   /**
@@ -1761,6 +2015,63 @@ public class Resource implements Serializable, Comparable<Resource> {
     this.makePublicDate = makePublicDate;
   }
 
+  /**
+   * @return what the IPT worked around when loading this resource, e.g. unreadable metadata; empty if nothing
+   */
+  public List<ResourceLoadNotice> getLoadNotices() {
+    return loadNotices == null ? Collections.emptyList() : Collections.unmodifiableList(loadNotices);
+  }
+
+  /**
+   * Adds a load notice, replacing one of the same type: e.g. the metadata gets loaded again after a failed edit.
+   */
+  public synchronized void addLoadNotice(ResourceLoadNotice notice) {
+    if (loadNotices == null) {
+      loadNotices = new ArrayList<>();
+    }
+    // several extensions can be installed, the other types happen once per load
+    if (notice.getType() != ResourceLoadNotice.Type.EXTENSION_INSTALLED) {
+      loadNotices.removeIf(n -> n.getType() == notice.getType());
+    }
+    if (!loadNotices.contains(notice)) {
+      loadNotices.add(notice);
+    }
+  }
+
+  /**
+   * Removes the EML notices, e.g. once eml.xml was written again.
+   */
+  public synchronized void removeEmlLoadNotices() {
+    if (loadNotices != null) {
+      loadNotices.removeIf(n -> n.getType().isEml());
+    }
+  }
+
+  /**
+   * Removes the data package metadata notices, e.g. once the metadata file was written again.
+   */
+  public synchronized void removeDataPackageMetadataLoadNotices() {
+    if (loadNotices != null) {
+      loadNotices.removeIf(n -> n.getType().isDataPackageMetadata());
+    }
+  }
+
+  /**
+   * @return true if a manager has to do something about how the resource was loaded, e.g. check its metadata
+   */
+  public boolean isNeedsAttention() {
+    return getLoadNotices().stream().anyMatch(ResourceLoadNotice::isNeedsAttention);
+  }
+
+  /**
+   * Data package mappings without a schema are left out by {@link #getDataPackageMappings()}.
+   *
+   * @return true if a data package mapping has no schema, because its data package type isn't installed
+   */
+  public boolean hasDataPackageMappingWithoutSchema() {
+    return dataPackageMappings != null && dataPackageMappings.stream().anyMatch(m -> m.getDataPackageSchema() == null);
+  }
+
   public boolean isDataPackage() {
     return dataPackageIdentifier != null;
   }
@@ -1803,5 +2114,12 @@ public class Resource implements Serializable, Comparable<Resource> {
     this.publicationFailureEmails = publicationFailureEmails == null
         ? new ArrayList<>()
         : new ArrayList<>(publicationFailureEmails);
+  }
+
+  public boolean isManagedBy(User user) {
+    if (user == null) {
+      return false;
+    }
+    return user.equals(creator) || (managers != null && managers.contains(user));
   }
 }

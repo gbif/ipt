@@ -19,10 +19,12 @@ import org.gbif.ipt.config.Constants;
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 public class ExtensionMapping implements Serializable {
 
@@ -93,6 +95,39 @@ public class ExtensionMapping implements Serializable {
 
   public Set<PropertyMapping> getFields() {
     return fields;
+  }
+
+  /**
+   * The mapped fields whose term the installed core / extension doesn't define, e.g. one removed in a newer version
+   * (#3382): the mapping page doesn't show them as fields, publishing leaves them out and saving the page removes them.
+   *
+   * @return those fields in column order, a constant without a column last; empty without an extension
+   */
+  public List<PropertyMapping> getUndefinedFields() {
+    if (extension == null) {
+      return new ArrayList<>();
+    }
+    return fields.stream()
+        .filter(f -> f.getTerm() != null && extension.getProperty(f.getTerm().qualifiedName()) == null)
+        .sorted(Comparator.comparing(PropertyMapping::getIndex, Comparator.nullsLast(Comparator.naturalOrder())))
+        .collect(Collectors.toList());
+  }
+
+  /**
+   * @return the names of the terms of {@link #getUndefinedFields()}, e.g. materialSampleID
+   */
+  public List<String> getUndefinedTermNames() {
+    return getUndefinedFields().stream().map(f -> termName(f.getTerm())).distinct().collect(Collectors.toList());
+  }
+
+  /**
+   * @return a term's name: the part of its URI after the last / or #. An UnknownTerm, as a term the extension doesn't
+   * define is read from resource.xml, has its whole URI as simple name.
+   */
+  public static String termName(Term term) {
+    String uri = term.qualifiedName();
+    String name = uri.substring(Math.max(uri.lastIndexOf('/'), uri.lastIndexOf('#')) + 1);
+    return name.isEmpty() ? uri : name;
   }
 
   public RecordFilter getFilter() {
