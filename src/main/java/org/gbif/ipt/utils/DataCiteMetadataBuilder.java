@@ -379,21 +379,20 @@ public class DataCiteMetadataBuilder {
   }
 
   /**
-   * Retrieve the publication year from Eml dateStamp, which stores the date the resource was created. DataCite schema
-   * (v4) requires the publication year.
+   * Retrieve the publication year from Eml dateStamp, which stores the date the resource was first published. DataCite
+   * schema (v4) requires the publication year. A resource that hasn't been published yet has none: the current year is
+   * used, so a DOI can be reserved before the first publication, which sets the date before the DOI is registered
+   * (#2116).
    *
    * @param eml EML
    * @return the publication year
-   * @throws InvalidMetadataException if mandatory publication year cannot be retrieved
    */
-  protected static String getPublicationYear(Eml eml) throws InvalidMetadataException {
+  protected static String getPublicationYear(Eml eml) {
+    Calendar cal = Calendar.getInstance();
     if (eml.getDateStamp() != null) {
-      Calendar cal = Calendar.getInstance();
       cal.setTime(eml.getDateStamp());
-      return String.valueOf(cal.get(Calendar.YEAR));
-    } else {
-      throw new InvalidMetadataException("DataCite schema (v4) requires the publication year");
     }
+    return String.valueOf(cal.get(Calendar.YEAR));
   }
 
   /**

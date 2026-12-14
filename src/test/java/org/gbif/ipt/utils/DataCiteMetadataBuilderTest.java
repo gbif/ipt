@@ -495,6 +495,22 @@ public class DataCiteMetadataBuilderTest extends IptBaseTest {
     assertThrows(InvalidMetadataException.class, () -> DataCiteMetadataBuilder.convertEmlContributors(contributors));
   }
 
+  /**
+   * The year first published; the current year for a resource not published yet, so a DOI can be reserved (#2116).
+   */
+  @Test
+  public void testGetPublicationYear() {
+    Eml eml = new Eml();
+    Calendar cal = Calendar.getInstance();
+    cal.set(2013, Calendar.MAY, 1);
+    eml.setDateStamp(cal.getTime());
+    assertEquals("2013", DataCiteMetadataBuilder.getPublicationYear(eml));
+
+    eml.setDateStamp((Date) null);
+    assertEquals(String.valueOf(Calendar.getInstance().get(Calendar.YEAR)),
+        DataCiteMetadataBuilder.getPublicationYear(eml));
+  }
+
   @Test
   public void testTranslatedTitlesAndDescriptions() throws InvalidMetadataException {
     Eml eml = new Eml();
