@@ -20,6 +20,8 @@
 .rp-cite-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: .875rem; }
 .rp-cite .howtocite { background: none; padding: 0 !important; border: 0; }
 .rp-copy { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+/* the DOI's icon-only copy button: grey like the citation's Copy button, not Bootstrap's link blue */
+.rp-copy.btn-link { --bs-btn-color: rgb(var(--color-gbif-secondary)); --bs-btn-hover-color: #212529; --bs-btn-active-color: #212529; }
 .rp-license { display: flex; gap: 12px; align-items: center; margin-top: 12px; font-size: .875rem; }
 .rp-license + .rp-license { margin-top: 8px; }
 /* licence as Creative Commons icons with the short name */
