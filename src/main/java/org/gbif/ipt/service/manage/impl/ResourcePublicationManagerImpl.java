@@ -27,6 +27,7 @@ import org.gbif.ipt.model.InferredCamtrapTemporalScope;
 import org.gbif.ipt.model.InferredEmlMetadata;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
+import org.gbif.ipt.model.PublicationAttempt;
 import org.gbif.ipt.model.PublicationOptions;
 import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
@@ -161,6 +162,8 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
   private final Map<String, List<Date>> processFailures = new ConcurrentHashMap<>();
   private final Map<String, LocalDate> lastLoggedFailures = new ConcurrentHashMap<>();
   private final Map<String, StatusReport> processReports = new ConcurrentHashMap<>();
+  // how each resource's last publication attempt ended, for the Scheduled publications page
+  private final Map<String, PublicationAttempt> lastAttempts = new ConcurrentHashMap<>();
   private final List<String> resourcesToSkip = new CopyOnWriteArrayList<>();
   private final Set<String> resourcesToNotifyPublicationFailure = ConcurrentHashMap.newKeySet();
 
@@ -202,6 +205,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
       if (canceled) {
         // remove process from locking list, unless it was replaced by a new publication meanwhile
         processFutures.remove(shortname, f);
+        lastAttempts.put(shortname, PublicationAttempt.of(PublicationAttempt.Outcome.CANCELLED));
         // a generator that never ran, or had just made the archive, won't report its cancellation: report it here
         StatusReport report = processReports.get(shortname);
         if (report != null && !report.isCompleted()) {
@@ -400,6 +404,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         StatusReport updated = new StatusReport(true, msg, getTaskMessages(shortname)).withStepStarts(stepStarts)
             .withOutcome(StatusReport.Outcome.PUBLISHED);
         processReports.put(shortname, updated);
+        lastAttempts.put(shortname, PublicationAttempt.of(PublicationAttempt.Outcome.PUBLISHED));
         resourcesToNotifyPublicationFailure.remove(resource.getShortname());
       } else {
         boolean failedDueToDataNotChanged = !dataOrMetadataChanged;
@@ -441,6 +446,14 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
               .withStepStarts(stepStarts).withOutcome(StatusReport.Outcome.RECORDS_DROPPED);
           processReports.put(shortname, updated);
           updateNextPublishedDate(new Date(), resource);
+        }
+
+        if (failedDueToRecordsDrop) {
+          lastAttempts.put(shortname, PublicationAttempt.of(PublicationAttempt.Outcome.RECORDS_DROPPED));
+        } else if (failedDueToDataNotChanged) {
+          lastAttempts.put(shortname, PublicationAttempt.of(PublicationAttempt.Outcome.NOT_CHANGED));
+        } else {
+          lastAttempts.put(shortname, PublicationAttempt.failed(reasonFailed));
         }
 
         // the previous version needs to be rolled back
@@ -542,11 +555,17 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
         resource.setRecordsPublished(0);
         // finish publication now
         publishEnd(resource, action, version);
+        lastAttempts.put(shortname, PublicationAttempt.of(PublicationAttempt.Outcome.PUBLISHED));
       }
 
       return archive;
     } catch (RuntimeException e) {
       resourcesToNotifyPublicationFailure.remove(shortname);
+      // a publication already running goes on: it records its own ending
+      if (!(e instanceof PublicationException pe && pe.getType() == PublicationException.TYPE.LOCKED)) {
+        lastAttempts.put(shortname,
+            PublicationAttempt.failed(StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName())));
+      }
       throw e;
     }
 
@@ -1334,6 +1353,16 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     return processReports;
   }
 
+  @Override
+  public PublicationAttempt getLastAttempt(String shortname) {
+    return lastAttempts.get(shortname);
+  }
+
+  @Override
+  public void recordFailedAttempt(String shortname, String reason) {
+    lastAttempts.put(shortname, PublicationAttempt.failed(reason));
+  }
+
   /**
    * Update the resource's registration (if registered) and persist any changes to the resource.
    * </br>
@@ -1566,6 +1595,7 @@ public class ResourcePublicationManagerImpl extends BaseManager implements Resou
     String key = resource.isMetadataOnly() ? "publishing.metadataNotChanged" : "publishing.notChanged";
     processReports.put(shortname, new StatusReport(true, action.getText(key), getTaskMessages(shortname))
         .withOutcome(StatusReport.Outcome.NOT_CHANGED));
+    lastAttempts.put(shortname, PublicationAttempt.of(PublicationAttempt.Outcome.NOT_CHANGED));
     resourcesToSkip.remove(shortname);
     resourcesToNotifyPublicationFailure.remove(shortname);
 

@@ -28,6 +28,16 @@
 .ap-status .material-icon { font-size: 1rem; }
 .ap-status.bad { color: rgb(var(--color-gbif-danger)); cursor: help; }
 .ap-status.warn .material-icon { color: rgb(var(--alert-warning-icon-color)); }
+/* the last attempt, with the bulk publishing page's icons */
+.ap-attempt { min-width: 9rem; }
+.ap-status .material-icon { color: #6c757d; }
+.ap-status.ok .material-icon, a.ap-status.run .material-icon { color: rgb(var(--color-gbif-primary)); }
+.ap-status.bad .material-icon { color: inherit; }
+.ap-status.err .material-icon { color: rgb(var(--color-gbif-danger)); }
+.ap-sub-line { font-size: 0.75rem; color: #6c757d; white-space: nowrap; }
+/* the failure reason: two lines at most, all of it on hover */
+.ap-reason { font-size: 0.75rem; color: rgb(var(--color-gbif-danger)); max-width: 18rem; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 /* the frequency opens the resource's publishing settings */
 .ap-page a.ap-link { color: #212529 !important; text-decoration: underline !important; text-decoration-color: rgba(73, 80, 87, .4) !important; text-underline-offset: 2px; }
 .ap-page a.ap-link:hover { color: rgb(var(--color-gbif-primary)) !important; }

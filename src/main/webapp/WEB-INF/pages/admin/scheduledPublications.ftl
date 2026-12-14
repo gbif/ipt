@@ -10,6 +10,26 @@
 
 <#macro when date><span title="${date?datetime?string("yyyy-MM-dd HH:mm:ss")}">${date?datetime?string("yyyy-MM-dd HH:mm")}</span></#macro>
 
+<#-- publishing now, else how the last attempt since the IPT started ended; the bulk publishing page's labels -->
+<#macro attempt r>
+    <#if r.publishing>
+        <a href="${baseURL}/manage/locked.do?r=${r.shortname?url}" class="ap-status run"><@icon name="autorenew"/> <@s.text name="admin.bulk.state.RUNNING"/></a>
+    <#elseif r.attemptOutcome??>
+        <#switch r.attemptOutcome>
+            <#case "PUBLISHED"><span class="ap-status ok"><@icon name="check_circle"/> <@s.text name="admin.bulk.state.PUBLISHED"/></span><#break>
+            <#case "NOT_CHANGED"><span class="ap-status"><@icon name="info"/> <@s.text name="admin.bulk.state.NOT_CHANGED"/></span><#break>
+            <#case "RECORDS_DROPPED"><span class="ap-status warn"><@icon name="warning"/> <@s.text name="admin.bulk.state.RECORDS_DROPPED"/></span><#break>
+            <#case "FAILED"><span class="ap-status err"><@icon name="error"/> <@s.text name="admin.bulk.state.FAILED"/></span><#break>
+            <#case "CANCELLED"><span class="ap-status"><@icon name="cancel"/> <@s.text name="admin.bulk.state.CANCELLED"/></span><#break>
+        </#switch>
+        <#-- a published attempt's time is the Last published column's -->
+        <#if r.attemptOutcome != "PUBLISHED"><div class="ap-sub-line"><@when r.attemptDate/></div></#if>
+        <#if r.attemptReason?has_content><div class="ap-reason" title="${r.attemptReason}">${r.attemptReason}</div></#if>
+    <#else>
+        <span class="ap-muted" title="${action.getText("admin.scheduledPublications.noAttempt")}">-</span>
+    </#if>
+</#macro>
+
 <div class="container px-0">
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
 </div>
@@ -72,6 +92,7 @@
                         <th scope="col"><@s.text name="admin.scheduledPublications.frequency"/></th>
                         <th scope="col"><@s.text name="admin.scheduledPublications.nextPublished"/></th>
                         <th scope="col"><@s.text name="admin.scheduledPublications.lastPublished"/></th>
+                        <th scope="col"><@s.text name="admin.scheduledPublications.lastAttempt"/></th>
                         <th scope="col" class="ov-num"><@s.text name="admin.scheduledPublications.records"/></th>
                         <th scope="col"><@s.text name="admin.scheduledPublications.managers"/></th>
                     </tr>
@@ -93,13 +114,15 @@
                                     <span class="ap-muted">-</span>
                                 <#elseif !autoPublishingEnabled>
                                     <span class="ap-muted ap-paused"><@when r.nextPublished/></span>
-                                <#elseif r.overdue>
+                                <#-- a run that is publishing now isn't overdue -->
+                                <#elseif r.overdue && !r.publishing>
                                     <span class="ap-status warn"><@icon name="warning"/> <@when r.nextPublished/></span>
                                 <#else>
                                     <@when r.nextPublished/>
                                 </#if>
                             </td>
                             <td class="text-nowrap"><#if r.lastPublished??><@when r.lastPublished/><#else><span class="ap-muted">-</span></#if></td>
+                            <td class="ap-attempt"><@attempt r/></td>
                             <td class="ov-num">${r.recordsPublished?string.number}</td>
                             <td class="ap-managers">${r.managers!}</td>
                         </tr>

@@ -28,6 +28,7 @@ import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
+import org.gbif.ipt.model.PublicationAttempt;
 import org.gbif.ipt.model.RegistryDataset;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.ResourceSummaryView;
@@ -730,6 +731,8 @@ public class ResourcePublicationManagerImplTest {
     assertEquals(List.of(PublicationStatus.PUBLIC), statusAtDoiStep);
     assertEquals(PublicationStatus.PUBLIC, resource.getStatus());
     assertNull(resource.getPendingStatus());
+    // metadata-only: published in the request
+    assertEquals(PublicationAttempt.Outcome.PUBLISHED, manager.getLastAttempt(resource.getShortname()).getOutcome());
   }
 
   /**
@@ -749,6 +752,9 @@ public class ResourcePublicationManagerImplTest {
 
     assertEquals(PublicationStatus.PRIVATE, resource.getStatus());
     assertEquals(PublicationStatus.PUBLIC, resource.getPendingStatus());
+    PublicationAttempt attempt = manager.getLastAttempt(resource.getShortname());
+    assertEquals(PublicationAttempt.Outcome.FAILED, attempt.getOutcome());
+    assertEquals("DataCite down", attempt.getReason());
   }
 
   /**

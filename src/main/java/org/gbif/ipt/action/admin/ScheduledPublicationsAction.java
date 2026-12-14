@@ -16,6 +16,7 @@ package org.gbif.ipt.action.admin;
 import org.gbif.ipt.action.POSTAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
+import org.gbif.ipt.model.PublicationAttempt;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.service.admin.RegistrationManager;
@@ -79,13 +80,28 @@ public class ScheduledPublicationsAction extends POSTAction {
     // a make public date is one auto-publication on that date (#3409)
     scheduledResources = resourceManager.list().stream()
         .filter(r -> r.usesAutoPublishing() || r.hasPublicDate())
-        .map(r -> toView(r, frequencies, onceLabel,
-            iptAutoPublishing && r.usesAutoPublishing() && publicationManager.hasMaxProcessFailures(r, false), now))
+        .map(r -> withAttempt(r, toView(r, frequencies, onceLabel,
+            iptAutoPublishing && r.usesAutoPublishing() && publicationManager.hasMaxProcessFailures(r, false), now)))
         .sorted(Comparator.comparing(ScheduledPublicationView::getNextPublished,
             Comparator.nullsLast(Comparator.naturalOrder())))
         .toList();
     suspendedCount = (int) scheduledResources.stream().filter(ScheduledPublicationView::isSuspended).count();
     return SUCCESS;
+  }
+
+  /**
+   * Adds whether the resource is publishing now and how its last attempt ended.
+   */
+  private ScheduledPublicationView withAttempt(Resource r, ScheduledPublicationView v) {
+    v.setPublishing(publicationManager.isLocked(r.getShortname()));
+    PublicationAttempt attempt = publicationManager.getLastAttempt(r.getShortname());
+    // an attempt from before the resource was created was a deleted resource's with the same shortname
+    if (attempt != null && (r.getCreated() == null || !attempt.getDate().before(r.getCreated()))) {
+      v.setAttemptOutcome(attempt.getOutcome().name());
+      v.setAttemptDate(attempt.getDate());
+      v.setAttemptReason(attempt.getReason());
+    }
+    return v;
   }
 
   public boolean isAutoPublishingEnabled() {
@@ -161,5 +177,12 @@ public class ScheduledPublicationsAction extends POSTAction {
     /** Stopped after too many failed attempts in a row; publishing by hand resumes it. */
     private boolean suspended;
     private boolean overdue;
+    /** Being published right now. */
+    private boolean publishing;
+    /** How the last attempt since the IPT started ended (a PublicationAttempt.Outcome), null if there was none. */
+    private String attemptOutcome;
+    private Date attemptDate;
+    /** Why the last attempt failed. */
+    private String attemptReason;
   }
 }

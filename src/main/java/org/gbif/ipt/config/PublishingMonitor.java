@@ -327,6 +327,7 @@ public class PublishingMonitor {
     resourcePublicationManager.getProcessFailures()
         .computeIfAbsent(resource.getShortname(), k -> new CopyOnWriteArrayList<>())
         .add(new Date());
+    resourcePublicationManager.recordFailedAttempt(resource.getShortname(), reason);
     sendPublicationFailureEmail(resource, version, reason);
     return true;
   }

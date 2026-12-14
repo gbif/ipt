@@ -18,6 +18,7 @@ import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.DataDir;
 import org.gbif.ipt.model.ExcelFileSource;
+import org.gbif.ipt.model.PublicationAttempt;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.SqlSource;
 import org.gbif.ipt.model.TextFileSource;
@@ -67,6 +68,7 @@ import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -338,6 +340,27 @@ public class ResourcePublicationManagerImplStateTest {
     assertTrue(future.isCancelled());
     assertFalse(manager.getProcessFutures().containsKey(SHORTNAME));
     assertFalse(manager.isLocked(SHORTNAME));
+  }
+
+  @Test
+  public void testCancelPublishingIsLastAttempt() {
+    assertNull(manager.getLastAttempt(SHORTNAME));
+    manager.getProcessFutures().put(SHORTNAME, new CompletableFuture<>());
+
+    assertTrue(manager.cancelPublishing(SHORTNAME));
+
+    assertEquals(PublicationAttempt.Outcome.CANCELLED, manager.getLastAttempt(SHORTNAME).getOutcome());
+    assertNull(manager.getLastAttempt("ants"));
+  }
+
+  @Test
+  public void testRecordFailedAttempt() {
+    manager.recordFailedAttempt(SHORTNAME, "Core mapping missing");
+
+    PublicationAttempt attempt = manager.getLastAttempt(SHORTNAME);
+    assertEquals(PublicationAttempt.Outcome.FAILED, attempt.getOutcome());
+    assertEquals("Core mapping missing", attempt.getReason());
+    assertNotNull(attempt.getDate());
   }
 
   @Test
@@ -691,6 +714,7 @@ public class ResourcePublicationManagerImplStateTest {
     assertEquals("Not changed", report.getState());
     // not a failure
     assertFalse(manager.getProcessFailures().containsKey(SHORTNAME));
+    assertEquals(PublicationAttempt.Outcome.NOT_CHANGED, manager.getLastAttempt(SHORTNAME).getOutcome());
   }
 
   @Test

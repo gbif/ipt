@@ -16,6 +16,7 @@ package org.gbif.ipt.service.manage;
 import org.gbif.ipt.action.BaseAction;
 import org.gbif.ipt.model.Ipt;
 import org.gbif.ipt.model.Organisation;
+import org.gbif.ipt.model.PublicationAttempt;
 import org.gbif.ipt.model.PublicationOptions;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.service.InvalidConfigException;
@@ -315,6 +316,24 @@ public interface ResourcePublicationManager {
    * @return map of publication reports
    */
   Map<String, StatusReport> getProcessReports();
+
+  /**
+   * How the resource's last publication attempt ended, since the IPT started.
+   *
+   * @param shortname the resource's shortname
+   * @return the last attempt, or null if there was none since the IPT started
+   */
+  @Nullable
+  PublicationAttempt getLastAttempt(String shortname);
+
+  /**
+   * Records a publication attempt that failed outside the publication itself, e.g. auto-publishing refused by the
+   * publishing rules.
+   *
+   * @param shortname the resource's shortname
+   * @param reason why it failed
+   */
+  void recordFailedAttempt(String shortname, String reason);
 
   void updateNextPublishedDate(Date currentDate, Resource resource) throws PublicationException;
 }
