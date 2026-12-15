@@ -65,24 +65,30 @@ button.ph-chip-clear { padding: 0 4px; border: 0; background: none; color: var(-
 .ph-results { transition: opacity .15s; }
 .ph-results[aria-busy="true"] { opacity: .5; }
 
-/* table */
-.ph-table-wrap { overflow-x: auto; }
+/* table: the UI kit table, as on Manage resources (manage-home.css): small capitals on paper as the heading, 16px
+   cell padding, in a rounded box */
+.ph-table-wrap { overflow-x: auto; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); }
 table.ph-table { width: 100%; border-collapse: collapse; font-size: var(--ipt-fs-dense); color: var(--ipt-text) !important; }
-table.ph-table th { padding-block: 12px; padding-inline: 0 16px; border-bottom: 1px solid var(--ipt-border); text-align: start; font-size: var(--ipt-fs-meta); font-weight: 500; color: var(--ipt-text-muted); white-space: nowrap; }
-table.ph-table td { padding-block: 16px; padding-inline: 0 16px; color: var(--ipt-ink-strong); border-bottom: 1px solid var(--ipt-border-subtle); vertical-align: middle; }
-table.ph-table th:last-child, table.ph-table td:last-child { padding-inline-end: 0; }
+table.ph-table thead > tr > * { background: var(--ipt-paper); border-bottom: 1px solid var(--ipt-border-subtle); }
+table.ph-table th { padding: 12px 16px; text-align: start; font-size: var(--ipt-fs-label); font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--ipt-text-muted); white-space: nowrap; vertical-align: middle; }
+table.ph-table td { padding: 16px; color: var(--ipt-ink-strong); border-bottom: 1px solid var(--ipt-border-subtle); vertical-align: middle; }
+table.ph-table tbody > tr:last-child > td { border-bottom: 0; }
 table.ph-table .ph-num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* the height of a row with a logo (48px and the padding), so rows with and without one line up */
-table.ph-table td.ph-logo-col { width: 64px; height: 81px; }
+/* the logo column: the 48px logo and the padding, with the height of a row with a logo, so rows with and without one
+   line up; the name next to it starts 16px after the logo */
+table.ph-table td.ph-logo-col { width: 64px; height: 81px; padding-inline-end: 0; }
 /* the blank heading cell over the logos */
-table.ph-table thead td { border-bottom-color: var(--ipt-border); padding: 0; }
+table.ph-table thead td.ph-logo-col { height: auto; padding: 0; }
 td.ph-name { min-width: 220px; }
 td.ph-name a { color: var(--ipt-text) !important; font-weight: 500; text-decoration: none; }
 td.ph-name a:hover, td.ph-name a:focus-visible { color: var(--ipt-brand) !important; text-decoration: underline; }
 td.ph-recs { font-weight: 600; color: var(--ipt-text); }
 
 /* the sortable headings: an up/down mark, an arrow on the one in use */
-.ph-sort { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.ph-sort { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+    /* Bootstrap resets these on buttons; the heading's capitals */
+    text-transform: inherit; letter-spacing: inherit; }
 .ph-sort .material-icon { width: 14px; height: 14px; }
 .ph-sort:hover, .ph-sort.ph-on { color: var(--ipt-text); }
 

@@ -65,9 +65,12 @@
             displayStart: start,
             pageLength: 10,
             lengthChange: false,
+            // the search and the organisation filter in one row, the narrowed count under it, the pager under the table
             layout: {
-                topStart: [document.getElementById("mh-count"), document.getElementById("mh-create")].filter(Boolean),
-                topEnd: [document.getElementById("mh-toolbar"), "search"].filter(Boolean),
+                top2: ["search", document.getElementById("mh-toolbar")].filter(Boolean),
+                top: document.getElementById("mh-count"),
+                topStart: null,
+                topEnd: null,
                 bottomStart: null,
                 bottomEnd: null,
                 bottom: {paging: {firstLast: false}}
@@ -99,17 +102,38 @@
             search: {search: searchParam}
         });
 
-        // "Resources: 15" above the table, "Resources: 3 of 15" when the search or organisation leaves some out (no
-        // counted noun, so no plural forms to translate)
-        var texts = {};
+        // under the title: all the resources this user manages, whatever the filters ("Resources you have rights to
+        // manage: 15"); above the table, only while the search or organisation leaves some out: "Resources: 3 of 15"
+        // (no counted nouns, so no plural forms to translate)
+        var texts = {}, allResources = null;
         document.getElementById("mh-texts").content.querySelectorAll("[data-k]").forEach(function (el) { texts[el.dataset.k] = el.innerHTML.trim(); });
+        function showCounts(info) {
+            if (allResources !== null) {
+                document.getElementById("mh-total").innerHTML = texts.total.replace("{0}", "<b>" + allResources + "</b>");
+            }
+            var count = document.getElementById("mh-count");
+            count.innerHTML = allResources !== null && info.recordsDisplay < allResources
+                ? texts.count.replace("{0}", "<b>" + info.recordsDisplay + "</b>").replace("{1}", allResources)
+                : "";
+        }
         dt.on("draw", function () {
             var info = dt.page.info();
-            var count = document.getElementById("mh-count");
-            if (!info.recordsTotal) { count.innerHTML = ""; return; }
-            count.innerHTML = info.recordsDisplay < info.recordsTotal
-                ? texts.count.replace("{0}", "<b>" + info.recordsDisplay + "</b>").replace("{1}", info.recordsTotal)
-                : texts.countAll.replace("{0}", "<b>" + info.recordsTotal + "</b>");
+            // the table's total is that of the chosen organisation; without one chosen it is everything
+            if (!organisation) allResources = info.recordsTotal;
+            if (allResources === null) {
+                // opened with an organisation in the URL: ask once for the total of all organisations
+                $.ajax({
+                    url: "${baseURL}/manager-api/resources",
+                    type: "POST",
+                    data: {draw: 1, start: 0, length: 1, organisation: ""},
+                    dataType: "json"
+                }).done(function (data) {
+                    // the legacy DataTables names the server answers with
+                    allResources = data.iTotalRecords;
+                    showCounts(dt.page.info());
+                });
+            }
+            showCounts(info);
         });
 
         // as the other organisation selects (e.g. the overview's publishing organisation): a search from 15 options
@@ -151,35 +175,46 @@
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
 </div>
 
-<main class="container main-content-container border rounded my-4">
-    <div class="py-md-4 py-3 px-md-5 px-3">
-        <h1 class="visually-hidden"><@s.text name="manage.home.title"/></h1>
-        <#if (organisations?size==0)>
-            <p class="text-gbif-danger fs-smaller-2 mb-2"><@s.text name="manage.resource.create.forbidden"/></p>
-        </#if>
-        <#-- the count, the organisation filter and Create new are moved around the table by DataTables -->
-        <span id="mh-count" class="mh-count" aria-live="polite"></span>
-        <#if (organisations?size>0)>
-            <a id="mh-create" href="${baseURL}/manage/create.do" class="btn btn-sm btn-gbif-solid text-nowrap"><@icon name="add" class="me-1"/><@s.text name="button.create.new"/></a>
-        </#if>
-        <#if (resourceOrganisations?size > 1)>
-            <div id="mh-toolbar" class="mh-toolbar">
-                <select id="mh-organisation" class="form-select form-select-sm mh-organisation-filter" aria-label="<@s.text name="manage.home.organisation"/>">
-                    <option value=""><@s.text name="manage.home.organisation.all"/></option>
-                    <#list resourceOrganisations as key, name>
-                        <option value="${key}">${name}</option>
-                    </#list>
-                </select>
-            </div>
-        </#if>
-        <div class="resource-table text-smaller pt-2">
-            <table class="display dataTable resourcesTable mh-table" id="rtable"></table>
+<main class="container mh-page">
+    <#-- heading: breadcrumb, title and the number of resources, Create new on the right -->
+    <div class="mh-head">
+        <div class="mh-head-text">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mh-crumbs">
+                    <li class="breadcrumb-item"><a href="${baseURL}/"><@s.text name="breadcrumb.home"/></a></li>
+                    <li class="breadcrumb-item active" aria-current="page"><@s.text name="menu.manage"/></li>
+                </ol>
+            </nav>
+            <h1 class="ipt-page-title"><@s.text name="menu.manage"/></h1>
+            <p class="mh-total" id="mh-total"></p>
+            <#if (organisations?size==0)>
+                <p class="mh-forbidden"><@s.text name="manage.resource.create.forbidden"/></p>
+            </#if>
         </div>
-        <template id="mh-texts">
-            <span data-k="count"><@s.text name="portal.home.count"><@s.param>{0}</@s.param><@s.param>{1}</@s.param></@s.text></span>
-            <span data-k="countAll"><@s.text name="portal.home.count.all"><@s.param>{0}</@s.param></@s.text></span>
-        </template>
+        <#if (organisations?size>0)>
+            <a id="mh-create" href="${baseURL}/manage/create.do" class="btn btn-gbif-solid mh-create"><@icon name="add"/><@s.text name="button.create.new"/></a>
+        </#if>
     </div>
+
+    <#-- the narrowed count and the organisation filter are moved around the table by DataTables -->
+    <p id="mh-count" class="mh-count" aria-live="polite"></p>
+    <#if (resourceOrganisations?size > 1)>
+        <div id="mh-toolbar" class="mh-toolbar">
+            <select id="mh-organisation" class="form-select mh-organisation-filter" aria-label="<@s.text name="manage.home.organisation"/>">
+                <option value=""><@s.text name="manage.home.organisation.all"/></option>
+                <#list resourceOrganisations as key, name>
+                    <option value="${key}">${name}</option>
+                </#list>
+            </select>
+        </div>
+    </#if>
+    <div class="resource-table">
+        <table class="display dataTable resourcesTable mh-table" id="rtable"></table>
+    </div>
+    <template id="mh-texts">
+        <span data-k="total"><@s.text name="manage.home.count"><@s.param>{0}</@s.param></@s.text></span>
+        <span data-k="count"><@s.text name="portal.home.count"><@s.param>{0}</@s.param><@s.param>{1}</@s.param></@s.text></span>
+    </template>
 </main>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">
