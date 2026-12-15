@@ -1,6 +1,9 @@
 [#ftl output_format="HTML"]
+[#-- The language the page is shown in. The Chinese translation is Traditional Chinese --]
+[#assign htmlLang = localeLanguage!"en"]
+[#if htmlLang == "zh"][#assign htmlLang = "zh-Hant"][/#if]
 <!DOCTYPE html>
-<html lang="en" class="h-100">
+<html lang="${htmlLang}" class="h-100">
 <head>
     <meta name="copyright" lang="en" content="GBIF" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
