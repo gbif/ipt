@@ -28,6 +28,12 @@ public class HomeSearchRequest {
   public static final String SORT_PUBLISHED = "published";
   public static final String SORT_TITLE = "title";
   public static final String SORT_RECORDS = "records";
+  public static final String SORT_ORGANISATION = "organisation";
+  public static final String SORT_TYPE = "type";
+  public static final String SORT_LICENCE = "licence";
+
+  public static final String ORDER_ASC = "asc";
+  public static final String ORDER_DESC = "desc";
 
   public static final String UPDATED_MONTH = "month";
   public static final String UPDATED_YEAR = "year";
@@ -44,6 +50,8 @@ public class HomeSearchRequest {
   // last published within a month or a year, or older than a year; empty for any time
   private String updated = "";
   private String sort = SORT_PUBLISHED;
+  // asc or desc; empty for the sort's own order: dates and records descending (newest, most first), the texts A-Z
+  private String order = "";
   private long offset = 0;
   private int limit = 10;
   private String locale = "en";

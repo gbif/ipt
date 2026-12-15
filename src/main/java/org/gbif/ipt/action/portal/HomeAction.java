@@ -92,7 +92,7 @@ public class HomeAction extends BaseAction {
   /**
    * The public resources for the home page: one page matching the search and filters, with the filter values counted.
    * Parameters: q, type, organisation and licence (each repeatable), updated (month, year or older), sort (published,
-   * title or records), offset and limit.
+   * title, organisation, type, licence or records), order (asc or desc), offset and limit.
    */
   public String search() {
     HttpServletRequest request = ServletActionContext.getRequest();
@@ -104,6 +104,7 @@ public class HomeAction extends BaseAction {
     hsr.setLicences(parameterValues(request, "licence"));
     hsr.setUpdated(StringUtils.trimToEmpty(request.getParameter("updated")));
     hsr.setSort(StringUtils.defaultIfBlank(request.getParameter("sort"), HomeSearchRequest.SORT_PUBLISHED));
+    hsr.setOrder(StringUtils.trimToEmpty(request.getParameter("order")));
     hsr.setOffset(NumberUtils.toLong(request.getParameter("offset"), 0));
     hsr.setLimit(NumberUtils.toInt(request.getParameter("limit"), 10));
     searchResult = resourceManager.searchPublishedPublicResources(hsr);

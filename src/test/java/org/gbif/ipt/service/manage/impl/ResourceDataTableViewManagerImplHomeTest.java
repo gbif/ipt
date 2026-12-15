@@ -160,6 +160,29 @@ class ResourceDataTableViewManagerImplHomeTest {
   }
 
   @Test
+  void sortsByLicenceWithoutLicenceLastBothWays() {
+    seedThree();
+    HomeSearchRequest request = new HomeSearchRequest();
+    request.setSort(HomeSearchRequest.SORT_LICENCE);
+    assertEquals(List.of("b", "a", "c"), shortnames(manager.searchPublishedPublicResources(request)));
+    request.setOrder(HomeSearchRequest.ORDER_DESC);
+    assertEquals(List.of("a", "b", "c"), shortnames(manager.searchPublishedPublicResources(request)));
+  }
+
+  @Test
+  void sortsTheOtherWayWithAnOrder() {
+    seedThree();
+    HomeSearchRequest request = new HomeSearchRequest();
+    request.setOrder(HomeSearchRequest.ORDER_ASC);
+    assertEquals(List.of("c", "b", "a"), shortnames(manager.searchPublishedPublicResources(request)));
+    request.setSort(HomeSearchRequest.SORT_RECORDS);
+    assertEquals(List.of("b", "a", "c"), shortnames(manager.searchPublishedPublicResources(request)));
+    request.setSort(HomeSearchRequest.SORT_TITLE);
+    request.setOrder(HomeSearchRequest.ORDER_DESC);
+    assertEquals(List.of("c", "b", "a"), shortnames(manager.searchPublishedPublicResources(request)));
+  }
+
+  @Test
   void filtersCombineAndValuesWithinAFilterAreAlternatives() {
     seedThree();
     HomeSearchRequest request = new HomeSearchRequest();

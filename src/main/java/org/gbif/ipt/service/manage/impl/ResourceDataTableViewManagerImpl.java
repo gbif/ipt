@@ -59,6 +59,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 public class ResourceDataTableViewManagerImpl extends BaseManager implements ResourceDataTableViewManager {
@@ -170,7 +171,7 @@ public class ResourceDataTableViewManagerImpl extends BaseManager implements Res
     result.setTotal(all.size());
     result.setMatched(matched.size());
     result.setItems(matched.stream()
-        .sorted(homeComparator(request.getSort()))
+        .sorted(homeComparator(request.getSort(), request.getOrder(), datasetTypes))
         .skip(Math.max(0, request.getOffset()))
         .limit(Math.min(Math.max(request.getLimit(), 1), HOME_MAX_LIMIT))
         .map(res -> toHomeItem(res, datasetTypes, datasetSubtypes, numberFormat))
@@ -308,19 +309,36 @@ public class ResourceDataTableViewManagerImpl extends BaseManager implements Res
   }
 
   /**
-   * Home page sort: most recently published first (the default), title A-Z, or most records first.
+   * Home page sort, by a column of the table: last publication (the default), title, organisation, type (as shown),
+   * licence (as shown) or records. Without an order, dates and records sort descending (newest, most first) and the
+   * texts A-Z. Empty values come last in either order, and ties go by title A-Z.
    */
-  private static Comparator<ResourceSummaryView> homeComparator(String sort) {
+  private static Comparator<ResourceSummaryView> homeComparator(String sort, String order, Map<String, String> datasetTypes) {
     Comparator<ResourceSummaryView> byTitle =
         Comparator.comparing(ResourceSummaryView::getTitleOrShortname, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
-    if (HomeSearchRequest.SORT_TITLE.equals(sort)) {
-      return byTitle;
+    String column = StringUtils.defaultString(sort);
+    boolean textColumn = List.of(HomeSearchRequest.SORT_TITLE, HomeSearchRequest.SORT_ORGANISATION,
+        HomeSearchRequest.SORT_TYPE, HomeSearchRequest.SORT_LICENCE).contains(column);
+    boolean reversed = textColumn ? HomeSearchRequest.ORDER_DESC.equals(order) : !HomeSearchRequest.ORDER_ASC.equals(order);
+
+    if (HomeSearchRequest.SORT_RECORDS.equals(column)) {
+      Comparator<ResourceSummaryView> byRecords = Comparator.comparingLong(ResourceSummaryView::getRecordsPublished);
+      return (reversed ? byRecords.reversed() : byRecords).thenComparing(byTitle);
     }
-    if (HomeSearchRequest.SORT_RECORDS.equals(sort)) {
-      return Comparator.comparingLong(ResourceSummaryView::getRecordsPublished).reversed().thenComparing(byTitle);
+    if (!textColumn) {
+      Comparator<Date> dates = reversed ? Comparator.reverseOrder() : Comparator.naturalOrder();
+      return Comparator.comparing(ResourceSummaryView::getLastPublished, Comparator.nullsLast(dates)).thenComparing(byTitle);
     }
-    return Comparator.comparing(ResourceSummaryView::getLastPublished, Comparator.nullsLast(Comparator.reverseOrder()))
-        .thenComparing(byTitle);
+    Function<ResourceSummaryView, String> text = switch (column) {
+      case HomeSearchRequest.SORT_ORGANISATION -> ResourceDataTableViewManagerImpl::homeOrganisationName;
+      case HomeSearchRequest.SORT_TYPE -> res -> res.getCoreType() == null ? null
+          : datasetTypes.getOrDefault(res.getCoreType().toLowerCase(Locale.ROOT), res.getCoreType());
+      case HomeSearchRequest.SORT_LICENCE -> res -> res.getLicence() == null ? null : HOME_LICENCES.get(res.getLicence());
+      default -> ResourceSummaryView::getTitleOrShortname;
+    };
+    Comparator<String> texts = reversed ? String.CASE_INSENSITIVE_ORDER.reversed() : String.CASE_INSENSITIVE_ORDER;
+    Comparator<ResourceSummaryView> byText = Comparator.comparing(res -> StringUtils.trimToNull(text.apply(res)), Comparator.nullsLast(texts));
+    return HomeSearchRequest.SORT_TITLE.equals(column) ? byText : byText.thenComparing(byTitle);
   }
 
   private HomeSearchResult.Item toHomeItem(
