@@ -954,44 +954,47 @@ label.icon-button:hover:not(.overview-action-button) {
 
 
 /* Footer START */
-footer a {
-    text-decoration: none !important;
+/* the page is at least as tall as the window, so on a short page the footer (mt-auto) sits at the bottom, with no
+   white strip under it */
+body {
+    min-height: 100vh;
+    min-height: 100dvh;
 }
 
-.ipt-footer-item:after {
-    content: '|';
-    margin: 0 5px;
+/* the light paper band under every page: the IPT and its version, then the project links (UI kit) */
+.ipt-footer {
+    padding: var(--ipt-space-5) 0;
+    border-top: 1px solid var(--ipt-border-subtle);
+    background: var(--ipt-paper);
+    text-align: center;
+    font-size: var(--ipt-fs-meta);
+    line-height: 20px;
 }
 
-/* phone: the links wrap, so space them instead of separators left at a line's end */
-@media (max-width: 575.98px) {
-    .ipt-footer-item:after {
-        content: none;
-    }
-
-    footer .list-inline-item {
-        margin: 0 8px;
-    }
+.ipt-footer-text {
+    margin: 0 0 var(--ipt-space-2);
+    color: var(--ipt-ink-strong);
 }
 
-.footer-gbif-logo {
-    width: 55px;
+.ipt-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--ipt-space-1) var(--ipt-space-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.footer-text {
-    color: #6b747c;
-}
-
+/* the general link colour (below) is !important, so these are too */
 .footer-link {
-  color: #575757 !important;
-  font-weight: 500;
-  text-decoration: none;
+    color: var(--ipt-brand) !important;
+    text-decoration: underline !important;
+    text-underline-offset: 2px;
 }
 
-.footer-link:hover {
-  color: #575757 !important;
-  filter: brightness(0.85);
-  text-decoration: underline !important;
+.footer-link:hover, .footer-link:focus-visible {
+    color: var(--ipt-text) !important;
 }
 /* Footer END */
 

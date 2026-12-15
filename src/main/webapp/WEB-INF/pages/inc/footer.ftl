@@ -1,24 +1,14 @@
 <#ftl output_format="HTML">
-<footer class="footer bg-light border-top mt-auto text-center text-smaller py-3">
+<#-- the IPT and its version, then the project links; the full version (with the build) shows on hover -->
+<footer class="ipt-footer mt-auto">
     <div class="container">
-        <div class="mb-1 footer-text">
-            <img title="IPT ${(cfg.version)!}" class="footer-gbif-logo" alt="GBIF" src="${baseURL}/images/GBIF-2015-standard-ipt.png"/>
-            Integrated Publishing Toolkit (IPT) <@s.text name="footer.version"/> ${(cfg.shortVersion)!}
-        </div>
-        <ul class="list-inline mb-0">
-            <li class="list-inline-item ipt-footer-item">
-                <a class="footer-link" href="https://www.gbif.org/ipt"><small><@s.text name="footer.projectHome"/></small></a>
-            </li>
-            <li class="list-inline-item ipt-footer-item">
-                <a class="footer-link" href="https://ipt.gbif.org/manual/" target="_blank" rel="noopener"><small><@s.text name="footer.useManual"/></small></a>
-            </li>
-            <li class="list-inline-item ipt-footer-item">
-                <#-- labels are applied only for people who can triage; the version helps whoever reads the report -->
-                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=bug&amp;body=${("IPT version: " + (cfg.version)!"")?url}" target="_blank" rel="noopener"><small><@s.text name="footer.bugReport"/></small></a>
-            </li>
-            <li class="list-inline-item">
-                <a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=Type-NewFeature" target="_blank" rel="noopener"><small><@s.text name="footer.featureRequest"/></small></a>
-            </li>
+        <p class="ipt-footer-text">GBIF Integrated Publishing Toolkit (IPT) &bull; <span title="IPT ${(cfg.version)!}"><@s.text name="footer.version"/> ${(cfg.shortVersion)!}</span></p>
+        <ul class="ipt-footer-links">
+            <li><a class="footer-link" href="https://www.gbif.org/ipt"><@s.text name="footer.projectHome"/></a></li>
+            <li><a class="footer-link" href="https://ipt.gbif.org/manual/" target="_blank" rel="noopener"><@s.text name="footer.useManual"/></a></li>
+            <#-- labels are applied only for people who can triage; the version helps whoever reads the report -->
+            <li><a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=bug&amp;body=${("IPT version: " + (cfg.version)!"")?url}" target="_blank" rel="noopener"><@s.text name="footer.bugReport"/></a></li>
+            <li><a class="footer-link" href="https://github.com/gbif/ipt/issues/new?labels=Type-NewFeature" target="_blank" rel="noopener"><@s.text name="footer.featureRequest"/></a></li>
         </ul>
     </div>
 </footer>
