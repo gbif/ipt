@@ -68,7 +68,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="admin.home.editRegistration"/></h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.home.editRegistration"/></h1>
                 <div class="ov-meta">
                     <#if registered>
                         <span><@icon name="check_circle" class="rg-ok"/> <@s.text name="admin.registration.state.registered"/></span>

@@ -50,7 +50,7 @@
                     </nav>
                 </div>
 
-                <h1 class="rtitle mb-0 text-gbif-header fs-3 fw-normal">
+                <h1 class="rtitle mb-0 ipt-page-title">
                     ${dpMetadata.title!resource.shortname}
                 </h1>
 

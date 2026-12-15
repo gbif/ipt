@@ -46,7 +46,7 @@
                         </nav>
                     </div>
                     <#-- the field; "Value translation" is the pill below -->
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">${field.name}</h1>
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${field.name}</h1>
                     <div class="ov-meta mp-source-line">
                         <span class="mp-kind-pill"><@s.text name="manage.translation.title"/></span>
                         <#if field.type?has_content><span><@s.text name="schema.field.type"/>: ${field.type}</span></#if>

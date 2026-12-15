@@ -31,7 +31,7 @@
                             </ol>
                         </nav>
                     </div>
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="manage.tables.heading"><@s.param>${source.name}</@s.param></@s.text></h1>
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.tables.heading"><@s.param>${source.name}</@s.param></@s.text></h1>
                     <#if !unavailable?has_content>
                         <#-- every table and field of the schema, with definitions (manage/dataPackage.do), in a new tab -->
                         <div class="ov-meta"><span><@s.text name="manage.tables.read"/>: ${sampleRows?c} · <@s.text name="manage.overview.source.columns"/>: ${columns?size?c}</span><#if dataPackageSchema??> <a class="mp-terms-link" href="dataPackage.do?id=${dataPackageSchema.identifier?url}" target="_blank" rel="noopener"><@s.text name="manage.mapping.tablesAndFields"/></a></#if></div>
@@ -144,7 +144,7 @@
 </form>
 
 <style>
-    .tb-links { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; padding: 10px 14px; border: 1px solid #dee2e6; border-radius: 8px; background: #f8f9fa; }
+    .tb-links { display: flex; flex-direction: column; gap: 4px; font-size: var(--ipt-fs-meta); padding: 10px 14px; border: 1px solid #dee2e6; border-radius: 8px; background: #f8f9fa; }
     .tb-tname { font-weight: 600; border: 1px solid #dee2e6; background: #fff; border-radius: 6px; padding: 0 6px; }
     .tb-arrow { color: #6c757d; margin: 0 4px; }
     .tb-list { border: 1px solid #dee2e6; border-radius: 8px; padding: 0 14px; }
@@ -153,20 +153,20 @@
     .tb-sugg .form-check-input { margin-top: 3px; }
     .tb-name { display: flex; flex-direction: column; cursor: pointer; }
     .tb-table { font-weight: 600; }
-    .tb-rule { font-size: 0.75rem; color: #6c757d; }
-    .tb-why { font-size: 0.82rem; }
+    .tb-rule { font-size: var(--ipt-fs-label); color: #6c757d; }
+    .tb-why { font-size: var(--ipt-fs-meta); }
     .tb-preview { overflow-x: auto; margin-top: 8px; border: 1px solid #e9ecef; border-radius: 6px; }
-    .tb-preview table { border-collapse: collapse; font-size: 0.75rem; width: 100%; }
+    .tb-preview table { border-collapse: collapse; font-size: var(--ipt-fs-label); width: 100%; }
     .tb-preview th, .tb-preview td { padding: 3px 8px; text-align: left; vertical-align: top; border-top: 1px solid #f1f3f5; }
     .tb-preview th { font-weight: 600; white-space: nowrap; border-top: 0; background: #f8f9fa; }
     .tb-preview tbody td { max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--bs-font-monospace); }
     .tb-preview .tb-from td { color: #6c757d; font-style: italic; background: #f8f9fa; min-width: 7rem; }
-    .tb-badge { font-size: 0.68rem; font-weight: 500; border-radius: 8px; padding: 0 6px; border: 1px solid #dee2e6; color: #495057; cursor: help; }
+    .tb-badge { font-size: var(--ipt-fs-label); font-weight: 500; border-radius: 8px; padding: 0 6px; border: 1px solid #dee2e6; color: #495057; cursor: help; }
     .tb-badge.key { border-color: rgba(var(--color-gbif-primary), .5); color: rgb(55, 115, 55); }
-    .tb-note { font-size: 0.75rem; color: #6c757d; margin-top: 4px; }
-    .tb-ask { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: 0.8rem; }
+    .tb-note { font-size: var(--ipt-fs-label); color: #6c757d; margin-top: 4px; }
+    .tb-ask { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: var(--ipt-fs-meta); }
     .tb-ask input { width: 12rem; }
-    .tb-warn { display: flex; align-items: flex-start; gap: 6px; font-size: 0.78rem; line-height: 1.4; color: rgb(var(--alert-warning-icon-color)); margin-top: 4px; }
+    .tb-warn { display: flex; align-items: flex-start; gap: 6px; font-size: var(--ipt-fs-meta); line-height: 1.4; color: rgb(var(--alert-warning-icon-color)); margin-top: 4px; }
     .tb-warn > .material-icon { margin-top: 0.2em; }
     @media (max-width: 760px) { .tb-sugg { grid-template-columns: 22px 1fr; } .tb-sugg > :nth-child(n+3) { grid-column: 2; } }
 </style>

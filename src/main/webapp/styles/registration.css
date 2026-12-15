@@ -6,7 +6,7 @@
 .st-main .rg-card-acts:last-child { margin-bottom: 0; }
 
 /* steps before registering */
-.rg-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: rgba(var(--color-gbif-primary), .1); color: rgb(var(--color-gbif-primary)); font-size: 0.8rem; font-weight: 600; vertical-align: 1px; }
+.rg-num { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; background: rgba(var(--color-gbif-primary), .1); color: rgb(var(--color-gbif-primary)); font-size: var(--ipt-fs-meta); font-weight: 600; vertical-align: 1px; }
 .rg-url-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .rg-url { padding: 5px 10px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; overflow-wrap: anywhere; }
 .rg-note-bad .st-note-ic { color: rgb(var(--color-gbif-danger)); }

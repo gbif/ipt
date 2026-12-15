@@ -169,7 +169,7 @@
                         </nav>
                     </div>
                     <#-- the core / extension's name; "core" or "extension" is the pill below; the resource is in the breadcrumb -->
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">${extensionTitle}</h1>
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${extensionTitle}</h1>
                     <#-- core or extension, and its source; "Columns not used" (js/mapping.js) opens the by-column view -->
                     <div class="ov-meta mp-source-line">
                         <span class="mp-kind-pill"><#if isCoreMapping><@s.text name="manage.overview.data.group.core"/><#else><@s.text name="extension"/></#if></span>

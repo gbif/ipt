@@ -28,7 +28,7 @@
                     </nav>
                 </div>
 
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title">
                     <@s.text name="admin.home.manageLogs"/>
                 </h1>
             </div>

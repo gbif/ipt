@@ -306,7 +306,7 @@
                             </ol>
                         </nav>
                     </div>
-                    <h1 property="dc:title" class="rtitle pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">${resource.title!resource.shortname}</h1>
+                    <h1 property="dc:title" class="rtitle pb-2 mb-0 pt-2 ipt-page-title">${resource.title!resource.shortname}</h1>
                     <div class="ov-meta">
                         <span class="fs-smaller-2 text-nowrap type-pill dt-content-link dt-content-pill type-${resourceTypeLowerCase}"<#if installedSchemaVersion?has_content> title="<@s.text name="manage.overview.schemaVersion"/>"</#if>><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/><#if installedSchemaVersion?has_content> &middot; ${installedSchemaVersion}</#if></span>
                         <#if resourceSubtypeLowerCase?has_content>

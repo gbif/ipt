@@ -4,12 +4,12 @@
 .fr-page .ov-card .ov-ch { margin-bottom: 4px; }
 
 /* count next to a card title */
-.fr-count { font-size: 0.72rem; font-weight: 600; border-radius: 8px; padding: 0 7px; line-height: 1.5; }
+.fr-count { font-size: var(--ipt-fs-label); font-weight: 600; border-radius: 8px; padding: 0 7px; line-height: 1.5; }
 .fr-count.bad { color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .08); }
 .fr-count.warn { color: rgb(var(--alert-warning-icon-color)); background: rgba(var(--alert-warning-icon-color), .1); }
 
 /* nothing to show */
-.fr-ok { margin: 4px 0 0; font-size: 0.875rem; color: #495057; display: flex; align-items: center; gap: 6px; }
+.fr-ok { margin: 4px 0 0; font-size: var(--ipt-fs-dense); color: #495057; display: flex; align-items: center; gap: 6px; }
 .fr-ok .material-icon { color: rgb(var(--color-gbif-primary)); font-size: 1.1rem; }
 
 /* one row per resource */
@@ -20,17 +20,17 @@
 .fr-ic { flex: none; line-height: 1; }
 .fr-row > .fr-ic { font-size: 1.15rem; margin-top: 1px; }
 .fr-ic.bad { color: rgb(var(--color-gbif-danger)); }
-.fr-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: 0.875rem; }
-.fr-name code { font-size: 0.875rem; color: #212529; font-weight: 500; }
-.fr-when { font-size: 0.75rem; color: #6c757d; }
+.fr-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: var(--ipt-fs-dense); }
+.fr-name code { font-size: var(--ipt-fs-dense); color: #212529; font-weight: 500; }
+.fr-when { font-size: var(--ipt-fs-label); color: #6c757d; }
 .fr-retry-form { flex: none; }
 .fr-retry-form .material-icon { vertical-align: -2px; }
 
 /* the reason comes from the exception: keep it as written, wrap long class names */
-.fr-reason { margin-top: 6px; font-family: var(--bs-font-monospace); font-size: 0.75rem; color: #495057; background: #f8f9fa; border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fr-reason { margin-top: 6px; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); color: #495057; background: #f8f9fa; border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* problems the IPT worked around */
-.fr-notices { list-style: none; margin: 6px 0 0; padding: 0; font-size: 0.8rem; color: #495057; }
+.fr-notices { list-style: none; margin: 6px 0 0; padding: 0; font-size: var(--ipt-fs-meta); color: #495057; }
 .fr-notices li { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; }
 .fr-notices .fr-ic { font-size: 0.95rem; margin-top: 1px; color: #6c757d; }
 .fr-notices li.warn .fr-ic { color: rgb(var(--alert-warning-icon-color)); }
@@ -38,8 +38,8 @@
 /* help under the failed list */
 .fr-help .resource-table-link { text-decoration: underline !important; text-decoration-color: rgba(87, 87, 87, .5) !important; text-underline-offset: 2px; }
 .fr-path-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }
-.fr-help code { font-size: 0.78rem; color: #212529; overflow-wrap: anywhere; }
-.fr-copy { border: 0; background: none; padding: 0 4px; margin-left: 2px; line-height: 1.5; border-radius: 4px; font-size: 0.75rem; color: #6c757d; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+.fr-help code { font-size: var(--ipt-fs-meta); color: #212529; overflow-wrap: anywhere; }
+.fr-copy { border: 0; background: none; padding: 0 4px; margin-left: 2px; line-height: 1.5; border-radius: 4px; font-size: var(--ipt-fs-label); color: #6c757d; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
 .fr-copy:hover { background: #e9ecef; color: #212529; }
 .fr-copy .material-icon { font-size: 0.85rem; }
 

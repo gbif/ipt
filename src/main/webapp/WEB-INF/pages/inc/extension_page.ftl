@@ -78,7 +78,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">${extension.title}</h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${extension.title}</h1>
                 <#-- issued and, under administration, the version state, on one line -->
                 <div class="ov-meta">
                     <span><@s.text name="admin.extensions.issued"><@s.param><@issued date=extension.issued!""/></@s.param></@s.text><#t>

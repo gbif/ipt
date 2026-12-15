@@ -54,7 +54,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="admin.dataPackages.update.title"><@s.param>${schemaTitle}</@s.param></@s.text></h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.dataPackages.update.title"><@s.param>${schemaTitle}</@s.param></@s.text></h1>
                 <#-- from and to: the version, and the issued dates as the version may stay the same -->
                 <div class="ov-meta">
                     <span><@s.text name="admin.dataPackage.version"><@s.param>${impact.installed.version!}</@s.param></@s.text><#if sameVersion> · <@issued date=impact.installed.issued!""/></#if></span>

@@ -67,7 +67,7 @@
                             </ol>
                         </nav>
                     </div>
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="admin.home.editConfig"/></h1>
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.home.editConfig"/></h1>
                 </div>
                 <div class="ov-acts">
                     <button type="submit" id="save" name="save" value="save" class="btn btn-sm btn-gbif-solid top-button"><@icon name="save"/> <@s.text name="button.save"/></button>

@@ -510,7 +510,7 @@
     function rowMarkup(r) {
         if (r.group) {
             return `
-      <div style="padding:12px 18px 4px; font-size:11px; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; color:#6C757D;">${r.group}</div>`;
+      <div style="padding:12px 18px 4px; font-size:12px; font-weight:500; letter-spacing:0.06em; text-transform:uppercase; color:#6C757D;">${r.group}</div>`;
         }
         const notes = r.notes.length
             ? `<div style="font-size:12px; color:#6C757D;">${r.notes.map(([, html]) => html).join('; ')}</div>`
@@ -521,7 +521,7 @@
         <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
           <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
             <span style="font-size:14px; color:${r.level === 'muted' ? '#6C757D' : '#212529'}; overflow-wrap:anywhere;">${r.name}</span>
-            ${r.role ? `<span style="font-size:11px; letter-spacing:0.04em; text-transform:uppercase; color:#6C757D;">${r.role}</span>` : ''}
+            ${r.role ? `<span style="font-size:12px; letter-spacing:0.04em; text-transform:uppercase; color:#6C757D;">${r.role}</span>` : ''}
           </div>
           ${notes}
         </div>

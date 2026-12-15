@@ -25,7 +25,7 @@
             <section class="ph-intro" aria-label="<@s.text name="portal.home.about"/>">
                 <#if registeredIpt??>
                     <#-- the page title style (fs-3), without the heading box -->
-                    <#if iptName?has_content><h1 class="text-gbif-header fs-3 fw-normal">${iptName}</h1></#if>
+                    <#if iptName?has_content><h1 class="ipt-page-title">${iptName}</h1></#if>
                     <#if (hostingOrganisation.name)?has_content>
                         <p class="ph-where"><@s.text name="portal.home.hostedBy"><@s.param><#if hostingOrganisationGbifUrl??><a href="${hostingOrganisationGbifUrl}">${hostingOrganisation.name}</a><#else>${hostingOrganisation.name}</#if></@s.param></@s.text></p>
                     </#if>

@@ -32,7 +32,7 @@
                     </nav>
                 </div>
 
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="manage.overview.publication.version"><@s.param>${versionString}</@s.param></@s.text></h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.overview.publication.version"><@s.param>${versionString}</@s.param></@s.text></h1>
 
                 <div class="ov-meta">
                     <span class="text-nowrap text-discreet fs-smaller-2 status-pill main-status-pill status-${visibility}">

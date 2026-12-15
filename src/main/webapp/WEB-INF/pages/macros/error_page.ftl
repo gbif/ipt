@@ -27,7 +27,7 @@
             <div class="container my-3 p-3 ov-head ov-head-left">
                 <div class="ov-grow">
                     <div class="fs-smaller text-discreet"><@s.text name="basic.error"/> ${code}</div>
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">${title}</h1>
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${title}</h1>
                 </div>
 
                 <div class="ov-acts">

@@ -198,7 +198,7 @@
                         </nav>
                     </div>
                     <#-- "<table> table mapping": a table name alone (e.g. Event) is too short for the heading; its schema is the pill below, the resource is in the breadcrumb -->
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="manage.mapping.title.table"><@s.param>${tableTitle}</@s.param></@s.text></h1>
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.mapping.title.table"><@s.param>${tableTitle}</@s.param></@s.text></h1>
                     <#-- the schema and the source; "Columns not used" (js/mapping.js) opens the by-column view -->
                     <div class="ov-meta mp-source-line">
                         <#-- short schema name: the title's abbreviation in brackets, DwC-DP by identifier, else the title.

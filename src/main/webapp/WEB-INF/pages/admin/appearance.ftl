@@ -83,7 +83,7 @@
                             </ol>
                         </nav>
                     </div>
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="admin.home.manageUI"/></h1>
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.home.manageUI"/></h1>
                     <div class="ov-meta"><span><@s.text name="admin.uiManagement.intro"/></span></div>
                 </div>
                 <div class="ov-acts">

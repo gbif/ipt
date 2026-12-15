@@ -131,7 +131,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">${schema.title}</h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${schema.title}</h1>
                 <#-- version, issued and, under administration, the version state, on one line -->
                 <div class="ov-meta">
                     <span><@s.text name="admin.dataPackage.version"><@s.param>${schema.version!}</@s.param></@s.text> · <@s.text name="admin.extensions.issued"><@s.param><@issued date=schema.issued!""/></@s.param></@s.text><#t>

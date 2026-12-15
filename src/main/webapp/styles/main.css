@@ -22,6 +22,42 @@
     --alert-danger-text-color: 95, 33, 32;
     --alert-danger-icon-color: 239, 83, 80;
 
+    /* UI kit (#3414). Brand colours follow the Appearance settings; the rest is fixed. */
+    --ipt-brand: rgb(var(--color-gbif-primary));
+    --ipt-brand-soft: rgba(var(--color-gbif-primary), 0.1);
+    --ipt-text: #4F4C4D;
+    --ipt-ink-strong: #575757;
+    --ipt-text-muted: #7B7979;
+    --ipt-border: #D3D2D2;
+    --ipt-border-subtle: #E9E8E8;
+    --ipt-paper: #F8F7F7;
+    --ipt-ok: rgb(var(--color-gbif-primary));
+    --ipt-warning: #EF6C00;
+    --ipt-danger: #D32F2F;
+    --ipt-off: #BDBBBC;
+
+    /* Type scale: nothing below 12px */
+    --ipt-fs-title: 2rem;        /* 32px, Bitter 500: page title */
+    --ipt-fs-section: 1.5rem;    /* 24px, Bitter 500: page section */
+    --ipt-fs-card-title: 1.25rem; /* 20px, Bitter 500: heading inside a card */
+    --ipt-fs-subsection: 1.125rem; /* 18px, Rubik 500 */
+    --ipt-fs-body: 1rem;         /* 16px */
+    --ipt-fs-dense: 0.875rem;    /* 14px: tables, menus, hints */
+    --ipt-fs-meta: 0.8125rem;    /* 13px: muted meta lines */
+    --ipt-fs-label: 0.75rem;     /* 12px: caps labels, smallest text */
+
+    /* Spacing and corners */
+    --ipt-space-1: 4px;
+    --ipt-space-2: 8px;
+    --ipt-space-3: 12px;
+    --ipt-space-4: 16px;
+    --ipt-space-5: 24px;
+    --ipt-space-6: 32px;
+    --ipt-space-7: 48px;
+    --ipt-radius-tag: 2px;
+    --ipt-radius-control: 4px;
+    --ipt-radius-card: 8px;
+
     --md-red-50: #ffebee;
     --md-red-100: #ffcdd2;
     --md-red-200: #ef9a9a;
@@ -282,11 +318,43 @@
 body {
     font-family: var(--ipt-font-sans);
     padding-top: 90px; /* Separates nav and main */
-    color: #575757;
+    color: var(--ipt-text);
 }
 
 h1, h2 {
     font-family: var(--ipt-font-serif);
+}
+
+/* Page title and section headings (UI kit type scale) */
+.ipt-page-title {
+    font-family: var(--ipt-font-serif);
+    font-size: var(--ipt-fs-title);
+    line-height: 1.1875; /* 38px */
+    font-weight: 500;
+    color: var(--ipt-text);
+}
+
+.ipt-section-title {
+    font-family: var(--ipt-font-serif);
+    font-size: var(--ipt-fs-section);
+    line-height: 1.25; /* 30px */
+    font-weight: 500;
+    color: var(--ipt-text);
+}
+
+.ipt-subsection-title {
+    font-family: var(--ipt-font-sans);
+    font-size: var(--ipt-fs-subsection);
+    line-height: 1.4444; /* 26px */
+    font-weight: 500;
+    color: var(--ipt-text);
+}
+
+.ipt-label {
+    font-size: var(--ipt-fs-label);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
 }
 
 .mode-badge {
@@ -294,7 +362,7 @@ h1, h2 {
     margin-left: 8px;
     padding: 2px 8px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: var(--ipt-fs-label);
     font-weight: 700;
     letter-spacing: 0.08em;
 }
@@ -349,14 +417,14 @@ table {
 }
 
 .login-site-name {
-    font-size: 1rem;
+    font-size: var(--ipt-fs-body);
     text-align: center;
 }
 
 .login-sub {
     text-align: center;
     color: #6c757d;
-    font-size: .8125rem;
+    font-size: var(--ipt-fs-meta);
     margin: .125rem 0 1.75rem;
     text-wrap: balance;
     overflow-wrap: anywhere;
@@ -364,14 +432,14 @@ table {
 
 .login-intro {
     text-align: center;
-    font-size: .875rem;
+    font-size: var(--ipt-fs-dense);
     margin: 0 0 1rem;
     text-wrap: balance;
 }
 
 .login-continue {
     text-align: center;
-    font-size: .875rem;
+    font-size: var(--ipt-fs-dense);
     margin: -.5rem 0 1rem;
 }
 
@@ -385,7 +453,7 @@ table {
 }
 
 #login-form .form-label {
-    font-size: .875rem;
+    font-size: var(--ipt-fs-dense);
     font-weight: 500;
     margin-bottom: .25rem;
 }
@@ -397,7 +465,7 @@ table {
 .login-foot {
     margin: 1rem 0 0;
     text-align: center;
-    font-size: .8125rem;
+    font-size: var(--ipt-fs-meta);
     color: #6c757d;
 }
 
@@ -406,7 +474,7 @@ table {
 }
 
 #login-button {
-    font-size: 1rem !important;
+    font-size: var(--ipt-fs-body) !important;
     font-weight: 500 !important;
     border: 2px solid rgb(var(--navbar-link-color));
 }
@@ -451,25 +519,25 @@ table {
 /* the menu bar follows its own breakpoint; its dropdowns (language, account) are fs-smaller */
 @media (min-width: 992px) {
     header {
-        font-size: 1rem !important;
+        font-size: var(--ipt-fs-body) !important;
     }
 }
 
 @media (max-width: 991px) {
     header {
-        font-size: 0.875rem !important;
+        font-size: var(--ipt-fs-dense) !important;
     }
 }
 
 @media (min-width: 1200px) {
     .dropdown-menu {
-        font-size: 1rem !important;
+        font-size: var(--ipt-fs-body) !important;
     }
 }
 
 @media (max-width: 1199px) {
     .dropdown-menu {
-        font-size: 0.875rem !important;
+        font-size: var(--ipt-fs-dense) !important;
     }
 }
 
@@ -861,7 +929,7 @@ label.icon-button:hover:not(.overview-action-button) {
 }
 
 .admin-card-title {
-    font-size: 1rem;
+    font-size: var(--ipt-fs-body);
 }
 /* Admin page styles END */
 
@@ -927,7 +995,7 @@ a:not(.btn, .button, .navbar-brand, .nav-link, .menu-link, .popover-link, .admin
     text-decoration: none;
     background-color: #fff;
     font-weight: 400;
-    font-size: 0.875rem;
+    font-size: var(--ipt-fs-dense);
     border: 0;
     padding: 0;
 }
@@ -1118,7 +1186,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 #action-alerts .alert, .ov-alerts > .alert {
     padding: 12px 14px;
     margin-bottom: 16px;
-    font-size: .875rem;
+    font-size: var(--ipt-fs-dense);
     color: #212529;
     border-radius: 8px;
     gap: 12px;
@@ -1284,7 +1352,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 
 /* Overview buttons */
 .overview-action-button {
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
     font-weight: 500;
     padding: 4px;
     border-radius: 10px;
@@ -1321,7 +1389,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 
 /* Style form elements START */
 .form-label {
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
     font-weight: 500;
 }
 
@@ -1555,11 +1623,11 @@ div.dt-container .dt-paging .dt-paging-button:active{
 
 .extension-action-button,
 .smaller-action-link-button {
-    font-size: 0.75rem !important;
+    font-size: var(--ipt-fs-label) !important;
 }
 
 .action-link-button {
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
 }
 
 .extension-action-button-primary,
@@ -1695,7 +1763,7 @@ div#record_graph .color-bar {
 }
 
 #record_graph {
-    font-size: 0.875rem;
+    font-size: var(--ipt-fs-dense);
 }
 
 .value_label {
@@ -1765,12 +1833,12 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 /* Button font styles */
 .btn {
     font-weight: 400 !important;
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
     padding: 0.375rem 0.75rem;
 }
 
 .btn-sm {
-    font-size: 0.75rem !important;
+    font-size: var(--ipt-fs-label) !important;
     padding: 0.25rem 0.5rem;
 }
 
@@ -1782,7 +1850,7 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
   border: none;
   min-width: unset !important;
   color: #575757;
-  font-size: 0.875rem !important;
+  font-size: var(--ipt-fs-dense) !important;
   font-weight: 400 !important;
   text-align: left !important;
   padding-left: 15px;
@@ -1794,7 +1862,7 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     border-radius: 50%;
     padding: 4px;
     min-width: 32px;
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
 }
 
 .material-icon.account-dropdown-icon {
@@ -1844,24 +1912,24 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 
 
 .fs-regular {
-    font-size: 1rem !important;
+    font-size: var(--ipt-fs-body) !important;
 }
 
 /* Deprecated, replace with fs-smaller */
 .text-smaller {
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
 }
 
 .fs-smaller {
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
 }
 
 .fs-smaller-2 {
-    font-size: 0.75rem !important;
+    font-size: var(--ipt-fs-label) !important;
 }
 
 .fs-bigger {
-    font-size: 1.125rem !important;
+    font-size: var(--ipt-fs-subsection) !important;
 }
 
 /* Material Icons from images/icons/material-icons.svg, see macros/icon.ftl */
@@ -1879,7 +1947,7 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 }
 
 .fs-bigger-2 {
-    font-size: 1.25rem !important;
+    font-size: var(--ipt-fs-subsection) !important;
 }
 
 .fw-400 {
@@ -1982,7 +2050,7 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 }
 
 .metadata-action-link {
-    font-size: 0.75rem !important;
+    font-size: var(--ipt-fs-label) !important;
     font-weight: 500;
     padding: 1px;
     border-radius: 10px;
@@ -2032,7 +2100,7 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 }
 
 .bd-toc nav a.sidebar-link, .bd-toc nav a.sidebar-navigation-link {
-    font-size: 0.875rem;
+    font-size: var(--ipt-fs-dense);
     color: #4e565f !important;
     text-decoration: none !important;
     padding: 10px;
@@ -2096,7 +2164,7 @@ dt, dd {
 }
 
 .doi, .smaller {
-    font-size: 12px;
+    font-size: var(--ipt-fs-label);
 }
 
 .doi span:first-of-type {
@@ -2227,7 +2295,7 @@ a.doi:hover span:first-of-type {
     padding-bottom: 6px !important;
     letter-spacing: 0.02857em;
     line-height: 1.75;
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
 }
 
 .unmapped-field, .redundant-section {
@@ -2369,7 +2437,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     color: #4e565f;
     box-shadow: 0 0 2px #4e565f;
     opacity: 1 !important;
-    font-size: 12.25px;
+    font-size: var(--ipt-fs-meta);
 }
 .tooltip.bs-tooltip-right .tooltip-arrow::before {
     border-right-color: #fff !important;
@@ -2469,7 +2537,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 
 .publication-StepLabel-label {
-    font-size: 0.875rem;
+    font-size: var(--ipt-fs-dense);
 }
 
 /*.css-wry6rr {*/
@@ -2591,7 +2659,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     overflow: hidden;
     text-overflow: ellipsis;
     display: flex;
-    font-size: 0.875rem;
+    font-size: var(--ipt-fs-dense);
 }
 
 .simpleCalloutInfo-message .simpleCalloutIcon, .simpleCalloutInfo-message .simpleCalloutMeta {
@@ -2645,12 +2713,12 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 .fileStatus {
     color: rgba(27, 43, 65, 0.69);
-    font-size: 0.875rem;
+    font-size: var(--ipt-fs-dense);
 }
 
 .fileError {
     color: rgb(var(--color-gbif-danger));
-    font-size: 0.875rem;
+    font-size: var(--ipt-fs-dense);
 }
 
 .confirmOverwriteSourceFileLink, .confirmOverwriteSourceLink {
@@ -2711,7 +2779,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     background: none;
     border: none;
     cursor: pointer;
-    font-size: 16px;
+    font-size: var(--ipt-fs-body);
     color: #999;
 }
 
@@ -2797,7 +2865,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   text-decoration: none;
   color: inherit;
   font-weight: 500;
-  font-size: 1rem;
+  font-size: var(--ipt-fs-body);
   line-height: 1.25;
   letter-spacing: 0.02857em;
   max-width: 360px;
@@ -2867,7 +2935,7 @@ header nav {
 }
 
 header.shrink nav.main-nav {
-    font-size: 0.875rem !important;;
+    font-size: var(--ipt-fs-dense) !important;;
 }
 
 header.shrink .custom-nav-link {
@@ -2875,11 +2943,11 @@ header.shrink .custom-nav-link {
 }
 
 header.shrink #login-button {
-    font-size: 0.875rem !important;
+    font-size: var(--ipt-fs-dense) !important;
 }
 
 header.shrink #accountDropdownLink {
-    font-size: 0.75rem !important;
+    font-size: var(--ipt-fs-label) !important;
 }
 
 .main-nav {
@@ -2901,7 +2969,7 @@ span.contact-citation-banner {
     background: rgb(var(--color-gbif-primary));;
     color: white;
     padding: 0 3px;
-    font-size: 0.75rem;
+    font-size: var(--ipt-fs-label);
     font-weight: bolder;
     border-radius: 3px;
     max-height: 1.25rem;
@@ -3008,7 +3076,7 @@ span.contact-citation-banner {
 
 .ipt-dbe-link-error:not(:empty) {
     margin-top: .25rem;
-    font-size: .8125rem;
+    font-size: var(--ipt-fs-meta);
 }
 
 .ipt-dbe-content .ProseMirror {
@@ -3029,7 +3097,7 @@ span.contact-citation-banner {
 }
 
 .ipt-dbe-content .ProseMirror .ipt-dbe-heading {
-    font-size: 1.25rem;
+    font-size: var(--ipt-fs-subsection);
     font-weight: 600;
     margin: .75rem 0 .5rem;
 }
@@ -3158,7 +3226,7 @@ span.contact-citation-banner {
 
 /* searchable "add translation" list (select2), sized like a small control on every page */
 .ipt-ml-add-select2.select2-container--bootstrap4 {
-    --s2-font-size: .875rem;
+    --s2-font-size: var(--ipt-fs-dense);
     --s2-height: calc(1.5em + .5rem + 2px);
     --s2-padding-x: .5rem;
     --s2-radius: .2rem;
@@ -3166,7 +3234,7 @@ span.contact-citation-banner {
 
 /* note on the translations of the title and description, resource page */
 .metadata-translations {
-    font-size: .875rem;
+    font-size: var(--ipt-fs-dense);
 }
 
 /* styled like the other IPT links (the link colour can be customised), although they are buttons */
@@ -3186,7 +3254,7 @@ span.contact-citation-banner {
 }
 
 .ipt-ml-hint {
-    font-size: .8125rem;
+    font-size: var(--ipt-fs-meta);
 }
 
 /* Material info icon of the help popovers (macros/help_icon.ftl) */

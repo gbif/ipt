@@ -16,7 +16,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="manage.datapackagemetadata.camtrap.${currentMetadataPage}.title"/></h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.datapackagemetadata.camtrap.${currentMetadataPage}.title"/></h1>
             </div>
             <div class="ov-acts">
                 <button type="submit" id="top-save" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>

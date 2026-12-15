@@ -75,7 +75,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title">
                     <#if existing>${label}<#else><@s.text name="admin.organisation.add.title"/></#if>
                 </h1>
                 <#if existing>

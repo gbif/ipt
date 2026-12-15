@@ -46,7 +46,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="admin.scheduledPublications.title"/></h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.scheduledPublications.title"/></h1>
 
                 <#-- counts as "Label: N" -->
                 <div class="ov-meta">

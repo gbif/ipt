@@ -76,7 +76,7 @@
                         </ol>
                     </nav>
                 </div>
-                <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="manage.mapping.new.title"/></h1>
+                <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.mapping.new.title"/></h1>
                 <#-- every table and field of the schema, with definitions (manage/dataPackage.do), in a new tab -->
                 <div class="ov-meta"><a class="mp-terms-link" href="dataPackage.do?id=${dataPackageSchema.identifier?url}" target="_blank" rel="noopener"><@s.text name="manage.mapping.tablesAndFields"/></a></div>
             </div>
@@ -229,32 +229,32 @@
     .mt-hows { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     .mt-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 24px; gap: 12px; align-items: end; margin-bottom: 10px; }
     #mt-split .mt-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 24px; }
-    .mt-label { font-size: 0.8rem; color: #495057; margin-bottom: 3px; }
+    .mt-label { font-size: var(--ipt-fs-meta); color: #495057; margin-bottom: 3px; }
     .mt-matches { border: 1px solid #dee2e6; border-radius: 8px; padding: 0 14px; }
     .mt-match { display: grid; grid-template-columns: 22px minmax(140px, 1fr) minmax(0, 1.4fr) minmax(150px, auto); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #f1f3f5; }
     .mt-match:first-child { border-top: 0; }
-    .mt-src-name { font-weight: 600; font-size: 0.875rem; margin: 0; cursor: pointer; }
-    .mt-src-meta { display: block; font-weight: 400; font-size: 0.75rem; color: #6c757d; }
-    .mt-rest { font-size: 0.8rem; color: #6c757d; margin: 10px 0 0; }
-    .mt-count { font-size: 0.78rem; color: #6c757d; }
+    .mt-src-name { font-weight: 600; font-size: var(--ipt-fs-dense); margin: 0; cursor: pointer; }
+    .mt-src-meta { display: block; font-weight: 400; font-size: var(--ipt-fs-label); color: #6c757d; }
+    .mt-rest { font-size: var(--ipt-fs-meta); color: #6c757d; margin: 10px 0 0; }
+    .mt-count { font-size: var(--ipt-fs-meta); color: #6c757d; }
     .mt-count.none { color: rgb(var(--alert-warning-icon-color)); }
     /* sources not in the match list, grouped by reason */
     .mt-others { margin-top: 14px; }
     .mt-group + .mt-group { margin-top: 14px; }
-    .mt-group-h { font-size: 0.8rem; color: #6c757d; margin-bottom: 4px; }
+    .mt-group-h { font-size: var(--ipt-fs-meta); color: #6c757d; margin-bottom: 4px; }
     .mt-other-rows { border: 1px solid #dee2e6; border-radius: 8px; padding: 0 14px; }
-    .mt-other { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px; row-gap: 2px; padding: 8px 0; border-top: 1px solid #f1f3f5; font-size: 0.875rem; }
+    .mt-other { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px; row-gap: 2px; padding: 8px 0; border-top: 1px solid #f1f3f5; font-size: var(--ipt-fs-dense); }
     .mt-other:first-child { border-top: 0; }
     .mt-other-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-    .mt-other-act { display: flex; gap: 16px; white-space: nowrap; font-size: 0.8rem; }
+    .mt-other-act { display: flex; gap: 16px; white-space: nowrap; font-size: var(--ipt-fs-meta); }
     .mt-other-tables { font-weight: 400; color: #6c757d; margin-left: 4px; }
     @media (max-width: 760px) { .mt-match { grid-template-columns: 22px 1fr; } .mt-match > :nth-child(n+4) { grid-column: 2; } }
     /* as tall as the dropdowns beside it (--s2-height in select2-ipt.css, set on the select2 container only), the bin
        centred in it */
-    .mt-remove { height: calc(1.5rem + .75rem + 2px); padding: 0; display: flex; align-items: center; justify-content: center; color: #6c757d; font-size: 1.25rem; line-height: 1; }
+    .mt-remove { height: calc(1.5rem + .75rem + 2px); padding: 0; display: flex; align-items: center; justify-content: center; color: #6c757d; font-size: var(--ipt-fs-subsection); line-height: 1; }
     .mt-remove:hover { color: rgb(var(--color-gbif-danger)); }
     .mt-t-name { font-weight: 600; }
-    .mt-t-desc { font-size: 0.75rem; color: #6c757d; }
+    .mt-t-desc { font-size: var(--ipt-fs-label); color: #6c757d; }
     @media (max-width: 600px) { .mt-pair { grid-template-columns: 1fr 24px; } .mt-pair > div:nth-child(2) { grid-column: 1; } }
 </style>
 <script>

@@ -18,8 +18,8 @@
 <style>
     .cr-section { margin-bottom: 32px; }
     .cr-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #dee2e6; padding-bottom: 6px; margin-bottom: 14px; }
-    .cr-sec-head h2 { font-size: 1.1rem; font-weight: 500; color: #4e565f; margin: 0; }
-    .cr-sec-head > span { color: #6c757d; font-size: 0.78rem; flex: 1; }
+    .cr-sec-head h2 { font-size: var(--ipt-fs-card-title); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
+    .cr-sec-head > span { color: #6c757d; font-size: var(--ipt-fs-meta); flex: 1; }
 
     /* the two ways to start, side by side */
     .cr-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
@@ -30,7 +30,7 @@
     .path-option .cr-path-ic { width: 22px; height: 22px; flex: none; color: #6c757d; }
     .path-option.selected .cr-path-ic { color: rgb(var(--color-gbif-primary)); }
     .path-option .path-label { font-weight: 500; color: #212529; margin-bottom: 2px; }
-    .path-option .path-desc { font-size: 0.82rem; color: #6c757d; }
+    .path-option .path-desc { font-size: var(--ipt-fs-meta); color: #6c757d; }
 
     .import-block { margin-top: 16px; display: none; }
     .import-block.show { display: block; }
@@ -550,7 +550,7 @@
                         </nav>
                     </div>
 
-                    <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal">
+                    <h1 class="pb-2 mb-0 pt-2 ipt-page-title">
                         <@s.text name="manage.resource.create.title"/>
                     </h1>
                 </div>

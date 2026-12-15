@@ -26,7 +26,7 @@
                 <div class="container my-3 p-3 ov-head ov-head-left">
                     <div class="ov-grow">
                         <div class="fs-smaller su-kicker"><@s.text name="admin.config.setup.common.setup"/></div>
-                        <h1 class="pb-2 mb-0 pt-2 text-gbif-header fs-4 fw-normal"><@s.text name="admin.config.setup.common.ipt"/></h1>
+                        <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.config.setup.common.ipt"/></h1>
                         <div class="ov-meta su-tagline"><@s.text name="admin.config.setup.common.tagline"/></div>
                     </div>
                 </div>
