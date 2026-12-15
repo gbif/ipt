@@ -151,6 +151,14 @@ const PROSEMIRROR = {
   inputrules: 'prosemirror-inputrules',
 };
 
+// Web fonts from Fontsource, SIL Open Font License 1.1. Each package gives styles/fonts/<name>/: <name>.css with the
+// @font-face rules of the upright and italic variable fonts, the woff2 files they load (one per script and style,
+// picked by unicode-range and font-style) and the licence as OFL.txt. Font families: 'Bitter Variable', 'Rubik Variable'.
+const FONTS = {
+  bitter: '@fontsource-variable/bitter',
+  rubik: '@fontsource-variable/rubik',
+};
+
 const check = process.argv.includes('--check');
 
 function version(pkg) {
@@ -211,6 +219,18 @@ async function expectedFiles() {
     Buffer.from(`/* prosemirror-view@${version('prosemirror-view')} style/prosemirror.css, MIT License */\n`),
     read(path.join(MODULES, 'prosemirror-view/style/prosemirror.css')),
   ]));
+
+  for (const [name, pkg] of Object.entries(FONTS)) {
+    const dir = path.join(MODULES, pkg);
+    // Italics are separate fonts: without them browsers slant the upright letters, e.g. in scientific names
+    const css = Buffer.concat([read(path.join(dir, 'wght.css')), Buffer.from('\n'), read(path.join(dir, 'wght-italic.css'))]);
+    files.set(`styles/fonts/${name}/${name}.css`, Buffer.concat([
+      Buffer.from(`/* ${pkg}@${version(pkg)} wght.css and wght-italic.css, SIL Open Font License 1.1, see OFL.txt */\n`), css]));
+    for (const [, file] of css.toString('utf8').matchAll(/url\(\.\/files\/([^)]+)\)/g)) {
+      files.set(`styles/fonts/${name}/files/${file}`, read(path.join(dir, 'files', file)));
+    }
+    files.set(`styles/fonts/${name}/OFL.txt`, read(path.join(dir, 'LICENSE')));
+  }
 
   files.set('images/icons/material-icons.svg', iconSprite());
 

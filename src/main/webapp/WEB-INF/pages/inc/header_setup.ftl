@@ -31,6 +31,8 @@
             padding-bottom: 0.5rem;
         }
     </style>
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/fonts/bitter/bitter.css" />
+    <link rel="stylesheet" type="text/css" href="${baseURL}/styles/fonts/rubik/rubik.css" />
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/main.css" />
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/page-heading.css" />
     <link rel="stylesheet" type="text/css" href="${baseURL}/styles/overview.css" />

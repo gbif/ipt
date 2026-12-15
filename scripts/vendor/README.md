@@ -35,6 +35,13 @@ Check out the PR branch, run `npm ci && npm run vendor`, test the affected pages
 
 The `UI libraries` GitHub workflow runs `npm audit` and `npm run vendor -- --check`. The check fails if the committed files don't match `package.json`.
 
+## Fonts
+
+The web fonts Bitter and Rubik come from the Fontsource packages `@fontsource-variable/bitter` and `@fontsource-variable/rubik` (SIL Open Font License 1.1), listed in `FONTS` in `vendor.mjs`.
+`npm run vendor` copies each into `styles/fonts/<name>/`: `<name>.css` with the `@font-face` rules for the upright and italic styles, the woff2 files they load and the licence as `OFL.txt`.
+`inc/header.ftl` and `inc/header_setup.ftl` link both stylesheets. `main.css` uses them through `--ipt-font-serif` (Bitter, for `h1` and `h2`) and `--ipt-font-sans` (Rubik, for everything else).
+A browser downloads a font file only for the scripts and styles the page shows text in, e.g. not the Cyrillic file on an English page, and an italic file only when the page has italic text.
+
 ## Maintained by hand
 
 These aren't on npm in the form used, or have IPT changes:

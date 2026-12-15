@@ -13,7 +13,8 @@
         *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0;
-            font-family: Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
+            /* System fonts: the IPT's own fonts are served from the public URL too */
+            font-family: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
             font-size: 1rem;
             line-height: 1.5;
             color: #212529;

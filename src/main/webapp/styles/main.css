@@ -7,6 +7,11 @@
 */
 
 :root {
+    /* Fonts bundled in styles/fonts (see scripts/vendor/README.md): Bitter for page and section titles, Rubik for the rest */
+    --ipt-font-serif: 'Bitter Variable', Georgia, 'Times New Roman', serif;
+    --ipt-font-sans: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --bs-font-sans-serif: var(--ipt-font-sans);
+    --bs-body-font-family: var(--ipt-font-sans);
     --alert-success-background-color: 237, 247, 237;
     --alert-success-text-color: 30, 70, 32;
     --alert-success-icon-color: 76, 175, 80;
@@ -275,9 +280,13 @@
 
 /* Principle settings for all pages */
 body {
-    font-family: Roboto,'Helvetica Neue',Helvetica,Arial,sans-serif !important;
+    font-family: var(--ipt-font-sans);
     padding-top: 90px; /* Separates nav and main */
     color: #575757;
+}
+
+h1, h2 {
+    font-family: var(--ipt-font-serif);
 }
 
 .mode-badge {
@@ -2456,7 +2465,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .publication-StepIcon-text {
     fill: #fff;
     font-size: 0.675rem;
-    font-family: "Roboto", "Helvetica", "Arial", sans-serif;
+    font-family: var(--ipt-font-sans);
 }
 
 .publication-StepLabel-label {

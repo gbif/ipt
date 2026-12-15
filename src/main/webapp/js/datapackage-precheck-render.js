@@ -47,7 +47,7 @@
 
     const LEVEL_ORDER = ['ok', 'muted', 'warning', 'danger'];
 
-    const MONO = "'Roboto Mono', SFMono-Regular, Menlo, monospace";
+    const MONO = 'var(--bs-font-monospace)';
 
     // Data from this size on takes a while to upload and to be read by the server
     const LARGE_ARCHIVE_SIZE = 100 * 1000 * 1000;
