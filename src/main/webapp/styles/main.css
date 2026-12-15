@@ -366,9 +366,20 @@ h1, h2 {
     font-weight: 700;
     letter-spacing: 0.08em;
 }
+/* test mode: a tag hanging under the right end of the menu bar (the bar keeps its stripes) */
 .mode-badge-test {
-    background: tomato;
-    color: #fff;
+    position: absolute;
+    top: 100%;
+    right: var(--ipt-space-5);
+    margin: 0;
+    padding: 2px 8px;
+    border: 1px solid #F3C1C1;
+    border-top: 0;
+    border-radius: 0 0 var(--ipt-radius-tag) var(--ipt-radius-tag);
+    background: #FDEDED;
+    color: var(--ipt-danger);
+    line-height: 16px;
+    pointer-events: none;
 }
 
 table {
@@ -396,24 +407,6 @@ table {
     .login-card {
         padding: 1.5rem 1.25rem 1rem;
     }
-}
-
-.login-logo {
-    text-align: center;
-    margin-bottom: .75rem;
-}
-
-/* shown by handleCustomLogoError() when no custom logo was uploaded */
-#login-page-logo {
-    display: none;
-    height: 40px;
-    width: 40px;
-}
-
-/* up to 60px high; a wide logo may use the card's width instead of shrinking to a sliver */
-#login-page-logo-custom {
-    max-height: 60px;
-    max-width: 100%;
 }
 
 .login-site-name {
@@ -473,10 +466,20 @@ table {
     overflow-wrap: anywhere;
 }
 
-#login-button {
-    font-size: var(--ipt-fs-body) !important;
-    font-weight: 500 !important;
-    border: 2px solid rgb(var(--navbar-link-color));
+/* Log in in the menu bar: a small outlined button, as in the UI kit's header */
+#login-button.navbar-login {
+    padding: 6px 14px;
+    border: 1px solid rgba(var(--navbar-link-color), .35);
+    border-radius: var(--ipt-radius-control);
+    background: rgb(var(--navbar-color));
+    color: rgb(var(--navbar-link-color));
+    font-size: var(--ipt-fs-dense);
+    font-weight: 500;
+    line-height: 20px;
+}
+
+#login-button.navbar-login:hover, #login-button.navbar-login:focus-visible {
+    border-color: rgb(var(--navbar-link-color));
 }
 
 @media (min-width: 576px) {
@@ -500,6 +503,13 @@ table {
     transition: all .3s;
     overflow: hidden;
     vertical-align: middle;
+}
+
+/* the IPT logo: a 36px pill */
+#gbif-logo.ipt-logo, #gbif-logo-setup.ipt-logo {
+    height: 36px;
+    width: auto;
+    padding: 0;
 }
 
 /* a wide custom logo is scaled down to 300px wide (plus the padding), not cropped or stretched */
@@ -625,25 +635,24 @@ table {
 }
 
 @media (min-width: 992px) {
-    /* narrower below 1200px, so the links and a wide custom logo still fit beside each other */
+    /* the underline (on the item) runs a little past the text */
     .custom-nav-link {
-        padding: 1.25rem 1rem !important;
+        padding: 1.25rem .5rem !important;
     }
 
     /* keep the height of a menu link when there are none (logged-out visitors) */
-    .main-nav > .container-fluid {
-        min-height: calc(2.5rem + 1.5em);
+    .main-nav > .container {
+        min-height: calc(2.5rem + 1.5em + 3px); /* + the 3px underline of the current menu link */
     }
 
-    header.shrink .main-nav > .container-fluid {
-        min-height: calc(2rem + 1.5em);
+    header.shrink .main-nav > .container {
+        min-height: calc(2rem + 1.5em + 3px);
     }
 
-    /* three columns: the sides are equal while they fit, so the menu links sit in the middle of the page;
-       a wide logo widens its own column and pushes the links aside instead of running into them */
-    .main-nav > .container-fluid {
+    /* three columns: logo, menu links right after it, and the icons and account at the end */
+    .main-nav > .container {
         display: grid;
-        grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+        grid-template-columns: max-content 1fr max-content;
         align-items: stretch;
     }
 
@@ -658,19 +667,19 @@ table {
 
     .main-nav .main-nav-links {
         grid-column: 2;
+        justify-self: start;
+        gap: var(--ipt-space-4);
+        margin-left: var(--ipt-space-5);
         white-space: nowrap;
     }
 
+    /* health, language and account, with room between them */
     .main-nav-end {
         grid-column: 3;
         justify-self: end;
         align-self: center;
-    }
-}
-
-@media (min-width: 1200px) {
-    .custom-nav-link {
-        padding: 1.25rem 2rem !important;
+        align-items: center;
+        gap: var(--ipt-space-3);
     }
 }
 
@@ -692,6 +701,16 @@ table {
 }
 
 .navbar-dark .navbar-nav .nav-link.active, .navbar-dark .navbar-nav .show>.nav-link {
+    color: rgb(var(--navbar-link-color));
+}
+
+/* menu links of other pages are a step lighter than the current one */
+.navbar-dark .navbar-nav .custom-nav-link:not(.active) {
+    color: rgba(var(--navbar-link-color), .72);
+}
+
+.navbar-dark .navbar-nav .custom-nav-link:not(.active):hover,
+.navbar-dark .navbar-nav .custom-nav-link:not(.active):focus-visible {
     color: rgb(var(--navbar-link-color));
 }
 
@@ -1856,13 +1875,67 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
   padding-left: 15px;
 }
 
-#accountDropdownLink {
-    text-transform: none !important;
-    border: 2px solid rgb(var(--navbar-link-color));
-    border-radius: 50%;
+/* account: initials in a round tint of the primary colour, and a chevron */
+.navbar-account {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
     padding: 4px;
-    min-width: 32px;
-    font-size: var(--ipt-fs-dense) !important;
+    border: 0;
+    border-radius: var(--ipt-radius-card);
+    background: none;
+    color: rgb(var(--navbar-link-color));
+}
+
+.navbar-account:focus-visible {
+    outline: 2px solid rgb(var(--color-gbif-primary));
+    outline-offset: 2px;
+}
+
+.nav-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(var(--color-gbif-primary), .12);
+    color: rgb(var(--color-gbif-primary));
+    font-size: var(--ipt-fs-label);
+    font-weight: 600;
+}
+
+/* the language and account menus open from a chevron */
+.material-icon.nav-chevron {
+    width: 16px;
+    height: 16px;
+    fill: rgba(var(--navbar-link-color), .72);
+    vertical-align: middle;
+}
+
+/* globe, language code and chevron centred on one line; the health icon centred the same way */
+#languageDropdownLink, .health-link {
+    display: flex;
+    align-items: center;
+}
+
+/* a thin outline globe, as in the mockup */
+.nav-globe {
+    position: relative;
+    top: -1px; /* centred on the capitals of the language code, not its line box */
+    width: 18px;
+    height: 18px;
+    flex: none;
+    fill: none;
+    stroke: rgb(var(--navbar-link-color));
+    stroke-width: 1.5;
+}
+
+.nav-lang-code {
+    margin-left: var(--ipt-space-1);
+    font-size: var(--ipt-fs-dense);
+    font-weight: 500;
+    vertical-align: middle;
 }
 
 .material-icon.account-dropdown-icon {
@@ -2351,16 +2424,6 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     width: 20px;
     position: relative;
     border: 1px solid lightgrey;
-}
-
-/* Main icon color */
-#gbif-logo .ipt-icon-piece, #gbif-logo-setup .ipt-icon-piece  {
-    fill: rgb(var(--navbar-gbif-logo-color));
-}
-
-/* Login icon color */
-#login-page-logo .ipt-icon-piece {
-    fill: rgb(var(--color-gbif-primary));
 }
 
 
@@ -2938,17 +3001,13 @@ header.shrink nav.main-nav {
     font-size: var(--ipt-fs-dense) !important;;
 }
 
-header.shrink .custom-nav-link {
-    padding: 1rem 2rem !important;
+@media (min-width: 992px) {
+    header.shrink .custom-nav-link {
+        padding: 1rem .5rem !important;
+    }
 }
 
-header.shrink #login-button {
-    font-size: var(--ipt-fs-dense) !important;
-}
 
-header.shrink #accountDropdownLink {
-    font-size: var(--ipt-fs-label) !important;
-}
 
 .main-nav {
     z-index: 1031;
