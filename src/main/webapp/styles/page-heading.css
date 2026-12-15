@@ -4,8 +4,8 @@
 /* heading: the IPT's centred heading box (as on the other pages), with the resource's pills, details and actions */
 .ov-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ov-head h1 { overflow-wrap: anywhere; }
-/* type and status pills come from main.css with different paddings; same size in the heading */
-.ov-meta .dt-content-pill, .ov-meta .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px !important; line-height: 18px; margin: 0 !important; }
+/* status pills come from main.css with a different padding; this size in the heading (type pills have their own, main.css) */
+.ov-meta .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px !important; line-height: 18px; margin: 0 !important; }
 .ov-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; justify-content: center; font-size: var(--ipt-fs-meta); color: #6c757d; margin-top: 8px; }
 .ov-head > .ov-acts { justify-content: center; margin-top: 16px; }
 /* left-aligned heading, buttons bottom right: manage, admin and public resource pages */

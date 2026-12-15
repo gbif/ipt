@@ -1587,33 +1587,51 @@ div.dt-container .dt-paging .dt-paging-button:active{
     border-color: #5EA642C0 !important;
 }
 
-/* Resource type and subtype pills: a light tint of a GBIF palette colour (2025 colour guidelines) with dark text (about 8:1).
-   The colour says the group, the label says the type: Darwin Core types in green / blue / purple, data packages in
-   tints of Fawn. Subtypes and "other" stay neutral grey. Tints are the palette colour mixed with white. */
+/* Resource type and subtype pills (UI kit): 24px high, fully round, 12px medium capitals in the text colour. A type has
+   the light tint of a GBIF palette colour that says its group (Darwin Core types green / blue / purple, data packages
+   peach and coral, metadata-only grey); a subtype is white with a border, so it never reads as a second type.
+   The pages set the size and padding of these pills in several places (fs-smaller-2, the page headings), so the
+   shape here is !important. */
 .type-occurrence, .type-camtrap-dp, .type-coldp, .type-dwc-dp, .type-material-dp, .type-interaction-dp,
 .type-checklist, .type-metadata, .type-samplingevent, .type-materialentity, .type-other,
 .type-taxonomicauthority, .type-nomenclatorauthority, .type-inventorythematic, .type-inventoryregional,
 .type-globalspeciesdataset, .type-derivedfromoccurrence, .type-specimen, .type-observation {
-    background: #eef0f2 !important;
-    color: #3d4349 !important;
-    border-color: #eef0f2 !important;
+    display: inline-flex !important;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    border: 1px solid #e9e8e8 !important;
+    border-radius: 999px;
+    background: #e9e8e8 !important;
+    color: var(--ipt-text) !important;
+    font-size: var(--ipt-fs-label) !important;
+    font-weight: 500;
+    line-height: 1 !important;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    vertical-align: middle;
 }
 
-/* GBIF green #4C9C2E, 20% */
+/* green-20 */
 .type-occurrence { background: #dbebd5 !important; border-color: #dbebd5 !important; }
-/* Matisse #0078B4, 20% */
+/* ocean-20 */
 .type-samplingevent { background: #cce4f0 !important; border-color: #cce4f0 !important; }
-/* Kingfisher daisy #664192, 20% */
+/* purple-20 */
 .type-checklist { background: #e0d9e9 !important; border-color: #e0d9e9 !important; }
-/* Purple sky #6885C0, 20% */
-.type-metadata { background: #e1e7f2 !important; border-color: #e1e7f2 !important; }
 /* Cerulean #00B7EE, 20% */
 .type-materialentity { background: #ccf1fc !important; border-color: #ccf1fc !important; }
-/* data packages: Fawn #ECAC7C at 50% (DwC-DP), 35% (Camtrap DP and the other DwC-DP profiles), 20% (ColDP).
-   Japonica was tried first, but its tints read as error chips */
-.type-dwc-dp { background: #f6d6be !important; border-color: #f6d6be !important; }
-.type-camtrap-dp, .type-material-dp, .type-interaction-dp { background: #f8e2d1 !important; border-color: #f8e2d1 !important; }
+/* data packages: peach-30 (Camtrap DP), coral-20 (DwC-DP and its profiles); ColDP, not in the kit, a lighter peach */
+.type-camtrap-dp { background: #f9e6d7 !important; border-color: #f9e6d7 !important; }
+.type-dwc-dp, .type-material-dp, .type-interaction-dp { background: #f9e5e3 !important; border-color: #f9e5e3 !important; }
 .type-coldp { background: #fbeee5 !important; border-color: #fbeee5 !important; }
+/* subtypes */
+.type-taxonomicauthority, .type-nomenclatorauthority, .type-inventorythematic, .type-inventoryregional,
+.type-globalspeciesdataset, .type-derivedfromoccurrence, .type-specimen, .type-observation {
+    background: #fff !important;
+    border-color: var(--ipt-border) !important;
+}
 
 .user-admin, .user-manager, .user-publisher, .user-user {
     background: white !important;
