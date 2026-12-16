@@ -1,4 +1,4 @@
-/* Page heading box: .ov-head (centred) and .ov-head-left (left-aligned, buttons bottom right), with .ov-meta lines and .ov-acts buttons.
+/* Page heading: .ov-head (centred) and .ov-head-left (left-aligned, buttons bottom right), with .ov-meta lines and .ov-acts buttons.
    Imported by overview.css; pages that need only the heading (the admin pages, the public resource pages) link it directly. */
 
 /* heading: the IPT's centred heading box (as on the other pages), with the resource's pills, details and actions */
@@ -10,6 +10,8 @@
 .ov-head > .ov-acts { justify-content: center; margin-top: 16px; }
 /* left-aligned heading, buttons bottom right: manage, admin and public resource pages */
 .ov-head.ov-head-left { flex-direction: row; flex-wrap: wrap; align-items: flex-start; text-align: left; gap: 12px 32px; }
+/* no box: the title lines up with the content under it; the strip around it draws the line under the heading */
+.ov-head.ov-head-left { padding: var(--ipt-space-5) 0; }
 .ov-head-left .ov-grow { flex: 1 1 420px; min-width: 0; }
 .ov-head-left .breadcrumb, .ov-head-left .ov-meta { justify-content: flex-start; }
 .ov-head-left > .ov-acts { margin-top: 0; align-self: flex-end; }

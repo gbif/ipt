@@ -18,8 +18,8 @@
 </div>
 
 <div class="container-fluid bg-body border-bottom">
-    <div class="container bg-body border rounded-2 mb-4">
-        <div class="container my-3 p-3 ov-head ov-head-left">
+    <div class="container">
+        <div class="ov-head ov-head-left">
             <div class="ov-grow">
                 <div class="fs-smaller">
                     <span><@s.text name="menu.account"/></span>

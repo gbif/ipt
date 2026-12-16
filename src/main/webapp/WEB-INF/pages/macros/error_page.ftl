@@ -23,8 +23,8 @@
     </div>
 
     <div class="container-fluid bg-body border-bottom">
-        <div class="container bg-body border rounded-2 mb-4">
-            <div class="container my-3 p-3 ov-head ov-head-left">
+        <div class="container">
+            <div class="ov-head ov-head-left">
                 <div class="ov-grow">
                     <div class="fs-smaller text-discreet"><@s.text name="basic.error"/> ${code}</div>
                     <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${title}</h1>

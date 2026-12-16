@@ -22,8 +22,8 @@
 
     <form action="${action}" method="post" novalidate>
         <div class="container-fluid border-bottom">
-            <div class="container bg-body border rounded-2 mb-4">
-                <div class="container my-3 p-3 ov-head ov-head-left">
+            <div class="container">
+                <div class="ov-head ov-head-left">
                     <div class="ov-grow">
                         <div class="fs-smaller su-kicker"><@s.text name="admin.config.setup.common.setup"/></div>
                         <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.config.setup.common.ipt"/></h1>
