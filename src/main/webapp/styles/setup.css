@@ -54,14 +54,9 @@
 .su-choices.is-invalid:has(input:checked) .su-choice:has(input:checked) { border-color: rgb(var(--color-gbif-primary)); }
 .su-choices:has(input:checked) + .invalid-feedback { display: none !important; }
 
-/* complete: the result line and what to do next */
+/* complete: the result line; Next steps uses the Administration page's cards (admin-home.css) */
+.su-next { margin-top: 24px; }
 .su-done { display: flex; gap: 10px; align-items: flex-start; font-size: var(--ipt-fs-dense); }
 .su-done .material-icon { flex: none; width: 22px; height: 22px; }
 .su-done.ok .material-icon { color: rgb(var(--color-gbif-success)); }
 .su-done.warn .material-icon { color: rgb(var(--alert-warning-icon-color)); }
-.su-next { list-style: none; margin: 10px 0 0; padding: 0; }
-.su-next li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #f1f3f5; }
-.su-next li:first-child { border-top: 0; padding-top: 4px; }
-.su-next .material-icon { flex: none; width: 20px; height: 20px; color: rgb(var(--color-gbif-primary)); margin-top: 1px; }
-.su-next a { font-weight: 500; font-size: var(--ipt-fs-dense); }
-.su-next small { display: block; color: #6c757d; font-size: var(--ipt-fs-meta); }
