@@ -12,15 +12,23 @@
     --ipt-font-sans: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
     --bs-font-sans-serif: var(--ipt-font-sans);
     --bs-body-font-family: var(--ipt-font-sans);
-    --alert-success-background-color: 237, 247, 237;
-    --alert-success-text-color: 30, 70, 32;
-    --alert-success-icon-color: 76, 175, 80;
-    --alert-warning-background-color: 255, 244, 229;
-    --alert-warning-text-color: 102, 60, 0 ;
+    /* Alerts (UI kit #3414): a tint, a border, the colour itself on the icon, the dark shade on links */
+    --alert-success-background-color: 236, 245, 234;
+    --alert-success-border-color: 207, 228, 199;
+    --alert-success-text-color: 47, 107, 27;
+    --alert-success-icon-color: 76, 156, 46;
+    --alert-info-background-color: 241, 243, 249;
+    --alert-info-border-color: 208, 217, 235;
+    --alert-info-text-color: 59, 79, 122;
+    --alert-info-icon-color: 104, 133, 192;
+    --alert-warning-background-color: 254, 248, 236;
+    --alert-warning-border-color: 250, 230, 184;
+    --alert-warning-text-color: 102, 60, 0;
     --alert-warning-icon-color: 239, 108, 0; /* md-orange-800: as readable on white as --color-gbif-danger */
-    --alert-danger-background-color: 253, 237, 237;
+    --alert-danger-background-color: 252, 242, 241;
+    --alert-danger-border-color: 244, 204, 201;
     --alert-danger-text-color: 95, 33, 32;
-    --alert-danger-icon-color: 239, 83, 80;
+    --alert-danger-icon-color: 211, 47, 47;
 
     /* UI kit (#3414). Brand colours follow the Appearance settings; the rest is fixed. */
     --ipt-brand: rgb(var(--color-gbif-primary));
@@ -1147,9 +1155,9 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 }
 
 .alert-success {
-    color: rgb(var(--alert-success-text-color));
+    color: var(--ipt-text);
     background-color: rgb(var(--alert-success-background-color));
-    border-color: rgb(var(--alert-success-background-color));
+    border-color: rgb(var(--alert-success-border-color));
 }
 
 .alert-success a, .alert-success a:hover, .alert-success a:focus {
@@ -1158,14 +1166,36 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     text-decoration: underline !important;
 }
 
+.alert-blue-2 {
+    color: rgb(var(--alert-info-icon-color));
+}
+
+.alert-info {
+    color: var(--ipt-text);
+    background-color: rgb(var(--alert-info-background-color));
+    border-color: rgb(var(--alert-info-border-color));
+}
+
+.alert-info a, .alert-info a:hover, .alert-info a:focus {
+    color: rgb(var(--alert-info-text-color)) !important;
+    font-weight: 500;
+    text-decoration: underline !important;
+}
+
+/* UI kit: an alert's heading in the dark shade of its colour */
+.alert-success .alert-heading { color: rgb(var(--alert-success-text-color)); }
+.alert-info .alert-heading { color: rgb(var(--alert-info-text-color)); }
+.alert-warning .alert-heading { color: rgb(var(--alert-warning-text-color)); }
+.alert-danger .alert-heading { color: rgb(var(--alert-danger-text-color)); }
+
 .alert-orange-2 {
     color: rgb(var(--alert-warning-icon-color));
 }
 
 .alert-warning {
-    color: rgb(var(--alert-warning-text-color));
+    color: var(--ipt-text);
     background-color: rgb(var(--alert-warning-background-color));
-    border-color: rgb(var(--alert-warning-background-color));
+    border-color: rgb(var(--alert-warning-border-color));
 }
 
 .alert-warning a, .alert-warning a:hover, .alert-warning a:focus {
@@ -1190,9 +1220,9 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 }
 
 .alert-danger {
-    color: rgb(var(--alert-danger-text-color));
+    color: var(--ipt-text);
     background-color: rgb(var(--alert-danger-background-color));
-    border-color: rgb(var(--alert-danger-background-color));
+    border-color: rgb(var(--alert-danger-border-color));
 }
 
 .alert-danger a, .alert-danger a:hover, .alert-danger a:focus {
@@ -1209,7 +1239,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     padding: 12px 14px;
     margin-bottom: 16px;
     font-size: var(--ipt-fs-dense);
-    color: #212529;
+    color: var(--ipt-text);
     border-radius: 8px;
     gap: 12px;
     align-items: center;
@@ -1228,17 +1258,12 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     flex: 1;
     min-width: 0;
 }
-#action-alerts .alert-success, .ov-alerts > .alert-success {
-    background: rgba(var(--alert-success-icon-color), .05);
-    border: 1px solid rgba(var(--alert-success-icon-color), .4);
-}
-#action-alerts .alert-warning, .ov-alerts > .alert-warning {
-    background: rgba(var(--alert-warning-icon-color), .05);
-    border: 1px solid rgba(var(--alert-warning-icon-color), .4);
-}
+#action-alerts .alert-success, .ov-alerts > .alert-success,
+#action-alerts .alert-info, .ov-alerts > .alert-info,
+#action-alerts .alert-warning, .ov-alerts > .alert-warning,
 #action-alerts .alert-danger, .ov-alerts > .alert-danger {
-    background: rgba(var(--color-gbif-danger), .05);
-    border: 1px solid rgba(var(--color-gbif-danger), .4);
+    border-width: 1px;
+    border-style: solid;
 }
 #action-alerts .alert a, .ov-alerts > .alert a {
     color: inherit !important;

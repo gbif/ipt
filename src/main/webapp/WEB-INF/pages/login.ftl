@@ -35,7 +35,7 @@
         </div>
 
         <div id="login-forgot-info" class="alert alert-info text-smaller" hidden>
-            <strong class="d-block"><@s.text name="login.forgot"/></strong>
+            <strong class="d-block alert-heading"><@s.text name="login.forgot"/></strong>
             <@s.text name="login.forgot.text"/> <@adminContact/>
         </div>
 

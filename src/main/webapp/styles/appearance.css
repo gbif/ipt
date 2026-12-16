@@ -1,7 +1,7 @@
 /* Appearance page (admin/appearance.ftl); sections are the overview's cards (overview.css) */
 
 /* as the IPT's warning alerts (main.css .alert-warning) */
-.ap-banner { background: rgb(var(--alert-warning-background-color)); border: 1px solid rgba(var(--alert-warning-icon-color), .3); color: rgb(var(--alert-warning-text-color)); }
+.ap-banner { background: rgb(var(--alert-warning-background-color)); border: 1px solid rgb(var(--alert-warning-border-color)); color: var(--ipt-text); }
 .ap-banner .ov-ic { color: rgb(var(--alert-warning-icon-color)); }
 
 .ap-where { font-size: var(--ipt-fs-meta); color: #6c757d; }

@@ -21,7 +21,7 @@
     <style>
         :root {
             --color-gbif-primary: ${primaryColor!"61, 125, 37"};
-            --color-gbif-danger: ${"227, 99, 112"};
+            --color-gbif-danger: ${"211, 47, 47"};
             /* done, OK, public: fixed GBIF green (#3d7d25), not set in Appearance, so a tick never takes a custom primary colour */
             --color-gbif-success: ${"61, 125, 37"};
             --color-gbif-secondary: ${"78, 86, 95"};

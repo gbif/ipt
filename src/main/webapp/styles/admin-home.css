@@ -4,11 +4,13 @@
 .ah-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 1.5rem; padding: 12px 14px; border-radius: 8px; font-size: var(--ipt-fs-dense); }
 .ah-banner-icon { font-size: 1.25rem; flex: none; }
 .ah-banner-body { flex: 1; min-width: 240px; }
-.ah-banner h2 { margin: 0; font-size: var(--ipt-fs-body); font-weight: 600; }
-.ah-banner-text { margin: 2px 0 0; color: #495057; }
-.ah-banner-danger { background: rgba(var(--color-gbif-danger), .05); border: 1px solid rgba(var(--color-gbif-danger), .4); }
+.ah-banner h2 { margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-body); font-weight: 500; }
+.ah-banner-text { margin: 2px 0 0; color: var(--ipt-text); }
+.ah-banner-danger { background: rgb(var(--alert-danger-background-color)); border: 1px solid rgb(var(--alert-danger-border-color)); }
+.ah-banner-danger h2 { color: rgb(var(--alert-danger-text-color)); }
 .ah-banner-danger .ah-banner-icon { color: rgb(var(--alert-danger-icon-color)); }
-.ah-banner-warning { background: rgba(var(--alert-warning-icon-color), .05); border: 1px solid rgba(var(--alert-warning-icon-color), .4); }
+.ah-banner-warning { background: rgb(var(--alert-warning-background-color)); border: 1px solid rgb(var(--alert-warning-border-color)); }
+.ah-banner-warning h2 { color: rgb(var(--alert-warning-text-color)); }
 .ah-banner-warning .ah-banner-icon { color: rgb(var(--alert-warning-icon-color)); }
 
 .ah-group { margin-bottom: 1.75rem; }

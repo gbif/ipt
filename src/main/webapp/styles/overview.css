@@ -47,22 +47,27 @@
 .ov-banner { border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; font-size: var(--ipt-fs-dense); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .ov-banner .ov-ic { font-size: 1.25rem; line-height: 1; flex: none; }
 .ov-banner .ov-grow { flex: 1; min-width: 240px; }
-.ov-banner h2 { margin: 0; font-size: var(--ipt-fs-body); font-weight: 600; }
-.ov-banner .ov-text { margin: 2px 0 0; color: #495057; }
+.ov-banner h2 { margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-body); font-weight: 500; }
+/* UI kit: the heading in the dark shade of the banner's colour, the text under it in the body colour */
+.ov-banner.bad h2 { color: rgb(var(--alert-danger-text-color)); }
+.ov-banner.warn h2 { color: rgb(var(--alert-warning-text-color)); }
+.ov-banner.info h2 { color: rgb(var(--alert-info-text-color)); }
+.ov-banner .ov-text { margin: 2px 0 0; color: var(--ipt-text); }
 .ov-banner ul { margin: 4px 0 0; padding-left: 18px; }
 .ov-banner ul li { margin: 2px 0; }
-.ov-banner.bad { background: rgba(var(--color-gbif-danger), .05); border: 1px solid rgba(var(--color-gbif-danger), .4); }
+.ov-banner.bad { background: rgb(var(--alert-danger-background-color)); border: 1px solid rgb(var(--alert-danger-border-color)); }
+.ov-banner.bad .ov-ic, .ov-banner.bad .ov-ic.text-gbif-danger { color: rgb(var(--alert-danger-icon-color)) !important; }
 .ov-banner.del { background: #f6f7f8; border: 1px solid #dee2e6; }
 /* warning: something to look at before going on, as the admin home and bulk publishing banners */
-.ov-banner.warn { background: rgba(var(--alert-warning-icon-color), .05); border: 1px solid rgba(var(--alert-warning-icon-color), .4); align-items: flex-start; }
+.ov-banner.warn { background: rgb(var(--alert-warning-background-color)); border: 1px solid rgb(var(--alert-warning-border-color)); align-items: flex-start; }
 .ov-banner.warn .ov-ic { color: rgb(var(--alert-warning-icon-color)); }
 /* links in a red or orange banner: the way to fix it, in the banner text's grey with a soft underline, not in the green
    that means OK. !important: main.css colours every link with !important */
-.ov-banner.bad a:not(.btn), .ov-banner.warn a:not(.btn) { color: #495057 !important; text-decoration: underline !important; text-decoration-color: rgba(73, 80, 87, .5) !important; text-underline-offset: 2px; }
+.ov-banner.bad a:not(.btn), .ov-banner.warn a:not(.btn) { color: var(--ipt-text) !important; text-decoration: underline !important; text-decoration-color: rgba(79, 76, 77, .5) !important; text-underline-offset: 2px; }
 .ov-banner.bad a:not(.btn):hover, .ov-banner.warn a:not(.btn):hover { color: #212529 !important; text-decoration-color: currentColor !important; filter: none; }
-/* info: a rule worth knowing, nothing wrong. Neutral box, the colour only in the icon, text in the body colour */
-.ov-banner.info { background: #f8f9fa; border: 1px solid #dee2e6; align-items: flex-start; }
-.ov-banner.info .ov-ic { color: rgb(var(--color-gbif-primary)); }
+/* info: a rule worth knowing, nothing wrong. The UI kit info tint, the colour on the icon, text in the body colour */
+.ov-banner.info { background: rgb(var(--alert-info-background-color)); border: 1px solid rgb(var(--alert-info-border-color)); align-items: flex-start; }
+.ov-banner.info .ov-ic { color: rgb(var(--alert-info-icon-color)); }
 /* inside a form section, under the control it explains */
 .ov-banner.compact { padding: 8px 12px; margin: 0; font-size: var(--ipt-fs-meta); gap: 8px; }
 .ov-banner.compact .ov-ic { font-size: 1.1rem; margin-top: 1px; }

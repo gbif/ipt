@@ -135,8 +135,8 @@
 
 .dlg-tone.danger { background: rgba(var(--color-gbif-danger), .13); color: rgb(var(--color-gbif-danger)); }
 .dlg-tone.warn { background: rgba(var(--alert-warning-icon-color), .14); color: rgb(var(--alert-warning-icon-color)); }
-/* info: the primary colour, as the icon of info banners (.ov-banner.info) */
-.dlg-tone.info { background: rgba(var(--color-gbif-primary), .13); color: rgb(var(--color-gbif-primary)); }
+/* info: the info alert colour, as the icon of info banners (.ov-banner.info) */
+.dlg-tone.info { background: rgba(var(--alert-info-icon-color), .13); color: rgb(var(--alert-info-icon-color)); }
 .dlg-tone.ok { background: rgba(var(--color-gbif-success), .13); color: rgb(var(--color-gbif-success)); }
 
 .dlg-tone svg {

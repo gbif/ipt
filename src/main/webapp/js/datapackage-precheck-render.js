@@ -30,11 +30,11 @@
     ]);
 
     // Panel states as the page banners (.ov-banner in overview.css): a tint and border of the state's colour, the
-    // colour itself only on the icon
+    // colour itself on the icon, its dark shade on the heading (UI kit)
     const STATUS = {
-        success: { bg: 'rgba(var(--color-gbif-success), .05)', border: 'rgba(var(--color-gbif-success), .4)', color: 'rgb(var(--color-gbif-success))', icon: 'check_circle' },
-        warning: { bg: 'rgba(var(--alert-warning-icon-color), .05)', border: 'rgba(var(--alert-warning-icon-color), .4)', color: 'rgb(var(--alert-warning-icon-color))', icon: 'warning' },
-        danger: { bg: 'rgba(var(--color-gbif-danger), .05)', border: 'rgba(var(--color-gbif-danger), .4)', color: 'rgb(var(--color-gbif-danger))', icon: 'error' },
+        success: { bg: 'rgb(var(--alert-success-background-color))', border: 'rgb(var(--alert-success-border-color))', color: 'rgb(var(--alert-success-icon-color))', heading: 'rgb(var(--alert-success-text-color))', icon: 'check_circle' },
+        warning: { bg: 'rgb(var(--alert-warning-background-color))', border: 'rgb(var(--alert-warning-border-color))', color: 'rgb(var(--alert-warning-icon-color))', heading: 'rgb(var(--alert-warning-text-color))', icon: 'warning' },
+        danger: { bg: 'rgb(var(--alert-danger-background-color))', border: 'rgb(var(--alert-danger-border-color))', color: 'rgb(var(--alert-danger-icon-color))', heading: 'rgb(var(--alert-danger-text-color))', icon: 'error' },
     };
 
     // Row and problem levels: icon and its colour; notes stay grey, the severity is in the icon only
@@ -474,7 +474,7 @@
         return `
     <div style="padding:16px 18px; background:${s.bg};">
       <div style="display:flex; flex-direction:column; gap:8px; min-width:0;">
-        <div style="display:flex; align-items:center; gap:8px; font-size:16px; font-weight:500; line-height:28px; color:#212529;">
+        <div style="display:flex; align-items:center; gap:8px; font-size:16px; font-weight:500; line-height:28px; color:${s.heading};">
           ${icon(s.icon, `font-size:20px; color:${s.color};`)}
           <span>${title}</span>
         </div>
