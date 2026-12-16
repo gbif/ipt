@@ -53,7 +53,7 @@
         <div class="container">
             [#-- logo and test badge: one column of the wide-screen grid, plain items of the collapsed bar --]
             <div class="main-nav-start">
-            <a href="${logoRedirectURL}" rel="home" class="navbar-brand" aria-label="[@s.text name='menu.home'/]">
+            <a href="${logoRedirectURL!baseURL}" rel="home" class="navbar-brand" aria-label="[@s.text name='menu.home'/]">
                 [@logo.iptLogo id="gbif-logo" style=customLogo?then("", "display: inline-block;")/]
                 [#if customLogo]
                 <img id="gbif-logo-custom" src="${baseURL}/appLogo.do" alt="" onerror="handleCustomLogoError()" />

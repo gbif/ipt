@@ -1,5 +1,6 @@
 [#ftl output_format="HTML"]
 [#import "/WEB-INF/pages/macros/ipt_logo.ftl" as logo]
+[#setting url_escaping_charset="UTF-8"]
 [#-- The language the page is shown in. The Chinese translation is Traditional Chinese --]
 [#assign htmlLang = localeLanguage!"en"]
 [#if htmlLang == "zh"][#assign htmlLang = "zh-Hant"][/#if]

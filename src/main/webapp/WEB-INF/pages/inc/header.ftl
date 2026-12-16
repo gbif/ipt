@@ -83,7 +83,8 @@
 
     [#-- Metadata used by browsers (title in browser toolbar, bookmark when added to favorites), search engines (keywords) --]
     [#assign metaKeywords = "GBIF, Global Biodiversity Information Facility, IPT, Integrated Publishing Toolkit, checklist, occurrence, metadata, DwC-A, Darwin Core, Darwin Core Archive, biodiversity data, data paper, EML" /]
-    [#assign registeredIpt = action.getRegisteredIpt()!""/]
+    [#-- left unset (not "") when this IPT isn't registered, so pages can test registeredIpt?? --]
+    [#if action.getRegisteredIpt()??][#assign registeredIpt = action.getRegisteredIpt()/][/#if]
     [#if resource?? && eml??]
         <meta name="description" content="${eml.description!}" />
         [#if eml.subject?has_content]

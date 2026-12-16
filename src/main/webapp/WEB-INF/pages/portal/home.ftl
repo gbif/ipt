@@ -10,10 +10,10 @@
 </div>
 
 <main class="container ph-page">
-    <#-- the installation name is the heading; without one, a hidden heading for screen readers and search engines -->
+    <#-- the installation name is the heading; without one (not registered yet), what the page lists -->
     <#assign iptName = (registeredIpt.name)!""/>
     <#if !iptName?has_content>
-        <h1 class="visually-hidden"><@s.text name="portal.home.title"/></h1>
+        <h1 class="ipt-page-title ph-title"><@s.text name="portal.home.title"/></h1>
     </#if>
     <#-- who runs this IPT (registration) and the totals of its public resources -->
     <#if registeredIpt?? || (totals.resources > 0)>

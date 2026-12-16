@@ -776,9 +776,13 @@ public class AppConfig {
   }
 
   /**
-   * @return true when an administrator uploaded a logo, checked the way AppFileAction serves it
+   * @return true when an administrator uploaded a logo, checked the way AppFileAction serves it; false before
+   * setup has chosen a data directory
    */
   public boolean isCustomLogo() {
+    if (dataDir.dataDir == null) {
+      return false;
+    }
     return Arrays.stream(Constants.IMAGE_TYPES).anyMatch(type -> dataDir.appLogoFile(type).exists());
   }
 

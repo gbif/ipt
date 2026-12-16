@@ -9,6 +9,9 @@
 .ph-intro { margin-bottom: var(--ipt-space-6); }
 .ph-intro p { margin: 0; }
 .ph-intro h1 { margin: 0 0 var(--ipt-space-1); text-wrap: balance; }
+/* the heading of an IPT without an installation name: spaced as a name; with no totals below it, as the whole intro */
+.ph-title { margin: 0 0 var(--ipt-space-1); text-wrap: balance; }
+.ph-title:not(:has(+ .ph-intro)) { margin-bottom: var(--ipt-space-6); }
 .ph-where { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); }
 /* main.css colours every link with !important */
 .ph-where a { color: inherit !important; text-decoration: underline; text-decoration-color: var(--ipt-border); text-underline-offset: 2px; }
