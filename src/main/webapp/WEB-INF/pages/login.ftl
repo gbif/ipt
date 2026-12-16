@@ -23,14 +23,17 @@
             <p class="login-sub"><@s.text name="login.continueTo"><@s.param><@s.text name=continueToKey/></@s.param></@s.text></p>
         </#if>
 
+        <#-- "Forgot your password?" opens its note among the alerts, in the same look, so their texts line up -->
         <div id="action-alerts">
             <#include "/WEB-INF/pages/inc/action_alerts_messages.ftl">
             <#include "/WEB-INF/pages/inc/action_alerts_errors.ftl">
-        </div>
-
-        <div id="login-forgot-info" class="alert alert-info text-smaller" hidden>
-            <strong class="d-block alert-heading"><@s.text name="login.forgot"/></strong>
-            <@s.text name="login.forgot.text"/> <@adminContact/>
+            <div id="login-forgot-info" class="alert alert-info login-forgot-info" hidden>
+                <div class="me-3"><@icon name="info" class="alert-blue-2"/></div>
+                <div class="overflow-x-hidden">
+                    <strong class="d-block alert-heading"><@s.text name="login.forgot"/></strong>
+                    <@s.text name="login.forgot.text"/> <@adminContact/>
+                </div>
+            </div>
         </div>
 
         <form id="login-form" action="${baseURL}/login.do" method="post" novalidate>

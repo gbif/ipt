@@ -426,6 +426,23 @@ table {
     text-underline-offset: 2px;
 }
 
+/* 24px from the alerts to the form, when one is shown */
+.login-page #action-alerts:has(> :not([hidden])) {
+    margin-bottom: var(--ipt-space-5);
+}
+
+/* the hidden "Forgot your password?" note alone doesn't show the alerts column */
+.login-page #action-alerts:not(:has(> :not([hidden]))) {
+    display: none;
+}
+
+/* not .d-flex: its !important would beat [hidden] */
+.login-forgot-info:not([hidden]) {
+    display: flex;
+    /* a note with a heading: the icon on the heading's line, not centred on the whole text */
+    align-items: flex-start !important;
+}
+
 .login-field {
     margin-bottom: var(--ipt-space-5);
 }
