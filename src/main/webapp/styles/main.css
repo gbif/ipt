@@ -325,7 +325,7 @@
 /* Principle settings for all pages */
 body {
     font-family: var(--ipt-font-sans);
-    padding-top: 90px; /* Separates nav and main */
+    padding-top: 92px; /* the 68px navbar, then 24px (UI kit spacing) to the alerts or the page heading */
     color: var(--ipt-text);
 }
 
@@ -1237,12 +1237,31 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
    centred on the text */
 #action-alerts .alert, .ov-alerts > .alert {
     padding: 12px 14px;
-    margin-bottom: 16px;
     font-size: var(--ipt-fs-dense);
     color: var(--ipt-text);
     border-radius: 8px;
     gap: 12px;
     align-items: center;
+}
+/* the alerts and page-state banners above a page heading (UI kit spacing): 16px between them, 24px under the last
+   (below). A flex column with a gap, so hidden ones take no space */
+.ov-alerts, .container:has(> #action-alerts), #action-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+#action-alerts:not(:has(> *)) {
+    display: none;
+}
+/* when any alert or banner is shown: 24px from the last one to the page heading */
+.ov-alerts:has(> :not(#action-alerts, script, template, [hidden], .d-none, [style*="display: none"])),
+.container:has(> #action-alerts > *),
+.container:has(> #action-alerts ~ :not(script, template, [hidden], .d-none, [style*="display: none"])) {
+    padding-bottom: var(--ipt-space-5);
+}
+div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert {
+    margin-top: 0;
+    margin-bottom: 0;
 }
 #action-alerts .alert > .me-3, .ov-alerts > .alert > .me-3 {
     margin: 0 !important;

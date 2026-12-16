@@ -10,8 +10,10 @@
 .ov-head > .ov-acts { justify-content: center; margin-top: 16px; }
 /* left-aligned heading, buttons bottom right: manage, admin and public resource pages */
 .ov-head.ov-head-left { flex-direction: row; flex-wrap: wrap; align-items: flex-start; text-align: left; gap: 12px 32px; }
-/* no box: the title lines up with the content under it; the strip around it draws the line under the heading */
-.ov-head.ov-head-left { padding: var(--ipt-space-5) 0; }
+/* no box: the title lines up with the content under it; the strip around it draws the line under the heading.
+   24px above the heading as below it: no top padding, the body's padding under the navbar is that gap, or the alerts'
+   container (main.css #action-alerts) when alerts are shown */
+.ov-head.ov-head-left { padding: 0 0 var(--ipt-space-5); }
 .ov-head-left .ov-grow { flex: 1 1 420px; min-width: 0; }
 .ov-head-left .breadcrumb, .ov-head-left .ov-meta { justify-content: flex-start; }
 .ov-head-left > .ov-acts { margin-top: 0; align-self: flex-end; }

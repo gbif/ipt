@@ -1,6 +1,9 @@
 /* Public home page (portal/home.ftl): the IPT, a search, filter dropdowns and the table of public resources */
 
-.ph-page { padding-top: var(--ipt-space-6); padding-bottom: var(--ipt-space-7); }
+/* 48px from the navbar to the title (the body's 24px and these 24px): no breadcrumb above it, so the title sits as
+   high as on the other pages, and the landing page gets some room. Under shown alerts 24px, as on the other pages */
+.ph-page { padding-top: var(--ipt-space-5); padding-bottom: var(--ipt-space-7); }
+.container:has(> #action-alerts > *) + .ph-page { padding-top: 0; }
 
 /* who runs this IPT and the totals */
 .ph-intro { margin-bottom: var(--ipt-space-6); }

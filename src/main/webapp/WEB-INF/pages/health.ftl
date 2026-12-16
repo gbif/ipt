@@ -85,7 +85,7 @@
 <#-- page state: at the top of the page, above the heading -->
 <#if issues?has_content>
     <div class="container px-0 ov-alerts">
-        <div class="ov-banner ${anyBad?then('bad', 'warn')} mt-3" role="status">
+        <div class="ov-banner ${anyBad?then('bad', 'warn')}" role="status">
             <span class="ov-ic"><#if anyBad><@icon name="error"/><#else><@icon name="warning"/></#if></span>
             <div class="ov-grow">
                 <h2><#if anyBad><@s.text name="portal.health.problems"/><#else><@s.text name="portal.health.warnings"/></#if></h2>

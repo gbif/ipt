@@ -31,7 +31,7 @@
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
     <#-- page state: at the top of the page, with the alerts -->
     <#if registryUnreachable>
-        <div class="ex-banner ex-banner-warning mt-3" role="status">
+        <div class="ex-banner ex-banner-warning" role="status">
             <@icon name="warning" class="ex-banner-icon"/>
             <div class="ex-banner-body">
                 <h2><@s.text name="admin.extensions.registry.title"/></h2>
@@ -39,7 +39,7 @@
             </div>
         </div>
     <#elseif outdated>
-        <div class="ex-banner ex-banner-warning mt-3" role="status">
+        <div class="ex-banner ex-banner-warning" role="status">
             <@icon name="warning" class="ex-banner-icon"/>
             <div class="ex-banner-body">
                 <h2><@s.text name="admin.extensions.version.newer"><@s.param><@issued date=newerIssued!""/></@s.param></@s.text></h2>

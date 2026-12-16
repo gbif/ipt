@@ -10,7 +10,7 @@
 .ex-meta { flex-direction: column; align-items: flex-start; gap: 2px; }
 
 /* banners, as on the administration home page */
-.ex-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 1.25rem; padding: 12px 14px; border-radius: 8px; font-size: var(--ipt-fs-dense); }
+.ex-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px; border-radius: 8px; font-size: var(--ipt-fs-dense); }
 .ex-banner-icon { font-size: 1.25rem; flex: none; }
 .ex-banner-body { flex: 1; min-width: 240px; }
 .ex-banner h2 { margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-body); font-weight: 500; }

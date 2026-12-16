@@ -26,7 +26,7 @@
 <#assign failed = (failedResourcesCount > 0)/>
 <#assign hasLoadProblems = failed || (resourcesWithNoticesCount > 0)/>
 
-<main class="container my-4">
+<main class="container mb-4">
     <h1 class="visually-hidden"><@s.text name="admin.home.title"/></h1>
 
     <#if hasLoadProblems>

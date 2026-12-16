@@ -1,6 +1,8 @@
 /* Manage resources page (manage/home.ftl): a heading, the search and organisation filter, the table of resources (UI kit) */
 
-.mh-page { padding-top: var(--ipt-space-5); padding-bottom: var(--ipt-space-7); }
+/* no top padding: the body's 24px under the navbar (or the alerts' container) is the gap above the heading, as on
+   the other pages (page-heading.css .ov-head-left) */
+.mh-page { padding-top: 0; padding-bottom: var(--ipt-space-7); }
 
 /* heading: breadcrumb, title and the number of resources; Create new on the right, at the height of the text */
 .mh-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--ipt-space-4) var(--ipt-space-6); margin-bottom: var(--ipt-space-6); }
