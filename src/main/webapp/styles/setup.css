@@ -10,7 +10,7 @@
 .su-main .ov-banner { margin-bottom: 14px; }
 .su-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 /* same size as the heading buttons (page-heading.css) */
-.su-foot .top-button { min-width: 80px; margin-top: 0; padding: 4px 12px !important; line-height: 1.5; font-size: var(--ipt-fs-meta) !important; }
+.su-foot .top-button { margin-top: 0; }
 
 /* steps: a strip above the cards, as on the publishing page (publishing.css .pub-steps) */
 .su-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; background: #fff; }

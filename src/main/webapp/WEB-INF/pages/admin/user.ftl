@@ -95,7 +95,7 @@
                     <#if editUserPage>
                         <#-- more actions last, as on the resource overview -->
                         <div class="dropdown us-acts">
-                            <button id="btnGroup" type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='manage.overview.moreActions'/>" aria-label="<@s.text name='manage.overview.moreActions'/>"><@icon name="more_horiz"/></button>
+                            <button id="btnGroup" type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
                             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="btnGroup">
                                 <li><a class="custom-link dropdown-item us-reset" href="${actionUrl}&amp;resetPassword=true" data-post data-name="${displayName}"><@icon name="key"/> <@s.text name="button.resetPassword"/></a></li>
                                 <#if user.deactivated>

@@ -363,9 +363,7 @@
                     <#-- DOI and delete; publication links are in the Publication card. Nothing to offer once deleted -->
                     <#if !isDeleted>
                     <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary top-button ov-more-btn" type="button" id="overview-more-actions" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='manage.overview.moreActions'/>" aria-label="<@s.text name='manage.overview.moreActions'/>">
-                            <@icon name="more_horiz"/>
-                        </button>
+                        <button class="btn btn-sm btn-outline-secondary top-button ov-more-btn" type="button" id="overview-more-actions" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="overview-more-actions">
                             <#if displayDoiFunctionality && !isDeleted>
                                 <li>

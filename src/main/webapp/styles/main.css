@@ -1261,115 +1261,116 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 }
 
 
-/* GBIF gray colored outline button START */
-.btn-outline-secondary {
-    color: rgb(var(--color-gbif-secondary)) !important;
-    border-color: #dee2e6 !important;
+/* ---------- Buttons (UI kit): primary, secondary, tertiary, destructive; M 44px, S 36px ---------- */
+/* any other .btn (toolbar, tab and icon buttons) */
+.btn {
+    font-weight: 400 !important;
+    font-size: var(--ipt-fs-dense) !important;
+    padding: 0.375rem 0.75rem;
 }
-.btn-outline-secondary:hover, .btn-outline-secondary:active {
-    color: rgb(var(--color-gbif-secondary)) !important;
-    background-color: rgba(0, 0, 0, 0.04) !important;
-    border-color: #dee2e6 !important;
+.btn-sm {
+    font-size: var(--ipt-fs-label) !important;
+    padding: 0.25rem 0.5rem;
 }
-.btn-outline-secondary:focus, .btn-outline-secondary:active:focus {
-    box-shadow: none !important;
-    color: rgb(var(--color-gbif-secondary)) !important;
-    background-color: rgba(0, 0, 0, 0.04) !important;
-    border-color: #dee2e6 !important;
-}
-/* GBIF gray colored outline button START */
 
+/* sizes apply to the variants only: toolbar, tab and icon buttons that reuse .btn keep their own */
+.btn:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 var(--ipt-space-4);
+    border-radius: var(--ipt-radius-control);
+    font-size: var(--ipt-fs-body) !important;
+    font-weight: 500 !important;
+    line-height: 1.25;
+}
+.btn-sm:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
+    min-height: 36px;
+    padding: 0 var(--ipt-space-3);
+    font-size: var(--ipt-fs-dense) !important;
+}
+/* next to a field (Show password): as tall as the field, not the field as tall as the button */
+.input-group > .btn:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
+    min-height: 0;
+    padding: 0 var(--ipt-space-3);
+}
+.input-group-sm > .btn:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
+    font-size: var(--ipt-fs-dense) !important;
+}
+.btn > .material-icon.me-1, .btn > .material-icon.me-2 { margin-right: 0 !important; }
+.btn .material-icon { flex: none; }
+.btn:focus { box-shadow: none; }
+.btn:focus-visible { outline: 2px solid rgb(var(--color-gbif-primary)); outline-offset: 2px; box-shadow: none; }
+.btn:disabled, .btn.disabled { opacity: .4; }
 
-/* GBIF green colored solid button START */
-.btn-gbif-primary {
+/* primary: filled brand green, one per view */
+.btn-gbif-solid, .btn-gbif-primary {
     color: #fff;
     background-color: rgb(var(--color-gbif-primary));
     border-color: rgb(var(--color-gbif-primary));
-    font-weight: 600;
 }
+.btn-gbif-solid:hover, .btn-gbif-solid:focus, .btn-gbif-solid:active,
 .btn-gbif-primary:hover, .btn-gbif-primary:focus, .btn-gbif-primary:active {
     color: #fff;
     background-color: rgb(var(--color-gbif-primary));
     border-color: rgb(var(--color-gbif-primary));
-    filter: brightness(.92);
-}
-.btn-gbif-primary:focus-visible {
-    box-shadow: 0 0 0 .25rem rgba(var(--color-gbif-primary), .3);
-}
-/* GBIF green colored solid button END */
-
-
-/* GBIF green filled button: a page's main action, at most one per heading */
-.btn-gbif-solid {
-    background-color: rgb(var(--color-gbif-primary));
-    border-color: rgb(var(--color-gbif-primary));
-    color: #fff;
-}
-.btn-gbif-solid:hover, .btn-gbif-solid:focus {
-    background-color: rgb(var(--color-gbif-primary));
-    border-color: rgb(var(--color-gbif-primary));
-    color: #fff;
-    filter: brightness(0.92);
+    filter: brightness(.9);
 }
 
-/* GBIF green colored outline button START */
+/* secondary: white, grey border, body text */
+.btn-outline-secondary {
+    color: var(--ipt-text) !important;
+    background-color: #fff !important;
+    border-color: var(--ipt-border) !important;
+}
+.btn-outline-secondary:hover, .btn-outline-secondary:active, .btn-outline-secondary:focus,
+.btn-outline-secondary.dropdown-toggle.show {
+    color: var(--ipt-text) !important;
+    background-color: var(--ipt-paper) !important;
+    border-color: var(--ipt-off) !important;
+}
+
+/* tertiary: green outline */
 .btn-outline-gbif-primary {
     color: rgb(var(--color-gbif-primary));
-    border-color: rgba(var(--color-gbif-primary), 0.5);
-}
-.btn-outline-gbif-primary:hover {
-    color: rgb(var(--color-gbif-primary));
-    background-color: rgba(var(--color-gbif-primary), 0.04);
+    background-color: #fff;
     border-color: rgb(var(--color-gbif-primary));
 }
-.btn-check:focus + .btn-outline-gbif-primary, .btn-outline-gbif-primary:focus {
-    box-shadow: none;
+.btn-outline-gbif-primary:hover, .btn-outline-gbif-primary:focus, .btn-outline-gbif-primary:active,
+.btn-outline-gbif-primary.active, .btn-outline-gbif-primary.dropdown-toggle.show,
+.btn-check:focus + .btn-outline-gbif-primary, .btn-check:checked + .btn-outline-gbif-primary {
     color: rgb(var(--color-gbif-primary));
-    background-color: rgba(var(--color-gbif-primary), 0.04);
+    background-color: var(--ipt-brand-soft);
     border-color: rgb(var(--color-gbif-primary));
-}
-.btn-check:checked + .btn-outline-gbif-primary, .btn-check:active + .btn-outline-gbif-primary, .btn-outline-gbif-primary:active, .btn-outline-gbif-primary.active, .btn-outline-gbif-primary.dropdown-toggle.show {
-    color: rgb(var(--color-gbif-primary));
-    background-color: transparent;
-}
-.btn-check:checked + .btn-outline-gbif-primary:focus, .btn-check:active + .btn-outline-gbif-primary:focus, .btn-outline-gbif-primary:active:focus, .btn-outline-gbif-primary.active:focus, .btn-outline-gbif-primary.dropdown-toggle.show:focus {
     box-shadow: none;
 }
-.btn-outline-gbif-primary:disabled, .btn-outline-gbif-primary.disabled {
-    color: rgb(var(--color-gbif-primary));
-    background-color: transparent;
-}
-/* GBIF green colored outline button END */
 
-
-/* GBIF red colored outline button START */
+/* destructive: red outline (filled red only in the confirm dialog) */
 .btn-outline-gbif-danger {
-    color: rgb(var(--color-gbif-danger));
-    border-color: rgba(var(--color-gbif-danger), 0.5);
+    color: var(--ipt-danger);
+    background-color: #fff;
+    border-color: rgba(211, 47, 47, .5);
 }
-.btn-outline-gbif-danger:hover {
-    color: rgb(var(--color-gbif-danger));
-    background-color: rgba(var(--color-gbif-danger), 0.04);
-    border-color: rgb(var(--color-gbif-danger));
-}
-.btn-check:focus + .btn-outline-gbif-danger, .btn-outline-gbif-danger:focus {
-    box-shadow: none;
-    color: rgb(var(--color-gbif-danger));
-    background-color: rgba(var(--color-gbif-danger), 0.04);
-    border-color: rgb(var(--color-gbif-danger));
-}
-.btn-check:checked + .btn-outline-gbif-danger, .btn-check:active + .btn-outline-gbif-danger, .btn-outline-gbif-danger:active, .btn-outline-gbif-danger.active, .btn-outline-gbif-danger.dropdown-toggle.show {
-    color: rgb(var(--color-gbif-danger));
-    background-color: transparent;
-}
-.btn-check:checked + .btn-outline-gbif-danger:focus, .btn-check:active + .btn-outline-gbif-danger:focus, .btn-outline-gbif-danger:active:focus, .btn-outline-gbif-danger.active:focus, .btn-outline-gbif-danger.dropdown-toggle.show:focus {
+.btn-outline-gbif-danger:hover, .btn-outline-gbif-danger:focus, .btn-outline-gbif-danger:active,
+.btn-outline-gbif-danger.active, .btn-outline-gbif-danger.dropdown-toggle.show {
+    color: var(--ipt-danger);
+    background-color: rgba(211, 47, 47, .06);
+    border-color: var(--ipt-danger);
     box-shadow: none;
 }
-.btn-outline-gbif-danger:disabled, .btn-outline-gbif-danger.disabled {
-    color: rgb(var(--color-gbif-danger));
-    background-color: transparent;
+.btn-danger {
+    color: #fff;
+    background-color: var(--ipt-danger);
+    border-color: var(--ipt-danger);
 }
-/* GBIF red colored outline button END */
+.btn-danger:hover, .btn-danger:focus, .btn-danger:active {
+    color: #fff;
+    background-color: var(--ipt-danger);
+    border-color: var(--ipt-danger);
+    filter: brightness(.9);
+}
 
 
 /* Overview buttons */
@@ -1870,21 +1871,6 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     box-shadow: none;
 }
 
-/* Button font styles */
-.btn {
-    font-weight: 400 !important;
-    font-size: var(--ipt-fs-dense) !important;
-    padding: 0.375rem 0.75rem;
-}
-
-.btn-sm {
-    font-size: var(--ipt-fs-label) !important;
-    padding: 0.25rem 0.5rem;
-}
-
-.btn:focus {
-    box-shadow: none;
-}
 
 .dropdown-button {
   border: none;
@@ -2382,14 +2368,10 @@ a.doi:hover span:first-of-type {
     word-wrap: break-word;
 }
 
+/* heading buttons: size and font from the button variants */
 .top-button {
-    min-width: 100px;
+    min-width: 80px;
     margin-top: 4px;
-    padding-top: 6px !important;
-    padding-bottom: 6px !important;
-    letter-spacing: 0.02857em;
-    line-height: 1.75;
-    font-size: var(--ipt-fs-dense) !important;
 }
 
 .unmapped-field, .redundant-section {

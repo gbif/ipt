@@ -85,7 +85,7 @@
                     <a href="${baseURL}/admin/extensions.do#vocabularies" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
                     <#if vocabulary.link??>
                         <div class="dropdown">
-                            <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='admin.extensions.moreActions'/>" aria-label="<@s.text name='admin.extensions.moreActions'/>"><@icon name="more_horiz"/></button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="admin.extensions.moreActions"/><@icon name="expand_more"/></button>
                             <ul class="dropdown-menu dropdown-menu-end">
                                 <li><a class="dropdown-item" href="${vocabulary.link}" target="_blank" rel="noopener"><@s.text name="admin.extensions.documentation"/> <@icon name="open_in_new"/></a></li>
                             </ul>

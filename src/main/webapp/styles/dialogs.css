@@ -91,12 +91,6 @@
     margin: 0;
 }
 
-.modal-footer .btn {
-    padding: 6px 16px;
-    font-size: var(--ipt-fs-dense);
-    border-radius: 8px;
-}
-
 /* why the main button is off (tick the box, type the name), on the left of the footer */
 .dlg-hint {
     margin-right: auto !important;
@@ -178,21 +172,6 @@
 /* a key or name in the dialog's text, e.g. a GBIF dataset key: kept on one line */
 .dlg-alert .modal-body code {
     white-space: nowrap;
-}
-
-/* destructive main action: solid red */
-.modal-footer .btn-danger {
-    background-color: rgb(var(--color-gbif-danger));
-    border-color: rgb(var(--color-gbif-danger));
-    color: #fff;
-}
-
-.modal-footer .btn-danger:hover,
-.modal-footer .btn-danger:focus {
-    background-color: rgb(var(--color-gbif-danger));
-    border-color: rgb(var(--color-gbif-danger));
-    color: #fff;
-    filter: brightness(0.92);
 }
 
 .modal-footer .btn:disabled {
