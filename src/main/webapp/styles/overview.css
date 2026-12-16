@@ -74,12 +74,16 @@
 .ov-card .ov-ch { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ov-card h2 { margin: 0; font-size: var(--ipt-fs-card-title); font-weight: 500; line-height: 1.3; color: var(--ipt-text); }
 .ov-card .ov-sp { flex: 1; }
-/* card header actions: quiet links and a bare "more" menu, so Publish stays the only button that stands out */
+/* card header actions: plain text links and a "More actions" menu, a box on hover; Publish stays the only button that stands out */
 .ov-card .ov-ch { column-gap: 8px; }
+#sections .ov-card .ov-ch { justify-content: flex-end; } /* actions that wrap stay right, under the others */
 .ov-card .ov-ch form { display: contents !important; }
 .ov-hact, .ov-hmenu { border: 0; background: none; padding: 2px 4px; font-size: var(--ipt-fs-meta); line-height: 1.5; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
-#sections .ov-card .ov-hact { color: rgb(var(--color-gbif-primary)) !important; font-weight: 500; text-decoration: none !important; }
-#sections .ov-card .ov-hact:hover { text-decoration: underline !important; }
+#sections .ov-card .ov-hact { padding: 4px 8px; border-radius: 4px; color: rgb(var(--color-gbif-primary)) !important; font-weight: 500; text-decoration: none !important; }
+#sections .ov-card .ov-hact:hover, #sections .ov-card .ov-hact[aria-expanded=true] { background: var(--ipt-brand-soft); }
+/* "More actions": grey, as in the page heading */
+#sections .ov-card .ov-hact.ov-more-btn { color: var(--ipt-text) !important; gap: 2px; }
+#sections .ov-card .ov-hact.ov-more-btn:hover, #sections .ov-card .ov-hact.ov-more-btn[aria-expanded=true] { background: var(--ipt-paper); }
 .ov-hmenu { color: #6c757d; border-radius: 4px; }
 .ov-hmenu:hover, .ov-hmenu[aria-expanded=true] { color: #343a40; background: #f1f3f5; }
 .ov-ch .dropdown { display: flex; }

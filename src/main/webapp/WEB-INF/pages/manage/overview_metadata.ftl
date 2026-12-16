@@ -45,11 +45,9 @@
             <span class="ov-pill changed"><@s.text name="manage.overview.data.status.changed"/></span>
         </#if>
         <span class="ov-sp"></span>
-        <a id="${viewOrEditElementId}" class="ov-hact" href="${viewOrEditAction}"><@icon (viewOrEditKey == "button.view")?then("visibility", "edit")/> <@s.text name=viewOrEditKey/></a>
+        <a id="${viewOrEditElementId}" class="ov-hact" href="${viewOrEditAction}"><@s.text name=viewOrEditKey/></a>
         <div class="dropdown">
-            <button class="ov-hmenu" type="button" id="metadata-menu" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='manage.overview.metadata.actions'/>" aria-label="<@s.text name='manage.overview.metadata.actions'/>">
-                <@icon name="more_horiz"/>
-            </button>
+            <button class="ov-hact ov-more-btn" type="button" id="metadata-menu" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="metadata-menu">
                 <#if hasValidationReport>
                     <li><a class="dropdown-item show-metadata-validation-result" href="#"><@s.text name="manage.overview.metadata.modal.validation.report"/></a></li>

@@ -219,22 +219,20 @@
             <#if isDataPackage><@s.text name="manage.overview.data.title.dp"/><#else><@s.text name="manage.overview.data.title"/></#if>
         </h2>
         <span class="ov-sp"></span>
-        <a id="add-source-button" class="ov-hact source-action" href="#"><@icon name="add"/> <@s.text name="manage.overview.data.addSource"/></a>
+        <a id="add-source-button" class="ov-hact source-action" href="#"><@s.text name="manage.overview.data.addSource"/></a>
         <#if isDataPackage && resource.sources?has_content>
             <form action='dataPackageMappingSourceNew.do' method='post' class="d-inline">
                 <input name="r" type="hidden" value="${resource.shortname}"/>
                 <input name="id" type="hidden" value="${resource.dataPackageIdentifier}">
-                <button name="add" class="ov-hact" type="submit"><@icon name="add"/> <@s.text name="manage.overview.data.mapTable"/></button>
+                <button name="add" class="ov-hact" type="submit"><@s.text name="manage.overview.data.mapTable"/></button>
             </form>
         <#else>
-            <a id="add-mapping-button" class="ov-hact mapping-action" href="#"><@icon name="add"/> <#if isDataPackage><@s.text name="manage.overview.data.mapTable"/><#else><@s.text name="manage.overview.data.addMapping"/></#if></a>
+            <a id="add-mapping-button" class="ov-hact mapping-action" href="#"><#if isDataPackage><@s.text name="manage.overview.data.mapTable"/><#else><@s.text name="manage.overview.data.addMapping"/></#if></a>
         </#if>
         <#-- starting over: delete every mapping, or every source and so every mapping -->
         <#if resource.sources?has_content>
             <div class="dropdown">
-                <button class="ov-hmenu" type="button" id="data-menu" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='manage.overview.data.actions'/>" aria-label="<@s.text name='manage.overview.data.actions'/>">
-                    <@icon name="more_horiz"/>
-                </button>
+                <button class="ov-hact ov-more-btn" type="button" id="data-menu" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="data-menu">
                     <#if resource.hasAnyMapping()>
                         <li><a class="dropdown-item text-gbif-danger delete-all-mappings" href="resource-deleteAllMappings.do?r=${resource.shortname}" data-post><@s.text name="manage.overview.data.deleteAllMappings"/></a></li>

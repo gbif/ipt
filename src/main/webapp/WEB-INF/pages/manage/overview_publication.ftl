@@ -65,14 +65,12 @@
             <span class="ov-pill ok"><@s.text name="manage.overview.publication.upToDate"/></span>
         </#if>
         <span class="ov-sp"></span>
-        <a id="edit-publication-button" class="ov-hact" href="publication-settings.do?r=${resource.shortname}"><@icon name="edit"/> <@s.text name="manage.overview.publication.settings"/></a>
+        <a id="edit-publication-button" class="ov-hact" href="publication-settings.do?r=${resource.shortname}"><@s.text name="manage.overview.publication.settings"/></a>
         <#-- the next version's page, as it will look once published -->
         <#assign canPreviewNext = !isDeleted && !(isPublished && !hasChanges) && validMetadata>
         <#if canPreviewNext || hasPublicationLog || report?? || validationReportAvailable || hasValidatorLink>
             <div class="dropdown">
-                <button class="ov-hmenu" type="button" id="publication-menu" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='manage.overview.publication.actions'/>" aria-label="<@s.text name='manage.overview.publication.actions'/>">
-                    <@icon name="more_horiz"/>
-                </button>
+                <button class="ov-hact ov-more-btn" type="button" id="publication-menu" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="publication-menu">
                     <#if canPreviewNext>
                         <li><a class="dropdown-item" href="${baseURL}/resource/preview?r=${resource.shortname}"><@s.text name="manage.overview.metadata.preview"><@s.param>v${nextVersion}</@s.param></@s.text></a></li>
@@ -247,7 +245,7 @@
             <@s.text name="manage.overview.resource.managers"/>
         </h2>
         <span class="ov-sp"></span>
-        <a id="add-manager-button" class="ov-hact" href="#"><@icon name="add"/> <@s.text name="manage.overview.managers.add"/></a>
+        <a id="add-manager-button" class="ov-hact" href="#"><@s.text name="manage.overview.managers.add"/></a>
     </div>
     <div class="ov-sub"><@s.text name="manage.overview.resource.managers.intro"><@s.param>${resource.shortname}</@s.param></@s.text></div>
 
