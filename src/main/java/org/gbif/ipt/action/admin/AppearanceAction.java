@@ -128,15 +128,13 @@ public class AppearanceAction extends POSTAction implements UploadedFilesAware {
    */
   private boolean validColours() {
     String primary = check("primaryColor", colorScheme.getPrimaryColor());
-    String navbar = check("navbarColor", colorScheme.getNavbarColor());
     String navbarLink = check("navbarLinkColor", colorScheme.getNavbarLinkColor());
-    String logoColour = check("navbarGbifLogoColor", colorScheme.getNavbarGbifLogoColor());
     String activeTab = check("navbarActiveTabColor", colorScheme.getNavbarActiveTabColor());
     String link = check("linkColor", colorScheme.getLinkColor());
     if (hasFieldErrors()) {
       return false;
     }
-    colorScheme = new IptColorScheme(primary, navbar, navbarLink, logoColour, activeTab, link);
+    colorScheme = new IptColorScheme(primary, navbarLink, activeTab, link);
     return true;
   }
 

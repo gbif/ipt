@@ -26,10 +26,10 @@
             --color-gbif-success: ${"61, 125, 37"};
             --color-gbif-secondary: ${"78, 86, 95"};
             --color-gbif-warning: ${"255, 193, 8"};
-            --navbar-color: ${navbarColor!"255, 255, 255"};
-            --navbar-stripe-color: ${navbarStripeColor!"240, 240, 240"};
+            /* the navigation bar is always white, with light grey test-mode stripes; its menu text and current page marker are set in Appearance */
+            --navbar-color: ${"255, 255, 255"};
+            --navbar-stripe-color: ${"240, 240, 240"};
             --navbar-link-color: ${navbarLinkColor!"78, 86, 95"};
-            --navbar-gbif-logo-color: ${navbarGbifLogoColor!"76, 156, 46"};
             --navbar-active-tab-color: ${navbarActiveTabColor!"76, 156, 46"};
             --link-color: ${linkColor!"61, 125, 37"};
         }

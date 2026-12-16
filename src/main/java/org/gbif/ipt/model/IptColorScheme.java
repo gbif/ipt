@@ -23,21 +23,22 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The colours of the IPT's pages, as #rrggbb. The defaults are the "White and green" scheme: a white navigation bar with
- * grey menu text, the GBIF green (#4c9c2e) for the logo and the active tab, and gbif.org's darker green (#3d7d25) for
- * buttons and links, dark enough for text on white (WCAG 4.5 : 1). The other colours are from the GBIF colour
- * palette (2025).
+ * The colours of the IPT's pages that an administrator sets, as #rrggbb. The navigation bar is always white and the IPT
+ * logo keeps its own colours; set here are the menu text and the current page marker on that bar, and the primary and
+ * link colours of the pages. The defaults are the "White and green" scheme: grey menu text, the GBIF green (#4c9c2e)
+ * for the current page marker, and gbif.org's darker green (#3d7d25) for buttons and links, dark enough for text on
+ * white (WCAG 4.5 : 1). The other colours are from the GBIF colour palette (2025).
  */
 public class IptColorScheme {
 
   public static final String PRIMARY_COLOR_PROPERTY = "primaryColor";
+  /** The navigation bar colour of IPT 3.x and of 3.4 before it became white; only read, see {@link #IptColorScheme(Properties)}. */
   public static final String NAVBAR_COLOR_PROPERTY = "navbarColor";
   public static final String NAVBAR_LINK_COLOR_PROPERTY = "navbarLinkColor";
-  public static final String NAVBAR_GBIF_LOGO_COLOR_PROPERTY = "navbarGbifLogoColor";
   public static final String NAVBAR_ACTIVE_TAB_COLOR_PROPERTY = "navbarActiveTabColor";
   public static final String LINK_COLOR_PROPERTY = "linkColor";
 
-  /** GBIF green from the GBIF colour palette; below 4.5 : 1 on white, so used for the logo and lines only. */
+  /** GBIF green from the GBIF colour palette; below 4.5 : 1 on white, so used for lines only. */
   public static final String GBIF_GREEN = "#4c9c2e";
   /** The darker GBIF green of gbif.org (--primary700, its link hover colour); 5 : 1 with white: buttons and links. */
   public static final String GBIF_GREEN_DARK = "#3d7d25";
@@ -48,35 +49,36 @@ public class IptColorScheme {
   /** Solid black, from the GBIF colour palette. */
   public static final String GBIF_BLACK = "#231f20";
   public static final String WHITE = "#ffffff";
+  /** The navigation bar: always white. */
+  public static final String NAVBAR_COLOR = WHITE;
+  /** The navigation bar of IPT 3.0 to 3.4 by default. */
+  private static final String LEGACY_NAVBAR_COLOR = "#78b578";
 
   public static final String PRIMARY_COLOR_DEFAULT_VALUE = GBIF_GREEN_DARK;
-  public static final String NAVBAR_COLOR_DEFAULT_VALUE = WHITE;
   public static final String NAVBAR_LINK_COLOR_DEFAULT_VALUE = GBIF_GREY;
-  public static final String NAVBAR_GBIF_LOGO_COLOR_DEFAULT_VALUE = GBIF_GREEN;
   public static final String NAVBAR_ACTIVE_TAB_COLOR_DEFAULT_VALUE = GBIF_GREEN;
   public static final String LINK_COLOR_DEFAULT_VALUE = GBIF_GREEN_DARK;
+
+  /** WCAG minimums on the white bar: text, and lines such as the current page marker. */
+  private static final double MIN_CONTRAST_TEXT = 4.5;
+  private static final double MIN_CONTRAST_LINE = 3;
 
   private static final Pattern HEX = Pattern.compile("#?([0-9a-fA-F]{6}|[0-9a-fA-F]{3})");
 
   private String primaryColor = PRIMARY_COLOR_DEFAULT_VALUE;
-  private String navbarColor = NAVBAR_COLOR_DEFAULT_VALUE;
   private String navbarLinkColor = NAVBAR_LINK_COLOR_DEFAULT_VALUE;
-  private String navbarGbifLogoColor = NAVBAR_GBIF_LOGO_COLOR_DEFAULT_VALUE;
   private String navbarActiveTabColor = NAVBAR_ACTIVE_TAB_COLOR_DEFAULT_VALUE;
   private String linkColor = LINK_COLOR_DEFAULT_VALUE;
 
   /**
-   * The default scheme ("GBIF light").
+   * The default scheme ("White and green").
    */
   public IptColorScheme() {
   }
 
-  public IptColorScheme(String primaryColor, String navbarColor, String navbarLinkColor, String navbarGbifLogoColor,
-                        String navbarActiveTabColor, String linkColor) {
+  public IptColorScheme(String primaryColor, String navbarLinkColor, String navbarActiveTabColor, String linkColor) {
     this.primaryColor = primaryColor;
-    this.navbarColor = navbarColor;
     this.navbarLinkColor = navbarLinkColor;
-    this.navbarGbifLogoColor = navbarGbifLogoColor;
     this.navbarActiveTabColor = navbarActiveTabColor;
     this.linkColor = linkColor;
   }
@@ -85,53 +87,62 @@ public class IptColorScheme {
    * Copy constructor.
    */
   public IptColorScheme(IptColorScheme other) {
-    this(other.primaryColor, other.navbarColor, other.navbarLinkColor, other.navbarGbifLogoColor,
-        other.navbarActiveTabColor, other.linkColor);
+    this(other.primaryColor, other.navbarLinkColor, other.navbarActiveTabColor, other.linkColor);
   }
 
   /**
-   * Reads a scheme from properties. A missing or malformed value gets the default, so a hand-edited file can't break
-   * the pages.
+   * Reads a scheme from properties (ipt-color-scheme-v2.properties). A missing or malformed value gets the default, so
+   * a hand-edited file can't break the pages. Colours saved for another bar colour than white, before the bar became
+   * white, that can't be read on white (such as white menu text) get the defaults too.
    */
   public IptColorScheme(Properties props) {
-    this(props, new IptColorScheme());
+    this(props, new IptColorScheme(), WHITE);
   }
 
   /**
-   * Reads a scheme from properties, taking missing or malformed values from {@code defaults}.
+   * Reads the colours of IPT 3.0 to 3.4 (ipt-color-scheme.properties). Missing or malformed values are those versions'
+   * defaults; menu text and current page marker that can't be read on the white bar get today's defaults.
    */
-  public IptColorScheme(Properties props, IptColorScheme defaults) {
+  public static IptColorScheme fromLegacy(Properties props) {
+    return new IptColorScheme(props, legacyDefaults(), LEGACY_NAVBAR_COLOR);
+  }
+
+  private IptColorScheme(Properties props, IptColorScheme defaults, String defaultNavbarColor) {
     primaryColor = valueOrDefault(props.getProperty(PRIMARY_COLOR_PROPERTY), defaults.primaryColor);
-    navbarColor = valueOrDefault(props.getProperty(NAVBAR_COLOR_PROPERTY), defaults.navbarColor);
     navbarLinkColor = valueOrDefault(props.getProperty(NAVBAR_LINK_COLOR_PROPERTY), defaults.navbarLinkColor);
-    navbarGbifLogoColor = valueOrDefault(props.getProperty(NAVBAR_GBIF_LOGO_COLOR_PROPERTY), defaults.navbarGbifLogoColor);
     navbarActiveTabColor = valueOrDefault(props.getProperty(NAVBAR_ACTIVE_TAB_COLOR_PROPERTY), defaults.navbarActiveTabColor);
     linkColor = valueOrDefault(props.getProperty(LINK_COLOR_PROPERTY), defaults.linkColor);
+    String savedNavbarColor = valueOrDefault(props.getProperty(NAVBAR_COLOR_PROPERTY), defaultNavbarColor);
+    if (!NAVBAR_COLOR.equals(savedNavbarColor)) {
+      if (contrastWithWhite(navbarLinkColor) < MIN_CONTRAST_TEXT) {
+        navbarLinkColor = NAVBAR_LINK_COLOR_DEFAULT_VALUE;
+      }
+      if (contrastWithWhite(navbarActiveTabColor) < MIN_CONTRAST_LINE) {
+        navbarActiveTabColor = NAVBAR_ACTIVE_TAB_COLOR_DEFAULT_VALUE;
+      }
+    }
   }
 
   /**
    * The schemes offered on the Appearance page, by key (admin.uiManagement.scheme.KEY); the first is the default.
-   * Three on a white bar with a green, blue or black accent (the logo included), three on a bar of that colour. All of
-   * them reach 4.5 : 1 for text and 3 : 1 for the logo and
-   * the current page marker, also on the test-mode stripes.
+   * A green, blue or black accent on the white bar. All of them reach 4.5 : 1 for text and 3 : 1 for the current page
+   * marker, also on the test-mode stripes.
    */
   public static Map<String, IptColorScheme> presets() {
     Map<String, IptColorScheme> presets = new LinkedHashMap<>();
     presets.put("whiteGreen", new IptColorScheme());
-    presets.put("whiteBlue", new IptColorScheme(GBIF_BLUE, WHITE, GBIF_GREY, GBIF_BLUE, GBIF_BLUE, GBIF_BLUE));
-    presets.put("whiteBlack", new IptColorScheme(GBIF_BLACK, WHITE, GBIF_GREY, GBIF_BLACK, GBIF_BLACK, GBIF_GREEN_DARK));
-    presets.put("green", new IptColorScheme(GBIF_GREEN_DARK, GBIF_GREEN_DARK, WHITE, WHITE, WHITE, GBIF_GREEN_DARK));
-    presets.put("blue", new IptColorScheme(GBIF_BLUE, GBIF_BLUE, WHITE, WHITE, WHITE, GBIF_BLUE));
-    presets.put("black", new IptColorScheme(GBIF_GREEN_DARK, GBIF_BLACK, WHITE, GBIF_GREEN, GBIF_GREEN, GBIF_GREEN_DARK));
+    presets.put("whiteBlue", new IptColorScheme(GBIF_BLUE, GBIF_GREY, GBIF_BLUE, GBIF_BLUE));
+    presets.put("whiteBlack", new IptColorScheme(GBIF_BLACK, GBIF_GREY, GBIF_BLACK, GBIF_GREEN_DARK));
     return presets;
   }
 
   /**
-   * The colours IPT 3.0 to 3.4 used by default: a green navigation bar with white text. Their file,
-   * ipt-color-scheme.properties, is read only to offer an administrator's own colours again.
+   * The colours IPT 3.0 to 3.4 used by default, as they are read for the white bar: their white menu text and current
+   * page marker (on a green bar) become today's defaults. Their file, ipt-color-scheme.properties, is read only to
+   * offer an administrator's own colours again.
    */
   public static IptColorScheme legacyDefaults() {
-    return new IptColorScheme("#61a861", "#78b578", WHITE, WHITE, WHITE, "#4ba2ce");
+    return new IptColorScheme("#61a861", NAVBAR_LINK_COLOR_DEFAULT_VALUE, NAVBAR_ACTIVE_TAB_COLOR_DEFAULT_VALUE, "#4ba2ce");
   }
 
   /**
@@ -179,26 +190,14 @@ public class IptColorScheme {
   }
 
   /**
-   * The second colour of the test-mode stripes on the navigation bar: the bar colour darkened by 12% (6% for a light
-   * bar, so the GBIF green logo stays above 3 : 1 on white), or lightened by 12% when the bar is nearly black.
-   * Darkening keeps white menu text readable on a dark bar. The same rule is in
-   * js/appearance.js, which checks the menu text's contrast against both.
+   * @return the WCAG contrast ratio of a #rrggbb colour with white
    */
-  public String getNavbarStripeColor() {
-    String h = Objects.requireNonNullElse(normalizeHex(navbarColor), NAVBAR_COLOR_DEFAULT_VALUE);
+  static double contrastWithWhite(String hex) {
     int[] c = {
-        Integer.parseInt(h.substring(1, 3), 16),
-        Integer.parseInt(h.substring(3, 5), 16),
-        Integer.parseInt(h.substring(5, 7), 16)};
-    double luminance = luminance(c);
-    boolean lighten = luminance < 0.05;
-    double darken = luminance > 0.5 ? 0.94 : 0.88;
-    StringBuilder sb = new StringBuilder("#");
-    for (int v : c) {
-      int mixed = lighten ? (int) Math.round(v + (255 - v) * 0.12) : (int) Math.round(v * darken);
-      sb.append(String.format("%02x", mixed));
-    }
-    return sb.toString();
+        Integer.parseInt(hex.substring(1, 3), 16),
+        Integer.parseInt(hex.substring(3, 5), 16),
+        Integer.parseInt(hex.substring(5, 7), 16)};
+    return 1.05 / (luminance(c) + 0.05);
   }
 
   private static double luminance(int[] rgb) {
@@ -217,9 +216,7 @@ public class IptColorScheme {
   public Properties toProperties() {
     Properties props = new Properties();
     props.setProperty(PRIMARY_COLOR_PROPERTY, primaryColor);
-    props.setProperty(NAVBAR_COLOR_PROPERTY, navbarColor);
     props.setProperty(NAVBAR_LINK_COLOR_PROPERTY, navbarLinkColor);
-    props.setProperty(NAVBAR_GBIF_LOGO_COLOR_PROPERTY, navbarGbifLogoColor);
     props.setProperty(NAVBAR_ACTIVE_TAB_COLOR_PROPERTY, navbarActiveTabColor);
     props.setProperty(LINK_COLOR_PROPERTY, linkColor);
     return props;
@@ -233,28 +230,12 @@ public class IptColorScheme {
     this.primaryColor = primaryColor;
   }
 
-  public String getNavbarColor() {
-    return navbarColor;
-  }
-
-  public void setNavbarColor(String navbarColor) {
-    this.navbarColor = navbarColor;
-  }
-
   public String getNavbarLinkColor() {
     return navbarLinkColor;
   }
 
   public void setNavbarLinkColor(String navbarLinkColor) {
     this.navbarLinkColor = navbarLinkColor;
-  }
-
-  public String getNavbarGbifLogoColor() {
-    return navbarGbifLogoColor;
-  }
-
-  public void setNavbarGbifLogoColor(String navbarGbifLogoColor) {
-    this.navbarGbifLogoColor = navbarGbifLogoColor;
   }
 
   public String getNavbarActiveTabColor() {
@@ -279,25 +260,21 @@ public class IptColorScheme {
     if (o == null || getClass() != o.getClass()) return false;
     IptColorScheme that = (IptColorScheme) o;
     return Objects.equals(primaryColor, that.primaryColor)
-        && Objects.equals(navbarColor, that.navbarColor)
         && Objects.equals(navbarLinkColor, that.navbarLinkColor)
-        && Objects.equals(navbarGbifLogoColor, that.navbarGbifLogoColor)
         && Objects.equals(navbarActiveTabColor, that.navbarActiveTabColor)
         && Objects.equals(linkColor, that.linkColor);
   }
 
   @Override
   public int hashCode() {
-    return Objects.hash(primaryColor, navbarColor, navbarGbifLogoColor, navbarActiveTabColor, navbarLinkColor, linkColor);
+    return Objects.hash(primaryColor, navbarActiveTabColor, navbarLinkColor, linkColor);
   }
 
   @Override
   public String toString() {
     return new StringJoiner(", ", IptColorScheme.class.getSimpleName() + "[", "]")
         .add("primaryColor='" + primaryColor + "'")
-        .add("navbarColor='" + navbarColor + "'")
         .add("navbarLinkColor='" + navbarLinkColor + "'")
-        .add("navbarGbifLogoColor='" + navbarGbifLogoColor + "'")
         .add("navbarActiveTabColor='" + navbarActiveTabColor + "'")
         .add("linkColor='" + linkColor + "'")
         .toString();

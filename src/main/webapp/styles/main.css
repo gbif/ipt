@@ -621,7 +621,7 @@ table {
     background-color: rgb(var(--navbar-color));
 }
 
-/* test mode: stripes of the bar colour and a slightly darker one (IptColorScheme.getNavbarStripeColor) */
+/* test mode: stripes of the white bar and a light grey (both fixed in inc/header.ftl) */
 .bg-gbif-main-navbar-test {
     background: repeating-linear-gradient(
             45deg,

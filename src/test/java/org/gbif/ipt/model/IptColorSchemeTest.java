@@ -48,10 +48,10 @@ public class IptColorSchemeTest {
   public void testMalformedPropertiesGetDefaults() {
     Properties props = new Properties();
     props.setProperty(IptColorScheme.PRIMARY_COLOR_PROPERTY, "#ABC");
-    props.setProperty(IptColorScheme.NAVBAR_COLOR_PROPERTY, "rgb(1,2,3)");
+    props.setProperty(IptColorScheme.NAVBAR_LINK_COLOR_PROPERTY, "rgb(1,2,3)");
     IptColorScheme scheme = new IptColorScheme(props);
     assertEquals("#aabbcc", scheme.getPrimaryColor());
-    assertEquals(IptColorScheme.NAVBAR_COLOR_DEFAULT_VALUE, scheme.getNavbarColor());
+    assertEquals(IptColorScheme.NAVBAR_LINK_COLOR_DEFAULT_VALUE, scheme.getNavbarLinkColor());
     assertEquals(IptColorScheme.LINK_COLOR_DEFAULT_VALUE, scheme.getLinkColor());
   }
 
@@ -65,17 +65,50 @@ public class IptColorSchemeTest {
     assertTrue(greenLink.isLegacyDefault());
 
     IptColorScheme custom = IptColorScheme.legacyDefaults();
-    custom.setNavbarColor("#003361");
+    custom.setPrimaryColor("#003361");
     assertFalse(custom.isLegacyDefault());
 
     // missing values in an old file are the old defaults, not the new ones
-    IptColorScheme fromEmptyFile = new IptColorScheme(new Properties(), IptColorScheme.legacyDefaults());
+    IptColorScheme fromEmptyFile = IptColorScheme.fromLegacy(new Properties());
     assertTrue(fromEmptyFile.isLegacyDefault());
+
+    // the old default white menu text and marker (on a green bar) count as default too
+    Properties oldDefaults = new Properties();
+    oldDefaults.setProperty(IptColorScheme.NAVBAR_COLOR_PROPERTY, "#78b578");
+    oldDefaults.setProperty(IptColorScheme.NAVBAR_LINK_COLOR_PROPERTY, "#ffffff");
+    oldDefaults.setProperty(IptColorScheme.NAVBAR_ACTIVE_TAB_COLOR_PROPERTY, "#ffffff");
+    assertTrue(IptColorScheme.fromLegacy(oldDefaults).isLegacyDefault());
+  }
+
+  @Test
+  public void testColoursForAnotherBarFallBackOnWhite() {
+    // saved for a blue bar: white menu text and marker can't be read on the white bar, the primary colour can stay
+    Properties blueBar = new Properties();
+    blueBar.setProperty(IptColorScheme.NAVBAR_COLOR_PROPERTY, "#0078b4");
+    blueBar.setProperty(IptColorScheme.NAVBAR_LINK_COLOR_PROPERTY, "#ffffff");
+    blueBar.setProperty(IptColorScheme.NAVBAR_ACTIVE_TAB_COLOR_PROPERTY, "#ffffff");
+    blueBar.setProperty(IptColorScheme.PRIMARY_COLOR_PROPERTY, "#0078b4");
+    IptColorScheme scheme = new IptColorScheme(blueBar);
+    assertEquals(IptColorScheme.NAVBAR_LINK_COLOR_DEFAULT_VALUE, scheme.getNavbarLinkColor());
+    assertEquals(IptColorScheme.NAVBAR_ACTIVE_TAB_COLOR_DEFAULT_VALUE, scheme.getNavbarActiveTabColor());
+    assertEquals("#0078b4", scheme.getPrimaryColor());
+
+    // readable colours saved for another bar stay
+    blueBar.setProperty(IptColorScheme.NAVBAR_LINK_COLOR_PROPERTY, "#231f20");
+    blueBar.setProperty(IptColorScheme.NAVBAR_ACTIVE_TAB_COLOR_PROPERTY, "#0078b4");
+    scheme = new IptColorScheme(blueBar);
+    assertEquals("#231f20", scheme.getNavbarLinkColor());
+    assertEquals("#0078b4", scheme.getNavbarActiveTabColor());
+
+    // saved for the white bar (or without a bar colour): kept as saved, even when hard to read
+    Properties whiteBar = new Properties();
+    whiteBar.setProperty(IptColorScheme.NAVBAR_LINK_COLOR_PROPERTY, "#eeeeee");
+    assertEquals("#eeeeee", new IptColorScheme(whiteBar).getNavbarLinkColor());
   }
 
   @Test
   public void testCopy() {
-    IptColorScheme scheme = IptColorScheme.presets().get("blue");
+    IptColorScheme scheme = IptColorScheme.presets().get("whiteBlue");
     IptColorScheme copy = new IptColorScheme(scheme);
     assertNotSame(scheme, copy);
     assertEquals(scheme, copy);
@@ -89,24 +122,13 @@ public class IptColorSchemeTest {
   }
 
   @Test
-  public void testNavbarStripeColor() {
-    // light bar: 6% darker
-    assertEquals("#f0f0f0", new IptColorScheme().getNavbarStripeColor());
-    // mid bar: 12% darker
-    assertEquals("#006a9e", IptColorScheme.presets().get("blue").getNavbarStripeColor());
-    // nearly black bar: 12% lighter
-    assertEquals("#3d3a3b", IptColorScheme.presets().get("black").getNavbarStripeColor());
-  }
-
-  @Test
   public void testPresetsPassContrast() {
     for (IptColorScheme s : IptColorScheme.presets().values()) {
-      String stripe = s.getNavbarStripeColor();
-      assertTrue(contrast(s.getNavbarLinkColor(), s.getNavbarColor()) >= 4.5, s.toString());
+      // the white bar and its test-mode stripes (inc/header.ftl)
+      String stripe = "#f0f0f0";
+      assertTrue(contrast(s.getNavbarLinkColor(), IptColorScheme.NAVBAR_COLOR) >= 4.5, s.toString());
       assertTrue(contrast(s.getNavbarLinkColor(), stripe) >= 4.5, s.toString());
-      assertTrue(contrast(s.getNavbarGbifLogoColor(), s.getNavbarColor()) >= 3, s.toString());
-      assertTrue(contrast(s.getNavbarGbifLogoColor(), stripe) >= 3, s.toString());
-      assertTrue(contrast(s.getNavbarActiveTabColor(), s.getNavbarColor()) >= 3, s.toString());
+      assertTrue(contrast(s.getNavbarActiveTabColor(), IptColorScheme.NAVBAR_COLOR) >= 3, s.toString());
       assertTrue(contrast(s.getNavbarActiveTabColor(), stripe) >= 3, s.toString());
       assertTrue(contrast(s.getPrimaryColor(), "#ffffff") >= 4.5, s.toString());
       assertTrue(contrast(s.getLinkColor(), "#ffffff") >= 4.5, s.toString());

@@ -17,17 +17,13 @@ document.addEventListener("DOMContentLoaded", function () {
     // the CSS variable each field sets (inc/header.ftl)
     const cssVar = {
         primaryColor: "--color-gbif-primary",
-        navbarColor: "--navbar-color",
         navbarLinkColor: "--navbar-link-color",
-        navbarGbifLogoColor: "--navbar-gbif-logo-color",
         navbarActiveTabColor: "--navbar-active-tab-color",
         linkColor: "--link-color"
     };
     const schemeAttr = {
         primaryColor: "primaryColor",
-        navbarColor: "navbarColor",
         navbarLinkColor: "navbarLinkColor",
-        navbarGbifLogoColor: "navbarGbifLogoColor",
         navbarActiveTabColor: "navbarActiveTabColor",
         linkColor: "linkColor"
     };
@@ -62,15 +58,9 @@ document.addEventListener("DOMContentLoaded", function () {
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     }
 
-    // the test-mode stripe colour, as IptColorScheme.getNavbarStripeColor
-    function stripe(hex) {
-        const l = luminance(hex);
-        const darken = l > 0.5 ? 0.94 : 0.88;
-        return "#" + rgb(hex).map(v => {
-            const mixed = l < 0.05 ? Math.round(v + (255 - v) * 0.12) : Math.round(v * darken);
-            return mixed.toString(16).padStart(2, "0");
-        }).join("");
-    }
+    // the navigation bar and its test-mode stripes: fixed (inc/header.ftl)
+    const NAVBAR = "#ffffff";
+    const STRIPES = "#f0f0f0";
 
     function format(template, value) {
         return template.replace("{0}", value);
@@ -97,7 +87,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function updateChecks() {
-        const navbar = value("navbarColor");
         rows.forEach(row => {
             const box = row.querySelector(".ap-checks");
             box.replaceChildren();
@@ -113,10 +102,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 const minimum = parseFloat(min);
                 if (against === "white") {
                     box.append(checkLine(text.textWhite, contrast(own, "#ffffff"), minimum));
-                } else if (against === "navbar" && navbar) {
-                    box.append(checkLine(text.textNavbar, contrast(own, navbar), minimum));
+                } else if (against === "navbar") {
+                    box.append(checkLine(text.textNavbar, contrast(own, NAVBAR), minimum));
                     if (testMode) {
-                        box.append(checkLine(text.textStripes, contrast(own, stripe(navbar)), minimum));
+                        box.append(checkLine(text.textStripes, contrast(own, STRIPES), minimum));
                     }
                 }
             });
@@ -131,10 +120,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 root.style.setProperty(cssVar[name], rgb(hex).join(", "));
             }
         });
-        const navbar = value("navbarColor");
-        if (navbar) {
-            root.style.setProperty("--navbar-stripe-color", rgb(stripe(navbar)).join(", "));
-        }
     }
 
     // the scheme matching the current values is shown as pressed

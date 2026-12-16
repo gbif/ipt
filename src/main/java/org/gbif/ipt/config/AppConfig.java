@@ -712,7 +712,7 @@ public class AppConfig {
       try (InputStream in = Files.newInputStream(legacyFile.toPath())) {
         Properties legacyProps = new Properties();
         legacyProps.load(in);
-        IptColorScheme legacy = new IptColorScheme(legacyProps, IptColorScheme.legacyDefaults());
+        IptColorScheme legacy = IptColorScheme.fromLegacy(legacyProps);
         if (!legacy.isLegacyDefault()) {
           previousColorScheme = legacy;
         }

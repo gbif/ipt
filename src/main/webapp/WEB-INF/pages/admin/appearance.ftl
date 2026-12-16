@@ -9,23 +9,16 @@
 <#assign currentMenu = "admin"/>
 <#include "/WEB-INF/pages/inc/menu.ftl">
 <#include "/WEB-INF/pages/macros/icon.ftl"/>
-
-<#-- the GBIF mark, as in inc/menu.ftl -->
-<#macro gbifMark>
-    <svg class="ap-mark" viewBox="0 0 539.7 523.9" aria-hidden="true" focusable="false">
-        <path d="M230.7,255.5c0-102.2,49.9-190.7,198.4-190.7C429.1,167.2,361.7,255.5,230.7,255.5"/>
-        <path d="M468.6,523.9c27.8,0,49.2-4,71.1-12c0-80.9-48.3-138.7-133.5-180.4c-65.2-32.7-145.5-49.7-218.8-49.7C219.5,185.4,196.1,65.7,165,0c-34.5,68.8-56,186.8-22.9,282.8C77,287.6,25.4,315.9,3.6,353.3c-1.6,2.8-5,8.9-3,10c1.6,0.8,4.1-1.7,5.6-3.1c23.5-21.8,54.6-32.4,84.5-32.4c69.1,0,117.8,57.3,152.3,91.7C317.1,493.5,389.4,524.1,468.6,523.9"/>
-    </svg>
-</#macro>
+<#import "/WEB-INF/pages/macros/ipt_logo.ftl" as iptLogo>
 
 <#-- a scheme as data attributes, read by js/appearance.js when its button is pressed -->
-<#macro schemeData cs>data-primary-color="${cs.primaryColor}" data-navbar-color="${cs.navbarColor}" data-navbar-link-color="${cs.navbarLinkColor}" data-navbar-gbif-logo-color="${cs.navbarGbifLogoColor}" data-navbar-active-tab-color="${cs.navbarActiveTabColor}" data-link-color="${cs.linkColor}"</#macro>
+<#macro schemeData cs>data-primary-color="${cs.primaryColor}" data-navbar-link-color="${cs.navbarLinkColor}" data-navbar-active-tab-color="${cs.navbarActiveTabColor}" data-link-color="${cs.linkColor}"</#macro>
 
-<#-- a scheme button: the bar with its menu text and logo, and the button colour -->
+<#-- a scheme button: the white bar with the logo, its menu text and current page marker, then the button and link colours -->
 <#macro schemeButton key cs isDefault=false>
     <button type="button" class="ap-scheme" data-scheme="${key}" <@schemeData cs/> aria-pressed="false">
-        <span class="ap-scheme-bar" style="background:${cs.navbarColor};color:${cs.navbarLinkColor}">
-            <span class="ap-scheme-logo" style="background:${cs.navbarGbifLogoColor}"></span>
+        <span class="ap-scheme-bar" style="color:${cs.navbarLinkColor}">
+            <span class="ap-scheme-logo"></span>
             <span class="ap-scheme-menu">Aa</span>
             <span class="ap-scheme-tab" style="background:${cs.navbarActiveTabColor}"></span>
         </span>
@@ -35,12 +28,11 @@
 </#macro>
 
 <#-- one colour: the label, where it is used, a picker and a hex field, and its contrast checks (filled in by js) -->
-<#macro colourRow field value checks="" off=false>
-    <div class="ap-row<#if off> ap-row-off</#if>" data-field="${field}" data-checks="${checks}">
+<#macro colourRow field value checks="">
+    <div class="ap-row" data-field="${field}" data-checks="${checks}">
         <div class="ap-row-text">
             <label for="${field}-hex" class="ap-label"><@s.text name="admin.uiManagement.${field}"/></label>
             <div class="ap-where"><@s.text name="admin.uiManagement.${field}.where"/></div>
-            <#if off><div class="ap-where ap-off-note"><@s.text name="admin.uiManagement.navbarGbifLogoColor.customLogo"/></div></#if>
         </div>
         <div class="ap-row-input">
             <div class="ap-pick">
@@ -109,7 +101,7 @@
                     <div class="ov-sub"><@s.text name="admin.uiManagement.logo.help"/></div>
                     <div class="ap-logo">
                         <div class="ap-logo-preview" id="ap-logo-preview">
-                            <span class="ap-logo-default"<#if customLogo> hidden</#if>><@gbifMark/></span>
+                            <span class="ap-logo-default"<#if customLogo> hidden</#if>><@iptLogo.iptLogo id="ap-ipt-logo"/></span>
                             <img id="applogo-image" alt="<@s.text name='admin.uiManagement.iptLogo'/>"<#if customLogo> src="${baseURL}/appLogo.do"<#else> hidden</#if>>
                         </div>
                         <div class="ap-logo-input">
@@ -145,11 +137,13 @@
                 <section class="ov-card" aria-labelledby="ap-navbar-title">
                     <div class="ov-ch"><h2 id="ap-navbar-title"><@s.text name="admin.uiManagement.group.navbar"/></h2></div>
                     <div class="ov-sub"><@s.text name="admin.uiManagement.contrast.help"/></div>
+                    <div class="ov-banner info compact ap-fixed-note">
+                        <@icon name="info" class="ov-ic"/>
+                        <div class="ov-grow"><@s.text name="admin.uiManagement.navbar.fixed"/></div>
+                    </div>
                     <div class="ap-rows">
-                        <@colourRow field="navbarColor" value=colorScheme.navbarColor/>
                         <@colourRow field="navbarLinkColor" value=colorScheme.navbarLinkColor checks="navbar:4.5"/>
                         <@colourRow field="navbarActiveTabColor" value=colorScheme.navbarActiveTabColor checks="navbar:3"/>
-                        <@colourRow field="navbarGbifLogoColor" value=colorScheme.navbarGbifLogoColor checks="navbar:3" off=customLogo/>
                     </div>
                 </section>
 

@@ -250,20 +250,8 @@ public class BaseAction extends ActionSupport
     return IptColorScheme.toRgb(colorScheme().getPrimaryColor(), IptColorScheme.PRIMARY_COLOR_DEFAULT_VALUE);
   }
 
-  public String getNavbarColor() {
-    return IptColorScheme.toRgb(colorScheme().getNavbarColor(), IptColorScheme.NAVBAR_COLOR_DEFAULT_VALUE);
-  }
-
-  public String getNavbarStripeColor() {
-    return IptColorScheme.toRgb(colorScheme().getNavbarStripeColor(), IptColorScheme.NAVBAR_COLOR_DEFAULT_VALUE);
-  }
-
   public String getNavbarLinkColor() {
     return IptColorScheme.toRgb(colorScheme().getNavbarLinkColor(), IptColorScheme.NAVBAR_LINK_COLOR_DEFAULT_VALUE);
-  }
-
-  public String getNavbarGbifLogoColor() {
-    return IptColorScheme.toRgb(colorScheme().getNavbarGbifLogoColor(), IptColorScheme.NAVBAR_GBIF_LOGO_COLOR_DEFAULT_VALUE);
   }
 
   public String getNavbarActiveTabColor() {
