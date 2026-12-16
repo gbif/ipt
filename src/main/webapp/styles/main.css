@@ -394,84 +394,114 @@ table {
     color: #575757 !important;
 }
 
-/* Login page */
+/* Login page: an open column, no card, as in the UI kit */
 .login-container {
-    max-width: 500px;
-    display: flex;
-    align-items: center;
-    margin-top: auto;
-    margin-bottom: auto;
+    padding-top: var(--ipt-space-7);
+    padding-bottom: var(--ipt-space-7);
 }
 
-.login-card {
-    width: 100%;
-    max-width: 460px;
-    margin-left: auto;
-    margin-right: auto;
-    padding: 1.75rem 2rem 1.25rem;
+.login-page {
+    max-width: 400px;
+    margin: 0 auto;
 }
 
-@media (max-width: 575.98px) {
-    .login-card {
-        padding: 1.5rem 1.25rem 1rem;
-    }
+.login-title {
+    margin-bottom: var(--ipt-space-6);
 }
 
-.login-site-name {
-    font-size: var(--ipt-fs-body);
-    text-align: center;
-}
-
+/* "to continue to ...": closes up to the heading it continues */
 .login-sub {
-    text-align: center;
-    color: #6c757d;
-    font-size: var(--ipt-fs-meta);
-    margin: .125rem 0 1.75rem;
-    text-wrap: balance;
-    overflow-wrap: anywhere;
+    font-size: var(--ipt-fs-body);
+    margin: calc(var(--ipt-space-2) - var(--ipt-space-6)) 0 var(--ipt-space-6);
 }
 
-.login-intro {
-    text-align: center;
-    font-size: var(--ipt-fs-dense);
-    margin: 0 0 1rem;
-    text-wrap: balance;
+.login-sub b {
+    font-weight: 500;
 }
 
-.login-continue {
-    text-align: center;
-    font-size: var(--ipt-fs-dense);
-    margin: -.5rem 0 1rem;
-}
-
-/* links in the primary green, as on GBIF.org; to be extended to the whole IPT later */
-.login-card a:not(.btn) {
+/* links in the primary green, underlined, as on GBIF.org */
+.login-page a:not(.btn) {
     color: rgb(var(--color-gbif-primary)) !important;
+    text-decoration: underline !important;
+    text-underline-offset: 2px;
 }
 
-.login-card a:not(.btn):hover {
-    text-decoration: underline;
+.login-field {
+    margin-bottom: var(--ipt-space-5);
 }
 
 #login-form .form-label {
     font-size: var(--ipt-fs-dense);
     font-weight: 500;
-    margin-bottom: .25rem;
+    margin-bottom: var(--ipt-space-2);
+}
+
+#login-form .form-control {
+    height: 44px;
+}
+
+#login-forgot {
+    font-size: var(--ipt-fs-dense);
+}
+
+/* Show / Hide inside the password field */
+.login-password {
+    position: relative;
+}
+
+.login-password .form-control {
+    padding-right: 4.5rem;
+}
+
+/* invalid fields carry Bootstrap's icon on the right: Show moves left of it */
+.login-password .form-control.is-invalid {
+    padding-right: 6.5rem;
+    background-position: right 4.75rem center;
+}
+
+.login-show {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 44px;
+    padding: 0 var(--ipt-space-4);
+    border: 0;
+    background: none;
+    color: var(--ipt-ink-strong);
+    font-size: var(--ipt-fs-dense);
+    font-weight: 500;
+}
+
+.login-show:hover {
+    color: var(--ipt-text);
+    text-decoration: underline;
+}
+
+.login-show:focus-visible {
+    outline: 2px solid rgb(var(--color-gbif-primary));
+    outline-offset: -4px;
+    border-radius: var(--ipt-radius-control);
 }
 
 .login-caps {
     color: #8a6d00;
 }
 
-.login-foot {
-    margin: 1rem 0 0;
-    text-align: center;
-    font-size: var(--ipt-fs-meta);
-    color: #6c757d;
+.login-account {
+    margin: var(--ipt-space-6) 0 var(--ipt-space-5);
+    padding: var(--ipt-space-4);
+    border-radius: var(--ipt-radius-card);
+    background: var(--ipt-paper);
+    font-size: var(--ipt-fs-dense);
 }
 
 .login-admin-address {
     overflow-wrap: anywhere;
+}
+
+.login-home {
+    margin: 0;
+    font-size: var(--ipt-fs-dense);
 }
 
 /* Log in in the menu bar: a small outlined button, as in the UI kit's header */

@@ -6,7 +6,7 @@
 <#assign currentMenu = "account"/>
 <#include "/WEB-INF/pages/inc/menu.ftl">
 
-<#-- the line naming the administrator, or saying there is none, under "Forgot your password?" and at the bottom -->
+<#-- the line naming the administrator, or saying there is none, under "Forgot your password?" and in the box below the form -->
 <#macro adminContact>
     <#if adminEmail?has_content>
         <@s.text name="login.admin.address"><@s.param><a class="login-admin-address" href="mailto:${adminEmail}">${adminEmail}</a></@s.param></@s.text>
@@ -16,17 +16,11 @@
 </#macro>
 
 <main class="container login-container">
-    <div class="login-card my-3 border rounded shadow-sm">
-        <#-- the page needs a heading for screen readers; on screen the brand and the Log in button say enough -->
-        <h1 class="visually-hidden"><@s.text name="login.title"/></h1>
-        <div class="login-site-name text-uppercase">Integrated Publishing Toolkit</div>
-        <#-- this IPT's name in place of the tagline: the person logging in knows what an IPT is, not always which one this is -->
-        <p class="login-sub"><#if iptName?has_content>${iptName}<#else><@s.text name="admin.config.setup.common.tagline"/></#if></p>
-
-        <p class="login-intro"><@s.text name="login.intro.email"/></p>
-
+    <div class="login-page">
+        <h1 class="ipt-page-title login-title"><@s.text name="login.title"/></h1>
+        <#-- after a redirect from a page that needs a login, the heading's sentence goes on: where logging in leads -->
         <#if continueToKey??>
-            <p class="login-continue"><@s.text name="login.continueTo"><@s.param><@s.text name=continueToKey/></@s.param></@s.text></p>
+            <p class="login-sub"><@s.text name="login.continueTo"><@s.param><@s.text name=continueToKey/></@s.param></@s.text></p>
         </#if>
 
         <div id="action-alerts">
@@ -42,26 +36,27 @@
         <form id="login-form" action="${baseURL}/login.do" method="post" novalidate>
             <input type="hidden" name="csrfToken" value="${loginToken}">
 
-            <div class="mb-3">
+            <div class="login-field">
                 <label for="email" class="form-label"><@s.text name="user.email"/></label>
                 <#-- type="text", not "email": authenticate() also accepts "admin" when there is a single admin -->
                 <input class="form-control" type="text" inputmode="email" id="email" name="email" value="${email!}"
+                       placeholder="name@example.org"
                        autocomplete="username" autocapitalize="off" spellcheck="false" aria-describedby="email-feedback"
                        <#if !email?has_content>autofocus</#if>>
                 <div id="email-feedback" class="invalid-feedback"><@s.text name="login.email.required"/></div>
             </div>
 
-            <div class="mb-3">
+            <div class="login-field">
                 <div class="d-flex justify-content-between align-items-baseline gap-2">
                     <label for="password" class="form-label"><@s.text name="user.password"/></label>
-                    <a href="#login-forgot-info" id="login-forgot" class="text-smaller" aria-controls="login-forgot-info" aria-expanded="false"><@s.text name="login.forgot"/></a>
+                    <a href="#login-forgot-info" id="login-forgot" aria-controls="login-forgot-info" aria-expanded="false"><@s.text name="login.forgot"/></a>
                 </div>
-                <#-- the password is never written back into the page -->
-                <div class="input-group has-validation">
+                <#-- the password is never written back into the page; Show sits inside the field -->
+                <div class="login-password">
                     <input class="form-control" type="password" id="password" name="password"
                            autocomplete="current-password" aria-describedby="password-feedback password-caps"
                            <#if email?has_content>autofocus</#if>>
-                    <button type="button" id="login-show-password" class="btn btn-outline-secondary" data-show-password aria-controls="password" aria-pressed="false"
+                    <button type="button" id="login-show-password" class="login-show" data-show-password aria-controls="password" aria-pressed="false"
                             data-show-text="<@s.text name="login.password.show"/>" data-hide-text="<@s.text name="login.password.hide"/>"><@s.text name="login.password.show"/></button>
                     <div id="password-feedback" class="invalid-feedback"><@s.text name="login.password.required"/></div>
                 </div>
@@ -71,14 +66,12 @@
             <button type="submit" class="btn btn-gbif-primary w-100" name="login"><@s.text name="login.submit"/></button>
         </form>
 
-        <p class="login-foot">
+        <p class="login-account">
             <@s.text name="login.noAccount"/> <@adminContact/>
         </p>
 
-        <#-- the logo links elsewhere, and the menu has no Home for logged-out visitors -->
-        <#if (cfg.getLogoRedirectUrl())?has_content>
-            <p class="login-foot"><a href="${baseURL}/"><@s.text name="login.iptHome"/></a></p>
-        </#if>
+        <#-- always there: the logo may link elsewhere, and the menu has no Home for logged-out visitors -->
+        <p class="login-home"><a href="${baseURL}/"><span aria-hidden="true">&larr;</span> <@s.text name="login.iptHome"/></a></p>
     </div>
 </main>
 
