@@ -37,12 +37,6 @@
 .ov-head-left .breadcrumb-item.ov-crumb-resource { flex-shrink: 1; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
 .ov-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ov-acts form { display: inline-block; margin: 0; }
-/* heading buttons in the default size (UI kit: 44px; 36px only in dense tables), though the templates ask for btn-sm */
-.ov-acts .btn-sm:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
-    min-height: 44px;
-    padding: 0 var(--ipt-space-4);
-    font-size: var(--ipt-fs-body) !important;
-}
 /* "More actions" menu button: the chevron sits close to the text and turns up while the menu is open */
 .ov-acts .top-button.ov-more-btn { gap: 2px; padding-right: var(--ipt-space-2); }
 .ov-more-btn .material-icon { transition: transform .15s; }

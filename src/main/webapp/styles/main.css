@@ -1360,7 +1360,9 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
 }
 
 
-/* ---------- Buttons (UI kit): primary, secondary, tertiary, destructive; M 44px, S 36px ---------- */
+/* ---------- Buttons (UI kit): primary, secondary, tertiary, destructive; M 44px, S 36px ----------
+   S (btn-sm) everywhere: headings, save bar, cards, tables, dialogs. M only for a page's one main action
+   (Create on Manage home, Log in), the error pages' buttons and buttons in a row of 44px fields (UI handoff, 17 Dec). */
 /* any other .btn (toolbar, tab and icon buttons) */
 .btn {
     font-weight: 400 !important;
