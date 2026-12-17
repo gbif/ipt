@@ -70,7 +70,7 @@
         <#assign canPreviewNext = !isDeleted && !(isPublished && !hasChanges) && validMetadata>
         <#if canPreviewNext || hasPublicationLog || report?? || validationReportAvailable || hasValidatorLink>
             <div class="dropdown">
-                <button class="ov-hact ov-more-btn" type="button" id="publication-menu" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
+                <button class="ov-hact ov-more-btn" type="button" id="publication-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="publication-menu">
                     <#if canPreviewNext>
                         <li><a class="dropdown-item" href="${baseURL}/resource/preview?r=${resource.shortname}"><@s.text name="manage.overview.metadata.preview"><@s.param>v${nextVersion}</@s.param></@s.text></a></li>

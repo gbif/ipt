@@ -293,8 +293,8 @@
         </div>
     </div>
 
-    <#-- the heading every IPT page has, with a line under it: what it is, then what you can do with it -->
-    <div class="container-fluid border-bottom">
+    <#-- the heading every IPT page has: what it is, then what you can do with it -->
+    <div class="container-fluid">
         <div class="container">
             <div class="ov-head ov-head-left">
                 <div class="ov-grow">
@@ -333,7 +333,7 @@
 
                 <div class="ov-acts">
                     <#if isPublished && !isDeleted>
-                        <a href="${baseURL}/resource?r=${resource.shortname}" id="top-button-view-resource" class="btn btn-sm btn-outline-gbif-primary top-button">
+                        <a href="${baseURL}/resource?r=${resource.shortname}" id="top-button-view-resource" class="btn btn-sm btn-outline-secondary top-button">
                             <@s.text name="manage.overview.viewPage"/>
                         </a>
                     </#if>
@@ -351,19 +351,19 @@
                         <form action="publish.do?r=${resource.shortname}" method="post">
                             <textarea id="summary" name="summary" hidden></textarea>
                             <button id="publishButton" class="${publishingCheck.confirmation.cssClass} btn btn-sm btn-gbif-solid top-button" name="publish" value="Publish" type="submit">
-                                <@icon name="upload" class="me-1"/>${publishLabel}
+                                ${publishLabel}
                             </button>
                         </form>
                     <#else>
                         <a href="#overview-status" id="publish-button-blocked" class="btn btn-sm btn-gbif-solid ov-blocked top-button" title="<@s.text name='manage.overview.publishBlocked'/>">
-                            <@icon name="upload" class="me-1"/>${publishLabel}
+                            ${publishLabel}
                         </a>
                     </#if>
 
                     <#-- DOI and delete; publication links are in the Publication card. Nothing to offer once deleted -->
                     <#if !isDeleted>
                     <div class="dropdown">
-                        <button class="btn btn-sm btn-outline-secondary top-button ov-more-btn" type="button" id="overview-more-actions" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
+                        <button class="btn btn-sm btn-outline-secondary top-button ov-more-btn" type="button" id="overview-more-actions" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="overview-more-actions">
                             <#if displayDoiFunctionality && !isDeleted>
                                 <li>
@@ -424,7 +424,7 @@
                 </div>
                 <div class="ov-acts">
                     <#if isPublished && !isDeleted>
-                        <button type="button" class="btn btn-sm btn-outline-gbif-primary proxy-button-view-resource">
+                        <button type="button" class="btn btn-sm btn-outline-secondary proxy-button-view-resource">
                             <@s.text name="manage.overview.viewPage"/>
                         </button>
                     </#if>
@@ -436,7 +436,7 @@
                         </#if>
                     <#else>
                         <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-publish<#if !canPublish> ov-blocked</#if>"<#if !canPublish> title="<@s.text name='manage.overview.publishBlocked'/>"</#if>>
-                            <@icon name="upload" class="me-1"/>${publishLabel}
+                            ${publishLabel}
                         </button>
                     </#if>
                 </div>

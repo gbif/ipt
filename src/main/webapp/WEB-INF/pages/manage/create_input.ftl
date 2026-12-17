@@ -537,7 +537,7 @@
 </div>
 
 <form id="create-form" class="needs-validation" action="create.do" method="post" enctype="multipart/form-data" novalidate>
-    <div class="container-fluid border-bottom">
+    <div class="container-fluid">
         <div class="container">
             <div class="ov-head ov-head-left">
                 <div class="ov-grow">

@@ -192,7 +192,7 @@
             <#include "/WEB-INF/pages/inc/action_alerts.ftl">
         </div>
 
-        <div class="container-fluid border-bottom">
+        <div class="container-fluid">
             <div class="container">
                 <div class="ov-head ov-head-left">
                     <div class="ov-grow">
@@ -254,7 +254,7 @@
                         <#if source?? && id?has_content>
                             <#-- more actions last, as on the mapping page -->
                             <div class="dropdown">
-                                <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     <li><button type="submit" class="dropdown-item sp-analyze" name="analyze" value="analyze"><@s.text name="button.analyze"/></button></li>
                                     <#if logExists>

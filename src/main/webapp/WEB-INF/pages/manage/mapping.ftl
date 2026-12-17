@@ -154,8 +154,8 @@
         </#if>
     </div>
 
-    <#-- the heading every IPT page has, with a line under it: what it is, then what you can do with it -->
-    <div class="container-fluid border-bottom">
+    <#-- the heading every IPT page has: what it is, then what you can do with it -->
+    <div class="container-fluid">
         <div class="container">
             <div class="ov-head ov-head-left">
                 <div class="ov-grow">
@@ -193,7 +193,7 @@
                     <button type="submit" class="btn btn-sm btn-outline-secondary top-button" name="cancel" value="cancel"><@s.text name="button.back"/></button>
                     <#-- more actions last, as on the resource overview -->
                     <div class="dropdown">
-                        <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <#-- confirmed in #mp-delete-modal, which lists the mappings deleted with it -->
                             <li><button type="button" class="dropdown-item text-gbif-danger" data-bs-toggle="modal" data-bs-target="#mp-delete-modal"><@s.text name="button.delete"/></button></li>

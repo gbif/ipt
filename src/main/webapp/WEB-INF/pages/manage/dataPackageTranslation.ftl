@@ -31,7 +31,7 @@
         <#include "/WEB-INF/pages/inc/action_alerts.ftl">
     </div>
 
-    <div class="container-fluid border-bottom">
+    <div class="container-fluid">
         <div class="container">
             <div class="ov-head ov-head-left">
                 <div class="ov-grow">
@@ -59,7 +59,7 @@
                     <a class="btn btn-sm btn-outline-secondary top-button" role="button" href="${mappingUrl}"><@s.text name="button.back"/></a>
                     <#-- more actions last, as on the resource overview -->
                     <div class="dropdown">
-                        <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="manage.overview.moreActions"/><@icon name="expand_more"/></button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="dataPackageFieldTranslationReload.do?r=${resource.shortname}&field=${field.name?url}&mid=${mid}"><@s.text name="manage.translation.reload"/></a></li>
                             <li><button type="button" class="dropdown-item text-gbif-danger" data-bs-toggle="modal" data-bs-target="#tr-delete-modal"><@s.text name="button.delete"/></button></li>

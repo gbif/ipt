@@ -37,7 +37,7 @@
 
 <@previewNotice nextVersion=resource.metadataVersion.toPlainString()/>
 
-<div class="container-fluid bg-body border-bottom">
+<div class="container-fluid bg-body">
     <div class="container">
         <div class="ov-head ov-head-left">
             <div class="ov-grow">

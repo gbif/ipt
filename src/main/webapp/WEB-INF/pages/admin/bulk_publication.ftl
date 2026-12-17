@@ -28,8 +28,8 @@
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
 </div>
 
-<#-- the heading every IPT page has: left-aligned, with a line under it -->
-<div class="container-fluid border-bottom">
+<#-- the heading every IPT page has: left-aligned -->
+<div class="container-fluid">
     <div class="container">
         <div class="ov-head ov-head-left">
             <div class="ov-grow">
@@ -56,7 +56,7 @@
             <div class="ov-acts">
                 <#-- like Publish on the resource overview -->
                 <button type="button" id="bp-publish" class="btn btn-sm btn-gbif-solid top-button"<#if run??> hidden</#if>>
-                    <@icon name="upload" class="me-1"/><@s.text name="admin.bulk.publish"/>
+                    <@s.text name="admin.bulk.publish"/>
                 </button>
                 <#if run?? && !running>
                     <button type="button" id="bp-new" class="btn btn-sm btn-outline-gbif-primary top-button"><@s.text name="admin.bulk.newRun"/></button>

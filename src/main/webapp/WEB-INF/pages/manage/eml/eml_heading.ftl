@@ -4,7 +4,7 @@
      Needs currentMetadataPage (the title is manage.metadata.<page>.title) and the icon macro: each page includes
      macros/icon.ftl near the top, before inc/action_alerts.ftl, so the alerts get Material icons too -->
 
-<div class="container-fluid bg-body border-bottom">
+<div class="container-fluid bg-body">
     <div class="container">
         <div class="ov-head ov-head-left">
             <div class="ov-grow">

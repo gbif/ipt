@@ -62,8 +62,8 @@
     <#-- icons for the contrast checks, cloned by js/appearance.js -->
     <template id="ap-check-icons"><@icon name="check_circle" class="ap-check-ok"/><@icon name="warning" class="ap-check-low"/></template>
 
-    <#-- the heading every IPT page has, with a line under it: what it is, then what you can do with it -->
-    <div class="container-fluid border-bottom">
+    <#-- the heading every IPT page has: what it is, then what you can do with it -->
+    <div class="container-fluid">
         <div class="container">
             <div class="ov-head ov-head-left">
                 <div class="ov-grow">

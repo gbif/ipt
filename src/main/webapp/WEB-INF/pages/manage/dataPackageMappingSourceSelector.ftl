@@ -63,7 +63,7 @@
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
 </div>
 
-<div class="container-fluid border-bottom">
+<div class="container-fluid">
     <div class="container">
         <div class="ov-head ov-head-left">
             <div class="ov-grow">

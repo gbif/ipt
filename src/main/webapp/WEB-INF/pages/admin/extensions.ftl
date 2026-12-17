@@ -128,8 +128,8 @@
     </#if>
 </div>
 
-<#-- the page heading: left-aligned, with a line under it (styles/page-heading.css) -->
-<div class="container-fluid border-bottom">
+<#-- the page heading: left-aligned (styles/page-heading.css) -->
+<div class="container-fluid">
     <div class="container">
         <div class="ov-head ov-head-left">
             <div class="ov-grow">

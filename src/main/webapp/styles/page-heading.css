@@ -4,19 +4,27 @@
 /* heading: the IPT's centred heading box (as on the other pages), with the resource's pills, details and actions */
 .ov-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ov-head h1 { overflow-wrap: anywhere; }
-/* status pills come from main.css with a different padding; this size in the heading (type pills have their own, main.css) */
-.ov-meta .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px !important; line-height: 18px; margin: 0 !important; }
-.ov-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; justify-content: center; font-size: var(--ipt-fs-meta); color: #6c757d; margin-top: 8px; }
+.ov-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; justify-content: center; font-size: var(--ipt-fs-dense); line-height: 21px; color: var(--ipt-text-muted); margin-top: 8px; }
 .ov-head > .ov-acts { justify-content: center; margin-top: 16px; }
 /* left-aligned heading, buttons bottom right: manage, admin and public resource pages */
 .ov-head.ov-head-left { flex-direction: row; flex-wrap: wrap; align-items: flex-start; text-align: left; gap: 12px 32px; }
-/* no box: the title lines up with the content under it; the strip around it draws the line under the heading.
+/* no box: the title lines up with the content under it; no line under it either (UI kit).
    24px above the heading as below it: no top padding, the body's padding under the navbar is that gap, or the alerts'
    container (main.css #action-alerts) when alerts are shown */
 .ov-head.ov-head-left { padding: 0 0 var(--ipt-space-5); }
 .ov-head-left .ov-grow { flex: 1 1 420px; min-width: 0; }
 .ov-head-left .breadcrumb, .ov-head-left .ov-meta { justify-content: flex-start; }
 .ov-head-left > .ov-acts { margin-top: 0; align-self: flex-end; }
+/* with lines under the title, a long title takes the whole width and the buttons sit beside those lines, so the title
+   doesn't wrap early beside the buttons. The heading becomes a grid: breadcrumb and title across both columns, the lines
+   under them in the first, the buttons at the bottom of the second */
+@media (min-width: 768px) {
+    .ov-head.ov-head-left:has(> .ov-grow > .ov-meta) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 32px; }
+    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-grow { display: contents; }
+    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-grow > * { grid-column: 1 / -1; min-width: 0; }
+    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-grow > .ov-meta { grid-column: 1; }
+    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-acts { grid-column: 2; grid-row: 3 / span 3; justify-content: flex-end; }
+}
 /* even spacing: breadcrumb, title and the line under it 4px / 8px apart (mapping.css gives the source line 12px) */
 .ov-head-left h1 { padding: 4px 0 0 !important; }
 .ov-head-left .ov-meta, .ov-head-left .ov-meta.mp-source-line { margin-top: 8px; column-gap: 10px; }
@@ -29,6 +37,12 @@
 .ov-head-left .breadcrumb-item.ov-crumb-resource { flex-shrink: 1; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
 .ov-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ov-acts form { display: inline-block; margin: 0; }
+/* heading buttons in the default size (UI kit: 44px; 36px only in dense tables), though the templates ask for btn-sm */
+.ov-acts .btn-sm:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
+    min-height: 44px;
+    padding: 0 var(--ipt-space-4);
+    font-size: var(--ipt-fs-body) !important;
+}
 /* "More actions" menu button: the chevron sits close to the text and turns up while the menu is open */
 .ov-acts .top-button.ov-more-btn { gap: 2px; padding-right: var(--ipt-space-2); }
 .ov-more-btn .material-icon { transition: transform .15s; }

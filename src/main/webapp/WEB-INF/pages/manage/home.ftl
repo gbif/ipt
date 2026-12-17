@@ -192,7 +192,7 @@
             </#if>
         </div>
         <#if (organisations?size>0)>
-            <a id="mh-create" href="${baseURL}/manage/create.do" class="btn btn-gbif-solid mh-create"><@icon name="add"/><@s.text name="button.create.new"/></a>
+            <a id="mh-create" href="${baseURL}/manage/create.do" class="btn btn-gbif-solid mh-create"><@s.text name="button.create.new"/></a>
         </#if>
     </div>
 

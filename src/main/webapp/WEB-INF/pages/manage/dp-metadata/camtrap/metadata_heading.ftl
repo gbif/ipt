@@ -3,7 +3,7 @@
      the page name as the title, Save and Back (to the resource overview) bottom right. Needs currentMetadataPage
      (the title is manage.datapackagemetadata.camtrap.<page>.title) and macros/icon.ftl included before it -->
 
-<div class="container-fluid bg-body border-bottom">
+<div class="container-fluid bg-body">
     <div class="container">
         <div class="ov-head ov-head-left">
             <div class="ov-grow">

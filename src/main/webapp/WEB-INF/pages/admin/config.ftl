@@ -55,7 +55,7 @@
       data-text-limit="<@s.text name='admin.config.archivalLimit.invalid'/>"
       data-text-url="<@s.text name='admin.config.error.invalidBaseURL'/>">
 
-    <div class="container-fluid border-bottom">
+    <div class="container-fluid">
         <div class="container">
             <div class="ov-head ov-head-left">
                 <div class="ov-grow">

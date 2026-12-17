@@ -114,7 +114,7 @@
     </#if>
 </div>
 
-<div class="container-fluid border-bottom">
+<div class="container-fluid">
     <div class="container">
         <div class="ov-head ov-head-left">
             <div class="ov-grow">
@@ -154,7 +154,7 @@
                 <#if isAdmin><a href="${baseURL}/admin/dataPackages.do" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a></#if>
                 <#-- more actions last, as on the resource overview -->
                 <div class="dropdown">
-                    <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="admin.extensions.moreActions"/><@icon name="expand_more"/></button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='admin.extensions.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#raw-data-modal"><@s.text name="schema.view.source"/></button></li>
                         <#if schema.url??><li><a class="dropdown-item" href="${schema.url}" target="_blank" rel="noopener"><@s.text name="admin.dataPackage.definition"/> <@icon name="open_in_new"/></a></li></#if>
