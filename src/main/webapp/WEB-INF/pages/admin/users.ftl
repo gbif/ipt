@@ -144,8 +144,8 @@
         </div>
     </div>
 
-    <main class="container main-content-container border rounded-2 mt-4 mb-5">
-        <div class="py-4 px-md-5 px-3">
+    <main class="container main-content-container pt-4 pb-5">
+        <div>
             <div id="us-count" class="mh-count"></div>
             <#if showFilter>
                 <div id="us-toolbar" class="mh-toolbar">

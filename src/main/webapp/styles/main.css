@@ -2198,6 +2198,11 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     .bd-toc-overview {
         top: 8rem;
     }
+
+    /* the side menu starts on the page's left edge, under the title; !important beats the templates' ps-3 */
+    .bd-toc {
+        padding-left: 0 !important;
+    }
 }
 
 @media (max-width: 767px) {
@@ -3051,36 +3056,35 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   color: rgb(var(--color-gbif-primary));
 }
 
-@media (min-width: 768px) {
-    .main-content-container {
-        padding-right: 0 !important;
-        padding-left: 0 !important;
+/* page width: at most 1200px, with 24px on each side from 576px up (phones keep Bootstrap's 12px), so the
+   logo, page titles and content all start on one left edge; rows set their own gutter, so only containers change */
+@media (min-width: 576px) {
+    .container, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl {
+        --bs-gutter-x: 48px;
+    }
+}
+@media (min-width: 1200px) {
+    .container, .container-sm, .container-md, .container-lg, .container-xl, .container-xxl {
+        max-width: 1200px;
+    }
+}
+/* phone: a container inside a full-width band (the page heading, the body of some pages) doesn't add its 12px to the
+   band's, so headings and content start 12px from the screen edge, as on the pages without a band */
+@media (max-width: 575.98px) {
+    .container-fluid > .container {
+        padding-left: 0;
+        padding-right: 0;
     }
 }
 
-/* phone: the alerts above a page heading (container px-0, as wide as the heading box on wider screens) get the 12px the
-   heading box is inset by, instead of running from screen edge to screen edge; !important beats Bootstrap's px-0 */
-@media (max-width: 575.98px) {
-    /* not the public resource page's preview bar, which pads itself */
-    :not(.rp-preview-sticky) > .container.px-0 {
-        padding-left: 12px !important;
-        padding-right: 12px !important;
-    }
+/* the alerts above a page heading (container px-0, from when headings sat in a box) keep the container's padding, so
+   they line up with the title and the content; !important beats Bootstrap's px-0. Not the public resource page's
+   preview bar, which pads itself */
+:not(.rp-preview-sticky) > .container.px-0 {
+    padding-left: calc(var(--bs-gutter-x) * .5) !important;
+    padding-right: calc(var(--bs-gutter-x) * .5) !important;
 }
 
-/* phone: a boxed page (manage + portal home, users, organisations, scheduled) is as wide as the screen, so its border would
-   show as lines above and below the content only; !important beats Bootstrap's .border, .rounded, .mt-4 and .py-4 */
-@media (max-width: 575.98px) {
-    .main-content-container.border {
-        border: 0 !important;
-        border-radius: 0 !important;
-        margin-top: 16px !important;
-    }
-    /* without the border, the box's own top padding is only a gap under the heading */
-    .main-content-container.border > :first-child {
-        padding-top: 0 !important;
-    }
-}
 
 .page-top-container {
     position: sticky;

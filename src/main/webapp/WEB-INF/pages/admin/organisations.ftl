@@ -113,9 +113,9 @@
         </div>
     </div>
 
-    <main class="container main-content-container border rounded-2 mt-4 mb-5">
+    <main class="container main-content-container pt-4 pb-5">
         <#if !registered>
-            <div class="py-4 px-md-5 px-3">
+            <div>
                 <div class="ov-banner info mb-0">
                     <span class="ov-ic"><@icon name="info_outlined"/></span>
                     <div class="ov-grow"><@s.text name="admin.home.organisations.disabled"/></div>
@@ -123,7 +123,7 @@
                 </div>
             </div>
         <#else>
-            <div class="py-4 px-md-5 px-3">
+            <div>
                 <p class="ov-sub og-intro"><@s.text name="admin.organisations.intro"/></p>
                 <div id="og-count" class="mh-count"></div>
 

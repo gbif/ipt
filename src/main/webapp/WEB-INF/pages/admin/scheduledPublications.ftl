@@ -70,8 +70,8 @@
 </div>
 
 <#-- one list of records in a bordered box, as Users and Organizations -->
-<main class="container main-content-container border rounded-2 mt-4 mb-5">
-    <div class="py-4 px-md-5 px-3 ap-page">
+<main class="container main-content-container pt-4 pb-5">
+    <div class="ap-page">
 
         <#if !autoPublishingEnabled && scheduledResources?has_content>
             <div class="ov-banner warn" role="status">
