@@ -57,7 +57,7 @@
             margin: 0 0 16px;
         }
         a {
-            color: #3d7d25;
+            color: #40852a;
             text-decoration: underline;
         }
         a:hover {

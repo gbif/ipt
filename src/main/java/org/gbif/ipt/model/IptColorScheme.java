@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * The colours of the IPT's pages that an administrator sets, as #rrggbb. The navigation bar is always white and the IPT
  * logo keeps its own colours; set here are the menu text and the current page marker on that bar, and the primary and
  * link colours of the pages. The defaults are the "White and green" scheme: grey menu text, the GBIF green (#4c9c2e)
- * for the current page marker, and gbif.org's darker green (#3d7d25) for buttons and links, dark enough for text on
+ * for the current page marker, and the IPT green (#40852a) for buttons and links, dark enough for text on
  * white (WCAG 4.5 : 1). The other colours are from the GBIF colour palette (2025).
  */
 public class IptColorScheme {
@@ -40,8 +40,8 @@ public class IptColorScheme {
 
   /** GBIF green from the GBIF colour palette; below 4.5 : 1 on white, so used for lines only. */
   public static final String GBIF_GREEN = "#4c9c2e";
-  /** The darker GBIF green of gbif.org (--primary700, its link hover colour); 5 : 1 with white: buttons and links. */
-  public static final String GBIF_GREEN_DARK = "#3d7d25";
+  /** The IPT green, a little darker than the GBIF green; 4.56 : 1 with white: buttons and links. */
+  public static final String IPT_GREEN = "#40852a";
   /** The IPT's header grey. */
   public static final String GBIF_GREY = "#4e565f";
   /** Matisse, from the GBIF colour palette. */
@@ -54,10 +54,10 @@ public class IptColorScheme {
   /** The navigation bar of IPT 3.0 to 3.4 by default. */
   private static final String LEGACY_NAVBAR_COLOR = "#78b578";
 
-  public static final String PRIMARY_COLOR_DEFAULT_VALUE = GBIF_GREEN_DARK;
+  public static final String PRIMARY_COLOR_DEFAULT_VALUE = IPT_GREEN;
   public static final String NAVBAR_LINK_COLOR_DEFAULT_VALUE = GBIF_GREY;
   public static final String NAVBAR_ACTIVE_TAB_COLOR_DEFAULT_VALUE = GBIF_GREEN;
-  public static final String LINK_COLOR_DEFAULT_VALUE = GBIF_GREEN_DARK;
+  public static final String LINK_COLOR_DEFAULT_VALUE = IPT_GREEN;
 
   /** WCAG minimums on the white bar: text, and lines such as the current page marker. */
   private static final double MIN_CONTRAST_TEXT = 4.5;
@@ -132,7 +132,7 @@ public class IptColorScheme {
     Map<String, IptColorScheme> presets = new LinkedHashMap<>();
     presets.put("whiteGreen", new IptColorScheme());
     presets.put("whiteBlue", new IptColorScheme(GBIF_BLUE, GBIF_GREY, GBIF_BLUE, GBIF_BLUE));
-    presets.put("whiteBlack", new IptColorScheme(GBIF_BLACK, GBIF_GREY, GBIF_BLACK, GBIF_GREEN_DARK));
+    presets.put("whiteBlack", new IptColorScheme(GBIF_BLACK, GBIF_GREY, GBIF_BLACK, IPT_GREEN));
     return presets;
   }
 
