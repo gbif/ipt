@@ -106,6 +106,8 @@
                 <div class="ov-acts">
                     <#if registered>
                         <a id="add" href="${baseURL}/admin/organisation.do" class="btn btn-sm btn-outline-gbif-primary top-button"><@s.text name="button.add"/></a>
+                    <#else>
+                        <a href="${baseURL}/admin/registration.do" class="btn btn-sm btn-outline-gbif-primary top-button"><@s.text name="admin.organisations.register"/></a>
                     </#if>
                     <a href="${baseURL}/admin/" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
                 </div>
@@ -119,7 +121,6 @@
                 <div class="ov-banner info mb-0">
                     <span class="ov-ic"><@icon name="info_outlined"/></span>
                     <div class="ov-grow"><@s.text name="admin.home.organisations.disabled"/></div>
-                    <a href="${baseURL}/admin/registration.do" class="btn btn-sm btn-outline-gbif-primary"><@s.text name="admin.organisations.register"/></a>
                 </div>
             </div>
         <#else>
