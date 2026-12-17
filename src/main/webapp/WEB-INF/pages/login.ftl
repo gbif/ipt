@@ -3,7 +3,8 @@
 <#-- a registered IPT says which one it is, for people who use more than one -->
 <#assign iptName = (registeredIpt.name)!""/>
 <title><@s.text name="login.title"/><#if iptName?has_content> - ${iptName}</#if></title>
-<#assign currentMenu = "account"/>
+<#-- "login": the menu leaves out its Log in button, which would lead to this page -->
+<#assign currentMenu = "login"/>
 <#include "/WEB-INF/pages/inc/menu.ftl">
 
 <#-- the line naming the administrator, or saying there is none, under "Forgot your password?" and in the box below the form -->

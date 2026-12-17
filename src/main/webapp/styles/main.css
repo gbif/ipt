@@ -394,10 +394,16 @@ table {
     color: #575757 !important;
 }
 
-/* Login page: an open column, no card, as in the UI kit */
+/* Login page: an open column, no card, as in the UI kit.
+   It fills the space between menu and footer and sits in its middle, a little above centre;
+   a short window keeps the 48px above and below */
 .login-container {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
     padding-top: var(--ipt-space-7);
-    padding-bottom: var(--ipt-space-7);
+    padding-bottom: max(var(--ipt-space-7), 10vh);
 }
 
 .login-page {

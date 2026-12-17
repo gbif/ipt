@@ -147,7 +147,7 @@
                                 <span class="ms-2">[@s.text name="menu.logout"/]</span>
                             </a>
                         </div>
-                    [#else]
+                    [#elseif currentMenu != "login"]
                         <form action="${baseURL}/login.do" method="post" class="d-lg-flex align-content-lg-center">
                             <button id="login-button" class="btn m-lg-auto navbar-login text-capitalize show-lg-bigger" type="submit" name="login-submit">
                                 [@s.text name="portal.login"/]
