@@ -16,14 +16,14 @@
 .ov-head-left .breadcrumb, .ov-head-left .ov-meta { justify-content: flex-start; }
 .ov-head-left > .ov-acts { margin-top: 0; align-self: flex-end; }
 /* with lines under the title, a long title takes the whole width and the buttons sit beside those lines, so the title
-   doesn't wrap early beside the buttons. The heading becomes a grid: breadcrumb and title across both columns, the lines
-   under them in the first, the buttons at the bottom of the second */
+   doesn't wrap early beside the buttons. The heading becomes a grid: breadcrumb and title across both columns, everything
+   under the title in the first, the buttons at the bottom of the second */
 @media (min-width: 768px) {
     .ov-head.ov-head-left:has(> .ov-grow > .ov-meta) { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 32px; }
     .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-grow { display: contents; }
     .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-grow > * { grid-column: 1 / -1; min-width: 0; }
-    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-grow > .ov-meta { grid-column: 1; }
-    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-acts { grid-column: 2; grid-row: 3 / span 3; justify-content: flex-end; }
+    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-grow > h1 ~ * { grid-column: 1; }
+    .ov-head-left:has(> .ov-grow > .ov-meta) > .ov-acts { grid-column: 2; grid-row: 3 / span 6; justify-content: flex-end; margin-top: 8px; }
 }
 /* even spacing: breadcrumb, title and the line under it 4px / 8px apart (mapping.css gives the source line 12px) */
 .ov-head-left h1 { padding: 4px 0 0 !important; }
