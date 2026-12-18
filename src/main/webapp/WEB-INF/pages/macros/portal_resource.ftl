@@ -11,29 +11,40 @@
     <#return {"CC_BY_NC_4_0": "CC-BY-NC-4.0", "CC_BY_4_0": "CC-BY-4.0", "CC0_1_0": "CC0-1.0"}[gbifCode!""]!""/>
 </#function>
 
-<#-- A Creative Commons licence as the CC icons (images/icons/cc, from the CC press kit) with its short name,
-     linking to the licence deed. code: SPDX-style identifier, e.g. "CC-BY-4.0", "CC-BY-NC-SA-4.0", "CC0-1.0";
-     anything else renders nothing. -->
-<#macro ccLicense code>
+<#-- A Creative Commons licence's short name, deed URL and CC icon names, from its SPDX-style identifier,
+     e.g. "CC-BY-4.0", "CC-BY-NC-SA-4.0", "CC0-1.0"; an empty hash for anything else -->
+<#function ccLicenseInfo code>
     <#local ccCode = code?upper_case?trim/>
     <#if ccCode?matches("CC0-1\\.0")>
-        <#local ccIconNames = ["cc", "zero"]/>
-        <#local ccLabel = "CC0 1.0"/>
-        <#local ccDeed = "https://creativecommons.org/publicdomain/zero/1.0/"/>
+        <#return {"label": "CC0 1.0", "deed": "https://creativecommons.org/publicdomain/zero/1.0/", "icons": ["cc", "zero"]}/>
     <#elseif ccCode?matches("CC-BY(-NC)?(-ND|-SA)?-[0-9.]+")>
         <#local ccParts = ccCode?keep_after("CC-")?split("-")/>
         <#local ccVersion = ccParts?last/>
         <#local ccTerms = ccParts[0..<(ccParts?size - 1)]?map(t -> t?lower_case)?sequence/>
-        <#local ccIconNames = ["cc"] + ccTerms/>
-        <#local ccLabel = "CC " + ccTerms?map(t -> t?upper_case)?sequence?join("-") + " " + ccVersion/>
-        <#local ccDeed = "https://creativecommons.org/licenses/" + ccTerms?join("-") + "/" + ccVersion + "/"/>
-    <#else>
-        <#return>
+        <#return {"label": "CC " + ccTerms?map(t -> t?upper_case)?sequence?join("-") + " " + ccVersion,
+                  "deed": "https://creativecommons.org/licenses/" + ccTerms?join("-") + "/" + ccVersion + "/",
+                  "icons": ["cc"] + ccTerms}/>
     </#if>
-    <a rel="license" class="rp-license-icons" href="${ccDeed}" title="${ccLabel}">
-        <span class="rp-cc-icons"><#list ccIconNames as i><img src="${baseURL}/images/icons/cc/${i}.svg" alt=""></#list></span>
-        <span>${ccLabel}</span>
+    <#return {}/>
+</#function>
+
+<#-- A Creative Commons licence as the CC icons (images/icons/cc, from the CC press kit) with its short name,
+     linking to the licence deed. code: as ccLicenseInfo; anything else renders nothing. -->
+<#macro ccLicense code>
+    <#local info = ccLicenseInfo(code)/>
+    <#if !info?has_content><#return></#if>
+    <a rel="license" class="rp-license-icons" href="${info.deed}" title="${info.label}">
+        <span class="rp-cc-icons"><#list info.icons as i><img src="${baseURL}/images/icons/cc/${i}.svg" alt=""></#list></span>
+        <span>${info.label}</span>
     </a>
+</#macro>
+
+<#-- The licence as a small tag in the heading, after the type pills (UI kit "Tags: licence, keyword, DOI"), linking to
+     the licence deed, so it's seen before downloading; the full licence stays in Citation and licence.
+     code: as ccLicenseInfo; anything else, e.g. a licence given only as text, renders nothing. -->
+<#macro licenceTag code>
+    <#local info = ccLicenseInfo(code)/>
+    <#if info?has_content><a class="rp-licence-tag" href="${info.deed}">${info.label}</a></#if>
 </#macro>
 
 <#-- On a preview page: a notice fixed under the navbar, with the way back to the resource overview.
@@ -256,6 +267,13 @@
         </div>
     </#if>
 </#macro>
+
+<#-- an ISO date text (yyyy-MM-dd, optionally followed by a time) in the page's medium date format, e.g. "18 Oct 2025";
+     anything else, e.g. a year alone, as given -->
+<#function isoDateText text>
+    <#if text?matches("\\d{4}-\\d{2}-\\d{2}.*")><#return text[0..9]?date("yyyy-MM-dd")?string.medium/></#if>
+    <#return text/>
+</#function>
 
 <#-- the records line added to a data file's description, e.g. "Records: 26,403" -->
 <#function recordsNote>

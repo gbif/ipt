@@ -43,6 +43,11 @@
 
 <@previewNotice nextVersion=resource.metadataVersion.toPlainString()/>
 
+<#-- the ccLicense code of a ColDP license, read as MetadataUtils.colDpLicenseToGbifCode reads it; "" for any other -->
+<#assign colDpLicenseCodes = {"CC0": "CC0-1.0", "CC01.0": "CC0-1.0", "CCBY": "CC-BY-4.0", "CCBY4.0": "CC-BY-4.0", "CCBYNC": "CC-BY-NC-4.0", "CCBYNC4.0": "CC-BY-NC-4.0"}/>
+<#assign colDpLicense = (dpMetadata.license)!""/>
+<#assign colDpLicenseCode = colDpLicenseCodes[colDpLicense?upper_case?replace("[\\s_-]", "", "r")]!""/>
+
 <div class="container-fluid bg-body">
     <div class="container">
         <div class="ov-head ov-head-left">
@@ -62,6 +67,7 @@
 
                 <div class="ov-meta">
                     <span class="fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
+                    <@licenceTag colDpLicenseCode/>
                 </div>
 
                 <@versionLine latestVersion=resource.metadataVersion.toPlainString() pubDateText=colDpIssued/>
@@ -81,11 +87,6 @@
         </div>
     </div>
 </div>
-
-<#-- the ccLicense code of a ColDP license, read as MetadataUtils.colDpLicenseToGbifCode reads it; "" for any other -->
-<#assign colDpLicenseCodes = {"CC0": "CC0-1.0", "CC01.0": "CC0-1.0", "CCBY": "CC-BY-4.0", "CCBY4.0": "CC-BY-4.0", "CCBYNC": "CC-BY-NC-4.0", "CCBYNC4.0": "CC-BY-NC-4.0"}/>
-<#assign colDpLicense = (dpMetadata.license)!""/>
-<#assign colDpLicenseCode = colDpLicenseCodes[colDpLicense?upper_case?replace("[\\s_-]", "", "r")]!""/>
 
 <#-- an ORCID or ROR given as an identifier or a URL, as a URL -->
 <#function idUrl id base>
@@ -162,7 +163,7 @@
                 <span class="anchor anchor-home-resource-page" id="anchor-description"></span>
                 <section id="description" class="rp-section section">
                     <h2 class="rp-h"><@s.text name='portal.resource.description'/></h2>
-                    <div class="rp-description overflow-x-auto">
+                    <div class="rp-description overflow-x-auto rp-clamp rp-clamp-long" data-show-more="${action.getText('portal.resource.showMore')}">
                         <@resourceLogo url=((dpMetadata.logo)?string)!""/>
                         <div property="dc:abstract" class="rp-prose">
                             <#if (dpMetadata.description)?has_content>

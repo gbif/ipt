@@ -37,7 +37,8 @@
         });
     });
 
-    // Long text (geographic description): folded to 4 lines by .rp-clamp; "Show more" unfolds it.
+    // Long text (geographic description, 4 lines; the description, about 12 lines with .rp-clamp-long): folded by
+    // .rp-clamp; "Show more" unfolds it.
     // Text that fits isn't faded (rp-clamp-fits). Checked again once fonts have loaded, which can change the height.
     function checkClamps() {
         document.querySelectorAll('.rp-clamp').forEach(function (block) {

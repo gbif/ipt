@@ -2236,9 +2236,12 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
         top: 8rem;
     }
 
-    /* the side menu starts on the page's left edge, under the title; !important beats the templates' ps-3 */
+    /* the side menu text starts on the page's left edge, under the title; !important beats the templates' ps-3.
+       The box itself starts 10px further left: it scrolls (overflow-y), so it would clip the links' -10px margin
+       and the current item's green bar with it */
     .bd-toc {
-        padding-left: 0 !important;
+        margin-left: -10px;
+        padding-left: 10px !important;
     }
 }
 
@@ -2329,8 +2332,11 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     cursor: pointer;
 }
 
+/* side menu: no rail, grey fill on hover, the current section marked by a bar only. No fill on it: the mark follows the
+   scroll, and a coloured block moving down the menu pulls the eye (user, 2026-12-18) */
 .bd-toc nav a.sidebar-navigation-link {
-    border-left: 2px solid #e2e7ea;
+    border-left: 3px solid transparent;
+    border-radius: 0 var(--ipt-radius-control) var(--ipt-radius-control) 0;
 }
 
 .bd-toc nav a:hover {
@@ -2338,9 +2344,20 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     color: #4e565f !important;
 }
 
-.bd-toc nav a.active {
-    border-left: 2px solid rgb(var(--link-color));
-    font-weight: bold;
+.bd-toc nav a.sidebar-navigation-link:hover {
+    background-color: var(--ipt-paper);
+}
+
+/* the global link hover/focus darkening (filter: brightness) would darken the fills too */
+.bd-toc nav a.sidebar-navigation-link:hover, .bd-toc nav a.sidebar-navigation-link:focus {
+    filter: none;
+}
+
+.bd-toc nav a.active, .bd-toc nav a.sidebar-navigation-link.active:hover {
+    border-left: 3px solid var(--ipt-brand);
+    background-color: transparent;
+    color: var(--ipt-text) !important;
+    font-weight: 500;
 }
 
 #additional, #managers, .section:last-of-type {

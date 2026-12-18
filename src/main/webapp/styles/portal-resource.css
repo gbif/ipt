@@ -40,6 +40,10 @@
     .rp-bars { grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: row dense; }
     .rp-bar { grid-column: 1 / -1; margin-bottom: 6px; }
 }
+/* one table only: a bar compares nothing, so just "Occurrence core: 250" */
+.rp-bars:not(:has(> .rp-bar ~ .rp-bar)) { grid-template-columns: auto auto; justify-content: start; gap: 6px; }
+.rp-bars:not(:has(> .rp-bar ~ .rp-bar)) > .rp-bar { display: none; }
+.rp-bars:not(:has(> .rp-bar ~ .rp-bar)) > .rp-bar-label::after { content: ":"; }
 
 /* versions as a timeline */
 .rp-versions { border-inline-start: 2px solid #dee2e6; margin: 0 0 10px 6px; padding-inline-start: 16px; }
@@ -76,6 +80,19 @@
 .rp-clamp.rp-clamp-fits { -webkit-mask-image: none; mask-image: none; }
 .rp-clamp-more { display: block; padding: 0; border: 0; background: none; font-size: inherit; color: rgb(var(--color-gbif-primary)); }
 .rp-clamp-more:hover { text-decoration: underline; }
+/* the description folds after about 12 lines (with the logo floated in it), so a long one doesn't push the rest down */
+.rp-clamp.rp-clamp-long { max-height: 18em; -webkit-mask-image: linear-gradient(to bottom, #000 15em, transparent 18em); mask-image: linear-gradient(to bottom, #000 15em, transparent 18em); }
+.rp-clamp-fits.rp-clamp-long { -webkit-mask-image: none; mask-image: none; }
+.rp-description + .rp-clamp-more { margin-top: 6px; }
+
+/* a light line under the heading on the public resource pages only (as in the UI kit's dataset page): with no box,
+   it marks where the heading ends and the page starts; the manage and admin headings have none */
+.ov-head.ov-head-left { border-bottom: 1px solid var(--ipt-border-subtle); }
+
+/* the licence tag after the type pills in the heading (macros/portal_resource.ftl licenceTag), UI kit tag:
+   outlined, 2px corners, as tall as the pills; main.css colours and underlines every link with !important */
+.ov-meta a.rp-licence-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-tag); font-size: var(--ipt-fs-label); line-height: 1; color: var(--ipt-text) !important; text-decoration: none !important; white-space: nowrap; }
+.ov-meta a.rp-licence-tag:hover, .ov-meta a.rp-licence-tag:focus-visible { border-color: var(--ipt-brand); color: var(--ipt-text) !important; text-decoration: none !important; filter: none; }
 .rp-coords { display: block; color: #6c757d; font-variant-numeric: tabular-nums; }
 .rp-timeline { position: relative; height: 46px; margin: 4px 14px 0; }
 .rp-timeline .rp-axis { position: absolute; inset-inline: 0; top: 20px; height: 2px; background: #dee2e6; }

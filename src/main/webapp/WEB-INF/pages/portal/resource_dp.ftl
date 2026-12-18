@@ -56,6 +56,10 @@
 
                 <div class="ov-meta">
                     <span class="fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
+                    <#-- the data licence (Camtrap DP also gives one for the media), else the first one -->
+                    <#assign headLicenses = ((dpMetadata.licenses)![])?filter(l -> l?? && isCcLicense((l.name)!""))/>
+                    <#assign headDataLicenses = headLicenses?filter(l -> ((l.scope)!"")?string?lower_case == "data")/>
+                    <#if headDataLicenses?has_content><@licenceTag headDataLicenses[0].name/><#elseif headLicenses?has_content><@licenceTag headLicenses[0].name/></#if>
                 </div>
 
                 <@versionLine latestVersion=resource.metadataVersion.toPlainString() pubDate=(dpMetadata.created)!""/>
@@ -140,7 +144,7 @@
                 <span class="anchor anchor-home-resource-page" id="anchor-description"></span>
                 <section id="description" class="rp-section section">
                     <h2 class="rp-h"><@s.text name='portal.resource.description'/></h2>
-                    <div class="rp-description overflow-x-auto">
+                    <div class="rp-description overflow-x-auto rp-clamp rp-clamp-long" data-show-more="${action.getText('portal.resource.showMore')}">
                         <@resourceLogo url=(dpMetadata.image)!""/>
                         <div class="rp-prose">
                             <#if (dpMetadata.description)?has_content>
@@ -234,7 +238,7 @@
                                                     <div class="rp-timeline" aria-hidden="true" data-ranges="[[&quot;${tStart[0..9]}&quot;,&quot;${tEnd[0..9]}&quot;]]"></div>
                                                 </#if>
                                                 <ul class="rp-cov-desc list-unstyled">
-                                                    <li>${tStart} – ${tEnd}</li>
+                                                    <li>${isoDateText(tStart)} – ${isoDateText(tEnd)}</li>
                                                 </ul>
                                             </div>
                                         </#if>

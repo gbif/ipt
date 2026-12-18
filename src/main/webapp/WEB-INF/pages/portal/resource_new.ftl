@@ -76,6 +76,7 @@
                     <#if resourceSubtypeLowerCase?has_content>
                         <span class="fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-${resourceSubtypeLowerCase}"><@s.text name="portal.resource.subtype.${resourceSubtypeLowerCase}"/></span>
                     </#if>
+                    <@licenceTag gbifLicenseToCc(action.getGbifLicense(eml)!"")/>
                 </div>
 
                 <@versionLine latestVersion=resource.emlVersion.toPlainString() pubDate=(eml.pubDate)!""/>

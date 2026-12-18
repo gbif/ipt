@@ -113,7 +113,7 @@
                     <h2 class="rp-h"><@s.text name='portal.resource.description'/></h2>
                     <#-- filled for translated metadata, see IptMultilingualFields.translationNote -->
                     <p id="metadata-translations" class="metadata-translations text-muted mb-0" hidden></p>
-                    <div class="rp-description overflow-x-auto">
+                    <div class="rp-description overflow-x-auto rp-clamp rp-clamp-long" data-show-more="${action.getText('portal.resource.showMore')}">
                         <@resourceLogo url=(eml.logoUrl)!""/>
                         <div id="description-container" property="dc:abstract" class="rp-prose"<#if eml.description?has_content> data-docbook="${eml.description}"</#if>>
                             <#if !eml.description?has_content>
@@ -275,9 +275,9 @@
                                                 <ul class="rp-cov-desc list-unstyled">
                                                     <#list eml.temporalCoverages as t>
                                                         <#if "${t.type}" == "DATE_RANGE" && t.startDate?? && t.endDate??>
-                                                            <li property="dc:temporal">${t.startDate?date} – ${t.endDate?date}</li>
+                                                            <li property="dc:temporal">${t.startDate?date?string.medium} – ${t.endDate?date?string.medium}</li>
                                                         <#elseif "${t.type}" == "SINGLE_DATE" && t.startDate??>
-                                                            <li property="dc:temporal">${t.startDate?date}</li>
+                                                            <li property="dc:temporal">${t.startDate?date?string.medium}</li>
                                                         <#elseif "${t.type}" == "FORMATION_PERIOD" && t.formationPeriod??>
                                                             <li property="dc:temporal"><@s.text name='eml.temporalCoverages.formationPeriod'/>: ${t.formationPeriod}</li>
                                                         <#elseif t.livingTimePeriod??>
