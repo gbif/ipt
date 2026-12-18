@@ -30,7 +30,9 @@ import org.gbif.ipt.mock.MockAppConfig;
 import org.gbif.ipt.mock.MockDataDir;
 import org.gbif.ipt.mock.MockRegistryManager;
 import org.gbif.ipt.model.Extension;
+import org.gbif.ipt.model.ExtensionMapping;
 import org.gbif.ipt.model.FileSource;
+import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.converter.ConceptTermConverter;
@@ -378,6 +380,41 @@ public class GenerateDwcaTest extends IptBaseTest {
    * A generated DwC-a with occurrenceID mapped, but missing one or more occurrenceID values, is expected to
    * throw a GeneratorException.
    */
+  /**
+   * A core with one mapping taking its ID from a column and another using line numbers with a suffix. The legacy
+   * saved core ID term of the line-number mapping has index -1; publishing must not read the source row at -1.
+   */
+  @Test
+  public void testGenerateCoreFromLineNumberMappingWithLegacyCoreIdField() throws Exception {
+    File resourceXML = FileUtils.getClasspathFile("resources/res1/resource.xml");
+    File occurrence = FileUtils.getClasspathFile("resources/res1/occurrence.txt");
+    Resource resource = getResource(resourceXML, occurrence);
+    ExtensionMapping first = resource.getMappings().get(0);
+
+    ExtensionMapping second = new ExtensionMapping();
+    second.setExtension(first.getExtension());
+    second.setSource(first.getSource());
+    second.setIdColumn(ExtensionMapping.IDGEN_LINE_NUMBER);
+    second.setIdSuffix("-a");
+    for (PropertyMapping pm : first.getFields()) {
+      if (pm.getTerm().qualifiedName().equals(DwcTerm.occurrenceID.qualifiedName())) {
+        PropertyMapping legacy = new PropertyMapping();
+        legacy.setTerm(pm.getTerm());
+        legacy.setIndex(ExtensionMapping.IDGEN_LINE_NUMBER);
+        legacy.setDefaultValue("-a");
+        second.getFields().add(legacy);
+      } else {
+        second.getFields().add(new PropertyMapping(pm));
+      }
+    }
+    resource.addMapping(second);
+
+    generateDwca = new GenerateDwca(resource, mockHandler, mockDataDir, mockSourceManager, mockAppConfig,
+        mockVocabulariesManager);
+    Map<String, Integer> recordsByExtension = generateDwca.call();
+    assertEquals(4, recordsByExtension.get(resource.getCoreRowType()));
+  }
+
   @Test
   public void testValidateCoreFromSingleSourceFileMissingIds() throws Exception {
     // retrieve sample zipped resource XML configuration file

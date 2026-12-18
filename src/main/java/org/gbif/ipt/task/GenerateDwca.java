@@ -1440,7 +1440,7 @@ public class GenerateDwca extends ReportingTask implements Callable<Map<String, 
       PropertyMapping pm = inCols[i];
       String val = null;
       if (pm != null) {
-        if (pm.getIndex() != null) {
+        if (pm.getIndex() != null && pm.getIndex() >= 0) {
           val = in[pm.getIndex()];
           // translate value?
           if (pm.getTranslation() != null && pm.getTranslation().containsKey(val)) {
