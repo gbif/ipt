@@ -332,12 +332,6 @@
                 </div>
 
                 <div class="ov-acts">
-                    <#if isPublished && !isDeleted>
-                        <a href="${baseURL}/resource?r=${resource.shortname}" id="top-button-view-resource" class="btn btn-sm btn-outline-secondary top-button">
-                            <@s.text name="manage.overview.viewPage"/>
-                        </a>
-                    </#if>
-
                     <#if isDeleted>
                         <#if !disableRegistrationRights>
                             <form action='resource-undelete.do' method='post'>
@@ -357,6 +351,12 @@
                     <#else>
                         <a href="#overview-status" id="publish-button-blocked" class="btn btn-sm btn-gbif-solid ov-blocked top-button" title="<@s.text name='manage.overview.publishBlocked'/>">
                             ${publishLabel}
+                        </a>
+                    </#if>
+
+                    <#if isPublished && !isDeleted>
+                        <a href="${baseURL}/resource?r=${resource.shortname}" id="top-button-view-resource" class="btn btn-sm btn-outline-secondary top-button">
+                            <@s.text name="manage.overview.viewPage"/>
                         </a>
                     </#if>
 
@@ -423,11 +423,6 @@
                     <span class="ov-bar-name">${resource.title!resource.shortname}</span>
                 </div>
                 <div class="ov-acts">
-                    <#if isPublished && !isDeleted>
-                        <button type="button" class="btn btn-sm btn-outline-secondary proxy-button-view-resource">
-                            <@s.text name="manage.overview.viewPage"/>
-                        </button>
-                    </#if>
                     <#if isDeleted>
                         <#if !disableRegistrationRights>
                             <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-undelete-resource"><@s.text name="button.undelete"/></button>
@@ -437,6 +432,11 @@
                     <#else>
                         <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-publish<#if !canPublish> ov-blocked</#if>"<#if !canPublish> title="<@s.text name='manage.overview.publishBlocked'/>"</#if>>
                             ${publishLabel}
+                        </button>
+                    </#if>
+                    <#if isPublished && !isDeleted>
+                        <button type="button" class="btn btn-sm btn-outline-secondary proxy-button-view-resource">
+                            <@s.text name="manage.overview.viewPage"/>
                         </button>
                     </#if>
                 </div>
