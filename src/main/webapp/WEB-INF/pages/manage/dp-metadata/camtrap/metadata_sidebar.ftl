@@ -22,7 +22,7 @@
     </div>
 
     <div class="eml-side-save">
-        <button type="submit" id="side-save" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+        <button type="submit" id="side-save" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
         <a class="btn btn-sm btn-outline-secondary" href="resource.do?r=${resource.shortname}"><@s.text name="button.back"/></a>
     </div>
 </nav>

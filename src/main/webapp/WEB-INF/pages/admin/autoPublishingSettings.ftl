@@ -29,7 +29,7 @@
             <div class="ov-acts">
                 <#-- the submit button lives outside the form element, so it points to the form by id -->
                 <button type="submit" form="autoPublishingForm" id="save" name="save" value="save" class="btn btn-sm btn-gbif-solid top-button">
-                    <@icon name="save"/> <@s.text name="button.save"/>
+                    <@s.text name="button.save"/>
                 </button>
                 <a href="${baseURL}/admin/" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
             </div>

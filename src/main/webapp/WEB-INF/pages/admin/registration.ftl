@@ -79,7 +79,7 @@
             </div>
             <div class="ov-acts">
                 <#if registered>
-                    <button type="submit" id="update" name="update" value="update" form="registration" class="btn btn-sm btn-gbif-solid top-button"><@icon name="save"/> <@s.text name="button.save"/></button>
+                    <button type="submit" id="update" name="update" value="update" form="registration" class="btn btn-sm btn-gbif-solid top-button"><@s.text name="button.save"/></button>
                 <#else>
                     <button type="submit" id="save" name="save" value="save" form="registrationForm" class="btn btn-sm btn-gbif-solid top-button"<#if !validatedBaseURL> disabled</#if>><@s.text name="button.register"/></button>
                 </#if>

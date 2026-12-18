@@ -70,7 +70,7 @@
                     <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="admin.home.editConfig"/></h1>
                 </div>
                 <div class="ov-acts">
-                    <button type="submit" id="save" name="save" value="save" class="btn btn-sm btn-gbif-solid top-button"><@icon name="save"/> <@s.text name="button.save"/></button>
+                    <button type="submit" id="save" name="save" value="save" class="btn btn-sm btn-gbif-solid top-button"><@s.text name="button.save"/></button>
                     <a href="${baseURL}/admin/" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
                 </div>
             </div>
@@ -250,7 +250,7 @@
         <div class="container">
             <span class="st-grow"><@s.text name="admin.config.savebar.unsaved"/></span>
             <a class="btn btn-sm btn-outline-secondary" href="${baseURL}/admin/config.do" id="st-discard"><@s.text name="admin.config.savebar.discard"/></a>
-            <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+            <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
         </div>
     </div>
 </form>

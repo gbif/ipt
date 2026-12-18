@@ -6,6 +6,6 @@
     <div class="container">
         <span class="eml-savebar-msg"><@s.text name="manage.metadata.savebar.unsaved"/></span>
         <a class="btn btn-sm btn-outline-secondary" href="${savebarAction!("metadata-" + currentMetadataPage)}.do?r=${resource.shortname}" data-discard><@s.text name="manage.metadata.savebar.discard"/></a>
-        <button type="submit" id="savebar-save" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+        <button type="submit" id="savebar-save" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
     </div>
 </div>

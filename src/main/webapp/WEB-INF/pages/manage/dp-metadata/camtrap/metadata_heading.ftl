@@ -19,7 +19,7 @@
                 <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.datapackagemetadata.camtrap.${currentMetadataPage}.title"/></h1>
             </div>
             <div class="ov-acts">
-                <button type="submit" id="top-save" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+                <button type="submit" id="top-save" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@s.text name="button.save"/></button>
                 <a class="btn btn-sm btn-outline-secondary top-button" href="resource.do?r=${resource.shortname}"><@s.text name="button.back"/></a>
             </div>
         </div>

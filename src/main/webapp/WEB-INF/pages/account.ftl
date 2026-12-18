@@ -35,7 +35,7 @@
 
             <div class="ov-acts">
                 <#-- Save is for the names only; the password has its own button in its card -->
-                <button type="submit" id="save" name="save" value="save" form="profileData" class="btn btn-sm btn-gbif-solid top-button"><@icon name="save"/> <@s.text name="button.save"/></button>
+                <button type="submit" id="save" name="save" value="save" form="profileData" class="btn btn-sm btn-gbif-solid top-button"><@s.text name="button.save"/></button>
                 <a href="${baseURL}/home.do" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
             </div>
         </div>

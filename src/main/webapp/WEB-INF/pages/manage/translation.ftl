@@ -58,7 +58,7 @@
                 </div>
 
                 <div class="ov-acts">
-                    <button type="submit" id="save" name="save" value="save" form="translation-form" class="btn btn-sm btn-gbif-solid top-button"><@icon name="save"/> <@s.text name="button.save"/></button>
+                    <button type="submit" id="save" name="save" value="save" form="translation-form" class="btn btn-sm btn-gbif-solid top-button"><@s.text name="button.save"/></button>
                     <a class="btn btn-sm btn-outline-secondary top-button" role="button" href="${mappingUrl}"><@s.text name="button.back"/></a>
                     <#-- more actions last, as on the resource overview -->
                     <div class="dropdown">

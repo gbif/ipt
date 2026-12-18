@@ -86,7 +86,7 @@
                 </#if>
             </div>
             <div class="ov-acts">
-                <button type="submit" id="save" name="save" value="save" form="organisationsForm" class="btn btn-sm btn-gbif-solid top-button"><@icon name="save"/> <@s.text name="button.save"/></button>
+                <button type="submit" id="save" name="save" value="save" form="organisationsForm" class="btn btn-sm btn-gbif-solid top-button"><@s.text name="button.save"/></button>
                 <a href="${baseURL}/admin/organisations.do" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
                 <#if existing>
                     <div class="dropdown us-acts">

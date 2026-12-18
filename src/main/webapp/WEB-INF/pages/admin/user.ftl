@@ -90,7 +90,7 @@
                     </#if>
                 </div>
                 <div class="ov-acts">
-                    <button type="submit" id="save" name="save" value="save" form="newuser" class="button btn btn-sm btn-gbif-solid top-button"><@icon name="save"/> <@s.text name="button.save"/></button>
+                    <button type="submit" id="save" name="save" value="save" form="newuser" class="button btn btn-sm btn-gbif-solid top-button"><@s.text name="button.save"/></button>
                     <button type="submit" id="cancel" name="cancel" value="cancel" form="newuser" formnovalidate class="button btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></button>
                     <#if editUserPage>
                         <#-- more actions last, as on the resource overview -->

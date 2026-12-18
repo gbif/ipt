@@ -79,7 +79,7 @@
                     <div class="ov-meta"><span><@s.text name="admin.uiManagement.intro"/></span></div>
                 </div>
                 <div class="ov-acts">
-                    <button type="submit" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+                    <button type="submit" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@s.text name="button.save"/></button>
                     <a href="${baseURL}/admin/" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
                 </div>
             </div>
@@ -163,7 +163,7 @@
         <div class="container">
             <span class="ap-grow"><@s.text name="admin.uiManagement.savebar.unsaved"/></span>
             <a class="btn btn-sm btn-outline-secondary" href="${baseURL}/admin/appearance.do" id="ap-discard"><@s.text name="admin.uiManagement.savebar.discard"/></a>
-            <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+            <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
         </div>
     </div>
 </form>

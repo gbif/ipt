@@ -236,7 +236,7 @@
                 </div>
 
                 <div class="ov-acts">
-                    <button type="submit" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+                    <button type="submit" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@s.text name="button.save"/></button>
                     <button type="submit" class="btn btn-sm btn-outline-secondary top-button" name="cancel" value="cancel"><@s.text name="button.back"/></button>
                     <#-- more actions last, as on the resource overview -->
                     <div class="dropdown">
@@ -547,7 +547,7 @@
         <div class="container">
             <span class="ov-grow"><@s.text name="manage.mapping.savebar.unsaved"/></span>
             <a class="btn btn-sm btn-outline-secondary" href="dataPackageMapping.do?r=${resource.shortname}&id=${mapping.dataPackageSchema.identifier?url}&mid=${(mid?c)!}" id="mp-discard"><@s.text name="manage.mapping.savebar.discard"/></a>
-            <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@icon name="save"/> <@s.text name="button.save"/></button>
+            <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
         </div>
     </div>
 </form>
