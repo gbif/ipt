@@ -538,8 +538,9 @@ public class MappingAction extends ManagerBaseAction implements ValidationErrorA
           resource.getCoreRowType().equalsIgnoreCase(mapping.getExtension().getRowType())) {
         mappingCoreid.setIndex(mapping.getIdColumn());
         mappingCoreid.setDefaultValue(mapping.getIdSuffix());
-        int index = mappingCoreid.getIndex() != null ? mappingCoreid.getIndex() : -9999;
-        if (index >= 0 || StringUtils.trimToNull(mappingCoreid.getDefaultValue()) != null) {
+        // Only a real column index belongs in the saved mapping. A generated ID (line number, UUID) has no
+        // column, and keeping the term with a negative index made GenerateDwca index the source row with it.
+        if (mapping.getIdColumn() != null && mapping.getIdColumn() >= 0) {
           mappedFields.add(mappingCoreid);
         }
       }

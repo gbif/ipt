@@ -170,6 +170,23 @@ public class MappingActionTest extends IptBaseTest {
     assertEquals(Resource.CoreRowType.OCCURRENCE.toString(), StringUtils.capitalize(action.getResource().getCoreType()));
   }
 
+  @Test
+  public void testSaveLineNumberMappingDoesNotStoreCoreIdField() throws IOException {
+    HttpServletRequest req = mock(HttpServletRequest.class);
+    when(req.getParameter("id")).thenReturn(Constants.DWC_ROWTYPE_OCCURRENCE);
+    when(req.getParameter(Constants.REQ_PARAM_RESOURCE)).thenReturn(RESOURCE_SHORT_NAME);
+    when(req.getParameter("mid")).thenReturn("0");
+    when(req.getMethod()).thenReturn("post");
+    action.withServletRequest(req);
+    action.prepare();
+    ExtensionMapping mapping = action.getMapping();
+    mapping.setIdColumn(ExtensionMapping.IDGEN_LINE_NUMBER);
+    mapping.setIdSuffix("-a");
+    action.save();
+    // a generated (line number) ID has no source column, so the core ID term must not be stored with index -1
+    assertNull(mapping.getField(DwcTerm.occurrenceID.qualifiedName()));
+  }
+
   /**
    * Action errors (e.g. ones stored for a redirect) make the workflow interceptor call actionErrorOccurred. For a
    * mapping that doesn't exist, that must still be the 404, not the mapping page without a mapping.
