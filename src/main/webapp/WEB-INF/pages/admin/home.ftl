@@ -27,7 +27,16 @@
 <#assign hasLoadProblems = failed || (resourcesWithNoticesCount > 0)/>
 
 <main class="container mb-4">
-    <h1 class="visually-hidden"><@s.text name="admin.home.title"/></h1>
+    <#-- heading: breadcrumb and title, as on Manage resources -->
+    <div class="ah-head">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb ah-crumbs">
+                <li class="breadcrumb-item"><a href="${baseURL}/"><@s.text name="breadcrumb.home"/></a></li>
+                <li class="breadcrumb-item active" aria-current="page"><@s.text name="breadcrumb.admin"/></li>
+            </ol>
+        </nav>
+        <h1 class="ipt-page-title"><@s.text name="menu.admin"/></h1>
+    </div>
 
     <#if hasLoadProblems>
         <#-- as the overview page's banners: red when resources failed to load, orange when they only loaded with problems -->
