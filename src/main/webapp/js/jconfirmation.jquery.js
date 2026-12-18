@@ -12,9 +12,8 @@
     // summary: placeholder of a textarea whose text is copied into #summary (optional)
     // select: a choice that must be made, copied to an input (optional),
     //         e.g. {label: "Type", placeholder: "Select", options: [{value: "A", label: "a"}], target: "#input"}
-    // buttonType: "danger" for destructive actions (red button, red icon), anything else for a green button
-    // tone: overrides the colour taken from buttonType: "danger", "warn", "info" or "ok"
-    // icon: the Material icon in the tile (default: the tone's), e.g. "upload" for publishing
+    // buttonType: "danger" for destructive actions (red button), anything else for a green button
+    // tone: overrides the tone taken from buttonType: "danger", "warn", "info" or "ok" (see IPT.confirm)
     // processing: show the spinner after confirming a form submit
     function defaults(options) {
         return jQuery.extend({
@@ -28,7 +27,6 @@
             select: undefined,
             buttonType: "danger",
             tone: undefined,
-            icon: undefined,
             processing: false
         }, options);
     }
@@ -56,7 +54,6 @@
             });
             IPT.confirm({
                 tone: o.tone || (o.buttonType === "danger" ? "danger" : "info"),
-                icon: o.icon,
                 title: o.titleQuestion && o.titleQuestion.replace("{0}", function () { return name; }),
                 text: o.question,
                 confirm: o.yesAnswer,

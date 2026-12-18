@@ -6,7 +6,7 @@
         <#local noData = action.noDataPublication>
         <#-- the overview's orange banner on top of the question; icon markup has double quotes, hence js_string -->
         <#local noDataBanner><#if noData?has_content><div class="ov-banner warn compact mb-3"><@icon name="warning" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.overview.publishing.${noData}"><@s.param>${resource.recordsPublished?string.number}</@s.param></@s.text></div></div></#if></#local>
-        $('.${cls}').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.publish.title'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", question: "${noDataBanner?markup_string?js_string?no_esc}<#if outdatedExtensions><@s.text name='manage.overview.publishing.outdatedExtensions'/><br><br></#if><@s.text name=textKey><@s.param>${resourceVisibility}</@s.param><@s.param>${resourceVisibility}</@s.param></@s.text>", yesAnswer: "<@s.text name='manage.overview.publishVersion'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", cancelAnswer: "<@s.text name='button.cancel'/>", summary: "<@s.text name='manage.overview.publishing.doi.summary.placeholder'/>",<#if agreement> checkboxText: "<@s.text name='manage.overview.confirm.publish.doiAgreement'/>",</#if> buttonType: "primary", tone: "${noData?has_content?then('warn', 'info')}", icon: "upload"});
+        $('.${cls}').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.publish.title'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", question: "${noDataBanner?markup_string?js_string?no_esc}<#if outdatedExtensions><@s.text name='manage.overview.publishing.outdatedExtensions'/><br><br></#if><@s.text name=textKey><@s.param>${resourceVisibility}</@s.param><@s.param>${resourceVisibility}</@s.param></@s.text>", yesAnswer: "<@s.text name='manage.overview.publishVersion'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", cancelAnswer: "<@s.text name='button.cancel'/>", summary: "<@s.text name='manage.overview.publishing.doi.summary.placeholder'/>",<#if agreement> checkboxText: "<@s.text name='manage.overview.confirm.publish.doiAgreement'/>",</#if> buttonType: "primary", tone: "${noData?has_content?then('warn', 'info')}"});
 </#macro>
 <#macro dwcaValidator>
     <#if (resource.recordsPublished>0)>
@@ -198,7 +198,7 @@
         <@publishConfirm cls="confirmPublishMajorVersionWithoutDOI" textKey="manage.overview.publishing.withoutDoi.majorVersion.confirm"/>
 
         $('.confirmDeletionFromIptOnly').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.delete.title'><@s.param>${resource.shortname}</@s.param></@s.text>", question: "<#if resource.isAlreadyAssignedDoi()><@s.text name='manage.resource.delete.confirm.doi'/><#else><@s.text name='manage.overview.confirm.delete.text'/></#if>", yesAnswer: "<@s.text name='button.delete'/>", cancelAnswer: "${cancelText}"});
-        $('.confirmUndeletion').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.undelete.title'><@s.param>${resource.shortname}</@s.param></@s.text>", question: "<@s.text name='manage.overview.confirm.undelete.text'/>", yesAnswer: "<@s.text name='button.undelete'/>", cancelAnswer: "${cancelText}", buttonType: "primary", tone: "info", icon: "autorenew"});
+        $('.confirmUndeletion').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.undelete.title'><@s.param>${resource.shortname}</@s.param></@s.text>", question: "<@s.text name='manage.overview.confirm.undelete.text'/>", yesAnswer: "<@s.text name='button.undelete'/>", cancelAnswer: "${cancelText}", buttonType: "primary", tone: "info"});
 
         // replacing metadata from a file asks first; the upload dialog closes so the question isn't stacked on it
         $("#emlReplace, #datapackageMetadataReplace").on("click", function () {
@@ -541,7 +541,7 @@
     </@dialog>
 
     <#assign dlgTitle><@s.text name="manage.overview.confirm.private.title"><@s.param>${resource.shortname}</@s.param></@s.text></#assign>
-    <@dialog id="make-private-modal" title=dlgTitle tone="warn" alert=true>
+    <@dialog id="make-private-modal" title=dlgTitle alert=true>
         <div class="modal-body">
             <p><@s.text name="manage.overview.visibility.change.republish"/></p>
             <form id="make-private-modal-form" action="resource-makePrivate.do" method="post">
@@ -556,7 +556,7 @@
     </@dialog>
 
     <#assign dlgTitle><@s.text name="manage.overview.confirm.cancelChange.title"><@s.param>${(resource.pendingStatus!)?lower_case}</@s.param></@s.text></#assign>
-    <@dialog id="cancel-visibility-change-modal" title=dlgTitle tone="warn" alert=true>
+    <@dialog id="cancel-visibility-change-modal" title=dlgTitle alert=true>
         <div class="modal-body">
             <p><@s.text name="manage.overview.confirm.cancelChange.text"><@s.param>${(resource.status!)?lower_case}</@s.param></@s.text></p>
             <form id="cancel-visibility-change-modal-form" action="resource-cancelVisibilityChange.do" method="post">
@@ -570,7 +570,7 @@
     </@dialog>
 
     <#assign dlgTitle><@s.text name="manage.overview.cantChangeVisibility"/></#assign>
-    <@dialog id="visibility-disabled-modal" title=dlgTitle tone="warn" alert=true>
+    <@dialog id="visibility-disabled-modal" title=dlgTitle alert=true>
         <div class="modal-body">
             <#if resource.status == "DELETED">
                 <@s.text name="manage.overview.visibility.warning.deleted"/>
@@ -884,7 +884,7 @@
     <#-- the DOI dialog explains and asks at once: its button reserves or deletes the DOI, no second confirmation -->
     <#assign doiActionable = organisationWithPrimaryDoiAccount?? && currentUser.hasRegistrationRights()>
     <#assign dlgTitle><#if !doiActionable>DOI<#elseif resource.identifierStatus == "PUBLIC_PENDING_PUBLICATION"><@s.text name="manage.overview.confirm.doi.delete.title"/><#elseif resource.identifierStatus == "PUBLIC" && resource.isAlreadyAssignedDoi()><@s.text name="manage.overview.confirm.doi.reserveNew.title"><@s.param>${resource.shortname}</@s.param></@s.text><#else><@s.text name="manage.overview.confirm.doi.reserve.title"><@s.param>${resource.shortname}</@s.param></@s.text></#if></#assign>
-    <@dialog id="reserve-doi-modal" title=dlgTitle tone=doiActionable?then((resource.identifierStatus == "PUBLIC_PENDING_PUBLICATION")?then("danger", "info"), "warn") alert=true>
+    <@dialog id="reserve-doi-modal" title=dlgTitle alert=true>
         <div class="modal-body">
             <#if !organisationWithPrimaryDoiAccount??>
                 <@s.text name="manage.overview.publishing.doi.reserve.prevented.noOrganisation" escapeHtml=true/>
@@ -910,7 +910,7 @@
 
     <#-- registered resources: one dialog chooses where to delete; deleting from GBIF.org asks for the shortname -->
     <#assign dlgTitle><@s.text name="manage.overview.confirm.delete.title"><@s.param>${resource.shortname}</@s.param></@s.text></#assign>
-    <@dialog id="delete-resource-modal" title=dlgTitle tone="danger" alert=true>
+    <@dialog id="delete-resource-modal" title=dlgTitle alert=true>
         <div class="modal-body">
             <#if resource.isAlreadyAssignedDoi()><p><@s.text name="manage.resource.delete.confirm.doi"/></p></#if>
             <p><@s.text name="manage.overview.confirm.delete.registered"/></p>
@@ -941,7 +941,7 @@
     </@dialog>
 
     <#assign dlgTitle><#if resource.status == "DELETED"><@s.text name="manage.overview.cantUndelete"/><#else><@s.text name="manage.overview.cantDelete"/></#if></#assign>
-    <@dialog id="delete-resource-disabled-modal" title=dlgTitle tone="warn" alert=true>
+    <@dialog id="delete-resource-disabled-modal" title=dlgTitle alert=true>
         <div class="modal-body">
             <#if !currentUser.hasRegistrationRights()>
                 <#if resource.status == "DELETED">
@@ -996,7 +996,7 @@
 
         <#-- invalid metadata blocks publishing: a red circle, as in the "Not ready to publish" banner (triangles are for
              warnings that don't block) -->
-        <@dialog id="metadata-validation-result-modal" title=dlgTitle tone=isMetadataValid?then("ok", "danger") iconName=isMetadataValid?then("", "error") sub=dlgSub>
+        <@dialog id="metadata-validation-result-modal" title=dlgTitle sub=dlgSub>
             <#if !isMetadataValid>
             <#-- a card per metadata section: its own problems, then each item's (MetadataReport). Names and messages can
                  hold what users typed: the template's HTML auto-escaping covers them -->

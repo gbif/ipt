@@ -813,7 +813,7 @@ $(document).ready(function () {
     function registrationDialog(check) {
         var t = cfg.registration;
         if (check.outcome === 'NEW_DATASET') {
-            return {tone: 'info', icon: 'link', title: t.title, text: t.text, confirm: t.register,
+            return {tone: 'info', title: t.title, text: t.text, confirm: t.register,
                 agreement: t.agreement, select: t.select || undefined};
         }
         if (check.outcome === 'REPLACE') {
@@ -825,14 +825,14 @@ $(document).ready(function () {
                 text += ' ' + format(t.replaceInstallation, [escapeHtml(d.installationTitle)]);
             }
             text += '<br><br>' + t.replaceEffect;
-            return {tone: 'warn', icon: 'autorenew', title: t.replaceTitle, text: text, confirm: t.replace,
+            return {tone: 'warn', title: t.replaceTitle, text: text, confirm: t.replace,
                 agreement: t.agreement, select: t.select || undefined};
         }
         if (check.outcome === 'BLOCKED') {
-            return {tone: 'warn', icon: 'block', title: t.blockedTitle, text: check.reason || '',
+            return {tone: 'warn', title: t.blockedTitle, text: check.reason || '',
                 confirm: t.register, blocked: t.blockedHint};
         }
-        return {tone: 'warn', icon: 'warning', title: t.blockedTitle, text: t.unavailable, confirm: t.register,
+        return {tone: 'warn', title: t.blockedTitle, text: t.unavailable, confirm: t.register,
             blocked: t.unavailableHint};
     }
 

@@ -1,7 +1,7 @@
 <#-- asked when leaving a metadata page with changes; inc/footer.ftl opens it and follows the link on Leave -->
 <#include "/WEB-INF/pages/macros/dialog.ftl"/>
 <#assign dlgTitle><@s.text name="dialog.unsaved.title"/></#assign>
-<@dialog id="unsavedChangesModal" title=dlgTitle tone="warn" alert=true>
+<@dialog id="unsavedChangesModal" title=dlgTitle alert=true>
     <div class="modal-body">
         <@s.text name="dialog.unsaved.text"/>
     </div>

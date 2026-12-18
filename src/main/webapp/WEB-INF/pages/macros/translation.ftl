@@ -137,11 +137,10 @@
         <div class="modal-dialog modal-dialog-centered dlg-alert">
             <div class="modal-content">
                 <div class="modal-header">
-                    <span class="dlg-tone danger" aria-hidden="true"><@icon name="delete"/></span>
                     <h5 class="modal-title" id="tr-delete-modal-title"><@s.text name="dialog.translation.delete.title"/></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<@s.text name='button.cancel'/>"></button>
                 </div>
-                <div class="modal-body text-smaller">
+                <div class="modal-body">
                     <p class="mb-0"><@s.text name="manage.translation.delete.text"><@s.param>${fieldName}</@s.param></@s.text></p>
                 </div>
                 <div class="modal-footer">

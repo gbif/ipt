@@ -326,11 +326,10 @@
         <form class="modal-content" action="updateExtension.do" method="post">
             <input type="hidden" name="id" value="">
             <div class="modal-header">
-                <span class="dlg-tone info" aria-hidden="true"><@icon name="update"/></span>
                 <h5 class="modal-title" id="ex-update-modal-title" data-template="<@s.text name='admin.extensions.update.title'/>"></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<@s.text name='button.cancel'/>"></button>
             </div>
-            <div class="modal-body text-smaller">
+            <div class="modal-body">
                 <p data-versions data-template="<@s.text name='admin.extensions.update.versions'/>"></p>
                 <div data-with-resources>
                     <p class="mb-1"><@s.text name="admin.extensions.update.resources"/></p>
@@ -353,11 +352,10 @@
         <form class="modal-content" action="extension.do" method="post">
             <input type="hidden" name="id" value="">
             <div class="modal-header">
-                <span class="dlg-tone danger" aria-hidden="true"><@icon name="delete"/></span>
                 <h5 class="modal-title" id="ex-remove-modal-title" data-template="<@s.text name='admin.extensions.remove.title'/>"></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<@s.text name='button.cancel'/>"></button>
             </div>
-            <div class="modal-body text-smaller">
+            <div class="modal-body">
                 <p class="mb-0"><@s.text name="admin.extensions.remove.text"/></p>
             </div>
             <div class="modal-footer">

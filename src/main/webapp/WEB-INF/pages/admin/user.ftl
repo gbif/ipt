@@ -33,14 +33,14 @@
                 question: "<@s.text name="dialog.user.deactivate.text"/>",
                 yesAnswer: "<@s.text name="button.deactivate"/>",
                 cancelAnswer: "<@s.text name="button.cancel"/>",
-                buttonType: "primary", tone: "warn", icon: "lock"
+                buttonType: "primary", tone: "warn"
             });
             $('.us-reset').jConfirmAction({
                 titleQuestion: "<@s.text name="dialog.user.resetPassword.title"/>",
                 question: "<@s.text name="dialog.user.resetPassword.text"/>",
                 yesAnswer: "<@s.text name="button.resetPassword"/>",
                 cancelAnswer: "<@s.text name="button.cancel"/>",
-                buttonType: "primary", tone: "warn", icon: "key"
+                buttonType: "primary", tone: "warn"
             });
             </#if>
 

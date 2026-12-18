@@ -3,10 +3,8 @@
  * resolves to {summary, select} when the main button is pressed, or to null on Cancel, the close button or Esc.
  *
  * options:
- *   tone           'danger' (default) | 'warn' | 'info' | 'ok': the colour of the icon tile; 'danger' makes
- *                  the main button solid red and puts the focus on Cancel
- *   icon           a Material icon from images/icons/material-icons.svg for the tile (default: the tone's own,
- *                  e.g. 'delete' for danger); pick the action's, e.g. 'upload' for publishing
+ *   tone           'danger' (default) | 'warn' | 'info' | 'ok': 'danger' makes the main button red and puts the
+ *                  focus on Cancel; the others get the green button
  *   title          the actual question, with the object's name ("Delete source occurrence.txt?")
  *   text           one or two sentences of consequence (HTML, from the templates' translated texts)
  *   confirm        the main button's label, a verb ("Delete", "Register")
@@ -17,7 +15,7 @@
  *   select         {label, placeholder, options: [{value, label}]}: a choice that must be made; result.select
  *   blocked        why the action can't be done now (shown as the hint): the main button stays disabled
  *
- * The texts for Cancel and the hints, and the icon sprite's URL, come from data attributes on #dialog-confirm (inc/menu.ftl).
+ * The texts for Cancel and the hints come from data attributes on #dialog-confirm (inc/menu.ftl).
  */
 (function () {
     "use strict";
@@ -36,18 +34,7 @@
         });
     }
 
-    var TONE_SYMBOL = {danger: "!", warn: "!", info: "i", ok: "\u2713"};
-    var TONE_ICON = {danger: "delete", warn: "warning", info: "info", ok: "check_circle"};
-
-    // the tile's icon from the sprite, or the tone's symbol if the page doesn't say where the sprite is
-    function toneIcon(tone, icon) {
-        var sprite = text("icons", null);
-        if (!sprite) {
-            return TONE_SYMBOL[tone];
-        }
-        var name = String(icon || TONE_ICON[tone]).replace(/[^a-z0-9_]/g, "");
-        return '<svg aria-hidden="true" focusable="false"><use href="' + escapeAttr(sprite) + '#' + name + '"/></svg>';
-    }
+    var TONES = ["danger", "warn", "info", "ok"];
 
     function confirm(options) {
         var o = {tone: "danger", cancel: text("cancel", "Cancel")};
@@ -57,14 +44,14 @@
                 o[key] = options[key];
             }
         });
-        if (!TONE_SYMBOL[o.tone]) {
+        if (TONES.indexOf(o.tone) < 0) {
             o.tone = "danger";
         }
         var id = "ipt-dialog-" + (++counter);
         var html = "";
         html += '<div class="modal fade" id="' + id + '" tabindex="-1" role="alertdialog" aria-labelledby="' + id + '-title" aria-describedby="' + id + '-text">';
         html += '<div class="modal-dialog modal-dialog-centered dlg-alert"><div class="modal-content">';
-        html += '<div class="modal-header"><span class="dlg-tone ' + o.tone + '" aria-hidden="true">' + toneIcon(o.tone, o.icon) + '</span>';
+        html += '<div class="modal-header">';
         html += '<h2 class="modal-title" id="' + id + '-title"></h2>';
         html += '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="' + escapeAttr(o.cancel) + '"></button></div>';
         html += '<div class="modal-body"><div id="' + id + '-text"></div>';
@@ -200,6 +187,37 @@
         if (target) {
             target.focus();
         }
+    });
+
+    // a body that scrolls: a line under the header once scrolled down, a line over the footer while there is more
+    // below (styles/dialogs.css). Checked on scroll, and whenever the body's size or content changes (lists that
+    // load after the dialog opens)
+    document.addEventListener("shown.bs.modal", function (e) {
+        var content = e.target && e.target.querySelector(".modal-content");
+        var body = content && content.querySelector(".modal-body");
+        if (!body || content.dlgLines) {
+            return;
+        }
+        function update() {
+            var scrollable = body.scrollHeight > body.clientHeight + 1;
+            content.classList.toggle("dlg-scrolled", scrollable && body.scrollTop > 0);
+            content.classList.toggle("dlg-more-below", scrollable && body.scrollTop + body.clientHeight < body.scrollHeight - 1);
+        }
+        var resize = new ResizeObserver(update);
+        resize.observe(body);
+        var mutation = new MutationObserver(update);
+        mutation.observe(body, {childList: true, subtree: true, characterData: true, attributes: true});
+        body.addEventListener("scroll", update, {passive: true});
+        content.dlgLines = true;
+        update();
+        e.target.addEventListener("hidden.bs.modal", function stop() {
+            e.target.removeEventListener("hidden.bs.modal", stop);
+            resize.disconnect();
+            mutation.disconnect();
+            body.removeEventListener("scroll", update);
+            content.classList.remove("dlg-scrolled", "dlg-more-below");
+            content.dlgLines = false;
+        });
     });
 
     window.IPT = window.IPT || {};

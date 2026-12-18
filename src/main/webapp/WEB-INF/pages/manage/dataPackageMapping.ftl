@@ -556,11 +556,10 @@
     <div class="modal-dialog modal-dialog-centered dlg-alert">
         <div class="modal-content">
             <div class="modal-header">
-                <span class="dlg-tone danger" aria-hidden="true"><@icon name="delete"/></span>
                 <h5 class="modal-title" id="mp-delete-modal-title"><@s.text name="manage.mapping.delete.modal.title"/></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<@s.text name='button.cancel'/>"></button>
             </div>
-            <div class="modal-body text-smaller">
+            <div class="modal-body">
                 <p class="mb-0"><@s.text name="manage.mapping.delete.modal.text"><@s.param>${tableTitle}</@s.param><@s.param>${mapping.source.name}</@s.param></@s.text></p>
             </div>
             <div class="modal-footer">
