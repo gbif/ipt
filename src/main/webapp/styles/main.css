@@ -376,20 +376,27 @@ h1, h2 {
     font-weight: 700;
     letter-spacing: 0.08em;
 }
-/* test mode: a tag hanging under the right end of the menu bar (the bar keeps its stripes) */
+/* test mode: a pill right after the logo, on the striped bar; in the collapsed bar it stays next to the logo */
 .mode-badge-test {
-    position: absolute;
-    top: 100%;
-    right: var(--ipt-space-5);
-    margin: 0;
-    padding: 2px 8px;
+    align-self: center;
+    margin: 0 var(--ipt-space-4) 0 var(--ipt-space-1);
+    height: 24px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
     border: 1px solid #F3C1C1;
-    border-top: 0;
-    border-radius: 0 0 var(--ipt-radius-tag) var(--ipt-radius-tag);
     background: #FDEDED;
     color: var(--ipt-danger);
-    line-height: 16px;
-    pointer-events: none;
+    font-weight: 600;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+@media (max-width: 1199.98px) {
+    .mode-badge-test {
+        margin-right: auto;
+    }
 }
 
 table {
@@ -581,6 +588,13 @@ table {
     object-fit: contain;
 }
 
+/* 1200-1399px: the full menu bar just fits, so a wide logo gets 200px and leaves room for long translated menu labels */
+@media (min-width: 1200px) and (max-width: 1399.98px) {
+    #gbif-logo-custom {
+        max-width: 216px;
+    }
+}
+
 .gbif-logo-icon {
     height: 16px;
 }
@@ -589,14 +603,15 @@ table {
     fill: rgb(var(--color-gbif-primary)) !important;
 }
 
-/* the menu bar follows its own breakpoint; its dropdowns (language, account) are fs-smaller */
-@media (min-width: 992px) {
+/* the menu bar collapses below 1200px (navbar-expand-xl): a wide custom logo and long translated menu labels
+   (Russian, Spanish) don't fit next to each other at 992px; its dropdowns (language, account) are fs-smaller */
+@media (min-width: 1200px) {
     header {
         font-size: var(--ipt-fs-body) !important;
     }
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1199.98px) {
     header {
         font-size: var(--ipt-fs-dense) !important;
     }
@@ -697,7 +712,7 @@ table {
     border-color: rgb(var(--navbar-link-color));
 }
 
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
     /* the underline (on the item) runs a little past the text */
     .custom-nav-link {
         padding: 1.25rem .5rem !important;
@@ -746,7 +761,7 @@ table {
     }
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
     .main-nav-start {
         display: contents;
     }
@@ -757,7 +772,7 @@ table {
     color: rgb(var(--navbar-link-color));
 }
 
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
     .nav-item:has(a.nav-link.active) {
         border-bottom: 3px solid rgb(var(--navbar-active-tab-color));
     }
@@ -827,7 +842,7 @@ table {
     background: rgb(var(--color-gbif-danger));
 }
 
-@media (max-width: 991.98px) {
+@media (max-width: 1199.98px) {
     .health-link.health-warn::after, .health-link.health-bad::after {
         left: 18px;
         right: auto;
@@ -2089,14 +2104,14 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 
 
 /* Utilities */
-@media (min-width: 992px) {
-    .show-lg-smaller {
+@media (min-width: 1200px) {
+    .show-nav-collapsed {
         display: none;
     }
 }
 
-@media (max-width: 991px) {
-    .show-lg-bigger {
+@media (max-width: 1199.98px) {
+    .show-nav-wide {
         display: none;
     }
 }
@@ -2536,7 +2551,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     display: none;
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1199.98px) {
     body {
         padding-top: 80px;
     }
@@ -3134,7 +3149,7 @@ header.shrink nav.main-nav {
     font-size: var(--ipt-fs-dense) !important;;
 }
 
-@media (min-width: 992px) {
+@media (min-width: 1200px) {
     header.shrink .custom-nav-link {
         padding: 1rem .5rem !important;
     }

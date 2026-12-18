@@ -48,7 +48,7 @@
 [/#if]
 
 <header>
-    <nav class="main-nav navbar navbar-expand-lg navbar-dark ${navbarClass} fixed-top py-0 border-bottom">
+    <nav class="main-nav navbar navbar-expand-xl navbar-dark ${navbarClass} fixed-top py-0 border-bottom">
         [#-- as wide as the page body below it --]
         <div class="container">
             [#-- logo and test badge: one column of the wide-screen grid, plain items of the collapsed bar --]
@@ -59,6 +59,9 @@
                 <img id="gbif-logo-custom" src="${baseURL}/appLogo.do" alt="" onerror="handleCustomLogoError()" />
                 [/#if]
             </a>
+            [#if isTest]
+            <span class="mode-badge mode-badge-test">[@s.text name="menu.testMode"/]</span>
+            [/#if]
             </div>
             <button class="navbar-toggler my-2" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation">
                 <svg class="navbar-toggler-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path stroke="rgba(var(--navbar-link-color), 0.75)" stroke-linecap="round" stroke-miterlimit="10" stroke-width="2" d="M4 7h22M4 15h22M4 23h22"/></svg>
@@ -84,7 +87,7 @@
                     [/#if]
                 </ul>
 
-                <div class="main-nav-end d-lg-flex align-content-between">
+                <div class="main-nav-end d-xl-flex align-content-between">
                     <!-- Health -->
                     <div class="navbar-nav nav-item-border-bottom">
                       [#-- admins only: a dot when a check failed, red if the IPT can't work properly, orange otherwise --]
@@ -94,7 +97,7 @@
                               <path d="M-277.2,286.2h-22.9l-5,11l-10.1-43.8l-10.9,32.8h-18.6c-1.8,0-3.2,1.4-3.2,3.2c0,1.8,1.4,3.2,3.2,3.2h23.3l5.2-15.5l9.2,40l11.1-24.5h18.7c1.8,0,3.2-1.4,3.2-3.2C-274,287.7-275.4,286.2-277.2,286.2z"/>
                           </svg>
                           [#-- in the collapsed (phone) menu the icon gets its name next to it --]
-                          <span class="d-lg-none ms-2">[@s.text name="portal.health.title"/]</span>
+                          <span class="d-xl-none ms-2">[@s.text name="portal.health.title"/]</span>
                           [#if healthLevel == "bad"]<span class="visually-hidden">[@s.text name="portal.health.problems"/]</span>[#elseif healthLevel == "warn"]<span class="visually-hidden">[@s.text name="portal.health.warnings"/]</span>[/#if]
                       </a>
                     </div>
@@ -106,9 +109,9 @@
 
                     <!-- Login, account -->
                     [#if (Session.curr_user)??]
-                        <ul class="navbar-nav show-lg-bigger">
-                            <li class="nav-item dropdown d-lg-flex align-content-lg-center">
-                                <button type="button" class="navbar-account menu-link m-lg-auto" id="accountDropdownLink" data-bs-toggle="dropdown" aria-expanded="false" title="[@s.text name='menu.account'/]">
+                        <ul class="navbar-nav show-nav-wide">
+                            <li class="nav-item dropdown d-xl-flex align-content-xl-center">
+                                <button type="button" class="navbar-account menu-link m-xl-auto" id="accountDropdownLink" data-bs-toggle="dropdown" aria-expanded="false" title="[@s.text name='menu.account'/]">
                                     <span class="nav-avatar" aria-hidden="true">${Session.curr_user.initials!"A"}</span>
                                     [@icon name="expand_more" class="nav-chevron"/]
                                     <span class="visually-hidden">[@s.text name='menu.account'/]</span>
@@ -137,7 +140,7 @@
                             </li>
                         </ul>
                         [#-- collapsed (phone) menu: account and log out as entries with icon and name, like health and language --]
-                        <div class="show-lg-smaller nav-item-border-top">
+                        <div class="show-nav-collapsed nav-item-border-top">
                             <a href="${baseURL}/account.do" class="nav-link nav-link-account d-flex align-items-center py-2">
                                 [@icon name="account_circle" class="nav-menu-icon"/]
                                 <span class="ms-2">[@s.text name="menu.account"/]<small class="d-block text-muted">${Session.curr_user.email}</small></span>
@@ -148,11 +151,11 @@
                             </a>
                         </div>
                     [#elseif currentMenu != "login"]
-                        <form action="${baseURL}/login.do" method="post" class="d-lg-flex align-content-lg-center">
-                            <button id="login-button" class="btn m-lg-auto navbar-login text-capitalize show-lg-bigger" type="submit" name="login-submit">
+                        <form action="${baseURL}/login.do" method="post" class="d-xl-flex align-content-xl-center">
+                            <button id="login-button" class="btn m-xl-auto navbar-login text-capitalize show-nav-wide" type="submit" name="login-submit">
                                 [@s.text name="portal.login"/]
                             </button>
-                            <div class="navbar-nav show-lg-smaller nav-item-border-top">
+                            <div class="navbar-nav show-nav-collapsed nav-item-border-top">
                                 <a href="javascript:{}" class="nav-link text-capitalize" onclick="this.closest('form').submit();return false;">
                                     [@s.text name="portal.login"/]
                                 </a>
@@ -162,9 +165,6 @@
                 </div>
             </div>
         </div>
-        [#if isTest]
-        <span class="mode-badge mode-badge-test">TEST MODE</span>
-        [/#if]
     </nav>
 
 </header>
