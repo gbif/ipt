@@ -137,7 +137,7 @@
 <style>
     .sl-problem { margin-bottom: 32px; }
     .sl-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #dee2e6; padding-bottom: 6px; margin-bottom: 10px; }
-    .sl-head h2 { font-size: var(--ipt-fs-card-title); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
+    .sl-head h2 { font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
     .sl-ic { color: rgb(var(--alert-warning-icon-color)); font-size: 1.15rem; flex: none; }
     .sl-count { color: #6c757d; font-size: var(--ipt-fs-meta); }
     .sl-desc { font-size: var(--ipt-fs-dense); color: #212529; margin-bottom: 12px; }

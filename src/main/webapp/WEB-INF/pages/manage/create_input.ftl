@@ -18,7 +18,7 @@
 <style>
     .cr-section { margin-bottom: 32px; }
     .cr-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #dee2e6; padding-bottom: 6px; margin-bottom: 14px; }
-    .cr-sec-head h2 { font-size: var(--ipt-fs-card-title); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
+    .cr-sec-head h2 { font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
     .cr-sec-head > span { color: #6c757d; font-size: var(--ipt-fs-meta); flex: 1; }
 
     /* the two ways to start, side by side */

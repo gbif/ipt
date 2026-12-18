@@ -4,7 +4,7 @@
 
 .pub-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 14px; }
 /* plain text with an inline icon, not flex: a flex heading would line up with the meta line by its icon, not its text */
-.pub-head h2 { margin: 0; font-size: var(--ipt-fs-card-title); font-weight: 500; line-height: 1.3; color: var(--ipt-text); }
+.pub-head h2 { margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); }
 .pub-head h2 .material-icon { vertical-align: -0.15em; margin-right: 2px; }
 .pub-head h2.ok .material-icon { color: rgb(var(--color-gbif-success)); }
 .pub-head h2.bad .material-icon { color: rgb(var(--color-gbif-danger)); }

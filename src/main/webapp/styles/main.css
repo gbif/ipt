@@ -49,7 +49,7 @@
     /* Type scale: nothing below 12px */
     --ipt-fs-title: 2rem;        /* 32px, Bitter 600: page title */
     --ipt-fs-section: 1.5rem;    /* 24px, Bitter 500: page section */
-    --ipt-fs-card-title: 1.25rem; /* 20px, Bitter 500: heading inside a card */
+    --ipt-fs-card-title: 1.25rem; /* 20px, Bitter 600: dialog title (headings inside cards: Rubik 500, --ipt-fs-subsection) */
     --ipt-fs-subsection: 1.125rem; /* 18px, Rubik 500 */
     --ipt-fs-body: 1rem;         /* 16px */
     --ipt-fs-dense: 0.875rem;    /* 14px: tables, menus, hints */
