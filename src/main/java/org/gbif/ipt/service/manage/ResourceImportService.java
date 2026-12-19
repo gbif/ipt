@@ -145,8 +145,10 @@ public interface ResourceImportService {
    * @throws SAXException        if failed to create validator
    * @throws IOException         if failed to read EML file
    * @throws InvalidEmlException if EML is invalid
+   * @throws ImportException     if the EML file isn't well-formed XML, with the reason to show the user
    */
-  void validateEmlFile(File emlFile) throws SAXException, ParserConfigurationException, IOException, InvalidEmlException;
+  void validateEmlFile(File emlFile)
+      throws SAXException, ParserConfigurationException, IOException, InvalidEmlException, ImportException;
 
   /**
    * Copies an incoming EML file into the resource's directory (as {@code eml.xml}) and parses it into an

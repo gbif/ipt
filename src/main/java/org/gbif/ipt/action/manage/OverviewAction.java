@@ -2055,7 +2055,9 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       return SUCCESS;
     } catch (ImportException e) {
       LOG.error("Failed to replace EML", e);
-      addActionError(getText("manage.overview.failed.replace.eml"));
+      addActionError(e.getReasonKey() != null
+          ? getAlertText(e.getReasonKey(), (Object[]) e.getReasonArgs())
+          : getText("manage.overview.failed.replace.eml"));
       return ERROR;
     } catch (SAXException | ParserConfigurationException e) {
       LOG.error("Failed to create EML validator", e);

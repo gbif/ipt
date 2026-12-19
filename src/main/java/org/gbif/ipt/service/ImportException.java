@@ -13,21 +13,47 @@
  */
 package org.gbif.ipt.service;
 
+import lombok.Getter;
+
 /**
  * Exception thrown when adding a file or importing a dwc archive has failed.
  */
 public class ImportException extends Exception {
 
+  /**
+   * Text key telling the user why the import failed, null if there's nothing more specific than the failure.
+   */
+  @Getter
+  private final String reasonKey;
+
+  /**
+   * The arguments of the reason's text, never null.
+   */
+  @Getter
+  private final String[] reasonArgs;
+
   public ImportException(String message) {
-    super(message);
+    this(message, null, null);
   }
 
   public ImportException(String message, Throwable cause) {
-    super(message, cause);
+    this(message, cause, null);
   }
 
   public ImportException(Throwable cause) {
     super(cause);
+    this.reasonKey = null;
+    this.reasonArgs = new String[0];
+  }
+
+  /**
+   * @param reasonKey  text key telling the user why the import failed, null if there's nothing more specific to say
+   * @param reasonArgs the arguments of the reason's text
+   */
+  public ImportException(String message, Throwable cause, String reasonKey, String... reasonArgs) {
+    super(message, cause);
+    this.reasonKey = reasonKey;
+    this.reasonArgs = reasonArgs == null ? new String[0] : reasonArgs;
   }
 
 }

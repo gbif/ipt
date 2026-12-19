@@ -92,6 +92,9 @@ public class ResourceImportServiceImplTest {
 
   private static final String SHORTNAME = "bees";
   private static final String COL_DP_IDENTIFIER = "http://rs.gbif.org/data-packages/coldp";
+  private static final String DOCTYPE_EML = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+      + "<!DOCTYPE eml:eml [<!ENTITY x \"text\">]>\n"
+      + "<eml:eml xmlns:eml=\"https://eml.ecoinformatics.org/eml-2.2.0\"><dataset><title>&x;</title></dataset></eml:eml>";
 
   @TempDir
   Path tempDir;
@@ -238,7 +241,16 @@ public class ResourceImportServiceImplTest {
     File emlFile = Files.writeString(tempDir.resolve("invalid.xml"), "<eml><not-closed>", StandardCharsets.UTF_8).toFile();
 
     assertThrows(ImportException.class, () -> service.createFromEml(SHORTNAME, emlFile, creator, alog));
-    verify(action, atLeastOnce()).getText("manage.resource.create.failed");
+    verify(action, atLeastOnce()).getText("manage.metadata.eml.invalidXml");
+    verify(resourceManager, never()).save(any());
+  }
+
+  @Test
+  public void testCreateFromEmlWithDoctype() throws Exception {
+    File emlFile = Files.writeString(tempDir.resolve("doctype.xml"), DOCTYPE_EML, StandardCharsets.UTF_8).toFile();
+
+    assertThrows(ImportException.class, () -> service.createFromEml(SHORTNAME, emlFile, creator, alog));
+    verify(action, atLeastOnce()).getText("manage.metadata.eml.doctype");
     verify(resourceManager, never()).save(any());
   }
 
@@ -265,6 +277,47 @@ public class ResourceImportServiceImplTest {
 
     assertThrows(ImportException.class, () -> service.copyMetadata(SHORTNAME, emlFile));
     assertFalse(new File(resourceDir, "eml.xml").exists());
+  }
+
+  @Test
+  public void testCopyMetadataWithDoctypeGivesReason() throws Exception {
+    File emlFile = Files.writeString(tempDir.resolve("doctype.xml"), DOCTYPE_EML, StandardCharsets.UTF_8).toFile();
+
+    ImportException e = assertThrows(ImportException.class, () -> service.copyMetadata(SHORTNAME, emlFile));
+    assertEquals("manage.metadata.eml.doctype", e.getReasonKey());
+    assertFalse(new File(resourceDir, "eml.xml").exists());
+  }
+
+  @Test
+  public void testCopyMalformedMetadataGivesPosition() throws Exception {
+    File emlFile = Files.writeString(tempDir.resolve("invalid.xml"), "<eml>\n<dataset>\n</eml>", StandardCharsets.UTF_8)
+        .toFile();
+
+    ImportException e = assertThrows(ImportException.class, () -> service.copyMetadata(SHORTNAME, emlFile));
+    assertEquals("manage.metadata.eml.invalidXml", e.getReasonKey());
+    assertEquals("3", e.getReasonArgs()[0]);
+  }
+
+  @Test
+  public void testValidateEmlFileWithDoctypeGivesReason() throws Exception {
+    File emlFile = Files.writeString(tempDir.resolve("doctype.xml"), DOCTYPE_EML, StandardCharsets.UTF_8).toFile();
+
+    ImportException e = assertThrows(ImportException.class, () -> service.validateEmlFile(emlFile));
+    assertEquals("manage.metadata.eml.doctype", e.getReasonKey());
+  }
+
+  @Test
+  public void testHasDoctype() throws Exception {
+    assertTrue(ResourceImportServiceImpl.hasDoctype(xmlFile("<?xml version=\"1.0\"?>\n<!-- c -->\n<!DOCTYPE eml>\n<eml/>")));
+    assertTrue(ResourceImportServiceImpl.hasDoctype(xmlFile("\uFEFF<!DOCTYPE eml><eml/>")));
+    assertFalse(ResourceImportServiceImpl.hasDoctype(xmlFile("<?xml version=\"1.0\"?>\n<eml/>")));
+    assertFalse(ResourceImportServiceImpl.hasDoctype(xmlFile("<!-- <!DOCTYPE eml> --><eml/>")));
+    assertFalse(ResourceImportServiceImpl.hasDoctype(xmlFile("<eml><!DOCTYPE eml></eml>")));
+    assertFalse(ResourceImportServiceImpl.hasDoctype(tempDir.resolve("missing.xml").toFile()));
+  }
+
+  private File xmlFile(String content) throws Exception {
+    return Files.writeString(Files.createTempFile(tempDir, "xml", ".xml"), content, StandardCharsets.UTF_8).toFile();
   }
 
   /**

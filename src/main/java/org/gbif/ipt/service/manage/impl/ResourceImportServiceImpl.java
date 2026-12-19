@@ -80,6 +80,7 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -108,8 +109,10 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.io.input.XmlStreamReader;
 import org.apache.commons.lang3.StringUtils;
 import org.xml.sax.SAXException;
+import org.xml.sax.SAXParseException;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
 
@@ -240,7 +243,11 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       // copy eml file to data directory (with name eml.xml) and populate Eml instance
       eml = copyMetadata(shortname, emlFile);
     } catch (ImportException e) {
-      alog.error("manage.resource.create.failed");
+      if (e.getReasonKey() != null) {
+        alog.error(e.getReasonKey(), e.getReasonArgs());
+      } else {
+        alog.error("manage.resource.create.failed");
+      }
       throw e;
     }
     MetadataUtils.warnIfLicenseUnsupported(eml, alog);
@@ -619,9 +626,66 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     }
   }
 
+  /**
+   * The exception for an EML file that can't be read, with the reason to show the user: a DOCTYPE declaration, which
+   * the XML parsers refuse, or the position of an XML syntax error.
+   */
+  private static ImportException unreadableEml(File emlFile, Exception cause) {
+    if (hasDoctype(emlFile)) {
+      return new ImportException("EML document has a DOCTYPE declaration", cause, "manage.metadata.eml.doctype");
+    }
+    SAXParseException parseError = cause instanceof SAXParseException spe ? spe : null;
+    // the parser's own errors only: Digester also reports errors of its rules, e.g. a value it can't convert, as
+    // SAXParseExceptions, with the rule's exception inside
+    if (parseError != null && parseError.getException() == null && parseError.getLineNumber() > 0) {
+      return new ImportException("Invalid EML document", cause, "manage.metadata.eml.invalidXml",
+          String.valueOf(parseError.getLineNumber()), String.valueOf(Math.max(parseError.getColumnNumber(), 1)));
+    }
+    return new ImportException("Invalid EML document", cause);
+  }
+
+  /**
+   * @return true if the XML file declares a DOCTYPE before its root element, false if it doesn't or can't be read
+   */
+  static boolean hasDoctype(File xmlFile) {
+    // the prolog comes first; 64 KB is more than enough for any XML declaration, comments and DOCTYPE before the root
+    char[] buffer = new char[64 * 1024];
+    int length = 0;
+    try (Reader reader = XmlStreamReader.builder().setFile(xmlFile).get()) {
+      int read;
+      while (length < buffer.length && (read = reader.read(buffer, length, buffer.length - length)) != -1) {
+        length += read;
+      }
+    } catch (IOException e) {
+      return false;
+    }
+    String prolog = new String(buffer, 0, length);
+    int i = 0;
+    while (true) {
+      while (i < prolog.length() && Character.isWhitespace(prolog.charAt(i))) {
+        i++;
+      }
+      if (prolog.startsWith("<?", i)) {
+        int end = prolog.indexOf("?>", i);
+        if (end < 0) {
+          return false;
+        }
+        i = end + 2;
+      } else if (prolog.startsWith("<!--", i)) {
+        int end = prolog.indexOf("-->", i);
+        if (end < 0) {
+          return false;
+        }
+        i = end + 3;
+      } else {
+        return prolog.startsWith("<!DOCTYPE", i);
+      }
+    }
+  }
+
   @Override
   public void validateEmlFile(File emlFile)
-      throws SAXException, ParserConfigurationException, IOException, InvalidEmlException {
+      throws SAXException, ParserConfigurationException, IOException, InvalidEmlException, ImportException {
     EMLProfileVersion emlProfileVersion = getEmlProfileVersion(emlFile);
     EmlValidator emlValidator = EmlValidator.newValidator(emlProfileVersion);
     String emlString = FileUtils.readFileToString(emlFile, StandardCharsets.UTF_8);
@@ -629,7 +693,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
   }
 
   private EMLProfileVersion getEmlProfileVersion(File emlFile)
-      throws SAXException, ParserConfigurationException, IOException, InvalidEmlException {
+      throws ParserConfigurationException, IOException, InvalidEmlException, ImportException {
     DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
     factory.setNamespaceAware(true);
     // reject DOCTYPE declarations and external entities (XXE protection)
@@ -639,7 +703,12 @@ public class ResourceImportServiceImpl implements ResourceImportService {
     factory.setXIncludeAware(false);
     factory.setExpandEntityReferences(false);
     DocumentBuilder builder = factory.newDocumentBuilder();
-    org.w3c.dom.Document document = builder.parse(emlFile);
+    org.w3c.dom.Document document;
+    try {
+      document = builder.parse(emlFile);
+    } catch (SAXException e) {
+      throw unreadableEml(emlFile, e);
+    }
 
     String emlNamespace = document.getDocumentElement().getNamespaceURI();
 
@@ -684,7 +753,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       // empty metadata would replace the resource's metadata
       throw new ImportException("EML document not found", e);
     } catch (Exception e) {
-      throw new ImportException("Invalid EML document", e);
+      throw unreadableEml(emlFile, e);
     }
 
     File emlFile2 = dataDir.resourceEmlFile(shortname);
@@ -852,9 +921,8 @@ public class ResourceImportServiceImpl implements ResourceImportService {
         LOG.warn("Cant find any eml metadata to import");
       }
     } catch (ImportException e) {
-      String msg = "Cant read basic archive metadata: " + e.getMessage();
-      LOG.warn(msg);
-      alog.warn(msg);
+      LOG.warn("Cant read basic archive metadata: {}", e.getMessage(), e);
+      alog.warn(e.getReasonKey() != null ? e.getReasonKey() : "manage.resource.read.problem", e.getReasonArgs());
       return null;
     } catch (Exception e) {
       LOG.warn("Cant read archive eml metadata", e);
@@ -895,7 +963,7 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       return eml;
     } catch (ImportException e) {
       LOG.warn("Cannot read DwC-DP eml.xml", e);
-      alog.warn("manage.resource.read.problem");
+      alog.warn(e.getReasonKey() != null ? e.getReasonKey() : "manage.resource.read.problem", e.getReasonArgs());
       return null;
     }
   }
