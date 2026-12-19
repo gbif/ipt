@@ -1701,14 +1701,15 @@ $(document).ready(function () {
     });
 
 
-    // the resource bar replaces the heading once its actions have scrolled under the navbar (which shrinks on scroll)
+    // the resource bar replaces the heading as soon as its actions reach the navbar (which shrinks on scroll), so it is
+    // there when "On this page" jumps to the first section, which leaves room for it
     var resourceNav = document.getElementById("resource-nav");
     var mainNav = document.querySelector(".main-nav");
     var headActions = document.querySelector(".ov-head .ov-acts");
     function displayHideSecondNavOnScroll() {
         var navBottom = mainNav.getBoundingClientRect().bottom;
         resourceNav.style.top = navBottom + "px";
-        resourceNav.hidden = headActions.getBoundingClientRect().bottom > navBottom;
+        resourceNav.hidden = headActions.getBoundingClientRect().top > navBottom;
     }
     window.addEventListener("scroll", displayHideSecondNavOnScroll, {passive: true});
     window.addEventListener("resize", displayHideSecondNavOnScroll);
