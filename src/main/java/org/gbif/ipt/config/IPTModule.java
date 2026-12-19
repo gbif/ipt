@@ -182,6 +182,11 @@ public class IPTModule {
       saxf = SAXParserFactory.newInstance();
       saxf.setValidating(false);
       saxf.setNamespaceAware(true);
+      // disable external entity resolution (XXE protection)
+      saxf.setFeature("http://xml.org/sax/features/external-general-entities", false);
+      saxf.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+      saxf.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false);
+      saxf.setFeature(javax.xml.XMLConstants.FEATURE_SECURE_PROCESSING, true);
     } catch (Exception e) {
       LOG.error("Cant create namespace aware SAX Parser Factory: {}", e.getMessage(), e);
     }

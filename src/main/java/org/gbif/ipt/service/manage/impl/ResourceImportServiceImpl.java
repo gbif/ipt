@@ -632,6 +632,12 @@ public class ResourceImportServiceImpl implements ResourceImportService {
       throws SAXException, ParserConfigurationException, IOException, InvalidEmlException {
     DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
     factory.setNamespaceAware(true);
+    // reject DOCTYPE declarations and external entities (XXE protection)
+    factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
+    factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
+    factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
+    factory.setXIncludeAware(false);
+    factory.setExpandEntityReferences(false);
     DocumentBuilder builder = factory.newDocumentBuilder();
     org.w3c.dom.Document document = builder.parse(emlFile);
 
