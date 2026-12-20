@@ -6,7 +6,7 @@
 /* switches with their hint under the label */
 .ap-switch { margin: 0; }
 .ap-switch .form-check-label { font-weight: 500; font-size: var(--ipt-fs-dense); }
-.ap-hint { font-size: var(--ipt-fs-meta); color: #6c757d; margin-top: 2px; max-width: 46rem; }
+.ap-hint { font-size: var(--ipt-fs-dense); color: #6c757d; margin-top: 2px; max-width: 46rem; }
 .ap-sub { margin-top: 14px; }
 .ap-switch .form-check-input:disabled ~ .form-check-label,
 .ap-switch .form-check-input:disabled ~ .ap-hint { opacity: .55; }

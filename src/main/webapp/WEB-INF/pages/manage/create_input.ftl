@@ -30,7 +30,7 @@
     .path-option .cr-path-ic { width: 22px; height: 22px; flex: none; color: #6c757d; }
     .path-option.selected .cr-path-ic { color: rgb(var(--color-gbif-primary)); }
     .path-option .path-label { font-weight: 500; color: #212529; margin-bottom: 2px; }
-    .path-option .path-desc { font-size: var(--ipt-fs-meta); color: #6c757d; }
+    .path-option .path-desc { font-size: var(--ipt-fs-dense); color: #6c757d; }
 
     .import-block { margin-top: 16px; display: none; }
     .import-block.show { display: block; }

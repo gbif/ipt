@@ -113,7 +113,7 @@ td.ph-recs { font-weight: 600; color: var(--ipt-text); }
 .ph-pager .ph-gap { padding: 0 4px; color: var(--ipt-text-muted); }
 
 /* the feeds, under the table */
-.ph-machines { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ipt-space-1) var(--ipt-space-5); margin: var(--ipt-space-6) 0 0; font-size: var(--ipt-fs-meta); }
+.ph-machines { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ipt-space-1) var(--ipt-space-5); margin: var(--ipt-space-6) 0 0; font-size: var(--ipt-fs-dense); }
 
 /* nothing to show */
 .ph-empty { border: 1px dashed var(--ipt-border); border-radius: var(--ipt-radius-card); padding: 30px; text-align: center; color: var(--ipt-text-muted); margin-top: 8px; }

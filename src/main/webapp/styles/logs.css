@@ -3,7 +3,7 @@
 
 /* the entries: icon, then time, source and how often on one line, the message under it and the folded details */
 .lg-list:not(:empty) { border-top: 1px solid #f1f3f5; }
-.lg-entry { display: flex; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #f1f3f5; font-size: var(--ipt-fs-meta); }
+.lg-entry { display: flex; gap: 10px; padding: 8px 4px; border-bottom: 1px solid #f1f3f5; font-size: var(--ipt-fs-dense); }
 .lg-entry > .material-icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
 .lg-body { flex: 1; min-width: 0; }
 .lg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: #6c757d; font-size: var(--ipt-fs-label); }

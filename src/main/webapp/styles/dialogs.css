@@ -119,7 +119,7 @@
 /* why the main button is off (tick the box, type the name), on the left of the footer */
 .dlg-hint {
     margin-right: auto !important;
-    font-size: var(--ipt-fs-meta);
+    font-size: var(--ipt-fs-dense);
     color: var(--ipt-text-muted);
 }
 
@@ -144,13 +144,13 @@
 }
 
 .dlg-extra .form-label {
-    font-size: var(--ipt-fs-meta);
+    font-size: var(--ipt-fs-dense);
     margin-bottom: 4px;
 }
 
 .dlg-type code,
 .dlg-alert .modal-body code {
-    font-size: var(--ipt-fs-meta);
+    font-size: var(--ipt-fs-dense);
     color: var(--ipt-text);
     background: var(--ipt-paper);
     padding: 1px 4px;

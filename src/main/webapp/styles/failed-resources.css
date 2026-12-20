@@ -30,7 +30,7 @@
 .fr-reason { margin-top: 6px; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); color: #495057; background: #f8f9fa; border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* problems the IPT worked around */
-.fr-notices { list-style: none; margin: 6px 0 0; padding: 0; font-size: var(--ipt-fs-meta); color: #495057; }
+.fr-notices { list-style: none; margin: 6px 0 0; padding: 0; font-size: var(--ipt-fs-dense); color: #495057; }
 .fr-notices li { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; }
 .fr-notices .fr-ic { font-size: 0.95rem; margin-top: 1px; color: #6c757d; }
 .fr-notices li.warn .fr-ic { color: rgb(var(--alert-warning-icon-color)); }
@@ -38,7 +38,7 @@
 /* help under the failed list */
 .fr-help .resource-table-link { text-decoration: underline !important; text-decoration-color: rgba(87, 87, 87, .5) !important; text-underline-offset: 2px; }
 .fr-path-line { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; }
-.fr-help code { font-size: var(--ipt-fs-meta); color: #212529; overflow-wrap: anywhere; }
+.fr-help code { font-size: var(--ipt-fs-dense); color: #212529; overflow-wrap: anywhere; }
 .fr-copy { border: 0; background: none; padding: 0 4px; margin-left: 2px; line-height: 1.5; border-radius: 4px; font-size: var(--ipt-fs-label); color: #6c757d; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
 .fr-copy:hover { background: #e9ecef; color: #212529; }
 .fr-copy .material-icon { font-size: 0.85rem; }

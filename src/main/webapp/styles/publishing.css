@@ -13,7 +13,7 @@
 
 /* steps */
 .pub-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); border: 1px solid #dee2e6; border-radius: 6px; overflow: hidden; }
-.pub-steps li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 9px; font-size: var(--ipt-fs-meta); color: #6c757d; border-right: 1px solid #dee2e6; }
+.pub-steps li { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 10px 9px; font-size: var(--ipt-fs-dense); color: #6c757d; border-right: 1px solid #dee2e6; }
 .pub-steps li:last-child { border-right: 0; }
 .pub-steps .pub-step-icon { width: 18px; height: 18px; }
 .pub-step-time { font-size: var(--ipt-fs-label); font-weight: 400; color: #6c757d; font-variant-numeric: tabular-nums; }
@@ -56,7 +56,7 @@
 .pub-facts > div { display: flex; flex-direction: column; }
 .pub-facts dt { display: block; font-size: var(--ipt-fs-label); font-weight: 400; color: #6c757d; }
 .pub-facts dd { display: block; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pub-reason { background: #fff; border: 1px solid rgba(var(--color-gbif-danger), .4); border-radius: 4px; padding: 8px 10px; margin: 8px 0; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-meta); overflow-wrap: anywhere; }
+.pub-reason { background: #fff; border: 1px solid rgba(var(--color-gbif-danger), .4); border-radius: 4px; padding: 8px 10px; margin: 8px 0; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-dense); overflow-wrap: anywhere; }
 .pub-warn .material-icon { color: rgb(var(--alert-warning-icon-color)); vertical-align: -2px; }
 .pub-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
@@ -77,7 +77,7 @@
 .pub-log-list li.ERROR .pub-lv { color: rgb(var(--color-gbif-danger)); }
 .pub-log.only-problems .pub-log-list li.INFO, .pub-log.only-problems .pub-log-list li.DEBUG { display: none; }
 .pub-exception { border-top: 1px solid #dee2e6; padding: 8px 12px; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); max-height: 240px; overflow: auto; }
-.pub-exception h3 { font-family: inherit; font-size: var(--ipt-fs-meta); font-weight: 600; margin: 0 0 4px; }
+.pub-exception h3 { font-family: inherit; font-size: var(--ipt-fs-dense); font-weight: 600; margin: 0 0 4px; }
 @media (max-width: 575.98px) {
     .pub-log-list li { grid-template-columns: 58px 1fr; }
     .pub-lv { display: none; }

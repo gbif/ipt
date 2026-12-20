@@ -101,7 +101,7 @@
 .bp-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
 .bp-legend b { color: #212529; font-variant-numeric: tabular-nums; }
 
-.bp-res { font-size: var(--ipt-fs-meta); }
+.bp-res { font-size: var(--ipt-fs-dense); }
 .bp-h { font-weight: 600; }
 .bp-h .material-icon { vertical-align: -2px; }
 .bp-d { display: block; color: #495057; font-size: var(--ipt-fs-label); margin-top: 1px; overflow-wrap: anywhere; }
@@ -116,13 +116,13 @@
 @media (prefers-reduced-motion: reduce) { .bp-spin { animation: none; } }
 .bp-acts { display: flex; justify-content: flex-end; white-space: nowrap; }
 .bp-log { margin-top: 6px; border: 1px solid #f1f3f5; border-radius: 4px; max-height: 220px; background: #fcfcfd; }
-.bp-runtable .ex-act { border: 0; background: none; padding: 0; font-size: var(--ipt-fs-meta); cursor: pointer; color: rgb(var(--color-gbif-primary)); }
+.bp-runtable .ex-act { border: 0; background: none; padding: 0; font-size: var(--ipt-fs-dense); cursor: pointer; color: rgb(var(--color-gbif-primary)); }
 .bp-runtable .ex-act:hover { text-decoration: underline; }
 
 /* pager, as on the home page (portal-home.css .ph-pager) */
 .bp-pager { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
 .bp-pager:empty { display: none; }
-.bp-pager button { border: 1px solid #dee2e6; background: #fff; border-radius: 4px; min-width: 30px; padding: 2px 8px; cursor: pointer; font-size: var(--ipt-fs-meta); color: #4E565F; }
+.bp-pager button { border: 1px solid #dee2e6; background: #fff; border-radius: 4px; min-width: 30px; padding: 2px 8px; cursor: pointer; font-size: var(--ipt-fs-dense); color: #4E565F; }
 .bp-pager button:hover:not(:disabled) { border-color: #adb5bd; }
 .bp-pager button[aria-current="page"] { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .08); font-weight: 600; color: #212529; }
 .bp-pager button:disabled { color: #adb5bd; cursor: default; }

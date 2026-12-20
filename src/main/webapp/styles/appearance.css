@@ -4,7 +4,7 @@
 .ap-banner { background: rgb(var(--alert-warning-background-color)); border: 1px solid rgb(var(--alert-warning-border-color)); color: var(--ipt-text); }
 .ap-banner .ov-ic { color: rgb(var(--alert-warning-icon-color)); }
 
-.ap-where { font-size: var(--ipt-fs-meta); color: #6c757d; }
+.ap-where { font-size: var(--ipt-fs-dense); color: #6c757d; }
 
 /* logo */
 .ap-logo { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
@@ -20,7 +20,7 @@
 .ap-logo-input .form-control { max-width: 420px; }
 .ap-logo-link { margin-top: 14px; padding-top: 12px; border-top: 1px solid #f1f3f5; max-width: 520px; }
 .ap-logo-link .form-control { margin-top: 4px; }
-.ap-logo-remove { padding: 0; color: rgb(var(--color-gbif-danger)) !important; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; font-size: 0.85rem; }
+.ap-logo-remove { padding: 0; color: rgb(var(--color-gbif-danger)) !important; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--ipt-fs-dense); }
 
 /* schemes */
 .ap-schemes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -48,7 +48,7 @@
 .ap-swatch { width: 38px; height: 31px; padding: 2px; border: 1px solid #ced4da; border-radius: 4px; background: #fff; cursor: pointer; flex: none; }
 .ap-hex { width: 110px; font-family: SFMono-Regular, Menlo, Consolas, monospace; text-transform: lowercase; }
 .ap-checks { margin-top: 4px; }
-.ap-check { font-size: var(--ipt-fs-meta); }
+.ap-check { font-size: var(--ipt-fs-dense); }
 .ap-check .material-icon { width: 14px; height: 14px; vertical-align: -3px; margin-right: 4px; }
 .ap-check-ok { color: #6c757d; }
 .ap-check-ok .material-icon { color: rgb(var(--color-gbif-success)); }

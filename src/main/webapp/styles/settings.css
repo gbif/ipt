@@ -8,14 +8,14 @@
 .st-field { margin-bottom: 14px; max-width: 520px; }
 .st-field:last-child { margin-bottom: 0; }
 .st-label { display: block; font-weight: 500; font-size: var(--ipt-fs-dense); margin-bottom: 4px; }
-.st-opt { font-weight: 400; font-size: var(--ipt-fs-meta); color: #6c757d; }
-.st-hint { font-size: var(--ipt-fs-meta); color: #6c757d; margin-top: 4px; }
+.st-opt { font-weight: 400; font-size: var(--ipt-fs-dense); color: #6c757d; }
+.st-hint { font-size: var(--ipt-fs-dense); color: #6c757d; margin-top: 4px; }
 .st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; max-width: 760px; margin-top: 6px; }
 .st-grid .st-field { margin-bottom: 14px; }
 @media (max-width: 576px) { .st-grid { grid-template-columns: 1fr; } }
 
 /* notes under a field, as the info banner: neutral box, coloured icon, body text */
-.st-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 8px 10px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; font-size: var(--ipt-fs-meta); }
+.st-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 8px 10px; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; font-size: var(--ipt-fs-dense); }
 .st-note-ic { flex: none; width: 16px; height: 16px; margin-top: 1px; color: rgb(var(--color-gbif-primary)); }
 .st-note-warn .st-note-ic { color: rgb(var(--alert-warning-icon-color)); }
 
@@ -23,7 +23,7 @@
 .st-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 24px; row-gap: 6px; margin-top: 10px; font-size: var(--ipt-fs-dense); }
 .st-fact-k { color: #6c757d; }
 .st-fact-v { min-width: 0; overflow-wrap: anywhere; }
-.st-fact-text { font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--ipt-fs-meta); }
+.st-fact-text { font-family: SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--ipt-fs-dense); }
 .st-fact-note { color: #6c757d; font-size: var(--ipt-fs-meta); margin-left: 6px; }
 .st-copy { border: 0; background: none; padding: 0 2px; margin-left: 6px; color: #6c757d; cursor: pointer; display: inline-flex; vertical-align: -2px; line-height: 1; }
 .st-copy:hover { color: #212529; }

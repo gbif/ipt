@@ -42,7 +42,7 @@
 /* a card that is itself an alert (resource loading problems): icon and hover border in the banner's colours */
 .ah-card-danger { --ah-accent: var(--alert-danger-icon-color); }
 .ah-card-warning { --ah-accent: var(--alert-warning-icon-color); }
-.ah-card p { margin: 0; font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); }
+.ah-card p { margin: 0; font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); }
 
 /* the state line at the bottom of the card */
 /* the state is the card's main information: dense UI size in the text colour, not a small grey note */

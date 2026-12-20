@@ -54,5 +54,5 @@
 .ep-acts { display: flex; flex-wrap: wrap; gap: var(--ipt-space-3); margin-top: var(--ipt-space-5); }
 .ep-hint { margin: var(--ipt-space-5) 0 0; font-size: var(--ipt-fs-dense); }
 .ep-page a:not(.btn) { color: rgb(var(--color-gbif-primary)) !important; text-decoration: underline !important; text-underline-offset: 2px; }
-.ep-body pre { white-space: pre-wrap; word-break: break-word; font-size: var(--ipt-fs-meta); background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px; }
+.ep-body pre { white-space: pre-wrap; word-break: break-word; font-size: var(--ipt-fs-dense); background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px; }
 .ep-body details summary { cursor: pointer; color: #4e565f; }

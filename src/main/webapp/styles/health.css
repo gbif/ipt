@@ -29,7 +29,7 @@
 
 /* why the public access check failed: the validator's answer as written, then what it means */
 .hl-msg { margin-top: 6px; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); color: #495057; background: #f8f9fa; border-radius: 4px; padding: 6px 8px; overflow-wrap: anywhere; }
-.hl-hint { margin-top: 6px; font-size: var(--ipt-fs-meta); color: #495057; }
+.hl-hint { margin-top: 6px; font-size: var(--ipt-fs-dense); color: #495057; }
 
 /* disk usage bar */
 .hl-bar { height: 8px; margin-top: 6px; border-radius: 4px; background: #e9ecef; overflow: hidden; }

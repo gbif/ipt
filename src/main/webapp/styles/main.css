@@ -53,7 +53,7 @@
     --ipt-fs-subsection: 1.125rem; /* 18px, Rubik 500 */
     --ipt-fs-body: 1rem;         /* 16px */
     --ipt-fs-dense: 0.875rem;    /* 14px: tables, menus, hints */
-    --ipt-fs-meta: 0.8125rem;    /* 13px: muted meta lines */
+    --ipt-fs-meta: 0.8125rem;    /* 13px: muted meta lines (UI kit META) */
     --ipt-fs-label: 0.75rem;     /* 12px: caps labels, smallest text */
 
     /* Spacing and corners */
@@ -2134,6 +2134,16 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     font-size: var(--ipt-fs-dense) !important;
 }
 
+/* Bootstrap's small is .875em: inside meta text (13px) it would drop under the 12px floor of the type scale */
+small, .small {
+    font-size: max(.875em, var(--ipt-fs-label));
+}
+
+/* the e-mail under the name in the account menu */
+.menu-link small {
+    font-size: var(--ipt-fs-label);
+}
+
 .fs-smaller {
     font-size: var(--ipt-fs-dense) !important;
 }
@@ -2761,7 +2771,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 /*.css-1mmktmc {*/
 .publication-StepIcon-text {
     fill: #fff;
-    font-size: 0.675rem;
+    font-size: var(--ipt-fs-label);
     font-family: var(--ipt-font-sans);
 }
 
@@ -3300,7 +3310,7 @@ span.contact-citation-banner {
 
 .ipt-dbe-link-error:not(:empty) {
     margin-top: .25rem;
-    font-size: var(--ipt-fs-meta);
+    font-size: var(--ipt-fs-dense);
 }
 
 .ipt-dbe-content .ProseMirror {
@@ -3478,7 +3488,7 @@ span.contact-citation-banner {
 }
 
 .ipt-ml-hint {
-    font-size: var(--ipt-fs-meta);
+    font-size: var(--ipt-fs-dense);
 }
 
 /* Material info icon of the help popovers (macros/help_icon.ftl) */

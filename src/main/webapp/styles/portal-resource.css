@@ -25,7 +25,7 @@
 .rp-license { display: flex; gap: 12px; align-items: center; margin-top: 12px; font-size: var(--ipt-fs-dense); }
 .rp-license + .rp-license { margin-top: 8px; }
 /* licence as Creative Commons icons with the short name */
-.bd-content a.rp-license-icons { flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: #4E565F !important; font-size: .6875rem; font-weight: 600; white-space: nowrap; text-decoration: none !important; }
+.bd-content a.rp-license-icons { flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; color: #4E565F !important; font-size: var(--ipt-fs-label); font-weight: 600; white-space: nowrap; text-decoration: none !important; }
 .rp-cc-icons { display: inline-flex; gap: 3px; }
 .rp-cc-icons img { width: 24px; height: 24px; }
 
@@ -73,7 +73,7 @@
 .rp-coverage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 @media (min-width: 992px) { .rp-coverage-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .rp-map { height: 280px; border: 1px solid #dee2e6; border-radius: 6px; z-index: 0; }
-.rp-cov-desc { font-size: var(--ipt-fs-meta); color: #495057; margin: 6px 0 0; }
+.rp-cov-desc { font-size: var(--ipt-fs-dense); color: #495057; margin: 6px 0 0; }
 /* long text folded to 4 lines; portal-resource.js adds "Show more" when it overflows, or drops the class */
 .rp-clamp { line-height: 1.5; max-height: 6em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 4.5em, transparent 6em); mask-image: linear-gradient(to bottom, #000 4.5em, transparent 6em); }
 .rp-clamp > :last-child { margin-bottom: 0; }
@@ -101,7 +101,7 @@
 #temporal + div { margin-top: 18px; } /* taxa under the time period */
 .rp-taxa + .rp-taxa { margin-top: 12px; }
 .rp-rank { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; font-size: var(--ipt-fs-dense); padding: 4px 0; border-bottom: 1px solid #f1f3f5; }
-.rp-rank-name { color: #6c757d; font-size: var(--ipt-fs-meta); }
+.rp-rank-name { color: #6c757d; font-size: var(--ipt-fs-dense); }
 .rp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .rp-chip { font-size: var(--ipt-fs-meta); background: #f1f3f5; border-radius: 3px; padding: 0 7px; }
 button.rp-chip { border: 0; color: #495057; cursor: pointer; }
@@ -124,7 +124,7 @@ summary.rp-pr-head:hover { background: #f8f9fa; }
 .rp-pr-chevron { transition: transform .15s; }
 .rp-person-row[open] .rp-pr-chevron { transform: rotate(180deg); }
 .rp-person-row:not(details) .rp-pr-actions { padding-right: calc(1em + 6px); } /* line the mail icons up with rows that have a chevron */
-.rp-pr-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; padding: 8px 12px 10px; background: #f8f9fa; border-top: 1px solid #eef0f2; font-size: var(--ipt-fs-meta); }
+.rp-pr-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; padding: 8px 12px 10px; background: #f8f9fa; border-top: 1px solid #eef0f2; font-size: var(--ipt-fs-dense); }
 .rp-pr-details dt { font-weight: 500; color: #6c757d; }
 .rp-pr-details dd { margin: 0; color: #495057; }
 @media (max-width: 575.98px) {
@@ -147,7 +147,7 @@ summary.rp-pr-head:hover { background: #f8f9fa; }
 .rp-award + .rp-award { margin-top: 8px; }
 /* "More": folded rows like the contacts rows (macro moreRow) */
 .rp-pr-head.rp-more-head { display: flex; align-items: baseline; gap: 12px; }
-.rp-more-hint { flex: 1; min-width: 0; color: #6c757d; font-size: var(--ipt-fs-meta); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-more-hint { flex: 1; min-width: 0; color: #6c757d; font-size: var(--ipt-fs-dense); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-more-head .rp-pr-chevron { align-self: center; color: #6c757d; }
 .rp-more-body { padding: 10px 12px; background: #f8f9fa; border-top: 1px solid #eef0f2; }
 .rp-more-body > :last-child { margin-bottom: 0; }
@@ -158,7 +158,7 @@ summary.rp-pr-head:hover { background: #f8f9fa; }
 /* download buttons in the heading (macros/portal_resource.ftl downloadButtons) */
 .rp-download { display: inline-flex; align-items: center; gap: 4px; }
 /* main.css sets every .dropdown-menu to 1rem !important (meant for the navbar); this menu is 13px */
-.rp-download-menu.dropdown-menu { min-width: 340px; max-width: min(400px, calc(100vw - 32px)); font-size: var(--ipt-fs-meta) !important; }
+.rp-download-menu.dropdown-menu { min-width: 340px; max-width: min(400px, calc(100vw - 32px)); font-size: var(--ipt-fs-dense) !important; }
 .rp-download-menu .dropdown-item { font-size: inherit; }
 .rp-menu-file { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; white-space: normal; padding-top: 6px; padding-bottom: 6px; }
 .rp-menu-file-name { color: #212529; font-weight: 500; }

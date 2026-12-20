@@ -142,20 +142,20 @@
     .sl-count { color: #6c757d; font-size: var(--ipt-fs-meta); }
     .sl-desc { font-size: var(--ipt-fs-dense); color: #212529; margin-bottom: 12px; }
     .sl-table { border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto; }
-    .sl-table table { width: 100%; border-collapse: collapse; font-size: var(--ipt-fs-meta); }
+    .sl-table table { width: 100%; border-collapse: collapse; font-size: var(--ipt-fs-dense); }
     .sl-table th { background: #f8f9fa; font-weight: 600; color: #495057; text-align: left; padding: 6px 12px; border-bottom: 1px solid #dee2e6; white-space: nowrap; }
     .sl-table td { padding: 6px 12px; border-top: 1px solid #f1f3f5; vertical-align: top; }
     .sl-table tbody tr:first-child td { border-top: 0; }
     .sl-table .sl-line { width: 90px; font-variant-numeric: tabular-nums; }
     .sl-table .sl-col { width: 22%; }
-    .sl-table code, .ov-meta code { color: #212529; background: none; padding: 0; font-size: var(--ipt-fs-meta); }
+    .sl-table code, .ov-meta code { color: #212529; background: none; padding: 0; font-size: var(--ipt-fs-dense); }
     .sl-reason { color: #6c757d; margin-bottom: 2px; }
     .sl-value { white-space: pre-wrap; word-break: break-all; }
     .sl-value mark { background-color: rgb(var(--alert-danger-background-color)); color: rgb(var(--alert-danger-text-color)); padding: 0 .1rem; border-radius: 2px; }
-    .sl-more { font-size: var(--ipt-fs-meta); color: #6c757d; margin: 8px 0 0; }
+    .sl-more { font-size: var(--ipt-fs-dense); color: #6c757d; margin: 8px 0 0; }
     .sp-ok-ic { width: 18px; height: 18px; flex: none; }
     .sl-ok { display: flex; gap: 6px; align-items: center; font-size: var(--ipt-fs-dense); color: #495057; }
-    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-meta); border: 1px solid #dee2e6; border-radius: 8px; padding: 12px 14px; background: #f8f9fa; }
+    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-dense); border: 1px solid #dee2e6; border-radius: 8px; padding: 12px 14px; background: #f8f9fa; }
 </style>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">

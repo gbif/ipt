@@ -53,7 +53,7 @@
     <div class="ov-src">
         <@sourceType src/>
         <div>
-            <a href="source.do?r=${resource.shortname}&id=${src.name?url}" class="ov-name">${src.name}</a><#if isSourceChanged(src)><span class="ov-chg"><@s.text name="manage.overview.data.changedTag"/></span></#if><#if menuId?has_content><@sourceMenu src menuId/></#if>
+            <a href="source.do?r=${resource.shortname}&id=${src.name?url}" class="ov-name">${src.name}</a><#if isSourceChanged(src)><@changedTag/></#if><#if menuId?has_content><@sourceMenu src menuId/></#if>
             <#if showDims><@sourceDims src/></#if>
         </div>
     </div>
@@ -141,7 +141,8 @@
     <p class="ov-nomatch text-muted text-smaller" style="display: none;"><@s.text name="manage.overview.data.noMatch"/></p>
 </#macro>
 
-<#macro changedTag><span class="ov-chg"><@s.text name="manage.overview.data.changedTag"/></span></#macro>
+<#-- the same "Changed" pill as the Metadata card -->
+<#macro changedTag><span class="ov-pill changed ov-chg"><@s.text name="manage.overview.data.status.changed"/></span></#macro>
 
 <#-- search and filter chips show above this many rows -->
 <#assign rowLimit = 8>
