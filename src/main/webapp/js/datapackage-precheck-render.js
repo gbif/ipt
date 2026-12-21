@@ -622,7 +622,7 @@
         container.precheckResult = result;
 
         container.innerHTML = `
-  <section class="mt-3" style="background:#FFFFFF; border:1px solid ${STATUS[status].border}; border-radius:var(--ipt-radius-pill); overflow:hidden;">
+  <section class="mt-3" style="background:#FFFFFF; border:1px solid ${STATUS[status].border}; border-radius:var(--ipt-radius-card); overflow:hidden;">
     ${headerMarkup(view, status, result.totalSize, result.archiveSize)}
     ${problemsMarkup(view.problems, status)}
     ${contentsMarkup(view, open)}
