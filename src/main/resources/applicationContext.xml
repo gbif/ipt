@@ -298,6 +298,20 @@
     <property name="warnings" ref="configWarnings"/>
   </bean>
 
+  <!-- corrects a public URL that doesn't reach the IPT (missing or extra context path), once after start-up;
+       after configManager, which loads the registration that start() looks at -->
+  <bean id="baseUrlCorrector" class="org.gbif.ipt.service.admin.impl.BaseUrlCorrector"
+        init-method="start" destroy-method="stop" depends-on="configManager">
+    <constructor-arg ref="appConfig"/>
+    <constructor-arg ref="dataDir"/>
+    <constructor-arg ref="httpClient"/>
+    <constructor-arg ref="configWarnings"/>
+    <constructor-arg ref="registrationManager"/>
+    <constructor-arg ref="resourceManager"/>
+    <constructor-arg ref="resourcePublicationManager"/>
+    <constructor-arg ref="servletContext"/>
+  </bean>
+
   <bean id="resourceManagerProvider"
         class="org.springframework.beans.factory.config.ProviderCreatingFactoryBean">
     <property name="targetBeanName" value="resourceManager"/>

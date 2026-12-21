@@ -26,6 +26,7 @@ import org.gbif.ipt.service.AlreadyExistingException;
 import org.gbif.ipt.service.RegistryException;
 import org.gbif.ipt.service.RegistryException.Type;
 import org.gbif.ipt.service.admin.RegistrationManager;
+import org.gbif.ipt.service.admin.impl.BaseUrlCorrector;
 import org.gbif.ipt.service.manage.ResourceManager;
 import org.gbif.ipt.service.registry.RegistryManager;
 import org.gbif.ipt.struts2.RequirePost;
@@ -77,6 +78,8 @@ public class RegistrationAction extends POSTAction {
   private final ResourceManager resourceManager;
   private final OrganisationSupport organisationValidation;
   private final IptValidator iptValidation;
+  // autowired by type; null in tests
+  private BaseUrlCorrector baseUrlCorrector;
 
   @Getter
   private String registeredIptPassword;
@@ -305,6 +308,10 @@ public class RegistrationAction extends POSTAction {
       updateResources(getRegisteredIpt());
       registrationManager.save();
       addActionMessage(getText("admin.registration.success.update"));
+      if (baseUrlCorrector != null) {
+        // the Registry has the current public URL now
+        baseUrlCorrector.registrationUpdated();
+      }
     } catch (RegistryException e) {
       // add error message explaining why the Registry error occurred
       String msg = RegistryException.logRegistryException(e, this);
@@ -322,6 +329,13 @@ public class RegistrationAction extends POSTAction {
       return INPUT;
     }
     return SUCCESS;
+  }
+
+  /**
+   * Struts autowires it by type, see the bean in applicationContext.xml.
+   */
+  public void setBaseUrlCorrector(BaseUrlCorrector baseUrlCorrector) {
+    this.baseUrlCorrector = baseUrlCorrector;
   }
 
   private void updateResources(Ipt ipt) {

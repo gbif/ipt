@@ -47,6 +47,8 @@ public class ConfigWarnings {
   public static final String DEFAULT_VOCABULARIES = "vocabularies.defaults";
   /** Supported versions of the default data package schemas, installed or updated at startup. */
   public static final String DEFAULT_DATA_PACKAGE_SCHEMAS = "dataPackageSchemas.defaults";
+  /** Public URL corrected at startup, until the registration is updated with it. */
+  public static final String BASE_URL = "baseUrl";
 
   private static final String NO_KEY = "";
 

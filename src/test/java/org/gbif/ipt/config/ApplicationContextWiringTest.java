@@ -42,6 +42,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Provider;
+import jakarta.servlet.ServletContext;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,10 @@ import static org.junit.jupiter.api.Assertions.fail;
 public class ApplicationContextWiringTest {
 
   private static final String[] STRUTS_FILES = {"struts.xml", "struts-portal.xml", "struts-manage.xml", "struts-admin.xml"};
+
+  // beans the web application context provides, not defined in applicationContext.xml
+  private static final Map<String, Class<?>> WEB_CONTEXT_BEANS =
+      Map.of("servletContext", ServletContext.class);
 
   private static DefaultListableBeanFactory beanFactory;
   private static Map<String, Class<?>> beanTypes;
@@ -155,11 +160,9 @@ public class ApplicationContextWiringTest {
               definition.getPropertyValues().getPropertyValueList().stream().map(PropertyValue::getValue))
           .filter(RuntimeBeanReference.class::isInstance)
           .map(v -> ((RuntimeBeanReference) v).getBeanName())
-          .filter(ref -> !beanFactory.containsBeanDefinition(ref))
+          .filter(ref -> !beanFactory.containsBeanDefinition(ref) && !WEB_CONTEXT_BEANS.containsKey(ref))
           .forEach(ref -> missing.add(name + " -> " + ref));
     }
-    // provided by the web application context
-    missing.remove("iptModule -> servletContext");
     assertTrue(missing.isEmpty(), "Undefined beans: " + missing);
   }
 
@@ -222,7 +225,7 @@ public class ApplicationContextWiringTest {
     for (int i = 0; i < parameterTypes.length; i++) {
       Object value = values.get(i).getValue();
       if (value instanceof RuntimeBeanReference reference) {
-        Class<?> referencedType = beanTypes.get(reference.getBeanName());
+        Class<?> referencedType = typeOf(reference.getBeanName());
         if (referencedType == null || !wrap(parameterTypes[i]).isAssignableFrom(referencedType)) {
           return false;
         }
@@ -232,9 +235,17 @@ public class ApplicationContextWiringTest {
     return true;
   }
 
+  /**
+   * @return the type of a bean defined in applicationContext.xml or provided by the web application context
+   */
+  private static Class<?> typeOf(String beanName) {
+    Class<?> type = beanTypes.get(beanName);
+    return type != null ? type : WEB_CONTEXT_BEANS.get(beanName);
+  }
+
   private static String describe(Object value) {
     if (value instanceof RuntimeBeanReference reference) {
-      Class<?> type = beanTypes.get(reference.getBeanName());
+      Class<?> type = typeOf(reference.getBeanName());
       return reference.getBeanName() + ":" + (type == null ? "?" : type.getSimpleName());
     }
     return String.valueOf(value);

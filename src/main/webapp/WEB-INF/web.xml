@@ -25,6 +25,17 @@
     <url-pattern>/*</url-pattern>
   </filter-mapping>
 
+  <!-- the IPT's own check token, see BaseUrlCorrector -->
+  <filter>
+    <filter-name>baseUrlCheckFilter</filter-name>
+    <filter-class>org.gbif.ipt.struts2.BaseUrlCheckFilter</filter-class>
+  </filter>
+
+  <filter-mapping>
+    <filter-name>baseUrlCheckFilter</filter-name>
+    <url-pattern>/base-url-check</url-pattern>
+  </filter-mapping>
+
   <filter>
     <filter-name>staticResourceCacheFilter</filter-name>
     <filter-class>org.gbif.ipt.struts2.StaticResourceCacheFilter</filter-class>
