@@ -4,7 +4,7 @@
 
 .pub-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin-bottom: 14px; }
 /* plain text with an inline icon, not flex: a flex heading would line up with the meta line by its icon, not its text */
-.pub-head h2 { margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); }
+.pub-head h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); }
 .pub-head h2 .material-icon { vertical-align: -0.15em; margin-right: 2px; }
 .pub-head h2.ok .material-icon { color: rgb(var(--color-gbif-success)); }
 .pub-head h2.bad .material-icon { color: rgb(var(--color-gbif-danger)); }
@@ -56,7 +56,7 @@
 .pub-facts > div { display: flex; flex-direction: column; }
 .pub-facts dt { display: block; font-size: var(--ipt-fs-label); font-weight: 400; color: var(--ipt-text-muted); }
 .pub-facts dd { display: block; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pub-reason { background: #fff; border: 1px solid rgba(var(--color-gbif-danger), .4); border-radius: 4px; padding: 8px 10px; margin: 8px 0; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-dense); overflow-wrap: anywhere; }
+.pub-reason { background: #fff; border: 1px solid rgba(var(--color-gbif-danger), .4); border-radius: 4px; padding: 8px 10px; margin: 8px 0; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-dense); overflow-wrap: anywhere; }
 .pub-warn .material-icon { color: rgb(var(--alert-warning-icon-color)); vertical-align: -2px; }
 .pub-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 
@@ -67,7 +67,7 @@
 .pub-sp { flex: 1; }
 .pub-filter { display: flex; gap: 5px; align-items: center; margin: 0; cursor: pointer; }
 .pub-filter input { accent-color: rgb(var(--color-gbif-primary)); }
-.pub-log-list { list-style: none; margin: 0; padding: 6px 0; max-height: 360px; overflow: auto; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); }
+.pub-log-list { list-style: none; margin: 0; padding: 6px 0; max-height: 360px; overflow: auto; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); }
 .pub-log-list li { display: grid; grid-template-columns: 64px 48px 1fr; gap: 8px; padding: 2px 12px; overflow-wrap: anywhere; }
 .pub-tm { color: var(--ipt-text-muted); font-variant-numeric: tabular-nums; }
 .pub-lv { color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .04em; padding-top: 1px; }
@@ -76,7 +76,7 @@
 .pub-log-list li.ERROR { background: rgba(var(--color-gbif-danger), .07); }
 .pub-log-list li.ERROR .pub-lv { color: rgb(var(--color-gbif-danger)); }
 .pub-log.only-problems .pub-log-list li.INFO, .pub-log.only-problems .pub-log-list li.DEBUG { display: none; }
-.pub-exception { border-top: 1px solid var(--ipt-border-subtle); padding: 8px 12px; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); max-height: 240px; overflow: auto; }
+.pub-exception { border-top: 1px solid var(--ipt-border-subtle); padding: 8px 12px; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); max-height: 240px; overflow: auto; }
 .pub-exception h3 { font-family: inherit; font-size: var(--ipt-fs-dense); font-weight: 600; margin: 0 0 4px; }
 @media (max-width: 575.98px) {
     .pub-log-list li { grid-template-columns: 58px 1fr; }

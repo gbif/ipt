@@ -3,7 +3,7 @@
 .vr-lead { font-size: var(--ipt-fs-dense); margin: -6px 0 16px; }
 
 /* card headers */
-.vr-file { font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
+.vr-file { font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 .vr-status { display: inline-flex; align-items: center; gap: 4px; font-size: var(--ipt-fs-meta); color: var(--ipt-text); white-space: nowrap; }
 .vr-status.ok .material-icon { color: rgb(var(--color-gbif-success)); }
 .vr-status.bad .material-icon { color: rgb(var(--color-gbif-danger)); }
@@ -20,7 +20,7 @@
 .vr-issue.bad > .material-icon { color: rgb(var(--color-gbif-danger)); }
 .vr-issue.warn > .material-icon { color: rgb(var(--alert-warning-icon-color)); }
 .vr-issue.info > .material-icon { color: var(--ipt-text-muted); }
-.vr-code { display: block; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
+.vr-code { display: block; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 .vr-loc { font-size: var(--ipt-fs-label); overflow-wrap: anywhere; }
 .vr-issues td:last-child { width: 40%; }
 .vr-count { margin-left: 8px; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }

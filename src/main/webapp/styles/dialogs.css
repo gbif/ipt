@@ -47,7 +47,7 @@
 }
 
 .modal-header .modal-title {
-    font-family: var(--ipt-font-serif);
+    font-family: var(--ipt-font-serif), serif;
     font-size: var(--ipt-fs-card-title);
     font-weight: 600;
     line-height: 1.35;
@@ -71,7 +71,7 @@
 }
 
 .dlg-sub {
-    font-family: var(--ipt-font-sans);
+    font-family: var(--ipt-font-sans), sans-serif;
     font-size: var(--ipt-fs-meta);
     color: var(--ipt-text-muted);
     margin-top: 2px;

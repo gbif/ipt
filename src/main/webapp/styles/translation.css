@@ -23,7 +23,7 @@
 .tr-row.flash { animation: mp-flash 1.4s; }
 .tr-src { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 31px; }
 /* the value as it is in the source: spaces and case matter */
-.tr-val { font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-dense); white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f7f8; border-radius: 3px; padding: 1px 6px; }
+.tr-val { font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-dense); white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f7f8; border-radius: 3px; padding: 1px 6px; }
 .tr-val-empty { font-family: inherit; font-style: italic; color: var(--ipt-text-muted); }
 .tr-arrow { color: rgb(var(--color-gbif-primary)); margin-top: 8px; }
 .tr-ctl { display: flex; gap: 4px; align-items: center; }

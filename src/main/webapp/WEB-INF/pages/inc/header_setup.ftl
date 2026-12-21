@@ -17,15 +17,8 @@
     <!-- IPT CSS -->
     <style>
         :root {
+            /* set in Appearance; defaults in main.css */
             --color-gbif-primary: ${primaryColor!"64, 133, 42"};
-            --color-gbif-danger: ${"211, 47, 47"};
-            /* done, OK, public: fixed IPT green (#40852a), not set in Appearance, so a tick never takes a custom primary colour */
-            --color-gbif-success: ${"64, 133, 42"};
-            --color-gbif-secondary: ${"78, 86, 95"};
-            --color-gbif-warning: ${"255, 193, 8"};
-            /* the navigation bar is always white, with light grey test-mode stripes; its menu text and current page marker are set in Appearance */
-            --navbar-color: ${"255, 255, 255"};
-            --navbar-stripe-color: ${"240, 240, 240"};
             --navbar-link-color: ${navbarLinkColor!"78, 86, 95"};
             --navbar-active-tab-color: ${navbarActiveTabColor!"76, 156, 46"};
             --link-color: ${linkColor!"64, 133, 42"};

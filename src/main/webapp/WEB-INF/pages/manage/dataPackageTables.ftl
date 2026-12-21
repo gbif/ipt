@@ -159,7 +159,7 @@
     .tb-preview table { border-collapse: collapse; font-size: var(--ipt-fs-label); width: 100%; }
     .tb-preview th, .tb-preview td { padding: 3px 8px; text-align: left; vertical-align: top; border-top: 1px solid var(--ipt-border-subtle); }
     .tb-preview th { font-weight: 600; white-space: nowrap; border-top: 0; background: var(--ipt-paper); }
-    .tb-preview tbody td { max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--bs-font-monospace); }
+    .tb-preview tbody td { max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--bs-font-monospace), monospace; }
     .tb-preview .tb-from td { color: var(--ipt-text-muted); font-style: italic; background: var(--ipt-paper); min-width: 7rem; }
     .tb-badge { font-size: var(--ipt-fs-label); font-weight: 500; border-radius: 8px; padding: 0 6px; border: 1px solid var(--ipt-border-subtle); color: var(--ipt-text); cursor: help; }
     .tb-badge.key { border-color: rgba(var(--color-gbif-primary), .5); color: rgb(55, 115, 55); }

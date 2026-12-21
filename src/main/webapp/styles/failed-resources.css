@@ -27,7 +27,7 @@
 .fr-retry-form .material-icon { vertical-align: -2px; }
 
 /* the reason comes from the exception: keep it as written, wrap long class names */
-.fr-reason { margin-top: 6px; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); color: var(--ipt-text); background: var(--ipt-paper); border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.fr-reason { margin-top: 6px; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text); background: var(--ipt-paper); border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* problems the IPT worked around */
 .fr-notices { list-style: none; margin: 6px 0 0; padding: 0; font-size: var(--ipt-fs-dense); color: var(--ipt-text); }

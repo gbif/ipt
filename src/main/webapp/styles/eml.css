@@ -288,7 +288,7 @@ a.party-icon-danger:hover { color: rgb(var(--color-gbif-danger)) !important; }
     .dp-map-layout { grid-template-columns: minmax(0, 1fr); }
     .dp-map { height: 280px; }
 }
-.dp-geojson textarea { font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-dense); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.dp-geojson textarea { font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-dense); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
 .dp-geojson-bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 6px 12px; border: 1px solid var(--ipt-border); border-top: 1px dashed var(--ipt-border); border-radius: 0 0 6px 6px; font-size: var(--ipt-fs-dense); }
 .dp-geojson-bar .btn-link { padding: 0; font-size: inherit; text-decoration: none; display: inline-flex; gap: 4px; align-items: center; }
 .dp-geojson-msg { color: var(--ipt-text-muted); }

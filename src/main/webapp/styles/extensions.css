@@ -13,7 +13,7 @@
 .ex-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; padding: 12px 14px; border-radius: 8px; font-size: var(--ipt-fs-dense); }
 .ex-banner-icon { font-size: 1.25rem; flex: none; }
 .ex-banner-body { flex: 1; min-width: 240px; }
-.ex-banner h2 { margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-body); font-weight: 500; }
+.ex-banner h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-body); font-weight: 500; }
 .ex-banner-text { margin: 2px 0 0; color: var(--ipt-text); }
 .ex-banner-danger { background: rgb(var(--alert-danger-background-color)); border: 1px solid rgb(var(--alert-danger-border-color)); }
 .ex-banner-danger h2 { color: rgb(var(--alert-danger-text-color)); }
@@ -44,7 +44,7 @@
 .ex-table tr.ex-row.ex-hidden { display: none; }
 .ex-table tr.ov-grp.ex-hidden { display: none; }
 .ex-name b { font-weight: 600; }
-.ex-rowtype { display: block; font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); overflow-wrap: anywhere; }
+.ex-rowtype { display: block; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); overflow-wrap: anywhere; }
 .ex-desc { color: var(--ipt-text); font-size: var(--ipt-fs-dense); margin-top: 2px; max-width: 560px; }
 .ex-works { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); margin-top: 3px; }
 .ex-works i { font-style: normal; background: var(--ipt-paper); border-radius: 8px; padding: 0 6px; margin-left: 3px; color: var(--ipt-text); white-space: nowrap; }
@@ -104,7 +104,7 @@
 .ex-install-form .btn > span[hidden] { display: none; }
 
 /* Extension page (admin/extension.ftl): Details box, "Used by" table, then the terms with search, filters and details */
-.ext-mono { font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); overflow-wrap: anywhere; }
+.ext-mono { font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); overflow-wrap: anywhere; }
 .ext-version .material-icon { font-size: 0.85rem; vertical-align: -2px; margin-right: 3px; }
 .ext-copy { border: 0; background: none; padding: 0 2px; margin-left: 4px; color: var(--ipt-text-muted); cursor: pointer; display: inline-flex; vertical-align: -2px; line-height: 1; }
 .ext-copy:hover { color: var(--ipt-text); }
@@ -116,7 +116,7 @@
 .ext-anchor { display: block; height: 0; scroll-margin-top: var(--navbar-height); }
 /* section heading as on the mapping page: title, short summary, a rule underneath */
 .ext-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: 14px; }
-.ext-sec-head h2 { font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
+.ext-sec-head h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
 .ext-sec-head > span { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); flex: 1; }
 .ext-desc { font-size: var(--ipt-fs-dense); max-width: 860px; overflow-wrap: anywhere; }
 .ext-boxes { display: grid; grid-template-columns: 1fr; gap: 12px; }
@@ -210,7 +210,7 @@ a.ext-tag-voc:hover { text-decoration: underline; }
 .dpu-table td { vertical-align: top; }
 .dpu-table td.ext-mono { width: 30%; white-space: nowrap; }
 .dpu-chips { display: flex; flex-wrap: wrap; gap: 3px; }
-.dpu-chip { font-family: var(--bs-font-monospace); font-size: var(--ipt-fs-label); border-radius: 8px; padding: 0 7px; white-space: nowrap; }
+.dpu-chip { font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); border-radius: 8px; padding: 0 7px; white-space: nowrap; }
 .dpu-chip.add { background: rgba(var(--color-gbif-success), .12); color: rgb(55, 115, 55); }
 .dpu-chip.add.req { box-shadow: inset 0 0 0 1px rgba(var(--color-gbif-danger), .45); }
 .dpu-chip.del { background: rgba(var(--color-gbif-danger), .08); color: rgb(var(--color-gbif-danger)); text-decoration: line-through; }

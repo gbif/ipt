@@ -18,5 +18,5 @@
 .lg-foot:has(> [hidden]:only-child) { display: none; }
 
 /* the files */
-.lg-files .lg-name { font-family: var(--bs-font-monospace); white-space: nowrap; }
+.lg-files .lg-name { font-family: var(--bs-font-monospace), monospace; white-space: nowrap; }
 .lg-files .lg-name .material-icon { vertical-align: -0.15em; }

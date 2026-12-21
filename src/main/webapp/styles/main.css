@@ -6,12 +6,30 @@
 	Thank you very much!
 */
 
+/* Colours set in Appearance (R, G, B): the page head (inc/header.ftl) sets them on :root, which wins over these
+   defaults (:where has no specificity), whatever order the styles load in */
+:where(:root) {
+    --color-gbif-primary: 64, 133, 42;
+    --link-color: 64, 133, 42;
+    --navbar-link-color: 78, 86, 95;
+    --navbar-active-tab-color: 76, 156, 46;
+}
+
 :root {
     /* Fonts bundled in styles/fonts (see scripts/vendor/README.md): Bitter for page and section titles, Rubik for the rest */
     --ipt-font-serif: 'Bitter Variable', Georgia, 'Times New Roman', serif;
     --ipt-font-sans: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
     --bs-font-sans-serif: var(--ipt-font-sans);
     --bs-body-font-family: var(--ipt-font-sans);
+    /* Fixed colours (R, G, B), not set in Appearance; the primary colour is set in the page head (inc/header.ftl) */
+    --color-gbif-danger: 211, 47, 47;
+    /* done, OK, public: fixed IPT green (#40852a), so a tick never takes a custom primary colour */
+    --color-gbif-success: 64, 133, 42;
+    --color-gbif-secondary: 78, 86, 95;
+    --color-gbif-warning: 255, 193, 8;
+    /* the navigation bar is always white, with light grey test-mode stripes */
+    --navbar-color: 255, 255, 255;
+    --navbar-stripe-color: 240, 240, 240;
     /* Alerts (UI kit #3414): a tint, a border, the colour itself on the icon, the dark shade on links */
     --alert-success-background-color: 236, 245, 234;
     --alert-success-border-color: 207, 228, 199;
@@ -333,18 +351,18 @@
 
 /* Principle settings for all pages */
 body {
-    font-family: var(--ipt-font-sans);
+    font-family: var(--ipt-font-sans), sans-serif;
     padding-top: 92px; /* the 68px navbar, then 24px (UI kit spacing) to the alerts or the page heading */
     color: var(--ipt-text);
 }
 
 h1, h2 {
-    font-family: var(--ipt-font-serif);
+    font-family: var(--ipt-font-serif), serif;
 }
 
 /* Page title and section headings (UI kit type scale) */
 .ipt-page-title {
-    font-family: var(--ipt-font-serif);
+    font-family: var(--ipt-font-serif), serif;
     font-size: var(--ipt-fs-title);
     line-height: 1.1875; /* 38px */
     font-weight: 600;
@@ -352,7 +370,7 @@ h1, h2 {
 }
 
 .ipt-section-title {
-    font-family: var(--ipt-font-serif);
+    font-family: var(--ipt-font-serif), serif;
     font-size: var(--ipt-fs-section);
     line-height: 1.25; /* 30px */
     font-weight: 500;
@@ -360,7 +378,7 @@ h1, h2 {
 }
 
 .ipt-subsection-title {
-    font-family: var(--ipt-font-sans);
+    font-family: var(--ipt-font-sans), sans-serif;
     font-size: var(--ipt-fs-subsection);
     line-height: 1.4444; /* 26px */
     font-weight: 500;
@@ -2453,35 +2471,6 @@ a.doi:hover span:first-of-type {
 }
 /* DOI link END */
 
-/* GBIF icons (see portal16) START */
-@font-face {
-    font-family: 'gbificons';
-    src:url('./fonts/gbificons.eot?v=1594215369');
-    src:url('./fonts/gbificons.eot?v=1594215369#iefix') format('embedded-opentype'),
-    url('./fonts/gbificons.ttf?v=1594215369') format('truetype'),
-    url('./fonts/gbificons.woff?v=1594215369') format('woff');
-    font-weight: normal;
-    font-style: normal;
-}
-
-.gb-icon:before {
-    font-family: 'gbificons';
-    speak: none;
-    font-style: normal;
-    font-weight: normal;
-    font-variant: normal;
-    text-transform: none;
-    line-height: 1;
-
-    /* Better Font Rendering =========== */
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-}
-
-.gb-icon-quote:before {
-    content: "\EA41";
-}
-/* GBIF icons END */
 
 
 /* Citation border */
@@ -2779,7 +2768,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .publication-StepIcon-text {
     fill: #fff;
     font-size: var(--ipt-fs-label);
-    font-family: var(--ipt-font-sans);
+    font-family: var(--ipt-font-sans), sans-serif;
 }
 
 .publication-StepLabel-label {

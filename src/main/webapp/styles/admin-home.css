@@ -9,7 +9,7 @@
 .ah-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 24px; padding: 12px 14px; border-radius: 8px; font-size: var(--ipt-fs-dense); }
 .ah-banner-icon { font-size: 1.25rem; flex: none; }
 .ah-banner-body { flex: 1; min-width: 240px; }
-.ah-banner h2 { margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-body); font-weight: 500; }
+.ah-banner h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-body); font-weight: 500; }
 .ah-banner-text { margin: 2px 0 0; color: var(--ipt-text); }
 .ah-banner-danger { background: rgb(var(--alert-danger-background-color)); border: 1px solid rgb(var(--alert-danger-border-color)); }
 .ah-banner-danger h2 { color: rgb(var(--alert-danger-text-color)); }
@@ -19,7 +19,7 @@
 .ah-banner-warning .ah-banner-icon { color: rgb(var(--alert-warning-icon-color)); }
 
 .ah-group { margin-bottom: 1.75rem; }
-.ah-group h2 { font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .06em; color: var(--ipt-text-muted); font-weight: 500; margin: 0 0 .5rem; }
+.ah-group h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .06em; color: var(--ipt-text-muted); font-weight: 500; margin: 0 0 .5rem; }
 
 /* three columns across the page (no group has more than three cards; four left an empty column and wrapped the
    18px titles), two on tablets, one on phones */
@@ -31,7 +31,7 @@
 /* hover: the border turns green (the accent), nothing else changes (UI kit) */
 .ah-card:hover, .ah-card:focus-within { border-color: rgba(var(--ah-accent), .6); }
 /* card title as the other cards (overview): Rubik 500 18px in the text colour */
-.ah-card h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; }
+.ah-card h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; }
 /* custom-link: main.css's global link rules (colour, underline and brightness on hover/focus) skip it */
 .ah-card h3 a, .ah-card h3 a:hover, .ah-card h3 a:focus { color: var(--ipt-text); text-decoration: none; }
 /* stretch the title link over the card */
