@@ -391,6 +391,7 @@
     <constructor-arg ref="publishingMonitor"/>
     <constructor-arg ref="extensionMonitor"/>
     <constructor-arg ref="registryStartupSteps"/>
+    <constructor-arg ref="simpleTextProvider"/>
   </bean>
 
   <!-- startup steps that need the GBIF Registry, tried again in the background when they fail -->

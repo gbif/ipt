@@ -33,6 +33,7 @@ import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.utils.HttpClient;
 import org.gbif.utils.HttpUtil;
 
@@ -57,6 +58,7 @@ public class ConfigManagerImplTest extends IptBaseTest {
 
   private HttpClient client;
   private AppConfig appConfig;
+  private ConfigWarnings warnings;
 
   /**
    * @return a new ConfigManager instance.
@@ -75,7 +77,7 @@ public class ConfigManagerImplTest extends IptBaseTest {
     DataPackageSchemaManager mockedSchemaManager = mock(DataPackageSchemaManager.class);
     RegistrationManager mockedRegistrationManager = MockRegistrationManager.buildMock();
     UserAccountManager mockedUserManager = MockUserAccountManager.buildMock();
-    ConfigWarnings warnings = new ConfigWarnings();
+    warnings = new ConfigWarnings();
     PublishingMonitor mockPublishingMonitor = mock(PublishingMonitor.class);
     ExtensionMonitor mockExtensionMonitor = mock(ExtensionMonitor.class);
 
@@ -95,7 +97,8 @@ public class ConfigManagerImplTest extends IptBaseTest {
         client,
         mockPublishingMonitor,
         mockExtensionMonitor,
-        mock(RegistryStartupSteps.class));
+        mock(RegistryStartupSteps.class),
+        new SimpleTextProvider());
   }
 
   /**
@@ -115,6 +118,23 @@ public class ConfigManagerImplTest extends IptBaseTest {
     } catch (InvalidConfigException e) {
       assertNull(appConfig.getProperty(AppConfig.PROXY));
     }
+  }
+
+  /**
+   * A proxy that can't be used at startup is a startup problem with the text the settings page shows, not its key.
+   */
+  @Test
+  public void testUnusableProxyAtStartupIsReadableProblem() {
+    ConfigManagerImpl configManager = getConfigManager();
+    appConfig.setProperty(AppConfig.PROXY, "proxy.example:8080");
+
+    configManager.configureProxy();
+
+    List<String> problems = warnings.getStartupErrors();
+    assertEquals(1, problems.size(), problems.toString());
+    assertTrue(problems.get(0).startsWith("The Institutional Proxy URL entered is not of the valid form"),
+        problems.get(0));
+    assertTrue(problems.get(0).endsWith(" proxy.example:8080"), problems.get(0));
   }
 
   /**

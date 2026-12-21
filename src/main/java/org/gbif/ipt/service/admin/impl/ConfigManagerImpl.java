@@ -32,6 +32,7 @@ import org.gbif.ipt.service.admin.RegistrationManager;
 import org.gbif.ipt.service.admin.UserAccountManager;
 import org.gbif.ipt.service.admin.VocabulariesManager;
 import org.gbif.ipt.service.manage.ResourceManager;
+import org.gbif.ipt.struts2.SimpleTextProvider;
 import org.gbif.ipt.utils.URLUtils;
 import org.gbif.utils.ExtendedResponse;
 import org.gbif.utils.HttpClient;
@@ -67,6 +68,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
   private final PublishingMonitor publishingMonitor;
   private final ExtensionMonitor extensionMonitor;
   private final RegistryStartupSteps registryStartupSteps;
+  private final SimpleTextProvider textProvider;
   private static final String PATH_TO_CSS = "/styles/main.css";
 
   private static final int DEFAULT_TO = 4000; // Default time out
@@ -86,7 +88,8 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       HttpClient client,
       PublishingMonitor publishingMonitor,
       ExtensionMonitor extensionMonitor,
-      RegistryStartupSteps registryStartupSteps) {
+      RegistryStartupSteps registryStartupSteps,
+      SimpleTextProvider textProvider) {
     super(cfg, dataDir);
     this.userManager = userManager;
     this.resourceManager = resourceManager;
@@ -99,6 +102,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     this.publishingMonitor = publishingMonitor;
     this.extensionMonitor = extensionMonitor;
     this.registryStartupSteps = registryStartupSteps;
+    this.textProvider = textProvider;
     if (dataDir.isConfigured()) {
       LOG.info("IPT DataDir configured - loading its configuration");
       try {
@@ -108,6 +112,25 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
       }
     } else {
       LOG.debug("IPT DataDir not configured - no configuration loaded");
+    }
+  }
+
+  /**
+   * Sets the proxy from ipt.properties on the HTTP client. A proxy that can't be used is a startup problem, with the
+   * same text the settings page shows and the proxy's URL.
+   */
+  void configureProxy() {
+    String proxy = cfg.getProxy();
+    if (proxy == null) {
+      return;
+    }
+    LOG.info("Configuring http proxy ...");
+    try {
+      setProxy(proxy);
+    } catch (InvalidConfigException e) {
+      // the message is a text key; startup has no user, so the text is in English
+      String text = textProvider.getText(null, e.getMessage(), e.getMessage(), (Object[]) null);
+      warnings.addStepError(ConfigWarnings.PROXY, text + " " + proxy, e);
     }
   }
 
@@ -204,14 +227,7 @@ public class ConfigManagerImpl extends BaseManager implements ConfigManager {
     LOG.info("Reloading log4j settings ...");
     reloadLogger();
 
-    if (cfg.getProxy() != null) {
-      LOG.info("Configuring http proxy ...");
-      try {
-        setProxy(cfg.getProxy());
-      } catch (InvalidConfigException e) {
-        warnings.addStepError(ConfigWarnings.PROXY, e.getMessage(), e);
-      }
-    }
+    configureProxy();
 
     LOG.info("Loading user accounts ...");
     userManager.load();
