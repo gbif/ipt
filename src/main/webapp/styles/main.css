@@ -45,6 +45,13 @@
     --ipt-warning: #EF6C00;
     --ipt-danger: #D32F2F;
     --ipt-off: #BDBBBC;
+    /* Bootstrap's own greys (text-muted, form-text, borders, light backgrounds) follow the kit */
+    --bs-body-color: var(--ipt-text);
+    --bs-body-color-rgb: 79, 76, 77;
+    --bs-secondary-color: var(--ipt-text-muted);
+    --bs-border-color: var(--ipt-border);
+    --bs-secondary-bg: var(--ipt-border-subtle);
+    --bs-tertiary-bg: var(--ipt-paper);
 
     /* Type scale: nothing below 12px */
     --ipt-fs-title: 2rem;        /* 32px, Bitter 600: page title */
@@ -634,12 +641,12 @@ table {
 }
 
 .dropdown-item {
-    color: #4e565f;
+    color: var(--ipt-text);
 }
 
 .dropdown-item:active {
     background-color: rgb(var(--color-gbif-primary)) !important;
-    color: #4e565f;
+    color: var(--ipt-text);
 }
 
 .dropdown-item:focus, .dropdown-item:hover {
@@ -674,7 +681,7 @@ table {
     padding: 0;
     clear: both;
     font-weight: 400;
-    color: #4e565f;
+    color: var(--ipt-text);
     text-align: inherit;
     text-decoration: none;
     white-space: nowrap;
@@ -980,7 +987,7 @@ label.icon-button:hover:not(.overview-action-button) {
     display: block;
     height: 100%;
     padding: 4rem;
-    color: #4e565f;
+    color: var(--ipt-text);
     transition: all .2s ease-in-out;
     text-decoration: none;
 }
@@ -1117,7 +1124,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     padding: 1.25rem;
     margin-top: 1.25rem;
     margin-bottom: 1.25rem;
-    border: 1px solid #e9ecef;
+    border: 1px solid var(--ipt-border-subtle);
     border-left-width: 0.25rem;
     border-radius: 0.25rem;
 }
@@ -1173,7 +1180,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 }
 
 .text-gbif-header {
-    color: #4E565F;
+    color: var(--ipt-text);
 }
 
 .text-gbif-header-light {
@@ -1205,7 +1212,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 }
 
 .bg-gbif-header {
-    background-color: #4E565F;
+    background-color: var(--ipt-text);
 }
 
 /* Custom alerts colors START */
@@ -1519,7 +1526,7 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
 }
 
 .overview-item-action-icon, .overview-item-dropdown-icon {
-    fill: #4e565f;
+    fill: var(--ipt-text);
     height: 1em;
     vertical-align: -0.125em !important;
 }
@@ -1531,7 +1538,7 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
 }
 
 .form-control, .form-select, .form-control:focus, .form-select:focus {
-    color: #4e565f;
+    color: var(--ipt-text);
 }
 
 .form-select:hover {
@@ -1617,7 +1624,7 @@ div.dt-container .dt-paging .dt-paging-button.current,
 div.dt-container .dt-paging .dt-paging-button.current:hover,
 div.dt-container .dt-paging .dt-paging-button:hover,
 div.dt-container .dt-paging .dt-paging-button:active{
-    color: #4e565f !important;
+    color: var(--ipt-text) !important;
     border: 1px solid rgba(0, 0, 0, 0.3);
     border-radius: 0.2rem;
     background: transparent;
@@ -1625,7 +1632,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
 
 .autopublish-enabled {
     background: #C9E1C0 !important;
-    color: #4e565f !important;
+    color: var(--ipt-text) !important;
     border-color: #C9E1C0 !important;
 }
 
@@ -1667,7 +1674,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
 
 .version-next {
     color: #666666;
-    border-color: #dee2e6;
+    border-color: var(--ipt-border-subtle);
 }
 
 .license-pill-current, .doi-pill-current {
@@ -1677,7 +1684,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
 
 .license-pill-next, .doi-pill-next {
     color: #666666;
-    border-color: #dee2e6;
+    border-color: var(--ipt-border-subtle);
 }
 
 
@@ -1780,7 +1787,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
 .user-deactivated {
     background: white !important;
     border: 1px solid;
-    color: #6c757d !important;
+    color: var(--ipt-text-muted) !important;
 }
 
 /* Extensions */
@@ -2333,7 +2340,7 @@ small, .small {
 
 .bd-toc nav a.sidebar-link, .bd-toc nav a.sidebar-navigation-link {
     font-size: var(--ipt-fs-dense);
-    color: #4e565f !important;
+    color: var(--ipt-text) !important;
     text-decoration: none !important;
     padding: 10px;
     margin-left: -10px;
@@ -2351,7 +2358,7 @@ small, .small {
 
 .bd-toc nav a:hover {
     text-decoration: none !important;
-    color: #4e565f !important;
+    color: var(--ipt-text) !important;
 }
 
 .bd-toc nav a.sidebar-navigation-link:hover {
@@ -2435,7 +2442,7 @@ dt, dd {
     border-left-width: 0;
 }
 .doi span:last-of-type, a.doi:hover {
-    color: #4e565f;
+    color: var(--ipt-text);
     text-decoration: none !important;
 }
 
@@ -2479,7 +2486,7 @@ a.doi:hover span:first-of-type {
 
 /* Citation border */
 #intellectualRightsDiv, .howtocite {
-    border: 1px solid #ced4da;
+    border: 1px solid var(--ipt-border);
     border-radius: 0.25rem;
 }
 
@@ -2673,8 +2680,8 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 /* Tooltips */
 .tooltip-inner {
     background-color: #fff;
-    color: #4e565f;
-    box-shadow: 0 0 2px #4e565f;
+    color: var(--ipt-text);
+    box-shadow: 0 0 2px var(--ipt-text);
     opacity: 1 !important;
     font-size: var(--ipt-fs-meta);
 }
@@ -2848,7 +2855,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 
 #fileList:has(div.fileItem-inner) {
-    border: 1px solid #ced4da !important;
+    border: 1px solid var(--ipt-border) !important;
     padding: 0.25rem 0.75rem !important;
     border-radius: 4px;
     margin-bottom: 1rem;
@@ -2857,7 +2864,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .fileItem {
     text-align: left;
     align-items: center;
-    border-bottom: 1px solid #dee2e6 !important;
+    border-bottom: 1px solid var(--ipt-border-subtle) !important;
     padding: 0.5rem 0;
 }
 
@@ -3233,7 +3240,7 @@ span.contact-citation-banner {
 
 /* EML text (DocBook) editor, see js/docbook/docbook-editor.js */
 .ipt-dbe {
-    border: 1px solid #ced4da;
+    border: 1px solid var(--ipt-border);
     border-radius: .25rem;
     background-color: #fff;
     transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
@@ -3250,14 +3257,14 @@ span.contact-citation-banner {
     align-items: center;
     gap: .125rem;
     padding: .25rem;
-    border-bottom: 1px solid #dee2e6;
-    background-color: #f8f9fa;
+    border-bottom: 1px solid var(--ipt-border-subtle);
+    background-color: var(--ipt-paper);
     border-radius: .25rem .25rem 0 0;
 }
 
 .ipt-dbe-button {
     padding: .125rem .45rem;
-    color: #495057;
+    color: var(--ipt-text);
     border: 1px solid transparent;
     line-height: 1.5;
 }
@@ -3270,7 +3277,7 @@ span.contact-citation-banner {
 }
 
 .ipt-dbe-button:hover:not(:disabled) {
-    background-color: #e9ecef;
+    background-color: var(--ipt-border-subtle);
 }
 
 .ipt-dbe-button.active {
@@ -3291,13 +3298,13 @@ span.contact-citation-banner {
     width: 1px;
     align-self: stretch;
     margin: .125rem .25rem;
-    background-color: #dee2e6;
+    background-color: var(--ipt-border-subtle);
 }
 
 .ipt-dbe-linkbar {
     display: none;
     padding: .375rem;
-    border-bottom: 1px solid #dee2e6;
+    border-bottom: 1px solid var(--ipt-border-subtle);
 }
 
 .ipt-dbe-linkbar.show {
@@ -3353,8 +3360,8 @@ span.contact-citation-banner {
 .ipt-dbe-content .ProseMirror pre {
     padding: .5rem .75rem;
     margin-bottom: .5rem;
-    background-color: #f8f9fa;
-    border: 1px solid #e9ecef;
+    background-color: var(--ipt-paper);
+    border: 1px solid var(--ipt-border-subtle);
     border-radius: .25rem;
 }
 
@@ -3411,8 +3418,8 @@ span.contact-citation-banner {
 
 .ipt-docbook pre {
     padding: .5rem .75rem;
-    background-color: #f8f9fa;
-    border: 1px solid #e9ecef;
+    background-color: var(--ipt-paper);
+    border: 1px solid var(--ipt-border-subtle);
     border-radius: .25rem;
     white-space: pre-wrap;
 }
@@ -3420,9 +3427,9 @@ span.contact-citation-banner {
 /* Language tabs of translated metadata fields, see js/docbook/multilingual-fields.js */
 .ipt-ml-tab,
 .ipt-ml-remove {
-    border: 1px solid #dee2e6;
-    background-color: #f8f9fa;
-    color: #495057;
+    border: 1px solid var(--ipt-border-subtle);
+    background-color: var(--ipt-paper);
+    color: var(--ipt-text);
 }
 
 .ipt-ml-tab {

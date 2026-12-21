@@ -229,32 +229,32 @@
     .mt-hows { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     .mt-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 24px; gap: 12px; align-items: end; margin-bottom: 10px; }
     #mt-split .mt-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 24px; }
-    .mt-label { font-size: var(--ipt-fs-dense); color: #495057; margin-bottom: 3px; }
-    .mt-matches { border: 1px solid #dee2e6; border-radius: 8px; padding: 0 14px; }
-    .mt-match { display: grid; grid-template-columns: 22px minmax(140px, 1fr) minmax(0, 1.4fr) minmax(150px, auto); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #f1f3f5; }
+    .mt-label { font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin-bottom: 3px; }
+    .mt-matches { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; padding: 0 14px; }
+    .mt-match { display: grid; grid-template-columns: 22px minmax(140px, 1fr) minmax(0, 1.4fr) minmax(150px, auto); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--ipt-border-subtle); }
     .mt-match:first-child { border-top: 0; }
     .mt-src-name { font-weight: 600; font-size: var(--ipt-fs-dense); margin: 0; cursor: pointer; }
-    .mt-src-meta { display: block; font-weight: 400; font-size: var(--ipt-fs-label); color: #6c757d; }
-    .mt-rest { font-size: var(--ipt-fs-dense); color: #6c757d; margin: 10px 0 0; }
-    .mt-count { font-size: var(--ipt-fs-meta); color: #6c757d; }
+    .mt-src-meta { display: block; font-weight: 400; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
+    .mt-rest { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin: 10px 0 0; }
+    .mt-count { font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); }
     .mt-count.none { color: rgb(var(--alert-warning-icon-color)); }
     /* sources not in the match list, grouped by reason */
     .mt-others { margin-top: 14px; }
     .mt-group + .mt-group { margin-top: 14px; }
-    .mt-group-h { font-size: var(--ipt-fs-dense); color: #6c757d; margin-bottom: 4px; }
-    .mt-other-rows { border: 1px solid #dee2e6; border-radius: 8px; padding: 0 14px; }
-    .mt-other { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px; row-gap: 2px; padding: 8px 0; border-top: 1px solid #f1f3f5; font-size: var(--ipt-fs-dense); }
+    .mt-group-h { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-bottom: 4px; }
+    .mt-other-rows { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; padding: 0 14px; }
+    .mt-other { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px; row-gap: 2px; padding: 8px 0; border-top: 1px solid var(--ipt-border-subtle); font-size: var(--ipt-fs-dense); }
     .mt-other:first-child { border-top: 0; }
     .mt-other-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
     .mt-other-act { display: flex; gap: 16px; white-space: nowrap; font-size: var(--ipt-fs-dense); }
-    .mt-other-tables { font-weight: 400; color: #6c757d; margin-left: 4px; }
+    .mt-other-tables { font-weight: 400; color: var(--ipt-text-muted); margin-left: 4px; }
     @media (max-width: 760px) { .mt-match { grid-template-columns: 22px 1fr; } .mt-match > :nth-child(n+4) { grid-column: 2; } }
     /* as tall as the dropdowns beside it (--s2-height in select2-ipt.css, set on the select2 container only), the bin
        centred in it */
-    .mt-remove { height: calc(1.5rem + .75rem + 2px); padding: 0; display: flex; align-items: center; justify-content: center; color: #6c757d; font-size: var(--ipt-fs-subsection); line-height: 1; }
+    .mt-remove { height: calc(1.5rem + .75rem + 2px); padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ipt-text-muted); font-size: var(--ipt-fs-subsection); line-height: 1; }
     .mt-remove:hover { color: rgb(var(--color-gbif-danger)); }
     .mt-t-name { font-weight: 600; }
-    .mt-t-desc { font-size: var(--ipt-fs-label); color: #6c757d; }
+    .mt-t-desc { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
     @media (max-width: 600px) { .mt-pair { grid-template-columns: 1fr 24px; } .mt-pair > div:nth-child(2) { grid-column: 1; } }
 </style>
 <script>

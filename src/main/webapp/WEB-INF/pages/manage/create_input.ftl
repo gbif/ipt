@@ -17,20 +17,20 @@
 
 <style>
     .cr-section { margin-bottom: 32px; }
-    .cr-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #dee2e6; padding-bottom: 6px; margin-bottom: 14px; }
+    .cr-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: 14px; }
     .cr-sec-head h2 { font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
-    .cr-sec-head > span { color: #6c757d; font-size: var(--ipt-fs-meta); flex: 1; }
+    .cr-sec-head > span { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); flex: 1; }
 
     /* the two ways to start, side by side */
     .cr-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .path-option { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; border: 1px solid #dee2e6; border-radius: 8px; cursor: pointer; transition: background .1s ease, border-color .1s ease; }
-    .path-option:hover { background: #f8f9fa; }
+    .path-option { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; border: 1px solid var(--ipt-border-subtle); border-radius: 8px; cursor: pointer; transition: background .1s ease, border-color .1s ease; }
+    .path-option:hover { background: var(--ipt-paper); }
     .path-option.selected { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .06); }
     .path-option .form-check-input { margin-top: 3px; }
-    .path-option .cr-path-ic { width: 22px; height: 22px; flex: none; color: #6c757d; }
+    .path-option .cr-path-ic { width: 22px; height: 22px; flex: none; color: var(--ipt-text-muted); }
     .path-option.selected .cr-path-ic { color: rgb(var(--color-gbif-primary)); }
-    .path-option .path-label { font-weight: 500; color: #212529; margin-bottom: 2px; }
-    .path-option .path-desc { font-size: var(--ipt-fs-dense); color: #6c757d; }
+    .path-option .path-label { font-weight: 500; color: var(--ipt-text); margin-bottom: 2px; }
+    .path-option .path-desc { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); }
 
     .import-block { margin-top: 16px; display: none; }
     .import-block.show { display: block; }

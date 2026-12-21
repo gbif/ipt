@@ -42,7 +42,7 @@
 .ov-more-btn .material-icon { transition: transform .15s; }
 .ov-more-btn[aria-expanded="true"] .material-icon { transform: rotate(180deg); }
 .ov-acts .dropdown-menu { min-width: 260px; text-align: left; }
-.ov-acts .dropdown-item small { display: block; color: #6c757d; font-size: var(--ipt-fs-label); white-space: normal; }
+.ov-acts .dropdown-item small { display: block; color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); white-space: normal; }
 
 /* error pages (macros/error_page.ftl): one open column as in the UI kit; label, title, explanation, buttons, hint */
 .ep-page { padding-top: var(--ipt-space-7); padding-bottom: var(--ipt-space-7); }
@@ -54,5 +54,5 @@
 .ep-acts { display: flex; flex-wrap: wrap; gap: var(--ipt-space-3); margin-top: var(--ipt-space-5); }
 .ep-hint { margin: var(--ipt-space-5) 0 0; font-size: var(--ipt-fs-dense); }
 .ep-page a:not(.btn) { color: rgb(var(--color-gbif-primary)) !important; text-decoration: underline !important; text-underline-offset: 2px; }
-.ep-body pre { white-space: pre-wrap; word-break: break-word; font-size: var(--ipt-fs-dense); background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 10px 12px; }
-.ep-body details summary { cursor: pointer; color: #4e565f; }
+.ep-body pre { white-space: pre-wrap; word-break: break-word; font-size: var(--ipt-fs-dense); background: var(--ipt-paper); border: 1px solid var(--ipt-border-subtle); border-radius: 6px; padding: 10px 12px; }
+.ep-body details summary { cursor: pointer; color: var(--ipt-text); }

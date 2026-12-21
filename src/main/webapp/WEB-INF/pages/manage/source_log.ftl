@@ -136,26 +136,26 @@
 
 <style>
     .sl-problem { margin-bottom: 32px; }
-    .sl-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid #dee2e6; padding-bottom: 6px; margin-bottom: 10px; }
+    .sl-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: 10px; }
     .sl-head h2 { font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
     .sl-ic { color: rgb(var(--alert-warning-icon-color)); font-size: 1.15rem; flex: none; }
-    .sl-count { color: #6c757d; font-size: var(--ipt-fs-meta); }
-    .sl-desc { font-size: var(--ipt-fs-dense); color: #212529; margin-bottom: 12px; }
-    .sl-table { border: 1px solid #dee2e6; border-radius: 8px; overflow-x: auto; }
+    .sl-count { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); }
+    .sl-desc { font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin-bottom: 12px; }
+    .sl-table { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; overflow-x: auto; }
     .sl-table table { width: 100%; border-collapse: collapse; font-size: var(--ipt-fs-dense); }
-    .sl-table th { background: #f8f9fa; font-weight: 600; color: #495057; text-align: left; padding: 6px 12px; border-bottom: 1px solid #dee2e6; white-space: nowrap; }
-    .sl-table td { padding: 6px 12px; border-top: 1px solid #f1f3f5; vertical-align: top; }
+    .sl-table th { background: var(--ipt-paper); font-weight: 600; color: var(--ipt-text); text-align: left; padding: 6px 12px; border-bottom: 1px solid var(--ipt-border-subtle); white-space: nowrap; }
+    .sl-table td { padding: 6px 12px; border-top: 1px solid var(--ipt-border-subtle); vertical-align: top; }
     .sl-table tbody tr:first-child td { border-top: 0; }
     .sl-table .sl-line { width: 90px; font-variant-numeric: tabular-nums; }
     .sl-table .sl-col { width: 22%; }
-    .sl-table code, .ov-meta code { color: #212529; background: none; padding: 0; font-size: var(--ipt-fs-dense); }
-    .sl-reason { color: #6c757d; margin-bottom: 2px; }
+    .sl-table code, .ov-meta code { color: var(--ipt-text); background: none; padding: 0; font-size: var(--ipt-fs-dense); }
+    .sl-reason { color: var(--ipt-text-muted); margin-bottom: 2px; }
     .sl-value { white-space: pre-wrap; word-break: break-all; }
     .sl-value mark { background-color: rgb(var(--alert-danger-background-color)); color: rgb(var(--alert-danger-text-color)); padding: 0 .1rem; border-radius: 2px; }
-    .sl-more { font-size: var(--ipt-fs-dense); color: #6c757d; margin: 8px 0 0; }
+    .sl-more { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin: 8px 0 0; }
     .sp-ok-ic { width: 18px; height: 18px; flex: none; }
-    .sl-ok { display: flex; gap: 6px; align-items: center; font-size: var(--ipt-fs-dense); color: #495057; }
-    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-dense); border: 1px solid #dee2e6; border-radius: 8px; padding: 12px 14px; background: #f8f9fa; }
+    .sl-ok { display: flex; gap: 6px; align-items: center; font-size: var(--ipt-fs-dense); color: var(--ipt-text); }
+    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-dense); border: 1px solid var(--ipt-border-subtle); border-radius: 8px; padding: 12px 14px; background: var(--ipt-paper); }
 </style>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">

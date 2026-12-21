@@ -42,7 +42,7 @@
         ok: { color: 'rgb(var(--color-gbif-success))', icon: 'check' },
         warning: { color: 'rgb(var(--alert-warning-icon-color))', icon: 'warning' },
         danger: { color: 'rgb(var(--color-gbif-danger))', icon: 'error' },
-        muted: { color: '#ADB5BD', icon: 'remove' },
+        muted: { color: 'var(--ipt-off)', icon: 'remove' },
     };
 
     const LEVEL_ORDER = ['ok', 'muted', 'warning', 'danger'];
@@ -469,7 +469,7 @@
             : status === 'warning' ? msg('title.warnings', view.problems.length) : msg('title.error'));
         const chips = [view.kind, ...view.summary, totalSize ? escapeHtml(formatSize(totalSize)) : null]
             .filter(Boolean)
-            .map((chip) => `<span style="font-size:var(--ipt-fs-label); line-height:16px; padding:3px 9px; border-radius:999px; background:#FFFFFF; border:1px solid #DEE2E6; color:#4E565F;">${chip}</span>`)
+            .map((chip) => `<span style="font-size:var(--ipt-fs-label); line-height:16px; padding:3px 9px; border-radius:999px; background:#FFFFFF; border:1px solid var(--ipt-border); color:var(--ipt-text);">${chip}</span>`)
             .join('');
         return `
     <div style="padding:16px 18px; background:${s.bg};">
@@ -495,10 +495,10 @@
         if (!problems.length) return '';
         const buttons = installButtons(problems);
         const items = problems.map((p) => `
-      <div style="display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:12px; align-items:start; padding:12px 18px; border-bottom:1px solid #F1F3F5;">
+      <div style="display:grid; grid-template-columns:18px minmax(0,1fr) auto; column-gap:12px; align-items:start; padding:12px 18px; border-bottom:1px solid var(--ipt-border-subtle);">
         <span style="padding-top:2px;">${iconMarkup(p.level)}</span>
         <div style="display:flex; flex-direction:column; gap:4px; min-width:0;">
-          <div style="font-size:var(--ipt-fs-dense); line-height:18px; color:#212529;">${p.text}</div>
+          <div style="font-size:var(--ipt-fs-dense); line-height:18px; color:var(--ipt-text);">${p.text}</div>
           ${p.detail ? `<div style="font-size:var(--ipt-fs-label); line-height:16px; color:#5C636A; font-family:${MONO}; overflow-wrap:anywhere;">${p.detail}</div>` : ''}
           ${p.notes.map((note) => `<div style="font-size:var(--ipt-fs-meta); line-height:18px; color:#5C636A;">${note}</div>`).join('')}
         </div>
@@ -510,30 +510,30 @@
     function rowMarkup(r) {
         if (r.group) {
             return `
-      <div style="padding:12px 18px 4px; font-size:var(--ipt-fs-label); font-weight:500; letter-spacing:0.06em; text-transform:uppercase; color:#6C757D;">${r.group}</div>`;
+      <div style="padding:12px 18px 4px; font-size:var(--ipt-fs-label); font-weight:500; letter-spacing:0.06em; text-transform:uppercase; color:var(--ipt-text-muted);">${r.group}</div>`;
         }
         const notes = r.notes.length
-            ? `<div style="font-size:var(--ipt-fs-label); color:#6C757D;">${r.notes.map(([, html]) => html).join('; ')}</div>`
+            ? `<div style="font-size:var(--ipt-fs-label); color:var(--ipt-text-muted);">${r.notes.map(([, html]) => html).join('; ')}</div>`
             : '';
         return `
       <div style="display:grid; grid-template-columns:16px minmax(0,1fr) auto 64px; column-gap:10px; align-items:center; padding:7px 18px 7px ${r.indent ? 44 : 18}px;">
         ${iconMarkup(r.level)}
         <div style="display:flex; flex-direction:column; gap:2px; min-width:0;">
           <div style="display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:var(--ipt-fs-dense); color:${r.level === 'muted' ? '#6C757D' : '#212529'}; overflow-wrap:anywhere;">${r.name}</span>
-            ${r.role ? `<span style="font-size:var(--ipt-fs-label); letter-spacing:0.04em; text-transform:uppercase; color:#6C757D;">${r.role}</span>` : ''}
+            <span style="font-size:var(--ipt-fs-dense); color:${r.level === 'muted' ? 'var(--ipt-text-muted)' : 'var(--ipt-text)'}; overflow-wrap:anywhere;">${r.name}</span>
+            ${r.role ? `<span style="font-size:var(--ipt-fs-label); letter-spacing:0.04em; text-transform:uppercase; color:var(--ipt-text-muted);">${r.role}</span>` : ''}
           </div>
           ${notes}
         </div>
-        <span style="font-family:${MONO}; font-size:var(--ipt-fs-label); color:#6C757D; overflow-wrap:anywhere; ${r.missing ? 'font-style:italic; text-decoration:line-through;' : ''}">${r.file ?? ''}</span>
-        <span style="font-size:var(--ipt-fs-label); color:#6C757D; text-align:right;">${escapeHtml(formatSize(r.size))}</span>
+        <span style="font-family:${MONO}; font-size:var(--ipt-fs-label); color:var(--ipt-text-muted); overflow-wrap:anywhere; ${r.missing ? 'font-style:italic; text-decoration:line-through;' : ''}">${r.file ?? ''}</span>
+        <span style="font-size:var(--ipt-fs-label); color:var(--ipt-text-muted); text-align:right;">${escapeHtml(formatSize(r.size))}</span>
       </div>`;
     }
 
     function metadataMarkup(paths) {
         if (!paths.length) return '';
         const chips = paths.map((p) => `
-        <span style="display:inline-flex; align-items:center; gap:4px; font-size:var(--ipt-fs-label); font-family:${MONO}; padding:2px 8px; border-radius:4px; background:#F1F3F5; color:#4E565F;">
+        <span style="display:inline-flex; align-items:center; gap:4px; font-size:var(--ipt-fs-label); font-family:${MONO}; padding:2px 8px; border-radius:4px; background:var(--ipt-paper); color:var(--ipt-text);">
           ${icon('description_outlined', 'font-size:var(--ipt-fs-dense);')}${escapeHtml(p)}</span>`).join('');
         return `
       <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -550,7 +550,7 @@
         return `
     <details class="precheck-contents"${open ? ' open' : ''}>
       <summary style="${bar} cursor:pointer;">
-        <span style="display:flex; align-items:center; gap:8px; font-size:var(--ipt-fs-dense); color:#495057;">
+        <span style="display:flex; align-items:center; gap:8px; font-size:var(--ipt-fs-dense); color:var(--ipt-text);">
           ${icon('expand_more', 'font-size:var(--ipt-fs-card-title);', 'precheck-chevron')}
           <span class="precheck-show">${msg('contents.show')} · ${view.count}</span>
           <span class="precheck-hide">${msg('contents.hide')} · ${view.count}</span>

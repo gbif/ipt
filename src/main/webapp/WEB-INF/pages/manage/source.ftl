@@ -471,29 +471,29 @@
     </form>
 
 <style>
-    .sp-kind-pill { font-size: var(--ipt-fs-label); font-weight: 500; color: #495057; background: #f1f3f5; border-radius: 10px; padding: 1px 8px; line-height: 18px; }
+    .sp-kind-pill { font-size: var(--ipt-fs-label); font-weight: 500; color: var(--ipt-text); background: var(--ipt-paper); border-radius: 10px; padding: 1px 8px; line-height: 18px; }
     .ov-head-left .ov-meta + .ov-meta { margin-top: 4px; }
     .sp-url a { overflow-wrap: anywhere; }
     .sp-ok-ic { width: 18px; height: 18px; flex: none; }
-    .sp-ok { display: flex; gap: 6px; align-items: center; font-size: var(--ipt-fs-dense); color: #495057; margin: 0 0 32px; }
-    .sp-preview-empty { font-size: var(--ipt-fs-dense); color: #6c757d; margin-top: 8px; }
+    .sp-ok { display: flex; gap: 6px; align-items: center; font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin: 0 0 32px; }
+    .sp-preview-empty { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-top: 8px; }
     /* single characters are easier to tell apart in a monospace font */
     #fileSource\.fieldsTerminatedByEscaped, #fileSource\.fieldsEnclosedByEscaped, #source\.fieldsTerminatedByEscaped,
     #source\.fieldsEnclosedByEscaped, #source\.multiValueFieldsDelimitedBy { font-family: var(--bs-font-monospace); }
     .sp-section { margin-bottom: 32px; }
-    .sp-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid #dee2e6; padding-bottom: 6px; margin-bottom: 14px; }
+    .sp-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: 14px; }
     .sp-sec-head h2 { font-family: var(--ipt-font-sans); font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
-    .sp-sec-head > span { color: #6c757d; font-size: var(--ipt-fs-meta); flex: 1; }
+    .sp-sec-head > span { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); flex: 1; }
     .sp-toggle { display: inline-flex; align-items: center; gap: 2px; font-size: var(--ipt-fs-dense); align-self: center; }
     .sp-toggle .material-icon { width: 18px; height: 18px; transition: transform .15s; }
     .sp-toggle[aria-expanded="true"] .material-icon { transform: rotate(180deg); }
-    .sp-preview .peek-table-wrapper { border: 1px solid #dee2e6; border-radius: 8px; max-height: 420px; overflow: auto; }
+    .sp-preview .peek-table-wrapper { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; max-height: 420px; overflow: auto; }
     .sp-preview .peek-table { margin: 0; font-size: var(--ipt-fs-dense); }
-    .sp-preview .peek-table th { position: sticky; top: 0; background: #f8f9fa; font-weight: 600; color: #495057; white-space: nowrap; border-bottom: 1px solid #dee2e6; padding: 6px 10px; }
-    .sp-preview .peek-table td { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border-top: 1px solid #f1f3f5; }
+    .sp-preview .peek-table th { position: sticky; top: 0; background: var(--ipt-paper); font-weight: 600; color: var(--ipt-text); white-space: nowrap; border-bottom: 1px solid var(--ipt-border-subtle); padding: 6px 10px; }
+    .sp-preview .peek-table td { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border-top: 1px solid var(--ipt-border-subtle); }
     .sp-preview .peek-table tr.odd td { background: #fcfcfd; }
-    .sp-preview .peek-table td em { color: #adb5bd; }
-    .sp-sql { white-space: pre-wrap; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 6px; padding: 8px 10px; }
+    .sp-preview .peek-table td em { color: var(--ipt-off); }
+    .sp-sql { white-space: pre-wrap; background: var(--ipt-paper); border: 1px solid var(--ipt-border-subtle); border-radius: 6px; padding: 8px 10px; }
 </style>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">

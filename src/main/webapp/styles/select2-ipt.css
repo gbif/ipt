@@ -11,8 +11,8 @@
        makes only the text padding smaller), so select2 and plain selects line up */
     --s2-chevron-x: .75rem;
     --s2-radius: var(--bs-border-radius);
-    --s2-color: #4e565f;
-    --s2-muted: #6c757d;
+    --s2-color: var(--ipt-text);
+    --s2-muted: var(--ipt-text-muted);
     --s2-border: var(--bs-border-color);
     --s2-border-hover: rgba(33, 37, 41, .5);
     --s2-focus: rgb(var(--color-gbif-primary));
@@ -156,7 +156,7 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
 }
 
 .select2-container--bootstrap4 .select2-selection__clear:hover::before {
-    background-color: #212529;
+    background-color: var(--ipt-text);
 }
 
 /* several values: chips with the same close icon */
@@ -234,7 +234,7 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
 }
 
 .select2-container--bootstrap4 .select2-selection--multiple .select2-selection__choice__remove:hover::before {
-    background-color: #212529;
+    background-color: var(--ipt-text);
 }
 
 .select2-container--bootstrap4 .select2-selection--multiple .select2-search__field {
@@ -330,7 +330,7 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
 }
 
 .select2-container--bootstrap4 .select2-results__option--highlighted[aria-selected="false"] {
-    color: #212529;
+    color: var(--ipt-text);
 }
 
 .select2-container--bootstrap4 .select2-results__option[aria-disabled="true"] {

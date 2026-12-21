@@ -171,7 +171,7 @@
     display: flex;
     gap: 4px;
     padding: 4px;
-    background: #f1f3f5;
+    background: var(--ipt-paper);
     border-radius: 10px;
 }
 
@@ -218,7 +218,7 @@
     display: block;
     width: 100%;
     padding: 22px 20px 20px;
-    border: 1.5px dashed #ced4da;
+    border: 1.5px dashed var(--ipt-border);
     border-radius: 12px;
     background: #fafbfb;
     color: var(--ipt-text);
