@@ -16,7 +16,7 @@
 .bd-toc nav .rp-toc-group:first-child { margin-top: 0; }
 
 /* citation and licence */
-.rp-cite { background: var(--ipt-paper); border-radius: 6px; padding: 10px 12px; }
+.rp-cite { background: var(--ipt-paper); border-radius: var(--ipt-radius-card); padding: 10px 12px; }
 .rp-cite-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: var(--ipt-fs-dense); }
 .rp-cite .howtocite { background: none; padding: 0 !important; border: 0; }
 .rp-copy { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -32,8 +32,8 @@
 /* data records as bars */
 .rp-bars { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; font-size: var(--ipt-fs-dense); max-width: 50rem; }
 .rp-bar-label small { color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); }
-.rp-bar { height: 10px; background: var(--ipt-paper); border-radius: 5px; overflow: hidden; }
-.rp-bar i { display: block; height: 100%; min-width: 2px; background: rgb(var(--color-gbif-primary)); border-radius: 5px; }
+.rp-bar { height: 10px; background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); overflow: hidden; }
+.rp-bar i { display: block; height: 100%; min-width: 2px; background: rgb(var(--color-gbif-primary)); border-radius: var(--ipt-radius-pill); }
 .rp-bar-n { text-align: end; font-variant-numeric: tabular-nums; }
 @media (max-width: 575.98px) {
     /* label and count on one line, the bar under them: dense packing puts the count back next to its label */
@@ -59,7 +59,7 @@
 .rp-version-summary a.rp-version-action .material-icon { width: 14px; height: 14px; margin-inline-end: 3px; vertical-align: -2px; }
 .rp-version-summary a.rp-version-action:hover, .rp-version-summary a.rp-version-action:focus-visible { color: var(--ipt-text) !important; }
 .rp-version-summary a.rp-version-delete:hover, .rp-version-summary a.rp-version-delete:focus-visible { color: rgb(var(--color-gbif-danger)) !important; }
-.rp-pill { font-size: var(--ipt-fs-label) !important; border: 1px solid var(--ipt-border-subtle); border-radius: 10px; padding: 0 8px; color: var(--ipt-text) !important; }
+.rp-pill { font-size: var(--ipt-fs-label) !important; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-pill); padding: 0 8px; color: var(--ipt-text) !important; }
 /* the version line under the heading (macro versionLine) */
 .rp-version-line { font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 0 6px; }
 .rp-version-line .rp-sep { color: var(--ipt-off); }
@@ -72,7 +72,7 @@
 /* coverage */
 .rp-coverage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
 @media (min-width: 992px) { .rp-coverage-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-.rp-map { height: 280px; border: 1px solid var(--ipt-border-subtle); border-radius: 6px; z-index: 0; }
+.rp-map { height: 280px; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); z-index: 0; }
 .rp-cov-desc { font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin: 6px 0 0; }
 /* long text folded to 4 lines; portal-resource.js adds "Show more" when it overflows, or drops the class */
 .rp-clamp { line-height: 1.5; max-height: 6em; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 4.5em, transparent 6em); mask-image: linear-gradient(to bottom, #000 4.5em, transparent 6em); }
@@ -103,13 +103,13 @@
 .rp-rank { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; font-size: var(--ipt-fs-dense); padding: 4px 0; border-bottom: 1px solid var(--ipt-border-subtle); }
 .rp-rank-name { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); }
 .rp-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.rp-chip { font-size: var(--ipt-fs-meta); background: var(--ipt-paper); border-radius: 3px; padding: 0 7px; }
+.rp-chip { font-size: var(--ipt-fs-meta); background: var(--ipt-paper); border-radius: var(--ipt-radius-tag); padding: 0 7px; }
 button.rp-chip { border: 0; color: var(--ipt-text); cursor: pointer; }
 button.rp-chip:hover { background: #e2e6ea; }
 
 /* contacts as rows that open to the details (macro personRow) */
 .rp-people, .rp-rows { display: flex; flex-direction: column; gap: 6px; font-size: var(--ipt-fs-dense); }
-.rp-person-row { border: 1px solid var(--ipt-border-subtle); border-radius: 6px; overflow: hidden; }
+.rp-person-row { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); overflow: hidden; }
 .rp-pr-head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) calc(2em + 6px); gap: 4px 16px; align-items: start; padding: 8px 12px; list-style: none; }
 summary.rp-pr-head { cursor: pointer; }
 summary.rp-pr-head::-webkit-details-marker { display: none; }
@@ -153,7 +153,7 @@ summary.rp-pr-head:hover { background: var(--ipt-paper); }
 .rp-more-body > :last-child { margin-bottom: 0; }
 /* keywords under the description (macro keywordChips) */
 .rp-keywords { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-.rp-keywords span { border: 1px solid var(--ipt-border); border-radius: 12px; padding: 0 9px; font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); }
+.rp-keywords span { border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-tag); padding: 0 9px; font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); }
 
 /* download buttons in the heading (macros/portal_resource.ftl downloadButtons) */
 .rp-download { display: inline-flex; align-items: center; gap: 4px; }
@@ -170,7 +170,7 @@ summary.rp-pr-head:hover { background: var(--ipt-paper); }
    height, which shrinks on scroll) and the spacer's height */
 .rp-preview-sticky { position: fixed; top: var(--rp-navbar, 57px); left: 0; right: 0; z-index: 1020; background: var(--bs-body-bg, #fff); padding: 8px 12px; }
 .rp-preview-spacer { height: 32px; flex-shrink: 0; } /* body is a fixed-height flex column, which would shrink it to 0 */
-.rp-preview-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 0; padding: 8px 12px; border-radius: 6px; background: var(--ipt-paper); color: var(--ipt-text); font-size: var(--ipt-fs-dense); text-align: center; }
+.rp-preview-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 0; padding: 8px 12px; border-radius: var(--ipt-radius-card); background: var(--ipt-paper); color: var(--ipt-text); font-size: var(--ipt-fs-dense); text-align: center; }
 .rp-preview-notice .material-icon { color: var(--ipt-text-muted); }
 
 /* the resource logo floated at the start of the description (macro resourceLogo), any shape from square to banner;

@@ -469,7 +469,7 @@
             : status === 'warning' ? msg('title.warnings', view.problems.length) : msg('title.error'));
         const chips = [view.kind, ...view.summary, totalSize ? escapeHtml(formatSize(totalSize)) : null]
             .filter(Boolean)
-            .map((chip) => `<span style="font-size:var(--ipt-fs-label); line-height:16px; padding:3px 9px; border-radius:999px; background:#FFFFFF; border:1px solid var(--ipt-border); color:var(--ipt-text);">${chip}</span>`)
+            .map((chip) => `<span style="font-size:var(--ipt-fs-label); line-height:16px; padding:3px 9px; border-radius:var(--ipt-radius-pill); background:#FFFFFF; border:1px solid var(--ipt-border); color:var(--ipt-text);">${chip}</span>`)
             .join('');
         return `
     <div style="padding:16px 18px; background:${s.bg};">
@@ -533,7 +533,7 @@
     function metadataMarkup(paths) {
         if (!paths.length) return '';
         const chips = paths.map((p) => `
-        <span style="display:inline-flex; align-items:center; gap:4px; font-size:var(--ipt-fs-label); font-family:${MONO}; padding:2px 8px; border-radius:4px; background:var(--ipt-paper); color:var(--ipt-text);">
+        <span style="display:inline-flex; align-items:center; gap:4px; font-size:var(--ipt-fs-label); font-family:${MONO}; padding:2px 8px; border-radius:var(--ipt-radius-control); background:var(--ipt-paper); color:var(--ipt-text);">
           ${icon('description_outlined', 'font-size:var(--ipt-fs-dense);')}${escapeHtml(p)}</span>`).join('');
         return `
       <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
@@ -622,7 +622,7 @@
         container.precheckResult = result;
 
         container.innerHTML = `
-  <section class="mt-3" style="background:#FFFFFF; border:1px solid ${STATUS[status].border}; border-radius:10px; overflow:hidden;">
+  <section class="mt-3" style="background:#FFFFFF; border:1px solid ${STATUS[status].border}; border-radius:var(--ipt-radius-pill); overflow:hidden;">
     ${headerMarkup(view, status, result.totalSize, result.archiveSize)}
     ${problemsMarkup(view.problems, status)}
     ${contentsMarkup(view, open)}

@@ -6,7 +6,7 @@
 #sections .ov-card .ov-hact.ov-blocked { opacity: 0.55; cursor: pointer; text-decoration: none !important; }
 
 /* pills */
-.ov-pill { font-size: var(--ipt-fs-label); border-radius: 10px; padding: 1px 8px; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; line-height: 1.5; }
+.ov-pill { font-size: var(--ipt-fs-label); border-radius: var(--ipt-radius-pill); padding: 1px 8px; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; line-height: 1.5; }
 .ov-pill.ok { background: rgba(var(--color-gbif-success), .14); color: rgb(55, 115, 55); }
 .ov-pill.warn { background: rgba(var(--alert-warning-icon-color), .12); color: rgb(var(--alert-warning-icon-color)); }
 .ov-pill.bad { background: rgba(var(--color-gbif-danger), .12); color: rgb(var(--color-gbif-danger)); }
@@ -34,17 +34,17 @@
 /* the next step, not a problem: not published yet or changes to publish */
 .ov-dot.note { background: #868e96; }
 
-.ov-ready { margin-top: 16px; border: 1px solid var(--ipt-border-subtle); border-radius: 8px; padding: 10px 12px; font-size: var(--ipt-fs-meta); }
+.ov-ready { margin-top: 16px; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 10px 12px; font-size: var(--ipt-fs-meta); }
 .ov-ready b { display: block; font-size: var(--ipt-fs-dense); margin-bottom: 6px; color: var(--ipt-text); }
 .ov-ready ul { list-style: none; margin: 0; padding: 0; }
 .ov-ready li { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; color: var(--ipt-text); }
 .ov-ready li .ov-dot { margin-top: 5px; }
 
 /* action messages and loading notices: above the heading box, as wide as it */
-.ov-alerts .alert { border-radius: 8px; }
+.ov-alerts .alert { border-radius: var(--ipt-radius-card); }
 
 /* status banner */
-.ov-banner { border-radius: 8px; padding: 12px 14px; margin: 0 0 16px; font-size: var(--ipt-fs-dense); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.ov-banner { border-radius: var(--ipt-radius-card); padding: 12px 14px; margin: 0 0 16px; font-size: var(--ipt-fs-dense); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .ov-banner .ov-ic { font-size: 1.25rem; line-height: 1; flex: none; }
 .ov-banner .ov-grow { flex: 1; min-width: 240px; }
 .ov-banner h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-body); font-weight: 500; }
@@ -84,12 +84,12 @@
 #sections .ov-card .ov-ch { justify-content: flex-end; } /* actions that wrap stay right, under the others */
 .ov-card .ov-ch form { display: contents !important; }
 .ov-hact, .ov-hmenu { border: 0; background: none; padding: 2px 4px; font-size: var(--ipt-fs-dense); line-height: 1.5; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
-#sections .ov-card .ov-hact { padding: 4px 8px; border-radius: 4px; color: rgb(var(--color-gbif-primary)) !important; font-weight: 500; text-decoration: none !important; }
+#sections .ov-card .ov-hact { padding: 4px 8px; border-radius: var(--ipt-radius-control); color: rgb(var(--color-gbif-primary)) !important; font-weight: 500; text-decoration: none !important; }
 #sections .ov-card .ov-hact:hover, #sections .ov-card .ov-hact[aria-expanded=true] { background: var(--ipt-brand-soft); }
 /* "More actions": grey, as in the page heading */
 #sections .ov-card .ov-hact.ov-more-btn { color: var(--ipt-text) !important; gap: 2px; }
 #sections .ov-card .ov-hact.ov-more-btn:hover, #sections .ov-card .ov-hact.ov-more-btn[aria-expanded=true] { background: var(--ipt-paper); }
-.ov-hmenu { color: var(--ipt-text-muted); border-radius: 4px; }
+.ov-hmenu { color: var(--ipt-text-muted); border-radius: var(--ipt-radius-control); }
 .ov-hmenu:hover, .ov-hmenu[aria-expanded=true] { color: var(--ipt-text); background: var(--ipt-paper); }
 .ov-ch .dropdown { display: flex; }
 .ov-card .ov-sub { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); margin: 2px 0 10px; }
@@ -112,10 +112,10 @@ tr.ov-sec.ov-shown .ov-sec-toggle .material-icon { transform: none; }
 .ov-sec-sum .material-icon { font-size: 0.85rem; }
 .ov-sec-sum .bad { color: rgb(var(--color-gbif-danger)); font-weight: 600; }
 .ov-sec-sum .warn { color: rgb(var(--alert-warning-icon-color)); font-weight: 600; }
-.ov-sec-sum .chg { font-size: var(--ipt-fs-label); font-weight: 600; background: var(--ipt-border-subtle); color: var(--ipt-text); border-radius: 4px; padding: 0 6px; }
+.ov-sec-sum .chg { font-size: var(--ipt-fs-label); font-weight: 600; background: var(--ipt-border-subtle); color: var(--ipt-text); border-radius: var(--ipt-radius-control); padding: 0 6px; }
 .ov-sec-maps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
-.ov-sec-maps a.ov-map { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; background: #fff; border: 1px solid #e1e5e8; border-radius: 4px; padding: 2px 8px; color: var(--ipt-text-muted); text-decoration: none; overflow-wrap: anywhere; }
+.ov-sec-maps a.ov-map { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; background: #fff; border: 1px solid #e1e5e8; border-radius: var(--ipt-radius-control); padding: 2px 8px; color: var(--ipt-text-muted); text-decoration: none; overflow-wrap: anywhere; }
 .ov-sec-maps a.ov-map:hover { border-color: var(--ipt-off); color: var(--ipt-text); }
 .ov-map b { color: var(--ipt-text); font-weight: 600; }
 .ov-map-ar { color: var(--ipt-off); }
@@ -135,12 +135,12 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 /* sources no mapping uses: a grid of small cards */
 .ov-unused-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 767.98px) { .ov-unused-grid { grid-template-columns: minmax(0, 1fr); } }
-.ov-unused-row { display: flex; gap: 12px; align-items: center; padding: 6px 8px; border: 1px dashed var(--ipt-border-subtle); border-radius: 6px; min-width: 0; }
+.ov-unused-row { display: flex; gap: 12px; align-items: center; padding: 6px 8px; border: 1px dashed var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); min-width: 0; }
 .ov-unused-row .ov-src { align-items: center; }
 .ov-src { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
 .ov-src > div { min-width: 0; overflow-wrap: anywhere; }
 /* source kind: one grey for all, the icon tells them apart; red only when the source can't be read */
-.ov-ftype { display: inline-flex; align-items: center; gap: 3px; font-size: var(--ipt-fs-label); font-weight: 700; border-radius: 4px; padding: 3px 5px; background: var(--ipt-paper); color: var(--ipt-text-muted); margin-top: 1px; flex: none; min-width: 44px; }
+.ov-ftype { display: inline-flex; align-items: center; gap: 3px; font-size: var(--ipt-fs-label); font-weight: 700; border-radius: var(--ipt-radius-control); padding: 3px 5px; background: var(--ipt-paper); color: var(--ipt-text-muted); margin-top: 1px; flex: none; min-width: 44px; }
 .ov-ftype .material-icon { font-size: 0.75rem; }
 .ov-ftype.bad { background: rgba(var(--color-gbif-danger), .12); color: rgb(var(--color-gbif-danger)); }
 .ov-small { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); display: block; }
@@ -166,7 +166,7 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-name-menu { display: inline-block; margin-left: 6px; vertical-align: middle; line-height: 1; }
 .ov-name-menu > a { font-size: var(--ipt-fs-dense); }
 .ov-name-acts { display: none; margin-left: 6px; vertical-align: middle; line-height: 1; gap: 2px; }
-#sections .ov-card .ov-name-acts a { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 4px; color: var(--ipt-text-muted) !important; text-decoration: none; }
+#sections .ov-card .ov-name-acts a { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: var(--ipt-radius-control); color: var(--ipt-text-muted) !important; text-decoration: none; }
 .ov-name-acts a .material-icon { width: 12px; height: 12px; fill: currentColor; }
 #sections .ov-card .ov-name-acts a:hover { background: var(--ipt-paper); color: var(--ipt-text) !important; }
 #sections .ov-card .ov-name-acts a.ov-act-del:hover { background: rgba(var(--color-gbif-danger), .08); color: rgb(var(--color-gbif-danger)) !important; }
@@ -184,7 +184,7 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .modal a.ov-dlg-act:hover, .modal a.ov-dlg-act:focus-visible { color: var(--ipt-text) !important; text-decoration: underline !important; }
 /* metadata validation report: a card per section (header strip like .pub-log-head / .tr-head), then its problems
    grouped by item; item names are a step quieter than the section title */
-.ov-vr { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; overflow: hidden; }
+.ov-vr { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); overflow: hidden; }
 .ov-vr + .ov-vr { margin-top: 10px; }
 .ov-vr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; background: #fafafa; border-bottom: 1px solid var(--ipt-border-subtle); }
 .ov-vr-head h3 { margin: 0; font-size: var(--ipt-fs-dense); font-weight: 600; color: var(--ipt-text); }
@@ -197,10 +197,10 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-vr-item h4 { margin: 0 0 4px; font-size: var(--ipt-fs-dense); font-weight: 600; color: var(--ipt-text); }
 .ov-vr-count { color: var(--ipt-text-muted); }
 .ov-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
-.ov-tools input[type=search] { border: 1px solid var(--ipt-border); border-radius: 4px; padding: 3px 8px; font-size: var(--ipt-fs-dense); width: 210px; }
-.ov-chip { border: 1px solid var(--ipt-border); background: #fff; border-radius: 14px; padding: 1px 9px; cursor: pointer; font-size: var(--ipt-fs-label); }
+.ov-tools input[type=search] { border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); padding: 3px 8px; font-size: var(--ipt-fs-dense); width: 210px; }
+.ov-chip { border: 1px solid var(--ipt-border); background: #fff; border-radius: var(--ipt-radius-pill); padding: 1px 9px; cursor: pointer; font-size: var(--ipt-fs-label); }
 .ov-chip.on { background: rgba(var(--color-gbif-primary), .12); border-color: rgb(var(--color-gbif-primary)); color: var(--ipt-text); font-weight: 600; }
-.ov-empty { border: 1px dashed var(--ipt-border-subtle); border-radius: 8px; padding: 18px; text-align: center; color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); }
+.ov-empty { border: 1px dashed var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 18px; text-align: center; color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); }
 .ov-empty b { display: block; color: var(--ipt-text); font-size: var(--ipt-fs-dense); margin-bottom: 4px; font-weight: 600; }
 
 /* key/value rows */
@@ -238,10 +238,10 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 /* versions */
 .ov-vers { display: grid; grid-template-columns: 1fr 26px 1fr; gap: 6px; align-items: stretch; margin-top: 6px; }
 @media (max-width: 767px) { .ov-vers { grid-template-columns: 1fr; } .ov-vers .ov-arr { display: none !important; } }
-.ov-failed { display: flex; gap: 8px; align-items: flex-start; font-size: var(--ipt-fs-dense); color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .05); border: 1px solid rgba(var(--color-gbif-danger), .3); border-radius: 6px; padding: 8px 10px; margin: 0 0 8px; overflow-wrap: anywhere; }
+.ov-failed { display: flex; gap: 8px; align-items: flex-start; font-size: var(--ipt-fs-dense); color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .05); border: 1px solid rgba(var(--color-gbif-danger), .3); border-radius: var(--ipt-radius-card); padding: 8px 10px; margin: 0 0 8px; overflow-wrap: anywhere; }
 .ov-failed .material-icon { font-size: 1.1rem; flex: none; }
 .ov-vers .ov-arr { display: flex; align-items: center; justify-content: center; color: var(--ipt-text-muted); }
-.ov-ver { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; padding: 10px 12px; font-size: var(--ipt-fs-dense); min-width: 0; }
+.ov-ver { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 10px 12px; font-size: var(--ipt-fs-dense); min-width: 0; }
 /* the upcoming version: dashed, as other things not there yet on this page */
 .ov-ver.next { border: 1px dashed var(--ipt-off); background: var(--ipt-paper); }
 .ov-ver.next.blocked { border-color: rgba(var(--color-gbif-danger), .4); background: #fff; }
@@ -255,7 +255,7 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 
 /* people */
 .ov-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 8px; }
-.ov-person { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; padding: 8px 10px; display: flex; gap: 10px; align-items: center; font-size: var(--ipt-fs-dense); }
+.ov-person { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 8px 10px; display: flex; gap: 10px; align-items: center; font-size: var(--ipt-fs-dense); }
 .ov-person .ov-av { width: 30px; height: 30px; border-radius: 50%; background: var(--ipt-paper); color: var(--ipt-text-muted); font-weight: 700; font-size: var(--ipt-fs-label); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .ov-person .ov-grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 /* remove a manager: a quiet bin, red on hover (main.css colours every link with !important) */

@@ -57,7 +57,7 @@
 .ph-fmenu label.ph-zero, .ph-fmenu label.ph-zero .ph-n { color: var(--ipt-off); }
 
 .ph-chips { display: contents; }
-.ph-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding-block: 0; padding-inline: 12px 4px; border: 1px solid rgba(var(--color-gbif-primary), .6); border-radius: 14px;
+.ph-chip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding-block: 0; padding-inline: 12px 4px; border: 1px solid rgba(var(--color-gbif-primary), .6); border-radius: var(--ipt-radius-pill);
     background: var(--ipt-brand-soft); color: var(--ipt-text); font-size: var(--ipt-fs-meta); }
 .ph-chip button { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ipt-text-muted); cursor: pointer; }
 .ph-chip button:hover, .ph-chip button:focus-visible { background: rgba(0, 0, 0, .08); color: var(--ipt-text); }
@@ -120,7 +120,7 @@ td.ph-recs { font-weight: 600; color: var(--ipt-text); }
 .ph-empty h2, .ph-empty h3 { color: var(--ipt-text); font-weight: 500; font-size: var(--ipt-fs-subsection); margin: 0 0 6px; }
 .ph-empty p:last-child { margin-bottom: 0; }
 
-mark.ph-mark { background: rgba(var(--color-gbif-primary), .22); padding: 0 1px; border-radius: 2px; color: inherit; }
+mark.ph-mark { background: rgba(var(--color-gbif-primary), .22); padding: 0 1px; border-radius: var(--ipt-radius-tag); color: inherit; }
 
 /* the record count links to the resource page's Data records section; it keeps the text colour until hovered */
 a.ph-records { color: inherit !important; text-decoration: none; }

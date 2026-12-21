@@ -13,7 +13,7 @@
 .su-foot .top-button { margin-top: 0; }
 
 /* steps: a strip above the cards, as on the publishing page (publishing.css .pub-steps) */
-.su-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--ipt-border-subtle); border-radius: 6px; overflow: hidden; background: #fff; }
+.su-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); overflow: hidden; background: #fff; }
 .su-s { position: relative; display: flex; gap: 8px; align-items: center; padding: 10px 12px; font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); border-inline-end: 1px solid var(--ipt-border-subtle); min-width: 0; }
 .su-s:last-child { border-inline-end: 0; }
 .su-s-ic { flex: none; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
@@ -42,7 +42,7 @@
 /* mode: two choice cards */
 .su-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 576px) { .su-choices { grid-template-columns: 1fr; } }
-.su-choice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--ipt-border); border-radius: 8px; padding: 12px 14px; cursor: pointer; margin: 0; font-size: var(--ipt-fs-dense); color: var(--ipt-text); }
+.su-choice { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-card); padding: 12px 14px; cursor: pointer; margin: 0; font-size: var(--ipt-fs-dense); color: var(--ipt-text); }
 .su-choice:hover { border-color: var(--ipt-off); }
 .su-choice:has(input:checked) { border-color: rgb(var(--color-gbif-primary)); box-shadow: 0 0 0 1px rgb(var(--color-gbif-primary)); }
 .su-choice:has(input:focus-visible) { outline: 2px solid rgba(var(--color-gbif-primary), .5); outline-offset: 2px; }

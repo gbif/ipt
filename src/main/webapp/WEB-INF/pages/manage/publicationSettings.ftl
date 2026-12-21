@@ -238,12 +238,12 @@
     .ps-sec-head h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
     .ps-lead { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); margin: 0 0 14px; max-width: 68ch; }
     .ps-label { font-size: var(--ipt-fs-dense); font-weight: 600; margin-bottom: 6px; }
-    .ps-pill { font-size: var(--ipt-fs-label); font-weight: 500; border-radius: 10px; padding: 1px 8px; line-height: 18px; color: var(--ipt-text); background: var(--ipt-paper); }
+    .ps-pill { font-size: var(--ipt-fs-label); font-weight: 500; border-radius: var(--ipt-radius-pill); padding: 1px 8px; line-height: 18px; color: var(--ipt-text); background: var(--ipt-paper); }
     .ps-pill.on { color: #3f7a2b; background: rgba(var(--color-gbif-primary), .12); }
     .ps-pill.bad { color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .08); }
     .ps-pill.warn { color: #7a5700; background: rgba(var(--alert-warning-icon-color), .12); }
     .ps-freq { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
-    .ps-freq label { border: 1px solid var(--ipt-border); border-radius: 4px; padding: 4px 12px; cursor: pointer; font-size: var(--ipt-fs-dense); color: var(--ipt-text); display: flex; align-items: center; gap: 6px; margin: 0; }
+    .ps-freq label { border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); padding: 4px 12px; cursor: pointer; font-size: var(--ipt-fs-dense); color: var(--ipt-text); display: flex; align-items: center; gap: 6px; margin: 0; }
     .ps-freq input { accent-color: rgb(var(--color-gbif-primary)); margin: 0; }
     .ps-freq label:has(input:checked) { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .07); color: var(--ipt-text); }
     .ps-freq label:has(input:disabled) { opacity: .5; cursor: not-allowed; }

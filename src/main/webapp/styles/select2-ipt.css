@@ -195,7 +195,7 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
     color: var(--s2-color);
     background-color: var(--bs-secondary-bg);
     border: 0;
-    border-radius: .2rem;
+    border-radius: var(--ipt-radius-tag);
 }
 
 .select2-container--bootstrap4 .select2-selection--multiple .select2-search--inline {
@@ -244,7 +244,7 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
 /* the list: a separate panel just under (or over) the box */
 .select2-container--bootstrap4 .select2-dropdown {
     border: 1px solid var(--s2-border);
-    border-radius: var(--bs-border-radius);
+    border-radius: var(--ipt-radius-control);
     box-shadow: 0 .25rem .75rem rgba(0, 0, 0, .1);
     overflow: hidden;
 }
@@ -252,12 +252,12 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
 .select2-container--bootstrap4 .select2-dropdown.select2-dropdown--below {
     margin-top: 2px;
     border-top: 1px solid var(--s2-border);
-    border-radius: var(--bs-border-radius);
+    border-radius: var(--ipt-radius-control);
 }
 
 .select2-container--bootstrap4 .select2-dropdown.select2-dropdown--above {
     margin-top: -2px;
-    border-radius: var(--bs-border-radius);
+    border-radius: var(--ipt-radius-control);
 }
 
 .select2-container--bootstrap4 .select2-search--dropdown {
@@ -269,7 +269,7 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
     font-size: var(--ipt-fs-dense);
     color: var(--s2-color);
     border: 1px solid var(--s2-border);
-    border-radius: .2rem;
+    border-radius: var(--ipt-radius-control);
     outline: 0;
 }
 

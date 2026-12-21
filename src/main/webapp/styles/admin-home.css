@@ -6,7 +6,7 @@
 .ah-head h1 { margin: 0; }
 
 /* the resource loading banner, as the overview page's banners (overview.css .ov-banner) */
-.ah-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 24px; padding: 12px 14px; border-radius: 8px; font-size: var(--ipt-fs-dense); }
+.ah-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 24px; padding: 12px 14px; border-radius: var(--ipt-radius-card); font-size: var(--ipt-fs-dense); }
 .ah-banner-icon { font-size: 1.25rem; flex: none; }
 .ah-banner-body { flex: 1; min-width: 240px; }
 .ah-banner h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-body); font-weight: 500; }

@@ -141,7 +141,7 @@
     .sl-ic { color: rgb(var(--alert-warning-icon-color)); font-size: 1.15rem; flex: none; }
     .sl-count { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); }
     .sl-desc { font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin-bottom: 12px; }
-    .sl-table { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; overflow-x: auto; }
+    .sl-table { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); overflow-x: auto; }
     .sl-table table { width: 100%; border-collapse: collapse; font-size: var(--ipt-fs-dense); }
     .sl-table th { background: var(--ipt-paper); font-weight: 600; color: var(--ipt-text); text-align: left; padding: 6px 12px; border-bottom: 1px solid var(--ipt-border-subtle); white-space: nowrap; }
     .sl-table td { padding: 6px 12px; border-top: 1px solid var(--ipt-border-subtle); vertical-align: top; }
@@ -151,11 +151,11 @@
     .sl-table code, .ov-meta code { color: var(--ipt-text); background: none; padding: 0; font-size: var(--ipt-fs-dense); }
     .sl-reason { color: var(--ipt-text-muted); margin-bottom: 2px; }
     .sl-value { white-space: pre-wrap; word-break: break-all; }
-    .sl-value mark { background-color: rgb(var(--alert-danger-background-color)); color: rgb(var(--alert-danger-text-color)); padding: 0 .1rem; border-radius: 2px; }
+    .sl-value mark { background-color: rgb(var(--alert-danger-background-color)); color: rgb(var(--alert-danger-text-color)); padding: 0 .1rem; border-radius: var(--ipt-radius-tag); }
     .sl-more { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin: 8px 0 0; }
     .sp-ok-ic { width: 18px; height: 18px; flex: none; }
     .sl-ok { display: flex; gap: 6px; align-items: center; font-size: var(--ipt-fs-dense); color: var(--ipt-text); }
-    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-dense); border: 1px solid var(--ipt-border-subtle); border-radius: 8px; padding: 12px 14px; background: var(--ipt-paper); }
+    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-dense); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 12px 14px; background: var(--ipt-paper); }
 </style>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">

@@ -24,15 +24,15 @@
 .vr-loc { font-size: var(--ipt-fs-label); overflow-wrap: anywhere; }
 .vr-issues td:last-child { width: 40%; }
 .vr-count { margin-left: 8px; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.vr-page code { color: var(--ipt-text); background: var(--ipt-paper); padding: 1px 5px; border-radius: 4px; }
+.vr-page code { color: var(--ipt-text); background: var(--ipt-paper); padding: 1px 5px; border-radius: var(--ipt-radius-tag); }
 
 /* tables: a block each, opened to its problems and columns */
 .vr-tables { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-.vr-table { border: 1px solid var(--ipt-border-subtle); border-radius: 6px; background: #fff; }
-.vr-table > summary { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 10px 14px; cursor: pointer; list-style: none; border-radius: 6px; }
+.vr-table { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: #fff; }
+.vr-table > summary { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 10px 14px; cursor: pointer; list-style: none; border-radius: var(--ipt-radius-card); }
 .vr-table > summary::-webkit-details-marker { display: none; }
 .vr-table > summary:hover { background: var(--ipt-paper); }
-.vr-table[open] > summary { border-bottom: 1px solid var(--ipt-border-subtle); border-radius: 6px 6px 0 0; }
+.vr-table[open] > summary { border-bottom: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card) var(--ipt-radius-card) 0 0; }
 .vr-chev { color: var(--ipt-text-muted); transform: rotate(-90deg); transition: transform .15s; }
 .vr-table[open] > summary .vr-chev { transform: none; }
 .vr-name { font-weight: 500; font-size: var(--ipt-fs-dense); }
@@ -49,7 +49,7 @@
 .vr-col { font-size: var(--ipt-fs-label); }
 .vr-fill-col { width: 50%; }
 .vr-fill { display: flex; align-items: center; gap: 8px; }
-.vr-bar { flex: 1; height: 6px; background: #eceeea; border-radius: 3px; overflow: hidden; }
+.vr-bar { flex: 1; height: 6px; background: #eceeea; border-radius: var(--ipt-radius-pill); overflow: hidden; }
 .vr-bar > span { display: block; height: 100%; background: rgba(var(--color-gbif-primary), .55); }
 .vr-bar > span.full { background: rgb(var(--color-gbif-primary)); }
 .vr-pct { min-width: 3em; text-align: right; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); font-variant-numeric: tabular-nums; }

@@ -14,25 +14,25 @@
 .mp-sec-head .tr-automap { align-self: center; }
 
 /* the values */
-.tr-list { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; }
+.tr-list { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); }
 .tr-head, .tr-row { display: grid; grid-template-columns: minmax(150px, 1fr) 20px minmax(220px, 1.2fr); gap: 4px 12px; align-items: start; padding: 7px 12px; }
-.tr-head { font-size: var(--ipt-fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ipt-text-muted); background: #fafafa; border-bottom: 1px solid var(--ipt-border-subtle); border-radius: 8px 8px 0 0; padding-top: 6px; padding-bottom: 6px; }
+.tr-head { font-size: var(--ipt-fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ipt-text-muted); background: #fafafa; border-bottom: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card) var(--ipt-radius-card) 0 0; padding-top: 6px; padding-bottom: 6px; }
 .tr-row { border-bottom: 1px solid var(--ipt-border-subtle); font-size: var(--ipt-fs-dense); }
 .tr-row:last-child { border-bottom: 0; }
 .tr-row[hidden] { display: none; }
 .tr-row.flash { animation: mp-flash 1.4s; }
 .tr-src { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 31px; }
 /* the value as it is in the source: spaces and case matter */
-.tr-val { font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-dense); white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f7f8; border-radius: 3px; padding: 1px 6px; }
+.tr-val { font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-dense); white-space: pre-wrap; overflow-wrap: anywhere; background: #f6f7f8; border-radius: var(--ipt-radius-tag); padding: 1px 6px; }
 .tr-val-empty { font-family: inherit; font-style: italic; color: var(--ipt-text-muted); }
 .tr-arrow { color: rgb(var(--color-gbif-primary)); margin-top: 8px; }
 .tr-ctl { display: flex; gap: 4px; align-items: center; }
 .tr-ctl .tr-input { flex: 1; min-width: 0; }
-.tr-btn { border: 0; background: none; color: var(--ipt-text-muted); padding: 4px; border-radius: 4px; line-height: 1; display: inline-flex; }
+.tr-btn { border: 0; background: none; color: var(--ipt-text-muted); padding: 4px; border-radius: var(--ipt-radius-control); line-height: 1; display: inline-flex; }
 .tr-btn:hover { color: var(--ipt-text); background: var(--ipt-paper); }
 .tr-btn .material-icon { font-size: 1.05rem; }
 /* published empty: a pill instead of the control */
-.tr-blank-pill { display: none; flex: 1; font-size: var(--ipt-fs-meta); color: var(--ipt-text); border: 1px solid var(--ipt-border); border-radius: 4px; padding: 4px 8px; background: #f6f7f8; font-style: italic; }
+.tr-blank-pill { display: none; flex: 1; font-size: var(--ipt-fs-meta); color: var(--ipt-text); border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); padding: 4px 8px; background: #f6f7f8; font-style: italic; }
 .tr-row[data-state=blank] .tr-blank-pill { display: block; }
 .tr-row[data-state=blank] .tr-input { display: none; }
 /* keeps its place, so the remove buttons line up */

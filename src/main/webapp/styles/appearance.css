@@ -9,7 +9,7 @@
 /* logo */
 .ap-logo { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
 /* the logo at its menu-bar size (main.css #gbif-logo-custom): 38px high, at most 300px wide */
-.ap-logo-preview { min-width: 200px; max-width: 100%; overflow: hidden; height: 76px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ipt-border-subtle); border-radius: 8px; background: rgb(var(--navbar-color)); padding: 10px 16px; }
+.ap-logo-preview { min-width: 200px; max-width: 100%; overflow: hidden; height: 76px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: rgb(var(--navbar-color)); padding: 10px 16px; }
 .ap-logo-preview img { height: 38px; width: auto; max-width: 300px; object-fit: contain; }
 .ap-logo-default { display: flex; }
 /* the IPT logo at its menu-bar size (main.css #gbif-logo.ipt-logo) */
@@ -24,7 +24,7 @@
 
 /* schemes */
 .ap-schemes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.ap-scheme { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--ipt-border-subtle); border-radius: 8px; background: #fff; overflow: hidden; text-align: left; cursor: pointer; }
+.ap-scheme { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: #fff; overflow: hidden; text-align: left; cursor: pointer; }
 .ap-scheme:hover { border-color: var(--ipt-off); }
 .ap-scheme[aria-pressed="true"] { border-color: rgb(var(--color-gbif-primary)); box-shadow: 0 0 0 1px rgb(var(--color-gbif-primary)); }
 .ap-scheme-bar { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-bottom: 1px solid var(--ipt-border-subtle); position: relative; }
@@ -45,7 +45,7 @@
 .ap-label { font-weight: 500; font-size: var(--ipt-fs-dense); margin-bottom: 2px; }
 .ap-row-input { flex: 0 1 300px; }
 .ap-pick { display: flex; gap: 6px; align-items: center; }
-.ap-swatch { width: 38px; height: 31px; padding: 2px; border: 1px solid var(--ipt-border); border-radius: 4px; background: #fff; cursor: pointer; flex: none; }
+.ap-swatch { width: 38px; height: 31px; padding: 2px; border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); background: #fff; cursor: pointer; flex: none; }
 .ap-hex { width: 110px; font-family: SFMono-Regular, Menlo, Consolas, monospace; text-transform: lowercase; }
 .ap-checks { margin-top: 4px; }
 .ap-check { font-size: var(--ipt-fs-dense); }

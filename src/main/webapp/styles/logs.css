@@ -8,11 +8,11 @@
 .lg-body { flex: 1; min-width: 0; }
 .lg-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); }
 .lg-time { font-variant-numeric: tabular-nums; }
-.lg-rep { background: var(--ipt-paper); color: var(--ipt-text); border-radius: 10px; padding: 0 7px; }
+.lg-rep { background: var(--ipt-paper); color: var(--ipt-text); border-radius: var(--ipt-radius-pill); padding: 0 7px; }
 .lg-msg { color: var(--ipt-text); margin-top: 2px; overflow-wrap: anywhere; }
 .lg-detail > summary { width: fit-content; margin-top: 2px; color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); cursor: pointer; }
 .lg-detail > summary:hover { color: var(--ipt-text); }
-.lg-detail > pre { margin: 6px 0 0; padding: 8px 10px; max-height: 320px; overflow: auto; background: var(--ipt-paper); border-radius: 6px; font-size: var(--ipt-fs-label); }
+.lg-detail > pre { margin: 6px 0 0; padding: 8px 10px; max-height: 320px; overflow: auto; background: var(--ipt-paper); border-radius: var(--ipt-radius-card); font-size: var(--ipt-fs-label); }
 
 .lg-foot { margin-top: 12px; text-align: center; }
 .lg-foot:has(> [hidden]:only-child) { display: none; }

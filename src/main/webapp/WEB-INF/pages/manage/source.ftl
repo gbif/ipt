@@ -471,7 +471,7 @@
     </form>
 
 <style>
-    .sp-kind-pill { font-size: var(--ipt-fs-label); font-weight: 500; color: var(--ipt-text); background: var(--ipt-paper); border-radius: 10px; padding: 1px 8px; line-height: 18px; }
+    .sp-kind-pill { font-size: var(--ipt-fs-label); font-weight: 500; color: var(--ipt-text); background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 1px 8px; line-height: 18px; }
     .ov-head-left .ov-meta + .ov-meta { margin-top: 4px; }
     .sp-url a { overflow-wrap: anywhere; }
     .sp-ok-ic { width: 18px; height: 18px; flex: none; }
@@ -487,13 +487,13 @@
     .sp-toggle { display: inline-flex; align-items: center; gap: 2px; font-size: var(--ipt-fs-dense); align-self: center; }
     .sp-toggle .material-icon { width: 18px; height: 18px; transition: transform .15s; }
     .sp-toggle[aria-expanded="true"] .material-icon { transform: rotate(180deg); }
-    .sp-preview .peek-table-wrapper { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; max-height: 420px; overflow: auto; }
+    .sp-preview .peek-table-wrapper { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); max-height: 420px; overflow: auto; }
     .sp-preview .peek-table { margin: 0; font-size: var(--ipt-fs-dense); }
     .sp-preview .peek-table th { position: sticky; top: 0; background: var(--ipt-paper); font-weight: 600; color: var(--ipt-text); white-space: nowrap; border-bottom: 1px solid var(--ipt-border-subtle); padding: 6px 10px; }
     .sp-preview .peek-table td { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 10px; border-top: 1px solid var(--ipt-border-subtle); }
     .sp-preview .peek-table tr.odd td { background: #fcfcfd; }
     .sp-preview .peek-table td em { color: var(--ipt-off); }
-    .sp-sql { white-space: pre-wrap; background: var(--ipt-paper); border: 1px solid var(--ipt-border-subtle); border-radius: 6px; padding: 8px 10px; }
+    .sp-sql { white-space: pre-wrap; background: var(--ipt-paper); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 8px 10px; }
 </style>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">

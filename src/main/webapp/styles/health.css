@@ -12,7 +12,7 @@
 .hl-meta-ok .material-icon { color: rgb(var(--color-gbif-success)); font-size: 1rem; }
 
 /* one row per check: severity only in the icon, text in normal colours */
-.hl-list { border: 1px solid var(--ipt-border-subtle); border-radius: 8px; }
+.hl-list { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); }
 .hl-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; font-size: var(--ipt-fs-dense); }
 .hl-row + .hl-row { border-top: 1px solid var(--ipt-border-subtle); }
 .hl-body { flex: 1; min-width: 0; }
@@ -28,12 +28,12 @@
 .hl-ic.bad { color: rgb(var(--color-gbif-danger)); }
 
 /* why the public access check failed: the validator's answer as written, then what it means */
-.hl-msg { margin-top: 6px; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text); background: var(--ipt-paper); border-radius: 4px; padding: 6px 8px; overflow-wrap: anywhere; }
+.hl-msg { margin-top: 6px; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text); background: var(--ipt-paper); border-radius: var(--ipt-radius-control); padding: 6px 8px; overflow-wrap: anywhere; }
 .hl-hint { margin-top: 6px; font-size: var(--ipt-fs-dense); color: var(--ipt-text); }
 
 /* disk usage bar */
-.hl-bar { height: 8px; margin-top: 6px; border-radius: 4px; background: var(--ipt-border-subtle); overflow: hidden; }
-.hl-bar span { display: block; height: 100%; border-radius: 4px; }
+.hl-bar { height: 8px; margin-top: 6px; border-radius: var(--ipt-radius-pill); background: var(--ipt-border-subtle); overflow: hidden; }
+.hl-bar span { display: block; height: 100%; border-radius: var(--ipt-radius-pill); }
 .hl-bar span.ok { background: rgb(var(--color-gbif-primary)); }
 .hl-bar span.warn { background: rgb(var(--alert-warning-icon-color)); }
 .hl-bar span.bad { background: rgb(var(--color-gbif-danger)); }

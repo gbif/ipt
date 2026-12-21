@@ -154,7 +154,7 @@
     color: var(--ipt-text);
     background: var(--ipt-paper);
     padding: 1px 4px;
-    border-radius: 3px;
+    border-radius: var(--ipt-radius-tag);
 }
 
 /* a key or name in the dialog's text, e.g. a GBIF dataset key: kept on one line */
@@ -172,7 +172,7 @@
     gap: 4px;
     padding: 4px;
     background: var(--ipt-paper);
-    border-radius: 10px;
+    border-radius: var(--ipt-radius-card);
 }
 
 .dlg-seg button {
@@ -183,7 +183,7 @@
     gap: 6px;
     padding: 7px 10px;
     border: 0;
-    border-radius: 7px;
+    border-radius: var(--ipt-radius-control);
     background: transparent;
     color: var(--ipt-text);
     font-size: var(--ipt-fs-dense);
@@ -219,7 +219,7 @@
     width: 100%;
     padding: 22px 20px 20px;
     border: 1.5px dashed var(--ipt-border);
-    border-radius: 12px;
+    border-radius: var(--ipt-radius-card);
     background: #fafbfb;
     color: var(--ipt-text);
     font-size: var(--ipt-fs-dense);
@@ -253,7 +253,7 @@
     justify-content: center;
     width: 44px;
     height: 44px;
-    border-radius: 12px;
+    border-radius: var(--ipt-radius-card);
     background: rgba(var(--color-gbif-primary), .12);
     color: rgb(var(--color-gbif-primary));
     margin-bottom: 4px;

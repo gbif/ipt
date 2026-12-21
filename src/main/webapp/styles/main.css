@@ -92,6 +92,7 @@
     --ipt-radius-tag: 2px;
     --ipt-radius-control: 4px;
     --ipt-radius-card: 8px;
+    --ipt-radius-pill: 999px;    /* fully round: type and status pills, filter chips, progress bars */
 
     --md-red-50: #ffebee;
     --md-red-100: #ffcdd2;
@@ -396,7 +397,7 @@ h1, h2 {
     display: inline-block;
     margin-left: 8px;
     padding: 2px 8px;
-    border-radius: 999px;
+    border-radius: var(--ipt-radius-pill);
     font-size: var(--ipt-fs-label);
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -1144,7 +1145,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     margin-bottom: 1.25rem;
     border: 1px solid var(--ipt-border-subtle);
     border-left-width: 0.25rem;
-    border-radius: 0.25rem;
+    border-radius: var(--ipt-radius-card);
 }
 
 .callout-info {
@@ -1334,7 +1335,7 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
     padding: 12px 14px;
     font-size: var(--ipt-fs-dense);
     color: var(--ipt-text);
-    border-radius: 8px;
+    border-radius: var(--ipt-radius-card);
     gap: 12px;
     align-items: center;
 }
@@ -1517,7 +1518,7 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
     font-size: var(--ipt-fs-dense) !important;
     font-weight: 500;
     padding: 4px;
-    border-radius: 10px;
+    border-radius: var(--ipt-radius-pill);
     color: rgb(var(--color-gbif-primary)) !important;
     margin-right: 0.25rem;
 }
@@ -1644,7 +1645,7 @@ div.dt-container .dt-paging .dt-paging-button:hover,
 div.dt-container .dt-paging .dt-paging-button:active{
     color: var(--ipt-text) !important;
     border: 1px solid rgba(0, 0, 0, 0.3);
-    border-radius: 0.2rem;
+    border-radius: var(--ipt-radius-control);
     background: transparent;
 }
 
@@ -1677,7 +1678,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
 
 .license-pill, .doi-pill, .version-pill {
     border: 1px solid;
-    border-radius: 8px;
+    border-radius: var(--ipt-radius-tag);
     padding-left: 0.5rem;
     padding-right: 0.5rem;
     display: inline-block;
@@ -1735,7 +1736,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
     padding: 0 10px !important;
     margin: 0 !important;
     border: 0 !important;
-    border-radius: 999px !important;
+    border-radius: var(--ipt-radius-pill) !important;
     background: #f5f5f7 !important;
     color: var(--ipt-text) !important;
     font-size: var(--ipt-fs-label) !important;
@@ -1765,7 +1766,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
     padding: 0 10px !important;
     margin: 0 !important;
     border: 1px solid #e9e8e8 !important;
-    border-radius: 999px;
+    border-radius: var(--ipt-radius-pill);
     background: #e9e8e8 !important;
     color: var(--ipt-text) !important;
     font-size: var(--ipt-fs-label) !important;
@@ -1814,7 +1815,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
 .smaller-action-link-button {
     font-weight: 500;
     padding: 4px;
-    border-radius: 10px;
+    border-radius: var(--ipt-radius-pill);
     margin-right: 0.25rem;
     border: none !important;
     background: none;
@@ -1879,7 +1880,7 @@ div.dt-container .dt-paging .dt-paging-button:active{
 }
 
 .dt-content-pill {
-    border-radius: 50rem;
+    border-radius: var(--ipt-radius-pill);
     padding: 0.125rem 0.5rem;
     background: #d3d3d3;
     border: 1px solid;
@@ -2310,7 +2311,7 @@ small, .small {
     font-size: var(--ipt-fs-label) !important;
     font-weight: 500;
     padding: 1px;
-    border-radius: 10px;
+    border-radius: var(--ipt-radius-pill);
     margin-left: 5px;
 }
 
@@ -2443,7 +2444,7 @@ dt, dd {
     transition: all .3s ease;
     background: rgb(var(--link-color));
     padding: 0 4px;
-    border-radius: 5px 0 0 5px;
+    border-radius: var(--ipt-radius-tag) 0 0 var(--ipt-radius-tag);
     color: #fff;
     border-right-width: 0;
     border-color: rgb(var(--link-color));
@@ -2456,7 +2457,7 @@ dt, dd {
 .doi span:last-of-type {
     background: #fff;
     padding: 0 7px;
-    border-radius: 0 5px 5px 0;
+    border-radius: 0 var(--ipt-radius-tag) var(--ipt-radius-tag) 0;
     border-left-width: 0;
 }
 .doi span:last-of-type, a.doi:hover {
@@ -2476,7 +2477,7 @@ a.doi:hover span:first-of-type {
 /* Citation border */
 #intellectualRightsDiv, .howtocite {
     border: 1px solid var(--ipt-border);
-    border-radius: 0.25rem;
+    border-radius: var(--ipt-radius-card);
 }
 
 /* Utilities */
@@ -2540,14 +2541,14 @@ a.doi:hover span:first-of-type {
     padding: 0.2em 0.4em;
     margin: 0;
     background-color: rgba(175, 184, 193, 0.2);
-    border-radius: 6px;
+    border-radius: var(--ipt-radius-card);
     line-height: 0.75cm;
 }
 
 code {
     color: #c7254e;
     background-color: #f9f2f4;
-    border-radius: 2px;
+    border-radius: var(--ipt-radius-tag);
 }
 
 .link-icon {
@@ -2829,7 +2830,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 #chooseFilesButton {
     display: inline-block;
     padding: 0.375rem 0.75rem;
-    border-radius: 4px;
+    border-radius: var(--ipt-radius-control);
     text-decoration: none;
     cursor: pointer;
     width: 100%;
@@ -2846,7 +2847,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 #fileList:has(div.fileItem-inner) {
     border: 1px solid var(--ipt-border) !important;
     padding: 0.25rem 0.75rem !important;
-    border-radius: 4px;
+    border-radius: var(--ipt-radius-control);
     margin-bottom: 1rem;
 }
 
@@ -2975,7 +2976,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     background-color: #1A39601A;
     transition: width 0.3s ease-in-out;
     width: auto;
-    border-radius: 0.5em;
+    border-radius: var(--ipt-radius-pill);
     margin: 0.5rem 1.75em;
     overflow: hidden;
 }
@@ -2985,13 +2986,13 @@ input[type="time"]::-webkit-calendar-picker-indicator {
     background-color: rgb(var(--color-gbif-primary));
     transition: width 0.3s ease-in-out;
     width: 0;
-    border-radius: 0.5em;
+    border-radius: var(--ipt-radius-pill);
 }
 
 .progressBar-loader {
     width: 100%;
     height: 4px;
-    border-radius: 0.5em;
+    border-radius: var(--ipt-radius-pill);
     background: linear-gradient(to left, rgb(var(--color-gbif-primary)), #4CAF501A);
     transform: translateX(-100%);
     animation: progressBarLoaderAnimation 2s linear infinite;
@@ -3201,7 +3202,7 @@ span.contact-citation-banner {
     padding: 0 3px;
     font-size: var(--ipt-fs-label);
     font-weight: bolder;
-    border-radius: 3px;
+    border-radius: var(--ipt-radius-tag);
     max-height: 1.25rem;
 }
 
@@ -3230,7 +3231,7 @@ span.contact-citation-banner {
 /* EML text (DocBook) editor, see js/docbook/docbook-editor.js */
 .ipt-dbe {
     border: 1px solid var(--ipt-border);
-    border-radius: .25rem;
+    border-radius: var(--ipt-radius-control);
     background-color: #fff;
     transition: border-color .15s ease-in-out, box-shadow .15s ease-in-out;
 }
@@ -3248,7 +3249,7 @@ span.contact-citation-banner {
     padding: .25rem;
     border-bottom: 1px solid var(--ipt-border-subtle);
     background-color: var(--ipt-paper);
-    border-radius: .25rem .25rem 0 0;
+    border-radius: var(--ipt-radius-control) var(--ipt-radius-control) 0 0;
 }
 
 .ipt-dbe-button {
@@ -3351,7 +3352,7 @@ span.contact-citation-banner {
     margin-bottom: .5rem;
     background-color: var(--ipt-paper);
     border: 1px solid var(--ipt-border-subtle);
-    border-radius: .25rem;
+    border-radius: var(--ipt-radius-control);
 }
 
 .ipt-dbe-content .ProseMirror a {
@@ -3409,7 +3410,7 @@ span.contact-citation-banner {
     padding: .5rem .75rem;
     background-color: var(--ipt-paper);
     border: 1px solid var(--ipt-border-subtle);
-    border-radius: .25rem;
+    border-radius: var(--ipt-radius-control);
     white-space: pre-wrap;
 }
 
@@ -3422,7 +3423,7 @@ span.contact-citation-banner {
 }
 
 .ipt-ml-tab {
-    border-radius: .25rem;
+    border-radius: var(--ipt-radius-control);
 }
 
 .ipt-ml-tabgroup .ipt-ml-tab:not(:last-child) {
@@ -3432,7 +3433,7 @@ span.contact-citation-banner {
 
 .ipt-ml-remove {
     border-left: 0;
-    border-radius: 0 .25rem .25rem 0;
+    border-radius: 0 var(--ipt-radius-control) var(--ipt-radius-control) 0;
     padding-left: .25rem;
     padding-right: .25rem;
 }

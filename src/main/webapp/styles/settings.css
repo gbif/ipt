@@ -15,7 +15,7 @@
 @media (max-width: 576px) { .st-grid { grid-template-columns: 1fr; } }
 
 /* notes under a field, as the info banner: neutral box, coloured icon, body text */
-.st-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 8px 10px; background: var(--ipt-paper); border: 1px solid var(--ipt-border-subtle); border-radius: 6px; font-size: var(--ipt-fs-dense); }
+.st-note { display: flex; gap: 8px; align-items: flex-start; margin-top: 8px; padding: 8px 10px; background: var(--ipt-paper); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); font-size: var(--ipt-fs-dense); }
 .st-note-ic { flex: none; width: 16px; height: 16px; margin-top: 1px; color: rgb(var(--color-gbif-primary)); }
 .st-note-warn .st-note-ic { color: rgb(var(--alert-warning-icon-color)); }
 
@@ -54,7 +54,7 @@
 .st-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-chip { position: relative; cursor: pointer; margin: 0; }
 .st-chip input { position: absolute; opacity: 0; pointer-events: none; }
-.st-chip span { display: inline-block; padding: 5px 12px; border: 1px solid var(--ipt-border); border-radius: 16px; font-size: var(--ipt-fs-dense); background: #fff; }
+.st-chip span { display: inline-block; padding: 5px 12px; border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-pill); font-size: var(--ipt-fs-dense); background: #fff; }
 .st-chip:hover span { border-color: var(--ipt-off); }
 .st-chip input:checked + span { border-color: rgb(var(--color-gbif-primary)); box-shadow: 0 0 0 1px rgb(var(--color-gbif-primary)); color: rgb(var(--color-gbif-primary)); font-weight: 500; }
 .st-chip input:focus-visible + span { outline: 2px solid rgba(var(--color-gbif-primary), .5); outline-offset: 2px; }
@@ -70,7 +70,7 @@
 .st-location { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
 .st-location-fields { flex: 0 1 260px; }
 .st-map-wrap { flex: 1 1 320px; min-width: 0; }
-.st-map { height: 240px; border: 1px solid var(--ipt-border-subtle); border-radius: 6px; cursor: crosshair; }
+.st-map { height: 240px; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); cursor: crosshair; }
 
 /* unsaved changes, as on the Appearance page */
 .st-savebar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--ipt-border-subtle); box-shadow: 0 -4px 14px rgba(0, 0, 0, .06); transform: translateY(110%); transition: transform .2s; z-index: 1020; }
