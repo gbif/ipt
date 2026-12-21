@@ -190,6 +190,21 @@ class ResourceDataTableViewManagerImplManageTest {
   }
 
   @Test
+  void shortnameIsNotRepeatedUnderAnUntitledResource() {
+    resource("titled", me, orgA).setTitle("A title");
+    resource("untitled", me, orgA).setTitle(null);
+
+    for (List<String> row : manager.list(me, request()).getData()) {
+      String cell = row.get(COL_NAME);
+      if (cell.contains("r=titled'")) {
+        assertTrue(cell.contains(">A title</a><div class=\"mh-shortname\">titled</div>"), cell);
+      } else {
+        assertTrue(cell.endsWith(">untitled</a>"), cell);
+      }
+    }
+  }
+
+  @Test
   void organisationFilterAppliesToTheListAndTheTotal() {
     resource("a-1", me, orgA);
     resource("b-1", me, orgB);

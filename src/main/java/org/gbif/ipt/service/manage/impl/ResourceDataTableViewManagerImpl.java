@@ -712,11 +712,15 @@ public class ResourceDataTableViewManagerImpl extends BaseManager implements Res
   }
 
   /**
-   * The resource's title, linked to its overview, with the shortname underneath.
+   * The resource's title, linked to its overview, with the shortname underneath. Without a title the link already
+   * shows the shortname, so it isn't repeated.
    */
   private String toManageNameCell(ResourceSummaryView resource) {
-    return toResourceManageLink(resource)
-        + "<div class=\"mh-shortname\">" + escapeHtml(resource.getShortname()) + "</div>";
+    String link = toResourceManageLink(resource);
+    if (StringUtils.isBlank(resource.getTitle())) {
+      return link;
+    }
+    return link + "<div class=\"mh-shortname\">" + escapeHtml(resource.getShortname()) + "</div>";
   }
 
   /**
