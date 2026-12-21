@@ -186,9 +186,15 @@ document.addEventListener("DOMContentLoaded", function () {
     var modalEl = document.getElementById("bp-confirm");
     var form = document.getElementById("bp-form");
 
+    // one resource a line, with the reason a skipped one is not ready; a long list scrolls in its own box
     function fillList(name, list) {
         var el = modalEl.querySelector('[data-list="' + name + '"]');
-        el.textContent = list.map(title).join(", ");
+        el.innerHTML = list.map(function (row) {
+            var why = name === "skip" ? row.querySelector(".bp-ready .bp-bad") : null;
+            return "<li>" + esc(title(row))
+                + (why ? "<small class=\"bp-bad\">" + esc(why.textContent.trim()) + "</small>" : "") + "</li>";
+        }).join("");
+        el.scrollTop = 0;
         document.getElementById("bp-confirm-" + name).hidden = list.length === 0;
     }
 

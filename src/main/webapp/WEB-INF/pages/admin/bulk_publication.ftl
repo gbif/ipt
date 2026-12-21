@@ -198,11 +198,12 @@
                 </dl>
                 <div id="bp-confirm-live" hidden>
                     <h6 class="bp-h6"><@s.text name="admin.bulk.confirm.live"/></h6>
-                    <p><span data-list="live"></span><br><@s.text name="admin.bulk.confirm.live.help"/></p>
+                    <p class="bp-sub"><@s.text name="admin.bulk.confirm.live.help"/></p>
+                    <ul class="bp-names" data-list="live"></ul>
                 </div>
                 <div id="bp-confirm-skip" hidden>
                     <h6 class="bp-h6"><@s.text name="admin.bulk.confirm.skip"/></h6>
-                    <p data-list="skip"></p>
+                    <ul class="bp-names" data-list="skip"></ul>
                 </div>
                 <p class="bp-sub mb-0"><@s.text name="admin.bulk.confirm.leave"/></p>
             </div>

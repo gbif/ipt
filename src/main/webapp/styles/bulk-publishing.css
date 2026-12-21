@@ -66,6 +66,10 @@
 .bp-figures .bp-bad dd { color: rgb(var(--color-gbif-danger)); }
 #bp-confirm .modal-body { font-size: var(--ipt-fs-dense); }
 #bp-confirm .modal-body p { margin: 0 0 8px; }
+.bp-names { list-style: none; margin: 0 0 12px; padding: 0; max-height: 11rem; overflow-y: auto; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); }
+.bp-names li { padding: 4px 8px; overflow-wrap: anywhere; }
+.bp-names li + li { border-top: 1px solid var(--ipt-border-subtle); }
+.bp-names small { display: block; font-size: var(--ipt-fs-label); }
 
 /* run */
 .bp-banner { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; margin: 0.5rem 0 1rem; padding: 10px 14px; border-radius: var(--ipt-radius-card); font-size: var(--ipt-fs-dense); }
