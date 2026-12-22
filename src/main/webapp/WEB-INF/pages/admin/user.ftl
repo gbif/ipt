@@ -97,27 +97,27 @@
                         <div class="dropdown us-acts">
                             <button id="btnGroup" type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="btnGroup">
-                                <li><a class="custom-link dropdown-item us-reset" href="${actionUrl}&amp;resetPassword=true" data-post data-name="${displayName}"><@icon name="key"/> <@s.text name="button.resetPassword"/></a></li>
+                                <li><a class="custom-link dropdown-item us-reset" href="${actionUrl}&amp;resetPassword=true" data-post data-name="${displayName}"><@s.text name="button.resetPassword"/></a></li>
                                 <#if user.deactivated>
-                                    <li><a class="custom-link dropdown-item" href="${actionUrl}&amp;activate=true" data-post><@icon name="check_circle"/> <@s.text name="button.activate"/></a></li>
+                                    <li><a class="custom-link dropdown-item" href="${actionUrl}&amp;activate=true" data-post><@s.text name="button.activate"/></a></li>
                                 <#elseif ownAccount>
                                     <li>
-                                        <span class="dropdown-item disabled" aria-disabled="true"><@icon name="lock"/> <@s.text name="button.deactivate"/>
+                                        <span class="dropdown-item disabled" aria-disabled="true"><@s.text name="button.deactivate"/>
                                             <small><@s.text name="admin.user.deactivate.blocked.current"/></small>
                                         </span>
                                     </li>
                                 <#else>
-                                    <li><a class="custom-link dropdown-item us-deactivate" href="${actionUrl}&amp;deactivate=true" data-post data-name="${displayName}"><@icon name="lock"/> <@s.text name="button.deactivate"/></a></li>
+                                    <li><a class="custom-link dropdown-item us-deactivate" href="${actionUrl}&amp;deactivate=true" data-post data-name="${displayName}"><@s.text name="button.deactivate"/></a></li>
                                 </#if>
                                 <li><hr class="dropdown-divider"></li>
                                 <#if deleteBlockedReason??>
                                     <li>
-                                        <span class="dropdown-item disabled" aria-disabled="true"><@icon name="delete"/> <@s.text name="button.delete"/>
+                                        <span class="dropdown-item disabled" aria-disabled="true"><@s.text name="button.delete"/>
                                             <small>${deleteBlockedReason}</small>
                                         </span>
                                     </li>
                                 <#else>
-                                    <li><a class="custom-link dropdown-item us-danger us-delete" href="${actionUrl}&amp;deleteFlag=true" data-post data-name="${displayName}"><@icon name="delete"/> <@s.text name="button.delete"/></a></li>
+                                    <li><a class="custom-link dropdown-item dropdown-item-danger us-delete" href="${actionUrl}&amp;deleteFlag=true" data-post data-name="${displayName}"><@s.text name="button.delete"/></a></li>
                                 </#if>
                             </ul>
                         </div>

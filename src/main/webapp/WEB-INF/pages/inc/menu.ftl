@@ -116,23 +116,21 @@
                                     [@icon name="expand_more" class="nav-chevron"/]
                                     <span class="visually-hidden">[@s.text name='menu.account'/]</span>
                                 </button>
-                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-light text-light fs-smaller" aria-labelledby="accountDropdownLink">
+                                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="accountDropdownLink">
                                     <li>
                                         <a class="dropdown-item menu-link" href="${baseURL}/account.do">
-                                            ${Session.curr_user.name}<br>
-                                            <small id="account-dropdown-email">${Session.curr_user.email}</small><br>
+                                            <span class="fw-medium">${Session.curr_user.name}</span>
+                                            <small>${Session.curr_user.email}</small>
                                         </a>
                                     </li>
                                     <li><hr class="dropdown-divider"></li>
                                     <li>
                                         <a class="dropdown-item menu-link" href="${baseURL}/account.do">
-                                            [@icon name="account_circle" class="account-dropdown-icon"/]
                                             [@s.text name="menu.account"/]
                                         </a>
                                     </li>
                                     <li>
                                         <a class="dropdown-item menu-link" href="${baseURL}/logout.do" data-post>
-                                            [@icon name="logout" class="account-dropdown-icon"/]
                                             [@s.text name="menu.logout"/]
                                         </a>
                                     </li>

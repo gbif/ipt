@@ -14,13 +14,6 @@
 .us-more-btn:hover, .us-more-btn[aria-expanded=true] { background: var(--ipt-paper); color: var(--ipt-text); }
 .us-more-btn .material-icon { font-size: 1.1rem; }
 
-/* menus (row and heading): small items with an icon; a disabled item says why underneath */
-.us-acts .dropdown-menu { font-size: var(--ipt-fs-dense); min-width: 220px; max-width: 320px; padding: 4px 0; }
-.us-acts .dropdown-item { font-size: var(--ipt-fs-dense); padding: 4px 12px; color: var(--ipt-text); white-space: normal; }
-.us-acts .dropdown-item .material-icon { font-size: 0.9rem; vertical-align: -2px; margin-right: 2px; }
-.us-acts .dropdown-item small { display: block; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); padding-left: 1.2rem; }
-.us-acts .dropdown-item.disabled { color: var(--ipt-off); }
-.us-acts .dropdown-item.us-danger { color: rgb(var(--color-gbif-danger)); }
 
 /* user page */
 
@@ -39,8 +32,6 @@
 /* resources the user is linked to */
 .us-res .mh-shortname { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 table.dataTable.us-table td.dt-right, table.dataTable.us-table th.dt-right { text-align: right; padding-right: 24px; }
-.us-acts a.dropdown-item:hover, .us-acts a.dropdown-item:focus { color: var(--ipt-text) !important; text-decoration: none !important; filter: none; }
-.us-acts a.dropdown-item.us-danger:hover, .us-acts a.dropdown-item.us-danger:focus { color: rgb(var(--color-gbif-danger)) !important; }
 .us-show-all { border: 0; background: none; padding: 0; margin-top: 8px; font-size: var(--ipt-fs-dense); color: var(--ipt-text); cursor: pointer; }
 .us-show-all:hover { color: var(--ipt-text); text-decoration: underline; }
 /* manage-home.css drops the gap under the last message (no heading box there); this page has one, keep the gap */

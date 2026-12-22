@@ -175,18 +175,18 @@
                                 <div class="dropdown">
                                     <button type="button" class="us-more-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="<@s.text name='manage.overview.moreActions'/>" aria-label="<@s.text name='manage.overview.moreActions'/>"><@icon name="more_horiz"/></button>
                                     <ul class="dropdown-menu dropdown-menu-end">
-                                        <li><a class="custom-link dropdown-item" href="${editUrl}"><@icon name="edit"/> <@s.text name="button.edit"/></a></li>
-                                        <li><a class="custom-link dropdown-item" href="${portalUrl}/publisher/${key}" target="_blank" rel="noopener"><@icon name="open_in_new"/> <@s.text name="about.link"/></a></li>
-                                        <li><a class="custom-link dropdown-item" href="${baseURL}/admin/organisationUpdate.do?id=${key}&amp;fromList=true" data-post><@icon name="autorenew"/> <@s.text name="admin.organisation.update"/></a></li>
+                                        <li><a class="custom-link dropdown-item" href="${editUrl}"><@s.text name="button.edit"/></a></li>
+                                        <li><a class="custom-link dropdown-item" href="${portalUrl}/publisher/${key}" target="_blank" rel="noopener"><@s.text name="about.link"/> <@icon name="open_in_new"/></a></li>
+                                        <li><a class="custom-link dropdown-item" href="${baseURL}/admin/organisationUpdate.do?id=${key}&amp;fromList=true" data-post><@s.text name="admin.organisation.update"/></a></li>
                                         <li><hr class="dropdown-divider"></li>
                                         <#if blocked[key]??>
                                             <li>
-                                                <span class="dropdown-item disabled" aria-disabled="true"><@icon name="delete"/> <@s.text name="button.remove"/>
+                                                <span class="dropdown-item disabled" aria-disabled="true"><@s.text name="button.remove"/>
                                                     <small>${blocked[key]}</small>
                                                 </span>
                                             </li>
                                         <#else>
-                                            <li><a class="custom-link dropdown-item us-danger og-remove" href="${editUrl}&amp;deleteFlag=true" data-post data-name="${label}"><@icon name="delete"/> <@s.text name="button.remove"/></a></li>
+                                            <li><a class="custom-link dropdown-item dropdown-item-danger og-remove" href="${editUrl}&amp;deleteFlag=true" data-post data-name="${label}"><@s.text name="button.remove"/></a></li>
                                         </#if>
                                     </ul>
                                 </div>

@@ -28,7 +28,7 @@
             [#-- in the collapsed (phone) menu the icon gets its name next to it --]
             <span class="d-lg-none ms-2">[@s.text name='portal.language.title'/]</span>
         </a>
-        <ul class="dropdown-menu dropdown-menu-end dropdown-menu-light text-light fs-smaller" aria-labelledby="languageDropdownLink">
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="languageDropdownLink">
             [#list interfaceLanguges as lang, name]
                 [#if lang != localeLanguage]
                     <li>
@@ -39,7 +39,7 @@
                     </li>
                 [#else]
                     <li>
-                        <a class="dropdown-item dropdown-item-active menu-link" >
+                        <a class="dropdown-item dropdown-item-active menu-link" aria-current="true">
                             [@icon name="check" class="text-gbif-primary"/]
                             ${name}
                         </a>

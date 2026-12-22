@@ -73,7 +73,7 @@
         <ul class="dropdown-menu" aria-labelledby="${id}">
             <#list items as i>
                 <#if i.del??><li><hr class="dropdown-divider"></li></#if>
-                <li><a class="dropdown-item<#if i.del??> text-gbif-danger ${i.del}</#if> ${i.cls!}" href="${i.href}"<#if i.name??> data-name="${i.name}"</#if><#if i.del??> data-post</#if>><@s.text name=i.text/></a></li>
+                <li><a class="dropdown-item<#if i.del??> dropdown-item-danger ${i.del}</#if> ${i.cls!}" href="${i.href}"<#if i.name??> data-name="${i.name}"</#if><#if i.del??> data-post</#if>><@s.text name=i.text/></a></li>
             </#list>
         </ul>
     </div>
@@ -236,9 +236,9 @@
                 <button class="ov-hact ov-more-btn" type="button" id="data-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                 <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="data-menu">
                     <#if resource.hasAnyMapping()>
-                        <li><a class="dropdown-item text-gbif-danger delete-all-mappings" href="resource-deleteAllMappings.do?r=${resource.shortname}" data-post><@s.text name="manage.overview.data.deleteAllMappings"/></a></li>
+                        <li><a class="dropdown-item dropdown-item-danger delete-all-mappings" href="resource-deleteAllMappings.do?r=${resource.shortname}" data-post><@s.text name="manage.overview.data.deleteAllMappings"/></a></li>
                     </#if>
-                    <li><a class="dropdown-item text-gbif-danger delete-all-sources" href="resource-deleteAllSources.do?r=${resource.shortname}" data-post><@s.text name="manage.overview.data.deleteAllSources"/></a></li>
+                    <li><a class="dropdown-item dropdown-item-danger delete-all-sources" href="resource-deleteAllSources.do?r=${resource.shortname}" data-post><@s.text name="manage.overview.data.deleteAllSources"/></a></li>
                 </ul>
             </div>
         </#if>

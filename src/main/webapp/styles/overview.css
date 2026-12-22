@@ -148,10 +148,6 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 #sections .ov-card a.ov-name:hover { color: rgb(var(--color-gbif-primary)) !important; }
 #sections .ov-card a.ov-map { color: var(--ipt-text-muted) !important; }
 #sections .ov-card a.ov-map:hover, #sections .ov-card a.ov-map:focus { color: var(--ipt-text) !important; text-decoration: none !important; }
-/* main.css sets dropdown menus to 1rem !important on wide screens */
-#sections .dropdown-menu, .ov-acts .dropdown-menu { font-size: var(--ipt-fs-dense) !important; }
-#sections a.dropdown-item, .ov-acts a.dropdown-item { color: var(--ipt-text) !important; }
-#sections a.dropdown-item.text-gbif-danger, .ov-acts .dropdown-item.text-gbif-danger { color: rgb(var(--color-gbif-danger)) !important; }
 /* the actions after a table or source name: grey icons on wide screens (like the contacts page), a menu on narrow ones.
    Not .ov-acts, which is the page heading's action bar */
 .ov-name-menu { display: inline-block; margin-left: 6px; vertical-align: middle; line-height: 1; }

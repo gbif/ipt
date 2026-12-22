@@ -196,7 +196,7 @@
                         <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <#-- confirmed in #mp-delete-modal, which lists the mappings deleted with it -->
-                            <li><button type="button" class="dropdown-item text-gbif-danger" data-bs-toggle="modal" data-bs-target="#mp-delete-modal"><@s.text name="button.delete"/></button></li>
+                            <li><button type="button" class="dropdown-item dropdown-item-danger" data-bs-toggle="modal" data-bs-target="#mp-delete-modal"><@s.text name="button.delete"/></button></li>
                         </ul>
                     </div>
                 </div>

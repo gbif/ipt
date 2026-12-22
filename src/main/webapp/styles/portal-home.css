@@ -48,8 +48,7 @@
 .ph-fbtn:focus-visible { outline: 2px solid var(--ipt-brand); outline-offset: 2px; }
 .ph-fbtn.ph-on { border-color: rgba(var(--color-gbif-primary), .6); background: var(--ipt-brand-soft); }
 .ph-fchev { width: 16px; height: 16px; color: var(--ipt-text-muted); }
-.ph-fmenu { min-width: 240px; max-height: 340px; overflow-y: auto; padding: var(--ipt-space-2) 0; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, .08); font-size: var(--ipt-fs-dense); }
+.ph-fmenu { width: auto; min-width: 240px; max-width: none; max-height: 340px; overflow-y: auto; }
 .ph-fmenu label { display: flex; gap: var(--ipt-space-2); align-items: flex-start; padding: 8px 14px; cursor: pointer; color: var(--ipt-text); line-height: 1.35; }
 .ph-fmenu label:hover { background: var(--ipt-paper); }
 .ph-fmenu label .form-check-input { margin-top: .15em; flex-shrink: 0; }

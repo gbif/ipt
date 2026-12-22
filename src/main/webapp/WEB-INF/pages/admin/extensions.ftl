@@ -92,7 +92,7 @@
                                     <small><@s.text name="admin.extensions.remove.mapped"/></small>
                                 </span>
                             <#else>
-                                <button type="button" class="dropdown-item ex-danger" data-bs-toggle="modal" data-bs-target="#ex-remove-modal" data-id="${ext.rowType}" data-title="${ext.title}">
+                                <button type="button" class="dropdown-item dropdown-item-danger" data-bs-toggle="modal" data-bs-target="#ex-remove-modal" data-id="${ext.rowType}" data-title="${ext.title}">
                                     <@s.text name="button.remove"/>
                                 </button>
                             </#if>

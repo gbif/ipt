@@ -251,8 +251,8 @@
 <#macro downloadButtons files>
     <#if files?has_content>
         <div class="dropdown d-inline-block">
-            <button type="button" class="btn btn-sm btn-outline-gbif-primary dropdown-toggle top-button rp-download" data-bs-toggle="dropdown" aria-expanded="false">
-                <@s.text name='portal.resource.downloadButton'/>
+            <button type="button" class="btn btn-sm btn-outline-gbif-primary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false">
+                <@s.text name='portal.resource.downloadButton'/><@icon name="expand_more"/>
             </button>
             <ul class="dropdown-menu dropdown-menu-end rp-download-menu">
                 <#list files as f>

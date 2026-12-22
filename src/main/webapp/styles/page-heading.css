@@ -42,8 +42,6 @@
 .ov-acts .top-button.ov-more-btn { gap: 2px; padding-right: var(--ipt-space-2); }
 .ov-more-btn .material-icon { transition: transform .15s; }
 .ov-more-btn[aria-expanded="true"] .material-icon { transform: rotate(180deg); }
-.ov-acts .dropdown-menu { min-width: 260px; text-align: left; }
-.ov-acts .dropdown-item small { display: block; color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); white-space: normal; }
 
 /* error pages (macros/error_page.ftl): one open column as in the UI kit; label, title, explanation, buttons, hint */
 .ep-page { padding-top: var(--ipt-space-7); padding-bottom: var(--ipt-space-7); }

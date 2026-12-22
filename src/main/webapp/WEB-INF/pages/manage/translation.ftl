@@ -65,7 +65,8 @@
                         <button type="button" class="btn btn-sm btn-outline-secondary top-button ov-more-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="translationReload.do?r=${resource.shortname}&mapping=${property.extension.rowType?url}&term=${property.qualname?url}&mid=${mid}&rowtype=${property.extension.rowType?url}"><@s.text name="manage.translation.reload"/></a></li>
-                            <li><button type="button" class="dropdown-item text-gbif-danger" data-bs-toggle="modal" data-bs-target="#tr-delete-modal"><@s.text name="button.delete"/></button></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><button type="button" class="dropdown-item dropdown-item-danger" data-bs-toggle="modal" data-bs-target="#tr-delete-modal"><@s.text name="button.delete"/></button></li>
                         </ul>
                     </div>
                 </div>

@@ -110,12 +110,12 @@
                             <#if extension.link??><li><hr class="dropdown-divider"></li></#if>
                             <li>
                                 <#if resourceCount gt 0>
-                                    <span class="dropdown-item text-gbif-danger disabled" aria-disabled="true">
+                                    <span class="dropdown-item disabled" aria-disabled="true">
                                         <@s.text name="button.remove"/>
                                         <small><@s.text name="admin.extensions.remove.mapped"/></small>
                                     </span>
                                 <#else>
-                                    <button type="button" class="dropdown-item text-gbif-danger" data-bs-toggle="modal" data-bs-target="#ex-remove-modal" data-id="${extension.rowType}" data-title="${extension.title}">
+                                    <button type="button" class="dropdown-item dropdown-item-danger" data-bs-toggle="modal" data-bs-target="#ex-remove-modal" data-id="${extension.rowType}" data-title="${extension.title}">
                                         <@s.text name="button.remove"/>
                                     </button>
                                 </#if>

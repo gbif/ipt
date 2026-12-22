@@ -94,14 +94,14 @@
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="btnGroup">
                             <#if deleteBlockedReason??>
                                 <li>
-                                    <span class="dropdown-item disabled" aria-disabled="true"><@icon name="delete"/> <@s.text name="button.remove"/>
+                                    <span class="dropdown-item disabled" aria-disabled="true"><@s.text name="button.remove"/>
                                         <small>${deleteBlockedReason}</small>
                                     </span>
                                 </li>
                             <#else>
-                                <li><a class="custom-link dropdown-item us-danger og-remove" href="${actionUrl}&amp;deleteFlag=true" data-post data-name="${label}"
+                                <li><a class="custom-link dropdown-item dropdown-item-danger og-remove" href="${actionUrl}&amp;deleteFlag=true" data-post data-name="${label}"
                                        data-title="<@s.text name='dialog.organisation.delete.title'/>" data-text="<@s.text name='dialog.organisation.delete.text'/>"
-                                       data-yes="<@s.text name='button.remove'/>" data-cancel="<@s.text name='button.cancel'/>"><@icon name="delete"/> <@s.text name="button.remove"/></a></li>
+                                       data-yes="<@s.text name='button.remove'/>" data-cancel="<@s.text name='button.cancel'/>"><@s.text name="button.remove"/></a></li>
                             </#if>
                         </ul>
                     </div>

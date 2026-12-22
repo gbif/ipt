@@ -155,14 +155,11 @@ summary.rp-pr-head:hover { background: var(--ipt-paper); }
 .rp-keywords span { border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-tag); padding: 0 9px; font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); }
 
 /* download buttons in the heading (macros/portal_resource.ftl downloadButtons) */
-.rp-download { display: inline-flex; align-items: center; gap: 4px; }
-/* main.css sets every .dropdown-menu to 1rem !important (meant for the navbar); this menu is 13px */
-.rp-download-menu.dropdown-menu { min-width: 340px; max-width: min(400px, calc(100vw - 32px)); font-size: var(--ipt-fs-dense) !important; }
-.rp-download-menu .dropdown-item { font-size: inherit; }
+.rp-download-menu.dropdown-menu { width: auto; min-width: 340px; max-width: min(400px, calc(100vw - 32px)); }
 .rp-menu-file { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; white-space: normal; padding-top: 6px; padding-bottom: 6px; }
 .rp-menu-file-name { color: var(--ipt-text); font-weight: 500; }
 .rp-menu-file-desc { display: block; color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); font-weight: 400; }
-/* beats page-heading.css .ov-acts .dropdown-item small (block, wrapping) */
+/* beats main.css .dropdown-item small (wrapping) */
 .rp-download-menu .dropdown-item.rp-menu-file small { color: var(--ipt-text-muted); white-space: nowrap; font-size: var(--ipt-fs-label); padding-top: 1px; font-variant-numeric: tabular-nums; }
 
 /* preview notice fixed under the navbar (macro previewNotice); portal-resource.js sets --rp-navbar (the navbar's

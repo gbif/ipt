@@ -378,12 +378,12 @@
                                 <li>
                                     <#if !disableRegistrationRights>
                                         <#if resource.key?? && resource.status == "REGISTERED">
-                                            <button class="dropdown-item text-gbif-danger button-show-delete-resource-modal" type="button" name="deleteFlag">
+                                            <button class="dropdown-item dropdown-item-danger button-show-delete-resource-modal" type="button" name="deleteFlag">
                                         <#else>
-                                            <button class="dropdown-item text-gbif-danger proxy-button-delete-from-ipt" type="button" name="deleteFlag">
+                                            <button class="dropdown-item dropdown-item-danger proxy-button-delete-from-ipt" type="button" name="deleteFlag">
                                         </#if>
                                     <#else>
-                                        <button class="dropdown-item text-gbif-danger button-show-delete-resource-disabled-modal" type="button" name="deleteFlag">
+                                        <button class="dropdown-item dropdown-item-danger button-show-delete-resource-disabled-modal" type="button" name="deleteFlag">
                                     </#if>
                                         <@s.text name="manage.overview.menu.delete"/>
                                         <small><#if resource.status == "REGISTERED"><@s.text name="manage.overview.menu.delete.registered"/><#else><@s.text name="manage.overview.menu.delete.help"/></#if></small>

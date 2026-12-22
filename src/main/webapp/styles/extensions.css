@@ -68,11 +68,6 @@
 .ex-icon-btn { border: 0; background: none; padding: 3px 6px; margin: -3px 0; border-radius: var(--ipt-radius-control); cursor: pointer; color: var(--ipt-text-muted); line-height: 1; display: inline-flex; }
 .ex-icon-btn:hover, .ex-icon-btn[aria-expanded=true] { background: var(--ipt-paper); color: var(--ipt-text); }
 .ex-icon-btn .material-icon { font-size: 1.1rem; transform: translateY(2px); }
-.ex-acts .dropdown-menu { font-size: var(--ipt-fs-dense); min-width: 220px; padding: 4px 0; }
-.ex-acts .dropdown-item { font-size: var(--ipt-fs-dense); padding: 4px 12px; color: var(--ipt-text); }
-.ex-acts .dropdown-item .material-icon { font-size: 0.85rem; vertical-align: -1px; }
-.ex-acts .dropdown-item small { display: block; font-size: var(--ipt-fs-label); white-space: normal; }
-.ex-acts .dropdown-item.ex-danger { color: rgb(var(--color-gbif-danger)); }
 
 /* available extensions */
 .ex-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
@@ -174,9 +169,6 @@
 .ext-shortname { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 .ext-usage-all { font-size: var(--ipt-fs-dense); margin-top: 8px; }
 @media (max-width: 767.98px) { .ext-usage .ext-mapped { width: auto; } .ext-usage .ext-mapped .ext-bar { display: none; } }
-/* Remove in the heading's ... menu: red as Delete on the resource overview, faded while a resource maps the extension */
-.ov-acts .dropdown-item.text-gbif-danger.disabled { opacity: .55; }
-.ov-acts .dropdown-item small { display: block; font-size: var(--ipt-fs-label); white-space: normal; }
 
 /* Data package page (admin/dataPackageSchema.ftl): tables as groups of fields, DwC-DP tables in the overview's groups */
 .ext-toc .dp-toc-group { padding: 8px 0 2px 10px; font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .05em; color: var(--ipt-text-muted); font-weight: 600; }

@@ -200,28 +200,28 @@
                             <div class="dropdown">
                                 <button type="button" class="us-more-btn" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="<@s.text name='manage.overview.moreActions'/>" aria-label="<@s.text name='manage.overview.moreActions'/>"><@icon name="more_horiz"/></button>
                                 <ul class="dropdown-menu dropdown-menu-end">
-                                    <li><a class="custom-link dropdown-item" href="${editUrl}"><@icon name="edit"/> <@s.text name="button.edit"/></a></li>
-                                    <li><a class="custom-link dropdown-item us-reset" href="${editUrl}&amp;resetPassword=true" data-post data-name="${displayName}"><@icon name="key"/> <@s.text name="button.resetPassword"/></a></li>
+                                    <li><a class="custom-link dropdown-item" href="${editUrl}"><@s.text name="button.edit"/></a></li>
+                                    <li><a class="custom-link dropdown-item us-reset" href="${editUrl}&amp;resetPassword=true" data-post data-name="${displayName}"><@s.text name="button.resetPassword"/></a></li>
                                     <#if u.deactivated>
-                                        <li><a class="custom-link dropdown-item" href="${editUrl}&amp;activate=true" data-post><@icon name="check_circle"/> <@s.text name="button.activate"/></a></li>
+                                        <li><a class="custom-link dropdown-item" href="${editUrl}&amp;activate=true" data-post><@s.text name="button.activate"/></a></li>
                                     <#elseif key == currentEmail>
                                         <li>
-                                            <span class="dropdown-item disabled" aria-disabled="true"><@icon name="lock"/> <@s.text name="button.deactivate"/>
+                                            <span class="dropdown-item disabled" aria-disabled="true"><@s.text name="button.deactivate"/>
                                                 <small><@s.text name="admin.user.deactivate.blocked.current"/></small>
                                             </span>
                                         </li>
                                     <#else>
-                                        <li><a class="custom-link dropdown-item us-deactivate" href="${editUrl}&amp;deactivate=true" data-post data-name="${displayName}"><@icon name="lock"/> <@s.text name="button.deactivate"/></a></li>
+                                        <li><a class="custom-link dropdown-item us-deactivate" href="${editUrl}&amp;deactivate=true" data-post data-name="${displayName}"><@s.text name="button.deactivate"/></a></li>
                                     </#if>
                                     <li><hr class="dropdown-divider"></li>
                                     <#if deleteBlocked[key]??>
                                         <li>
-                                            <span class="dropdown-item disabled" aria-disabled="true"><@icon name="delete"/> <@s.text name="button.delete"/>
+                                            <span class="dropdown-item disabled" aria-disabled="true"><@s.text name="button.delete"/>
                                                 <small>${deleteBlocked[key]}</small>
                                             </span>
                                         </li>
                                     <#else>
-                                        <li><a class="custom-link dropdown-item us-danger us-delete" href="${editUrl}&amp;deleteFlag=true" data-post data-name="${displayName}"><@icon name="delete"/> <@s.text name="button.delete"/></a></li>
+                                        <li><a class="custom-link dropdown-item dropdown-item-danger us-delete" href="${editUrl}&amp;deleteFlag=true" data-post data-name="${displayName}"><@s.text name="button.delete"/></a></li>
                                     </#if>
                                 </ul>
                             </div>

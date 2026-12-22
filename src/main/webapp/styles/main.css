@@ -630,7 +630,7 @@ table {
 }
 
 /* the menu bar collapses below 1200px (navbar-expand-xl): a wide custom logo and long translated menu labels
-   (Russian, Spanish) don't fit next to each other at 992px; its dropdowns (language, account) are fs-smaller */
+   (Russian, Spanish) don't fit next to each other at 992px */
 @media (min-width: 1200px) {
     header {
         font-size: var(--ipt-fs-body) !important;
@@ -643,16 +643,19 @@ table {
     }
 }
 
-@media (min-width: 1200px) {
-    .dropdown-menu {
-        font-size: var(--ipt-fs-body) !important;
-    }
-}
-
-@media (max-width: 1199px) {
-    .dropdown-menu {
-        font-size: var(--ipt-fs-dense) !important;
-    }
+/* Dropdown menus (UI kit), all in one style: language and account, the "More" and row menus. Rows are 40px; a delete comes
+   last, after a divider, as .dropdown-item-danger; a <small> under an item explains it. No icons, only the check on the
+   current language and the arrow of links to other sites. Menus with their own rows (.rp-download-menu, .party-menu,
+   .ph-fmenu) share the frame. */
+.dropdown-menu {
+    width: max-content; /* as wide as its text; the button it hangs from is narrower */
+    min-width: 220px;
+    max-width: min(340px, calc(100vw - 24px));
+    padding: var(--ipt-space-2) 0;
+    border: 1px solid var(--ipt-border-subtle);
+    border-radius: var(--ipt-radius-card);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .1);
+    font-size: var(--ipt-fs-dense);
 }
 
 .dropdown-menu[data-bs-popper] {
@@ -660,56 +663,59 @@ table {
 }
 
 .dropdown-item {
+    padding: 9.5px var(--ipt-space-4); /* 40px with the 21px line */
+    color: var(--ipt-text);
+    font-size: var(--ipt-fs-dense);
+    line-height: 21px;
+    white-space: normal;
+}
+
+.dropdown-item:hover, .dropdown-item:focus, .dropdown-item:active {
+    background-color: var(--ipt-paper);
     color: var(--ipt-text);
 }
 
-.dropdown-item:active {
-    background-color: rgb(var(--color-gbif-primary)) !important;
-    color: var(--ipt-text);
+.dropdown-item:focus-visible {
+    outline: 2px solid var(--ipt-brand);
+    outline-offset: -2px;
 }
 
-.dropdown-item:focus, .dropdown-item:hover {
-    background-color: rgba(0, 0, 0, .04) !important;
-}
-
-.dropdown-item.text-gbif-danger:focus, .dropdown-item.text-gbif-danger:hover {
-    color: rgb(var(--color-gbif-danger));
-}
-
-.dropdown-item-active {
-    background-color: rgba(0, 0, 0, .08);
-}
-
-.dropdown-menu-admin li {
-    box-sizing: border-box;
-    white-space: nowrap;
-    padding: 6px 16px;
-}
-
-.admin-icon-menu {
-    margin-right: 12px;
-}
-
-.dropdown-menu-admin li:hover {
-    background-color: rgba(0, 0, 0, .04) !important;
-}
-
-.dropdown-item-admin {
+.dropdown-item small {
     display: block;
-    width: 100%;
-    padding: 0;
-    clear: both;
-    font-weight: 400;
-    color: var(--ipt-text);
-    text-align: inherit;
-    text-decoration: none;
-    white-space: nowrap;
-    background-color: transparent;
-    border: 0;
+    color: var(--ipt-text-muted);
+    font-size: var(--ipt-fs-label);
+    line-height: 16px;
 }
 
-.dropdown-item-admin:focus, .dropdown-item-admin:hover {
-    color: #1e2125;
+.dropdown-item .material-icon {
+    font-size: 0.85rem;
+    vertical-align: -1px;
+}
+
+.dropdown-item.disabled {
+    color: var(--ipt-off);
+}
+
+/* the current choice, e.g. the language */
+.dropdown-item-active, .dropdown-item-active:hover, .dropdown-item-active:focus {
+    background-color: var(--ipt-brand-soft);
+    font-weight: 500;
+}
+
+.dropdown-item-danger {
+    color: var(--ipt-danger);
+}
+
+/* darker than the state colour, so it can be read on the tint */
+.dropdown-item-danger:hover, .dropdown-item-danger:focus, .dropdown-item-danger:active {
+    background-color: rgba(var(--color-gbif-danger), .08);
+    color: #b3261e;
+}
+
+.dropdown-divider {
+    margin: var(--ipt-space-2) 0;
+    border-color: var(--ipt-border-subtle);
+    opacity: 1;
 }
 
 /* solid, so the colours the Appearance page checks are the colours shown */
@@ -1467,7 +1473,7 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
     border-color: var(--ipt-border) !important;
 }
 .btn-outline-secondary:hover, .btn-outline-secondary:active, .btn-outline-secondary:focus,
-.btn-outline-secondary.dropdown-toggle.show {
+.btn-outline-secondary.show {
     color: var(--ipt-text) !important;
     background-color: var(--ipt-paper) !important;
     border-color: var(--ipt-off) !important;
@@ -1480,7 +1486,7 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
     border-color: rgb(var(--color-gbif-primary));
 }
 .btn-outline-gbif-primary:hover, .btn-outline-gbif-primary:focus, .btn-outline-gbif-primary:active,
-.btn-outline-gbif-primary.active, .btn-outline-gbif-primary.dropdown-toggle.show,
+.btn-outline-gbif-primary.active, .btn-outline-gbif-primary.show,
 .btn-check:focus + .btn-outline-gbif-primary, .btn-check:checked + .btn-outline-gbif-primary {
     color: rgb(var(--color-gbif-primary));
     background-color: var(--ipt-brand-soft);
@@ -1495,7 +1501,7 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
     border-color: rgba(211, 47, 47, .5);
 }
 .btn-outline-gbif-danger:hover, .btn-outline-gbif-danger:focus, .btn-outline-gbif-danger:active,
-.btn-outline-gbif-danger.active, .btn-outline-gbif-danger.dropdown-toggle.show {
+.btn-outline-gbif-danger.active, .btn-outline-gbif-danger.show {
     color: var(--ipt-danger);
     background-color: rgba(211, 47, 47, .06);
     border-color: var(--ipt-danger);
@@ -2074,11 +2080,6 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     vertical-align: middle;
 }
 
-.material-icon.account-dropdown-icon {
-    fill: rgb(var(--color-gbif-primary));
-    margin-right: 8px;
-}
-
 /* account and log out in the collapsed (phone) menu, as big as the heartbeat and language icons above them */
 .material-icon.nav-menu-icon {
     width: 20px;
@@ -2091,10 +2092,6 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
     width: 20px;
     height: 20px;
     fill: rgb(var(--navbar-link-color));
-}
-
-#account-dropdown-email {
-    color: rgba(78, 86, 95, 0.75);
 }
 
 
@@ -2132,11 +2129,6 @@ a.popover-link, a.popover-link:hover, a.popover-link:focus {
 /* Bootstrap's small is .875em: inside meta text (13px) it would drop under the 12px floor of the type scale */
 small, .small {
     font-size: max(.875em, var(--ipt-fs-label));
-}
-
-/* the e-mail under the name in the account menu */
-.menu-link small {
-    font-size: var(--ipt-fs-label);
 }
 
 .fs-smaller {

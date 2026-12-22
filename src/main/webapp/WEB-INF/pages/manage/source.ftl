@@ -261,7 +261,7 @@
                                         <li><a class="dropdown-item" href="${baseURL}/manage/sourcelog.do?r=${resource.shortname}&s=${source.name?url}"><@s.text name="manage.source.source.log"/></a></li>
                                     </#if>
                                     <li><hr class="dropdown-divider"></li>
-                                    <li><button type="submit" class="dropdown-item text-gbif-danger confirm" name="deleteFlag" value="delete"><@s.text name="button.delete"/></button></li>
+                                    <li><button type="submit" class="dropdown-item dropdown-item-danger confirm" name="deleteFlag" value="delete"><@s.text name="button.delete"/></button></li>
                                 </ul>
                             </div>
                         </#if>
