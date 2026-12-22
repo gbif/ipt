@@ -6,7 +6,6 @@
 #rtable_wrapper div.dt-layout-start { display: flex; align-items: center; }
 
 /* list rows */
-.us-you { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
 .us-table tr.us-off .resource-table-link { color: var(--ipt-text-muted) !important; }
 .us-table td.us-acts { width: 1%; white-space: nowrap; text-align: right; }
 
@@ -38,7 +37,6 @@
 .us-role-desc { display: block; font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-top: 2px; }
 
 /* resources the user is linked to */
-.us-tag { font-size: var(--ipt-fs-label); background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 1px 8px; color: var(--ipt-text); margin-right: 4px; }
 .us-res .mh-shortname { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 table.dataTable.us-table td.dt-right, table.dataTable.us-table th.dt-right { text-align: right; padding-right: 24px; }
 .us-acts a.dropdown-item:hover, .us-acts a.dropdown-item:focus { color: var(--ipt-text) !important; text-decoration: none !important; filter: none; }
@@ -66,8 +64,6 @@ table.dataTable.us-table td.dt-right, table.dataTable.us-table th.dt-right { tex
 /* file format */
 .imp-format td:first-child { width: 1%; white-space: nowrap; }
 .imp-format td:nth-child(2) { width: 1%; white-space: nowrap; }
-.imp-format .us-tag { background: rgba(var(--color-gbif-primary), .1); color: rgb(var(--color-gbif-primary)); }
-.imp-format .us-tag.imp-optional { background: var(--ipt-paper); color: var(--ipt-text); }
 .imp-roles { display: flex; flex-wrap: wrap; gap: 6px var(--ipt-space-3); margin-top: 6px; }
 .imp-role-opt { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 

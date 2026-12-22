@@ -1670,62 +1670,6 @@ div.dt-container .dt-paging .dt-paging-button:active{
     border-color: #F1BDB8 !important;
 }
 
-.metadata-complete {
-    background: #C9E1C0 !important;
-    border-color: #C9E1C0 !important;
-    color: #575757 !important;
-}
-
-.license-pill, .doi-pill, .version-pill {
-    border: 1px solid;
-    border-radius: var(--ipt-radius-tag);
-    padding-left: 0.5rem;
-    padding-right: 0.5rem;
-    display: inline-block;
-    vertical-align: middle;
-}
-
-.version-current {
-    color: white;
-    background: rgb(var(--color-gbif-primary));
-    border-color: rgb(var(--color-gbif-primary));
-}
-
-.version-next {
-    color: #666666;
-    border-color: var(--ipt-border-subtle);
-}
-
-.license-pill-current, .doi-pill-current {
-    color: rgb(var(--color-gbif-primary));
-    border-color: rgb(var(--color-gbif-primary));
-}
-
-.license-pill-next, .doi-pill-next {
-    color: #666666;
-    border-color: var(--ipt-border-subtle);
-}
-
-
-.status-public, .statuspublic {
-    color: #5EA642 !important;
-    border-color: #5EA642C0 !important;
-}
-
-.status-private, .statusprivate {
-    color: #666666 !important;
-}
-
-.status-deleted, .statusdeleted {
-    color: #E37C72 !important;
-    border-color: #E37C72C0 !important;
-}
-
-.status-registered, .statusregistered {
-    color: #5EA642 !important;
-    border-color: #5EA642C0 !important;
-}
-
 /* Status pill (UI kit): a neutral pill with a coloured dot, the text always says it; the same on Manage resources,
    the resource overview, version history and bulk publishing. A pending change keeps its arrow and second status */
 .status-pill.status-pill {
@@ -1751,15 +1695,38 @@ div.dt-container .dt-paging .dt-paging-button:active{
 .status-pill.status-deleted::before { background: var(--ipt-danger); }
 .status-pill .material-icon { width: 12px; height: 12px; color: var(--ipt-text-muted); }
 
+/* Small pill: a fact or a state in a line of text or a table, e.g. "Core", "Changed", "Not valid". Grey by default;
+   ok / warn / bad say how it is going, outline marks a property of a field, e.g. "Primary key". The text of ok, warn and
+   bad is darker than the state colours, so it can be read on the tint. Doubled class: containers style their spans. */
+.pill.pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: var(--ipt-radius-pill);
+    background: #f5f5f7;
+    color: var(--ipt-text);
+    font-size: var(--ipt-fs-label);
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    vertical-align: middle;
+    text-decoration: none;
+}
+.pill.pill-ok { background: rgba(var(--color-gbif-success), .14); color: #377337; }
+.pill.pill-warn { background: rgba(var(--alert-warning-icon-color), .12); color: #a04400; }
+.pill.pill-bad { background: rgba(var(--color-gbif-danger), .12); color: #b3261e; }
+.pill.pill-outline { background: #fff; border-color: var(--ipt-border); }
+.pill.pill-outline.pill-bad { border-color: rgba(var(--color-gbif-danger), .45); }
+a.pill.pill:hover { text-decoration: underline; }
+
 /* Resource type and subtype pills (UI kit): 24px high, fully round, 12px medium capitals in the text colour. A type has
    the light tint of a GBIF palette colour that says its group (Darwin Core types green / blue / purple, data packages
    peach and coral, metadata-only grey); a subtype is white with a border, so it never reads as a second type.
-   The pages set the size and padding of these pills in several places (fs-smaller-2, the page headings), so the
-   shape here is !important. */
-.type-occurrence, .type-camtrap-dp, .type-coldp, .type-dwc-dp, .type-material-dp, .type-interaction-dp,
-.type-checklist, .type-metadata, .type-samplingevent, .type-materialentity, .type-other,
-.type-taxonomicauthority, .type-nomenclatorauthority, .type-inventorythematic, .type-inventoryregional,
-.type-globalspeciesdataset, .type-derivedfromoccurrence, .type-specimen, .type-observation {
+   Class "type-pill type-<type>". The page headings set the size and padding of their pills, so the shape is !important. */
+.type-pill {
     display: inline-flex !important;
     align-items: center;
     height: 24px;
@@ -1795,18 +1762,6 @@ div.dt-container .dt-paging .dt-paging-button:active{
 .type-globalspeciesdataset, .type-derivedfromoccurrence, .type-specimen, .type-observation {
     background: #fff !important;
     border-color: var(--ipt-border) !important;
-}
-
-.user-admin, .user-manager, .user-publisher, .user-user {
-    background: white !important;
-    border: 1px solid;
-    color: #4C9C2E !important;
-}
-
-.user-deactivated {
-    background: white !important;
-    border: 1px solid;
-    color: var(--ipt-text-muted) !important;
 }
 
 /* Extensions */
@@ -1873,18 +1828,6 @@ div.dt-container .dt-paging .dt-paging-button:active{
     fill: rgb(var(--color-gbif-danger)) !important;
 }
 
-/* Base styles for dataTable badges */
-.dt-content-link {
-    display: inline-block;
-    vertical-align: middle;
-}
-
-.dt-content-pill {
-    border-radius: var(--ipt-radius-pill);
-    padding: 0.125rem 0.5rem;
-    background: #d3d3d3;
-    border: 1px solid;
-}
 /* DataTables styles END */
 
 

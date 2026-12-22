@@ -28,7 +28,7 @@
                 <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${user.name!user.email}</h1>
 
                 <div class="ov-meta">
-                    <span class="fs-smaller-2 text-nowrap dt-content-pill user-${roleKey}"><@s.text name="user.roles.${roleKey}"/></span>
+                    <span class="pill"><@s.text name="user.roles.${roleKey}"/></span>
                     <span>${user.email}</span>
                 </div>
             </div>

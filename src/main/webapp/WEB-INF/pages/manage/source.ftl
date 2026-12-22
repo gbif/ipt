@@ -213,7 +213,7 @@
                         <#if id?has_content && source??>
                             <#-- what kind of source, and what's in it -->
                             <div class="ov-meta">
-                                <span class="sp-kind-pill"><#t>
+                                <span class="pill"><#t>
                                     <#if source.sourceType == 'EXCEL_FILE'><@s.text name="manage.overview.source.excel"/><#t>
                                     <#elseif source.sourceType == 'TEXT_FILE'><@s.text name="manage.overview.source.file"/><#t>
                                     <#elseif source.sourceType == 'URL'><@s.text name="manage.overview.source.url"/><#t>
@@ -471,7 +471,6 @@
     </form>
 
 <style>
-    .sp-kind-pill { font-size: var(--ipt-fs-label); font-weight: 500; color: var(--ipt-text); background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 1px 8px; line-height: 18px; }
     .ov-head-left .ov-meta + .ov-meta { margin-top: 4px; }
     .sp-url a { overflow-wrap: anywhere; }
     .sp-ok-ic { width: 18px; height: 18px; flex: none; }

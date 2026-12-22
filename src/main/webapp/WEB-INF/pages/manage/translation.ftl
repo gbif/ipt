@@ -49,7 +49,7 @@
                     <#-- the field; "Value translation" is the pill below -->
                     <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${fieldLabel}</h1>
                     <div class="ov-meta mp-source-line">
-                        <span class="mp-kind-pill"><@s.text name="manage.translation.title"/></span>
+                        <span class="pill"><@s.text name="manage.translation.title"/></span>
                         <span>${property.qualname}</span>
                         <#if property.vocabulary??>
                             <span><@s.text name="manage.translation.vocabulary.label"/>: <a href="vocabulary.do?id=${property.vocabulary.uriString?url}" target="_blank" rel="noopener">${property.vocabulary.title!property.vocabulary.uriString}</a></span>

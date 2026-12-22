@@ -308,9 +308,9 @@
                     </div>
                     <h1 property="dc:title" class="rtitle pb-2 mb-0 pt-2 ipt-page-title">${resource.title!resource.shortname}</h1>
                     <div class="ov-meta">
-                        <span class="fs-smaller-2 text-nowrap type-pill dt-content-link dt-content-pill type-${resourceTypeLowerCase}"<#if installedSchemaVersion?has_content> title="<@s.text name="manage.overview.schemaVersion"/>"</#if>><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/><#if installedSchemaVersion?has_content> &middot; ${installedSchemaVersion}</#if></span>
+                        <span class="type-pill type-${resourceTypeLowerCase}"<#if installedSchemaVersion?has_content> title="<@s.text name="manage.overview.schemaVersion"/>"</#if>><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/><#if installedSchemaVersion?has_content> &middot; ${installedSchemaVersion}</#if></span>
                         <#if resourceSubtypeLowerCase?has_content>
-                            <span class="fs-smaller-2 text-nowrap subtype-pill dt-content-link dt-content-pill type-${resourceSubtypeLowerCase}"><@s.text name="portal.resource.subtype.${resourceSubtypeLowerCase}"/></span>
+                            <span class="type-pill type-${resourceSubtypeLowerCase}"><@s.text name="portal.resource.subtype.${resourceSubtypeLowerCase}"/></span>
                         </#if>
                         <#-- visibility now, and what it becomes on the next publication (the Visibility card explains and can cancel it) -->
                         <span class="text-nowrap text-discreet fs-smaller-2 status-pill main-status-pill status-${resource.status!?lower_case}"<#if isStatusPending> title="<@s.text name='manage.overview.changed.publication.status.republication'/>"</#if>>
@@ -419,7 +419,7 @@
         <div class="container">
             <div class="ov-bar-in">
                 <div class="ov-bar-title">
-                    <span class="fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
+                    <span class="type-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
                     <span class="ov-bar-name">${resource.title!resource.shortname}</span>
                 </div>
                 <div class="ov-acts">

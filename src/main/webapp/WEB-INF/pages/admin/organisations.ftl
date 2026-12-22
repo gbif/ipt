@@ -149,7 +149,7 @@
                         <tr>
                             <td data-order="${label?lower_case}" data-search="${label} ${o.name!} ${key}">
                                 <a href="${editUrl}" class="resource-table-link">${label}</a>
-                                <#if key == hostKey><span class="us-you"><@s.text name="admin.organisations.hosting"/></span></#if>
+                                <#if key == hostKey><span class="pill"><@s.text name="admin.organisations.hosting"/></span></#if>
                                 <#if (o.name)?has_content && o.name != label><div class="mh-shortname">${o.name}</div></#if>
                             </td>
                             <#assign n = counts[key]!0/>
@@ -164,7 +164,7 @@
                             <td data-order="${o.agencyAccountPrimary?then('3', o.doiRegistrationAgency???then('2', (o.associatedWithDoiRegistrationAgency && activeDoiOrganisation??)?then('1', '0')))}">
                                 <#if o.doiRegistrationAgency??>
                                     DataCite<#if o.doiPrefix?has_content> <span class="mh-muted">${o.doiPrefix}</span></#if>
-                                    <#if o.agencyAccountPrimary><span class="us-tag og-active"><@s.text name="admin.organisations.doiAccount.active"/></span></#if>
+                                    <#if o.agencyAccountPrimary><span class="pill pill-ok"><@s.text name="admin.organisations.doiAccount.active"/></span></#if>
                                 <#elseif o.associatedWithDoiRegistrationAgency && activeDoiOrganisation??>
                                     <span class="mh-muted"><@s.text name="admin.organisations.doiAccount.shared"/></span>
                                 <#else>

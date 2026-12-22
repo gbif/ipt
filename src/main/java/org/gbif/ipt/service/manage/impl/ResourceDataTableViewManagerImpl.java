@@ -623,7 +623,7 @@ public class ResourceDataTableViewManagerImpl extends BaseManager implements Res
     if (type == null) {
       return "<span>--</span>";
     }
-    return "<span class=\"fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-" + type.toLowerCase() + "\">" + vocab.getOrDefault(type.toLowerCase(), "--") + "</span>";
+    return "<span class=\"type-pill type-" + type.toLowerCase() + "\">" + vocab.getOrDefault(type.toLowerCase(), "--") + "</span>";
   }
 
   /**

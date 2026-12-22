@@ -5,22 +5,13 @@
 .btn-gbif-solid.ov-blocked, .btn.ov-blocked { opacity: 0.55; cursor: not-allowed; }
 #sections .ov-card .ov-hact.ov-blocked { opacity: 0.55; cursor: pointer; text-decoration: none !important; }
 
-/* pills */
-.ov-pill { font-size: var(--ipt-fs-label); border-radius: var(--ipt-radius-pill); padding: 1px 8px; font-weight: 600; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; line-height: 1.5; }
-.ov-pill.ok { background: rgba(var(--color-gbif-success), .14); color: rgb(55, 115, 55); }
-.ov-pill.warn { background: rgba(var(--alert-warning-icon-color), .12); color: rgb(var(--alert-warning-icon-color)); }
-.ov-pill.bad { background: rgba(var(--color-gbif-danger), .12); color: rgb(var(--color-gbif-danger)); }
-.ov-pill.grey { background: var(--ipt-paper); color: var(--ipt-text-muted); font-weight: 500; }
-/* changes not published yet: a state, not a warning, so grey like the Changed tags */
-.ov-pill.changed { background: var(--ipt-paper); color: var(--ipt-text); }
-
 /* resource bar: fixed under the navbar once the heading has scrolled away (top is set by the page script) */
 .ov-bar { position: fixed; top: 57px; left: 0; right: 0; z-index: 1030; background: var(--bs-body-bg, #fff); box-shadow: 0 2px 4px rgba(0, 0, 0, .04); }
 .ov-bar-in { display: flex; gap: 12px; align-items: center; justify-content: space-between; height: 51px; }
 .ov-bar-title { display: flex; gap: 10px; align-items: center; min-width: 0; }
 .ov-bar-name { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ov-bar .ov-acts { flex-wrap: nowrap; flex: none; }
-@media (max-width: 575px) { .ov-bar-title .dt-content-pill { display: none !important; } }
+@media (max-width: 575px) { .ov-bar-title .type-pill { display: none !important; } }
 
 /* layout: sidebar + content. The sidebar is as tall as its links, not the viewport (main.css), so it can stick under the bars */
 #sections .bd-toc-overview { margin-top: 0 !important; padding-top: 1.5rem !important; top: var(--ov-bars-height); height: auto; align-self: start; max-height: calc(100vh - var(--ov-bars-height)); }
@@ -149,7 +140,7 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 /* a link inside a note: grey and underlined, as in the banners (main.css colours every link with !important) */
 .ov-small.bad a, .ov-small.warn a { color: var(--ipt-text) !important; text-decoration: underline !important; text-decoration-color: rgba(73, 80, 87, .5) !important; text-underline-offset: 2px; }
 .ov-small.bad a:hover, .ov-small.warn a:hover { color: var(--ipt-text) !important; text-decoration-color: currentColor !important; filter: none; }
-/* "Changed" after a source or mapping name: the .ov-pill.changed pill, spaced from the name */
+/* "Changed" after a source or mapping name: a .pill, spaced from the name */
 .ov-chg { margin-left: 6px; }
 .ov-maps { display: flex; flex-direction: column; gap: 3px; }
 /* main.css colours every link with !important; names and row actions in the tables stay neutral */

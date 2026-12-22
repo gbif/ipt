@@ -142,7 +142,7 @@
 </#macro>
 
 <#-- the same "Changed" pill as the Metadata card -->
-<#macro changedTag><span class="ov-pill changed ov-chg"><@s.text name="manage.overview.data.status.changed"/></span></#macro>
+<#macro changedTag><span class="pill ov-chg"><@s.text name="manage.overview.data.status.changed"/></span></#macro>
 
 <#-- search and filter chips show above this many rows -->
 <#assign rowLimit = 8>

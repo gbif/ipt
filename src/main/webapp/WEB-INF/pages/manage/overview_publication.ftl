@@ -50,19 +50,19 @@
         </h2>
         <#-- the one status of this card -->
         <#if isDeleted>
-            <span class="ov-pill bad"><@s.text name="resource.status.deleted"/></span>
+            <span class="pill pill-bad"><@s.text name="resource.status.deleted"/></span>
         <#elseif publishBlockers?has_content>
-            <span class="ov-pill bad"><@s.text name="manage.overview.publication.blocked"/></span>
+            <span class="pill pill-bad"><@s.text name="manage.overview.publication.blocked"/></span>
         <#elseif lastPublicationFailed>
-            <span class="ov-pill bad"><@s.text name="manage.overview.publication.failed"/></span>
+            <span class="pill pill-bad"><@s.text name="manage.overview.publication.failed"/></span>
         <#elseif !isPublished>
-            <span class="ov-pill changed"><@s.text name="manage.overview.publication.notPublished"/></span>
+            <span class="pill"><@s.text name="manage.overview.publication.notPublished"/></span>
         <#elseif hasChanges>
-            <span class="ov-pill changed"><@s.text name="manage.overview.publication.changes"/></span>
+            <span class="pill"><@s.text name="manage.overview.publication.changes"/></span>
         <#elseif liveSources?has_content>
-            <span class="ov-pill ok"><@s.text name="manage.overview.publication.noKnownChanges"/></span>
+            <span class="pill pill-ok"><@s.text name="manage.overview.publication.noKnownChanges"/></span>
         <#else>
-            <span class="ov-pill ok"><@s.text name="manage.overview.publication.upToDate"/></span>
+            <span class="pill pill-ok"><@s.text name="manage.overview.publication.upToDate"/></span>
         </#if>
         <span class="ov-sp"></span>
         <a id="edit-publication-button" class="ov-hact" href="publication-settings.do?r=${resource.shortname}"><@s.text name="manage.overview.publication.settings"/></a>

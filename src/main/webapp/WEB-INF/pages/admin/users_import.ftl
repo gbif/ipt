@@ -16,7 +16,7 @@
     </#if>
 
     <#macro rolePill row>
-        <#if row.role??><span class="fs-smaller-2 text-nowrap dt-content-pill user-${row.role.name()?lower_case}"><@s.text name="user.roles.${row.role.name()?lower_case}"/></span><#else>${row.roleValue!}</#if>
+        <#if row.role??><span class="pill"><@s.text name="user.roles.${row.role.name()?lower_case}"/></span><#else>${row.roleValue!}</#if>
     </#macro>
 
     <#-- whether the row has an error about the given field, e.g. validation.email.invalid for "email" -->
@@ -449,22 +449,22 @@
                         <tbody>
                         <tr>
                             <td><code>firstname</code></td>
-                            <td><span class="us-tag"><@s.text name="admin.users.import.column.required"/></span></td>
+                            <td><span class="pill pill-outline"><@s.text name="admin.users.import.column.required"/></span></td>
                             <td><@s.text name="user.firstname"/></td>
                         </tr>
                         <tr>
                             <td><code>lastname</code></td>
-                            <td><span class="us-tag"><@s.text name="admin.users.import.column.required"/></span></td>
+                            <td><span class="pill pill-outline"><@s.text name="admin.users.import.column.required"/></span></td>
                             <td><@s.text name="user.lastname"/></td>
                         </tr>
                         <tr>
                             <td><code>email</code></td>
-                            <td><span class="us-tag"><@s.text name="admin.users.import.column.required"/></span></td>
+                            <td><span class="pill pill-outline"><@s.text name="admin.users.import.column.required"/></span></td>
                             <td><@s.text name="admin.users.import.column.email"/></td>
                         </tr>
                         <tr>
                             <td><code>role</code></td>
-                            <td><span class="us-tag imp-optional"><@s.text name="admin.users.import.column.optional"/></span></td>
+                            <td><span class="pill pill-outline"><@s.text name="admin.users.import.column.optional"/></span></td>
                             <td>
                                 <@s.text name="admin.users.import.column.role"/>
                                 <div class="imp-roles">

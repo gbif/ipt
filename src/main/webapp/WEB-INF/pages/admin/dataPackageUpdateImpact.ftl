@@ -182,7 +182,7 @@
                                 <a class="resource-table-link" href="${baseURL}/manage/resource.do?r=${r.resource.shortname?url}">${action.titleOf(r.resource)}</a>
                                 <div class="ext-shortname">${r.resource.shortname}</div>
                             </div>
-                            <span class="ov-pill ${blocked?then('bad', 'warn')}"><@s.text name="admin.dataPackages.update.severity.${r.severity.name()}"/></span>
+                            <span class="pill pill-${blocked?then('bad', 'warn')}"><@s.text name="admin.dataPackages.update.severity.${r.severity.name()}"/></span>
                         </div>
                         <div class="dpu-stats">
                             <@stat key="admin.dataPackages.update.stat.mappings" n=r.mappings?size/>

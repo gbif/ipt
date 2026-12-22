@@ -83,7 +83,7 @@
                                             <tr>
                                                 <#list sg.previewFields as f>
                                                     <#assign linkTo = action.linkTable(m, f)/>
-                                                    <th>${f}<#if action.isKey(m, f)> <span class="tb-badge key" title="<@s.text name='manage.tables.key.help'/>"><@s.text name="manage.tables.key"/></span><#elseif linkTo?has_content> <span class="tb-badge link" title="<@s.text name='manage.tables.link.help'><@s.param>${linkTo}</@s.param></@s.text>">&rarr; ${linkTo}</span></#if></th>
+                                                    <th>${f}<#if action.isKey(m, f)> <span class="pill pill-outline" title="<@s.text name='manage.tables.key.help'/>"><@s.text name="manage.tables.key"/></span><#elseif linkTo?has_content> <span class="pill pill-outline" title="<@s.text name='manage.tables.link.help'><@s.param>${linkTo}</@s.param></@s.text>">&rarr; ${linkTo}</span></#if></th>
                                                 </#list>
                                             </tr>
                                             <tr class="tb-from">
@@ -161,8 +161,6 @@
     .tb-preview th { font-weight: 600; white-space: nowrap; border-top: 0; background: var(--ipt-paper); }
     .tb-preview tbody td { max-width: 11rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--bs-font-monospace), monospace; }
     .tb-preview .tb-from td { color: var(--ipt-text-muted); font-style: italic; background: var(--ipt-paper); min-width: 7rem; }
-    .tb-badge { font-size: var(--ipt-fs-label); font-weight: 500; border-radius: var(--ipt-radius-pill); padding: 0 6px; border: 1px solid var(--ipt-border-subtle); color: var(--ipt-text); cursor: help; }
-    .tb-badge.key { border-color: rgba(var(--color-gbif-primary), .5); color: rgb(55, 115, 55); }
     .tb-note { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); margin-top: 4px; }
     .tb-ask { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: var(--ipt-fs-dense); }
     .tb-ask input { width: 12rem; }

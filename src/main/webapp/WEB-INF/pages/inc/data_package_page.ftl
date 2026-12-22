@@ -311,15 +311,15 @@
                                             <#-- the name too when the label differs from it (ColDP labels repeat the name) -->
                                             <#if f.title?has_content && f.title != f.name><span class="ext-mono">${f.name}</span></#if>
                                             <div class="ext-tags">
-                                                <#if f.required><span class="ext-tag ext-tag-req"><@s.text name="extension.prop.required"/></span></#if>
-                                                <#if isPk><span class="ext-tag"><@s.text name="admin.dataPackage.tag.primaryKey"/></span>
-                                                <#elseif (c.unique)!false><span class="ext-tag"><@s.text name="admin.dataPackage.tag.unique"/></span></#if>
+                                                <#if f.required><span class="pill pill-outline pill-bad"><@s.text name="extension.prop.required"/></span></#if>
+                                                <#if isPk><span class="pill pill-outline"><@s.text name="admin.dataPackage.tag.primaryKey"/></span>
+                                                <#elseif (c.unique)!false><span class="pill pill-outline"><@s.text name="admin.dataPackage.tag.unique"/></span></#if>
                                                 <#list fks as fk>
                                                     <#assign refTable = fk.reference.resource?has_content?then(fk.reference.resource, t.name)/>
-                                                    <a class="ext-tag ext-tag-voc" href="#${refTable}/${fk.reference.fields!}" title="<@s.text name='admin.dataPackage.field.references'/>: ${refTable} / ${fk.reference.fields!}"><@s.text name="admin.dataPackage.tag.foreignKey"/> → ${refTable}</a>
+                                                    <a class="pill pill-outline" href="#${refTable}/${fk.reference.fields!}" title="<@s.text name='admin.dataPackage.field.references'/>: ${refTable} / ${fk.reference.fields!}"><@s.text name="admin.dataPackage.tag.foreignKey"/> → ${refTable}</a>
                                                 </#list>
-                                                <#if f.type?has_content && f.type != "string"><span class="ext-tag">${f.type}</span></#if>
-                                                <#if values?has_content><span class="ext-tag"><@s.text name="admin.dataPackage.filter.values"/>: ${values?size}</span></#if>
+                                                <#if f.type?has_content && f.type != "string"><span class="pill pill-outline">${f.type}</span></#if>
+                                                <#if values?has_content><span class="pill pill-outline"><@s.text name="admin.dataPackage.filter.values"/>: ${values?size}</span></#if>
                                             </div>
                                         </div>
                                         <div class="ext-term-body">

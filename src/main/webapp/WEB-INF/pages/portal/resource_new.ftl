@@ -72,9 +72,9 @@
                 </h1>
 
                 <div class="ov-meta">
-                    <span class="fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
+                    <span class="type-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
                     <#if resourceSubtypeLowerCase?has_content>
-                        <span class="fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-${resourceSubtypeLowerCase}"><@s.text name="portal.resource.subtype.${resourceSubtypeLowerCase}"/></span>
+                        <span class="type-pill type-${resourceSubtypeLowerCase}"><@s.text name="portal.resource.subtype.${resourceSubtypeLowerCase}"/></span>
                     </#if>
                     <@licenceTag gbifLicenseToCc(action.getGbifLicense(eml)!"")/>
                 </div>

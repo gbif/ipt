@@ -271,10 +271,10 @@
                                         <b><#if label?has_content>${label}<#else>${p.name}</#if></b>
                                         <span class="ext-mono">${p.name}</span>
                                         <div class="ext-tags">
-                                            <#if p.required><span class="ext-tag ext-tag-req"><@s.text name="extension.prop.required"/></span></#if>
-                                            <#if p.type?? && "${p.type}" != "string"><span class="ext-tag">${p.type}</span></#if>
-                                            <#if p.vocabulary??><a class="ext-tag ext-tag-voc" href="vocabulary.do?id=${p.vocabulary.uriString?url}" title="${p.vocabulary.title!}"><@s.text name="extension.vocabulary"/></a></#if>
-                                            <#if englishFallback><span class="ext-tag ext-tag-fallback" title="<@s.text name='admin.extension.term.fallback.help'/>"><@s.text name="admin.extension.term.fallback"/></span></#if>
+                                            <#if p.required><span class="pill pill-outline pill-bad"><@s.text name="extension.prop.required"/></span></#if>
+                                            <#if p.type?? && "${p.type}" != "string"><span class="pill pill-outline">${p.type}</span></#if>
+                                            <#if p.vocabulary??><a class="pill pill-outline" href="vocabulary.do?id=${p.vocabulary.uriString?url}" title="${p.vocabulary.title!}"><@s.text name="extension.vocabulary"/></a></#if>
+                                            <#if englishFallback><span class="pill pill-outline" title="<@s.text name='admin.extension.term.fallback.help'/>"><@s.text name="admin.extension.term.fallback"/></span></#if>
                                         </div>
                                     </div>
                                     <div class="ext-term-body">

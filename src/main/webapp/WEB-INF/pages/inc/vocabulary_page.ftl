@@ -77,7 +77,7 @@
                             </#if><#t>
                         </#if><#t>
                     </span>
-                    <#if isDefault><span class="ov-pill grey" title="<@s.text name='admin.extensions.default.help'/>"><@s.text name="admin.extensions.default"/></span></#if>
+                    <#if isDefault><span class="pill" title="<@s.text name='admin.extensions.default.help'/>"><@s.text name="admin.extensions.default"/></span></#if>
                 </div>
             </div>
             <div class="ov-acts">
@@ -194,7 +194,7 @@
                                 <b><#if label?has_content>${label}<#else>${c.identifier}</#if></b>
                                 <span class="ext-mono">${c.identifier}<@copyButton value=c.identifier label=action.getText("admin.vocabulary.value")/></span>
                                 <#if action.isEnglishFallback(c)>
-                                    <div class="ext-tags"><span class="ext-tag ext-tag-fallback" title="<@s.text name='admin.extension.term.fallback.help'/>"><@s.text name="admin.extension.term.fallback"/></span></div>
+                                    <div class="ext-tags"><span class="pill pill-outline" title="<@s.text name='admin.extension.term.fallback.help'/>"><@s.text name="admin.extension.term.fallback"/></span></div>
                                 </#if>
                             </div>
                             <div class="ext-term-body">

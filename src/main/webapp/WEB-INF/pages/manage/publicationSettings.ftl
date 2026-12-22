@@ -100,7 +100,7 @@
             <section class="ps-section" id="autopublishing">
                 <div class="ps-sec-head">
                     <h2><@s.text name="manage.overview.autopublish.title"/></h2>
-                    <span class="ps-pill" id="ps-pill"><#if !showForm><@s.text name="manage.publicationSettings.auto.off"/></#if></span>
+                    <span class="pill" id="ps-pill"><#if !showForm><@s.text name="manage.publicationSettings.auto.off"/></#if></span>
                 </div>
 
                 <#if suspended>
@@ -238,10 +238,6 @@
     .ps-sec-head h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
     .ps-lead { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); margin: 0 0 var(--ipt-space-4); max-width: 68ch; }
     .ps-label { font-size: var(--ipt-fs-dense); font-weight: 600; margin-bottom: 6px; }
-    .ps-pill { font-size: var(--ipt-fs-label); font-weight: 500; border-radius: var(--ipt-radius-pill); padding: 1px 8px; line-height: 18px; color: var(--ipt-text); background: var(--ipt-paper); }
-    .ps-pill.on { color: #3f7a2b; background: rgba(var(--color-gbif-primary), .12); }
-    .ps-pill.bad { color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .08); }
-    .ps-pill.warn { color: #7a5700; background: rgba(var(--alert-warning-icon-color), .12); }
     .ps-freq { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
     .ps-freq label { border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); padding: 4px 12px; cursor: pointer; font-size: var(--ipt-fs-dense); color: var(--ipt-text); display: flex; align-items: center; gap: 6px; margin: 0; }
     .ps-freq input { accent-color: rgb(var(--color-gbif-primary)); margin: 0; }
@@ -312,12 +308,12 @@
                 $(this).prop('hidden', !mine);
                 if (configurable) $(this).find('select, input').prop('disabled', !mine);
             });
-            var $pill = $('#ps-pill').removeClass('on bad warn');
-            if (!on && publicDate) $pill.addClass('on').text(pillText.once);
+            var $pill = $('#ps-pill').removeClass('pill-ok pill-bad pill-warn');
+            if (!on && publicDate) $pill.addClass('pill-ok').text(pillText.once);
             else if (!on) $pill.text(pillText.off);
-            else if (!iptAutoOn) $pill.addClass('warn').text(pillText.notRunning);
-            else if (suspended && f === savedFreq) $pill.addClass('bad').text(pillText.suspended);
-            else $pill.addClass('on').text($('input[name=updateFrequency]:checked').data('label'));
+            else if (!iptAutoOn) $pill.addClass('pill-warn').text(pillText.notRunning);
+            else if (suspended && f === savedFreq) $pill.addClass('pill-bad').text(pillText.suspended);
+            else $pill.addClass('pill-ok').text($('input[name=updateFrequency]:checked').data('label'));
             $('#ps-notify').prop('hidden', !$('#notifyPublicationFailure').is(':checked'));
             renderDrop();
         }

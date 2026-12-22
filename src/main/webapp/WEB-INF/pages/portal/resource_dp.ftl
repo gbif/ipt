@@ -55,7 +55,7 @@
                 </h1>
 
                 <div class="ov-meta">
-                    <span class="fs-smaller-2 text-nowrap dt-content-link dt-content-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
+                    <span class="type-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
                     <#-- the data licence (Camtrap DP also gives one for the media), else the first one -->
                     <#assign headLicenses = ((dpMetadata.licenses)![])?filter(l -> l?? && isCcLicense((l.name)!""))/>
                     <#assign headDataLicenses = headLicenses?filter(l -> ((l.scope)!"")?string?lower_case == "data")/>

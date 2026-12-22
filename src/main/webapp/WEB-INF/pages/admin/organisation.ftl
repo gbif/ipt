@@ -80,7 +80,7 @@
                 </h1>
                 <#if existing>
                     <div class="ov-meta">
-                        <#if hosting><span class="us-you ms-0"><@s.text name="admin.organisations.hosting"/></span></#if>
+                        <#if hosting><span class="pill"><@s.text name="admin.organisations.hosting"/></span></#if>
                         <a href="${portalUrl}/publisher/${orgKey}" target="_blank" rel="noopener"><@s.text name="about.link"/></a>
                     </div>
                 </#if>
@@ -314,8 +314,8 @@
                                     <#if title != r.shortname><div class="mh-shortname">${r.shortname}</div></#if>
                                 </td>
                                 <td class="text-nowrap text-end">
-                                    <#if r.registered><span class="us-tag"><@s.text name="admin.organisation.resources.registered"/></span></#if>
-                                    <#if r.doi?? && (r.doiOrganisationKey?string)! == orgKey><span class="us-tag">DOI</span></#if>
+                                    <#if r.registered><span class="pill"><@s.text name="admin.organisation.resources.registered"/></span></#if>
+                                    <#if r.doi?? && (r.doiOrganisationKey?string)! == orgKey><span class="pill">DOI</span></#if>
                                 </td>
                             </tr>
                         </#list>

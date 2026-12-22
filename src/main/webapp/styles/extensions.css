@@ -1,4 +1,4 @@
-/* Core types and extensions admin page (admin/extensions.ftl). Builds on overview.css (.ov-head, .ov-table, .ov-pill). */
+/* Core types and extensions admin page (admin/extensions.ftl). Builds on overview.css (.ov-head, .ov-table). */
 
 .ex-state { display: inline-flex; align-items: center; gap: 4px; color: var(--ipt-text); }
 .ex-state .material-icon { font-size: 1rem; }
@@ -155,11 +155,6 @@
 .ext-term-name b { font-weight: 600; overflow-wrap: anywhere; display: block; }
 .ext-term-name .ext-mono { display: block; color: var(--ipt-text-muted); }
 .ext-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
-.ext-tag { font-size: var(--ipt-fs-label); border-radius: var(--ipt-radius-pill); padding: 0 6px; font-weight: 600; white-space: nowrap; border: 1px solid var(--ipt-border-subtle); color: var(--ipt-text); background: #fff; text-decoration: none; }
-.ext-tag-req { border-color: rgba(var(--color-gbif-danger), .45); color: rgb(var(--color-gbif-danger)); }
-a.ext-tag-voc { border-color: #c9d8ee; color: #2d4f8a; background: #f3f7fc; }
-a.ext-tag-voc:hover { text-decoration: underline; }
-.ext-tag-fallback { color: var(--ipt-text-muted); font-weight: 400; }
 .ext-term-body { min-width: 0; overflow-wrap: anywhere; }
 .ext-term-body p { margin: 0 0 4px; }
 .ext-comments, .ext-examples { color: var(--ipt-text); }

@@ -35,14 +35,14 @@
             <@s.text name='manage.overview.metadata'/>
         </h2>
         <#if missingBasicMetadata>
-            <span class="ov-pill bad show-metadata-validation-result" role="button"><@s.text name="manage.overview.metadata.incomplete"/></span>
+            <span class="pill pill-bad show-metadata-validation-result" role="button"><@s.text name="manage.overview.metadata.incomplete"/></span>
         <#elseif !validMetadata>
-            <span class="ov-pill bad<#if hasValidationReport> show-metadata-validation-result</#if>" role="button" title="<@s.text name='manage.overview.metadata.invalid'/>"><@s.text name="manage.overview.metadata.invalid.logo"/></span>
+            <span class="pill pill-bad<#if hasValidationReport> show-metadata-validation-result</#if>" role="button" title="<@s.text name='manage.overview.metadata.invalid'/>"><@s.text name="manage.overview.metadata.invalid.logo"/></span>
         <#else>
-            <span class="ov-pill ok<#if hasValidationReport> show-metadata-validation-result</#if>" role="button"><@s.text name="manage.overview.metadata.valid.logo"/></span>
+            <span class="pill pill-ok<#if hasValidationReport> show-metadata-validation-result</#if>" role="button"><@s.text name="manage.overview.metadata.valid.logo"/></span>
         </#if>
         <#if metadataModifiedSinceLastPublication && isPublished>
-            <span class="ov-pill changed"><@s.text name="manage.overview.data.status.changed"/></span>
+            <span class="pill"><@s.text name="manage.overview.data.status.changed"/></span>
         </#if>
         <span class="ov-sp"></span>
         <a id="${viewOrEditElementId}" class="ov-hact" href="${viewOrEditAction}"><@s.text name=viewOrEditKey/></a>

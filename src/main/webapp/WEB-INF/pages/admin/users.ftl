@@ -182,13 +182,13 @@
                     <tr data-role="${u.role.name()}" data-deactivated="${u.deactivated?c}"<#if u.deactivated> class="us-off"</#if>>
                         <td data-order="${displayName?lower_case}" data-search="${displayName} ${u.email}">
                             <a href="${editUrl}" class="resource-table-link">${displayName}</a>
-                            <#if key == currentEmail><span class="us-you"><@s.text name="admin.users.you"/></span></#if>
+                            <#if key == currentEmail><span class="pill"><@s.text name="admin.users.you"/></span></#if>
                             <div class="mh-shortname">${u.email}</div>
                         </td>
                         <td data-order="${u.role.ordinal()}">
-                            <span class="fs-smaller-2 text-nowrap dt-content-pill user-${u.role?lower_case}"><@s.text name="user.roles.${u.role?lower_case}"/></span>
+                            <span class="pill"><@s.text name="user.roles.${u.role?lower_case}"/></span>
                             <#if u.deactivated>
-                                <span class="fs-smaller-2 text-nowrap dt-content-pill user-deactivated"><@s.text name="admin.user.status.deactivated"/></span>
+                                <span class="pill pill-outline"><@s.text name="admin.user.status.deactivated"/></span>
                             </#if>
                         </td>
                         <#assign n = resourceCounts[key]!0/>

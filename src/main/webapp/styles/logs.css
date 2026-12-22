@@ -1,4 +1,4 @@
-/* Logs admin page (admin/logs.ftl, js/logs.js). Builds on overview.css (.ov-table, .ov-pill) and extensions.css
+/* Logs admin page (admin/logs.ftl, js/logs.js). Builds on overview.css (.ov-table) and extensions.css
    (.ext-section, .ext-sec-head, .ext-toolbar, .ex-chips, .ex-empty). */
 
 /* the entries: icon, then time, source and how often on one line, the message under it and the folded details */

@@ -183,7 +183,7 @@
                     <#-- filled from /manager-api/networks after the page has loaded see overview.ftl -->
                     <span id="resource-networks" class="text-muted"><@s.text name="manage.overview.networks.loading"/></span>
                     <template id="resource-network-tpl">
-                        <span class="ov-pill grey"><a href="#" class="ov-name"></a>
+                        <span class="pill"><a href="#" class="ov-name"></a>
                             <a data-post href="#" class="text-muted" title="<@s.text name='button.delete'/>"><@icon name="close"/></a></span>
                     </template>
                     · <a id="add-network-button" href="#"><@s.text name="button.add"/></a>

@@ -219,8 +219,8 @@
                                 <span>${v.released?date?string.medium}</span>
                                 <span><@s.text name='portal.home.records'/>: ${v.recordsPublished}</span>
                                 <#if v.doi?? && v.status == "PUBLIC"><span>DOI <a href="${v.doi.getUrl()}">${v.doi}</a></span></#if>
-                                <#if v.version == latestVersion><span class="rp-pill"><@s.text name='portal.resource.latest'/></span></#if>
-                                <#if managerRights && v.publicationStatus != 'PUBLIC' && v.publicationStatus != 'REGISTERED'><span class="rp-pill"><@s.text name='resource.status.private'/></span></#if>
+                                <#if v.version == latestVersion><span class="pill"><@s.text name='portal.resource.latest'/></span></#if>
+                                <#if managerRights && v.publicationStatus != 'PUBLIC' && v.publicationStatus != 'REGISTERED'><span class="pill"><@s.text name='resource.status.private'/></span></#if>
                             </div>
                             <div class="rp-version-summary">
                                 <#if v.changeSummary?has_content>${v.changeSummary}<#else><@s.text name="publishing.changeSummary.default"/></#if>

@@ -244,7 +244,7 @@
                         <#list newExtensions as ext>
                             <#assign filters = ext.core?then("core", ((ext.subject!"")?trim?has_content?then((worksWith[ext.rowType])![], coreNames))?map(c -> "for:" + c)?join(" "))/>
                             <div class="ex-card" data-search="${(ext.title + ' ' + (ext.rowType!'') + ' ' + ext.description!'')?lower_case}" data-filters="${filters}">
-                                <h3>${ext.title}<#if ext.core> <span class="ov-pill grey"><@s.text name="admin.extensions.core"/></span></#if></h3>
+                                <h3>${ext.title}<#if ext.core> <span class="pill"><@s.text name="admin.extensions.core"/></span></#if></h3>
                                 <span class="ex-rowtype">${ext.rowType!}</span>
                                 <p>${ext.description!?truncate(300)}</p>
                                 <@worksWithLine ext/>
@@ -292,7 +292,7 @@
                             <#assign filters = [(!registryUnreachable && !v.latest)?then("update", ""), isDefault?then("default", ""), usingExtensions?has_content?then("", "unused")]?filter(f -> f?has_content)?join(" ")/>
                             <tr class="ex-row" data-search="${(v.title + ' ' + v.uriString)?lower_case}" data-filters="${filters}">
                                 <td class="ex-name">
-                                    <a class="resource-table-link" href="vocabulary.do?id=${v.uriString?url}">${v.title}</a><#if isDefault> <span class="ov-pill grey" title="<@s.text name='admin.extensions.default.help'/>"><@s.text name="admin.extensions.default"/></span></#if>
+                                    <a class="resource-table-link" href="vocabulary.do?id=${v.uriString?url}">${v.title}</a><#if isDefault> <span class="pill" title="<@s.text name='admin.extensions.default.help'/>"><@s.text name="admin.extensions.default"/></span></#if>
                                     <span class="ex-rowtype">${v.uriString}</span>
                                 </td>
                                 <td class="ex-ver">

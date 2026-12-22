@@ -2,7 +2,6 @@
    tags, resources table) and, on the organization page, settings.css (fields, facts, notes). */
 
 .og-intro { margin-bottom: 4px; }
-.og-table .us-tag.og-active, .us-tag.og-active { background: rgba(var(--color-gbif-primary), .1); color: rgb(var(--color-gbif-primary)); margin-left: 4px; }
 
 /* organization page */
 .og-desc { font-size: var(--ipt-fs-dense); margin: 6px 0 4px; max-width: 760px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

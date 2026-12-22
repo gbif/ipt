@@ -59,7 +59,6 @@
 .rp-version-summary a.rp-version-action .material-icon { width: 14px; height: 14px; margin-inline-end: 3px; vertical-align: -2px; }
 .rp-version-summary a.rp-version-action:hover, .rp-version-summary a.rp-version-action:focus-visible { color: var(--ipt-text) !important; }
 .rp-version-summary a.rp-version-delete:hover, .rp-version-summary a.rp-version-delete:focus-visible { color: rgb(var(--color-gbif-danger)) !important; }
-.rp-pill { font-size: var(--ipt-fs-label) !important; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-pill); padding: 0 8px; color: var(--ipt-text) !important; }
 /* the version line under the heading (macro versionLine) */
 .rp-version-line { font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 0 6px; }
 .rp-version-line .rp-sep { color: var(--ipt-off); }

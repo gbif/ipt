@@ -81,7 +81,7 @@
                     <#if editUserPage>
                         <div class="ov-meta">
                             <#if user.deactivated>
-                                <span class="fs-smaller-2 text-nowrap dt-content-pill user-deactivated"><@s.text name="admin.user.status.deactivated"/></span>
+                                <span class="pill pill-outline"><@s.text name="admin.user.status.deactivated"/></span>
                             </#if>
                             <a href="mailto:${user.email}">${user.email}</a>
                             <span>·</span>
@@ -228,8 +228,8 @@
                                     </td>
                                     <#if !adminUser>
                                         <td class="text-nowrap">
-                                            <#if ur.creator><span class="us-tag"><@s.text name="admin.user.resources.creator"/></span></#if>
-                                            <#if ur.manager><span class="us-tag"><@s.text name="admin.user.resources.manager"/></span></#if>
+                                            <#if ur.creator><span class="pill"><@s.text name="admin.user.resources.creator"/></span></#if>
+                                            <#if ur.manager><span class="pill"><@s.text name="admin.user.resources.manager"/></span></#if>
                                         </td>
                                     </#if>
                                 </tr>

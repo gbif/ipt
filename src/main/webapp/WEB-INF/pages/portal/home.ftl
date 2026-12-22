@@ -292,7 +292,7 @@
                     return '<tr><td class="ph-logo-col">' + logo(item, url) + '</td>'
                         + '<td class="ph-name"><a href="' + esc(url) + '">' + hl(item.title) + '</a></td>'
                         + '<td>' + hl(item.organisation || "") + '</td>'
-                        + '<td>' + (item.typeLabel ? '<span class="dt-content-pill text-nowrap type-' + esc(item.type) + '">' + esc(item.typeLabel) + '</span>' : "") + '</td>'
+                        + '<td>' + (item.typeLabel ? '<span class="type-pill type-' + esc(item.type) + '">' + esc(item.typeLabel) + '</span>' : "") + '</td>'
                         + '<td class="text-nowrap">' + esc(item.licenceLabel || "") + '</td>'
                         // the record count links to the resource page's Data records section
                         + '<td class="ph-num ph-recs">' + (item.metadataOnly ? "\u2014" : '<a class="ph-records" href="' + esc(url + RECORDS_ANCHOR) + '">' + esc(item.recordsLabel) + '</a>') + '</td>'
