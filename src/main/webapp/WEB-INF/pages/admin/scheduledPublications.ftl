@@ -84,8 +84,8 @@
         </#if>
 
         <#if scheduledResources?has_content>
-            <div class="table-responsive">
-                <table class="ov-table">
+            <div class="list-table-box table-responsive">
+                <table class="ov-table list-table">
                     <thead>
                     <tr>
                         <th scope="col"><@s.text name="admin.scheduledPublications.resource"/></th>

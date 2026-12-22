@@ -285,7 +285,7 @@
         }
 
         function renderTable(items) {
-            return '<div class="ph-table-wrap"><table class="ph-table"><thead><tr><td class="ph-logo-col"></td>'
+            return '<div class="list-table-box table-responsive"><table class="list-table ph-table"><thead><tr><td class="ph-logo-col"></td>'
                 + th("name") + th("organisation") + th("type") + th("licence") + th("recordsTitle", "ph-num") + th("lastPublication", "ph-num") + '</tr></thead><tbody>'
                 + items.map(item => {
                     const url = RESOURCE + encodeURIComponent(item.shortname);

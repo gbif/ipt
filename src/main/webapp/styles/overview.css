@@ -87,9 +87,10 @@
 
 /* sources & mappings table */
 .ov-table { width: 100%; border-collapse: collapse; font-size: var(--ipt-fs-dense); }
-.ov-table th { text-align: left; font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .04em; color: var(--ipt-text-muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--ipt-border-subtle); white-space: nowrap; }
+.ov-table th { text-align: left; font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .06em; color: var(--ipt-text-muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--ipt-border-subtle); white-space: nowrap; }
 .ov-table td { padding: 8px; border-bottom: 1px solid var(--ipt-border-subtle); vertical-align: top; }
-.ov-table tr.ov-grp td { background: #f6f7f8; font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .05em; color: var(--ipt-text-muted); font-weight: 600; padding: 4px 8px; }
+.ov-table tr.ov-grp td { background: var(--ipt-paper); font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .06em; color: var(--ipt-text-muted); font-weight: 500; padding: var(--ipt-space-1) var(--ipt-space-2); }
+.list-table tr.ov-grp td { padding: var(--ipt-space-2) var(--ipt-space-4); }
 .ov-table tr.ov-hidden, .ov-table tr.ov-filtered, .ov-row.ov-hidden, .ov-row.ov-filtered { display: none !important; }
 /* sections of the table (core, extensions; events, entities, ...): the heading folds and opens them; folded, it
    lists the section's mappings as source -> table, red or orange when they need fixing */

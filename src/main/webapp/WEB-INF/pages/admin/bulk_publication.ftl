@@ -113,8 +113,8 @@
                     </div>
 
                     <#-- scrolls sideways on a phone instead of widening the page -->
-                    <div class="table-responsive">
-                        <table class="ov-table bp-table">
+                    <div class="list-table-box table-responsive">
+                        <table class="ov-table list-table bp-table">
                             <thead>
                             <tr>
                                 <th class="bp-ck"><span class="visually-hidden"><@s.text name="admin.bulk.col.include"/></span></th>

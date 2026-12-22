@@ -90,75 +90,77 @@
                     <span><@s.text name="admin.extensions.filter.all"/>: ${installed?size}<#if toUpdate gt 0> · <@s.text name="admin.extensions.toUpdate"/>: ${toUpdate}</#if></span>
                 </div>
                 <#if installed?has_content>
-                    <table class="ov-table ex-table">
-                        <thead>
-                        <tr>
-                            <th><@s.text name="admin.extensions.col.name"/></th>
-                            <th><@s.text name="admin.extensions.col.version"/></th>
-                            <th class="ov-num ex-hide-md"><@s.text name="admin.dataPackage.tables"/></th>
-                            <th><@s.text name="admin.extensions.col.usedBy"/></th>
-                            <th><span class="visually-hidden"><@s.text name="admin.extensions.col.actions"/></span></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <#list installed as ds>
-                            <#assign resources = usedBy[ds.identifier]![]/>
-                            <#assign listId = "ex-used-" + ds?index/>
-                            <tr class="ex-row">
-                                <td class="ex-name">
-                                    <a class="resource-table-link" href="dataPackage.do?id=${ds.identifier?url}">${ds.title}</a>
-                                    <span class="ex-rowtype">${ds.identifier}</span>
-                                    <#if ds.description?has_content><div class="ex-desc">${ds.description?truncate(240)}</div></#if>
-                                </td>
-                                <td class="ex-ver">
-                                    ${ds.version!} · <@issued date=ds.issued!""/>
-                                    <#if registryUnreachable>
-                                        <span class="ex-small"><@s.text name="admin.extensions.version.notChecked"/></span>
-                                    <#elseif ds.latest>
-                                        <span class="ex-small ex-ok"><@s.text name="admin.extensions.version.latest"/></span>
-                                    <#else>
-                                        <span class="ex-small ex-up"><@icon name="warning"/><@s.text name="admin.extensions.version.newer"><@s.param><@newer ds/></@s.param></@s.text></span>
-                                        <#if !ds.updatable><span class="ex-small"><@s.text name="admin.dataPackage.version.iptUpdate"/></span></#if>
-                                    </#if>
-                                </td>
-                                <td class="ov-num ex-hide-md">${(ds.tableSchemas![])?size}</td>
-                                <td class="ex-used">
-                                    <#if resources?has_content>
-                                        <button type="button" class="ex-link-btn" aria-expanded="false" aria-controls="${listId}" data-toggle-used>
-                                            <@s.text name="admin.extensions.usedBy.count"><@s.param>${resources?size}</@s.param></@s.text>
-                                            <@icon name="expand_more" class="ex-chev"/>
-                                        </button>
-                                        <ul class="ex-uselist" id="${listId}" hidden>
-                                            <#list resources as r>
-                                                <li><a href="${baseURL}/manage/resource.do?r=${r.shortname?url}">${action.titleOf(r)}</a></li>
-                                            </#list>
-                                        </ul>
-                                    <#else>
-                                        <span class="ex-muted"><@s.text name="admin.extensions.usedBy.none"/></span>
-                                    </#if>
-                                </td>
-                                <td>
-                                    <div class="ex-acts">
-                                        <#if !registryUnreachable && !ds.latest && ds.updatable>
-                                            <#-- the update page shows what changes for each resource before anything is updated -->
-                                            <a class="ex-act ex-act-primary update-schema" href="dataPackageUpdateImpact.do?id=${ds.identifier?url}">
-                                                <@icon name="update"/><@s.text name="button.update"/>
-                                            </a>
-                                        </#if>
-                                        <#if ds.url??>
-                                            <div class="dropdown">
-                                                <button type="button" class="ex-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='admin.extensions.moreActions'/>" aria-label="<@s.text name='admin.extensions.moreActions'/>: ${ds.title}"><@icon name="more_horiz"/></button>
-                                                <ul class="dropdown-menu dropdown-menu-end">
-                                                    <li><a class="dropdown-item custom-link" href="${ds.url}" target="_blank" rel="noopener"><@s.text name="admin.dataPackage.definition"/> <@icon name="open_in_new"/></a></li>
-                                                </ul>
-                                            </div>
-                                        </#if>
-                                    </div>
-                                </td>
+                    <div class="list-table-box">
+                        <table class="ov-table list-table ex-table">
+                            <thead>
+                            <tr>
+                                <th><@s.text name="admin.extensions.col.name"/></th>
+                                <th><@s.text name="admin.extensions.col.version"/></th>
+                                <th class="ov-num ex-hide-md"><@s.text name="admin.dataPackage.tables"/></th>
+                                <th><@s.text name="admin.extensions.col.usedBy"/></th>
+                                <th><span class="visually-hidden"><@s.text name="admin.extensions.col.actions"/></span></th>
                             </tr>
-                        </#list>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                            <#list installed as ds>
+                                <#assign resources = usedBy[ds.identifier]![]/>
+                                <#assign listId = "ex-used-" + ds?index/>
+                                <tr class="ex-row">
+                                    <td class="ex-name">
+                                        <a class="resource-table-link" href="dataPackage.do?id=${ds.identifier?url}">${ds.title}</a>
+                                        <span class="ex-rowtype">${ds.identifier}</span>
+                                        <#if ds.description?has_content><div class="ex-desc">${ds.description?truncate(240)}</div></#if>
+                                    </td>
+                                    <td class="ex-ver">
+                                        ${ds.version!} · <@issued date=ds.issued!""/>
+                                        <#if registryUnreachable>
+                                            <span class="ex-small"><@s.text name="admin.extensions.version.notChecked"/></span>
+                                        <#elseif ds.latest>
+                                            <span class="ex-small ex-ok"><@s.text name="admin.extensions.version.latest"/></span>
+                                        <#else>
+                                            <span class="ex-small ex-up"><@icon name="warning"/><@s.text name="admin.extensions.version.newer"><@s.param><@newer ds/></@s.param></@s.text></span>
+                                            <#if !ds.updatable><span class="ex-small"><@s.text name="admin.dataPackage.version.iptUpdate"/></span></#if>
+                                        </#if>
+                                    </td>
+                                    <td class="ov-num ex-hide-md">${(ds.tableSchemas![])?size}</td>
+                                    <td class="ex-used">
+                                        <#if resources?has_content>
+                                            <button type="button" class="ex-link-btn" aria-expanded="false" aria-controls="${listId}" data-toggle-used>
+                                                <@s.text name="admin.extensions.usedBy.count"><@s.param>${resources?size}</@s.param></@s.text>
+                                                <@icon name="expand_more" class="ex-chev"/>
+                                            </button>
+                                            <ul class="ex-uselist" id="${listId}" hidden>
+                                                <#list resources as r>
+                                                    <li><a href="${baseURL}/manage/resource.do?r=${r.shortname?url}">${action.titleOf(r)}</a></li>
+                                                </#list>
+                                            </ul>
+                                        <#else>
+                                            <span class="ex-muted"><@s.text name="admin.extensions.usedBy.none"/></span>
+                                        </#if>
+                                    </td>
+                                    <td>
+                                        <div class="ex-acts">
+                                            <#if !registryUnreachable && !ds.latest && ds.updatable>
+                                                <#-- the update page shows what changes for each resource before anything is updated -->
+                                                <a class="btn btn-sm btn-outline-gbif-primary update-schema" href="dataPackageUpdateImpact.do?id=${ds.identifier?url}">
+                                                    <@s.text name="button.update"/>
+                                                </a>
+                                            </#if>
+                                            <#if ds.url??>
+                                                <div class="dropdown">
+                                                    <button type="button" class="ex-icon-btn" data-bs-toggle="dropdown" aria-expanded="false" title="<@s.text name='admin.extensions.moreActions'/>" aria-label="<@s.text name='admin.extensions.moreActions'/>: ${ds.title}"><@icon name="more_horiz"/></button>
+                                                    <ul class="dropdown-menu dropdown-menu-end">
+                                                        <li><a class="dropdown-item custom-link" href="${ds.url}" target="_blank" rel="noopener"><@s.text name="admin.dataPackage.definition"/> <@icon name="open_in_new"/></a></li>
+                                                    </ul>
+                                                </div>
+                                            </#if>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </#list>
+                            </tbody>
+                        </table>
+                    </div>
                 <#else>
                     <div class="ex-empty"><@s.text name="admin.dataPackages.no.schemas.installed"/></div>
                 </#if>
@@ -183,7 +185,7 @@
                                         <input type="hidden" name="id" value="${ds.identifier}"/>
                                         <button type="submit" name="install" value="Install" class="btn btn-sm btn-outline-gbif-primary">
                                             <span class="ex-busy-text" hidden><@icon name="autorenew" class="ex-spin"/> <@s.text name="admin.extensions.installing"/></span>
-                                            <span class="ex-idle-text"><@icon name="download"/> <@s.text name="button.install"/></span>
+                                            <span class="ex-idle-text"><@s.text name="button.install"/></span>
                                         </button>
                                     </form>
                                 </div>

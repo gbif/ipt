@@ -1730,6 +1730,31 @@ div.dt-container .dt-paging .dt-paging-button:active{
 .pill.pill-required { border-color: rgba(var(--color-gbif-danger), .45); color: #b3261e; }
 a.pill.pill:hover { text-decoration: underline; }
 
+/* Main table of a page (UI kit, Tables): <div class="list-table-box"><table class="list-table">, with table-responsive on
+   the box when the table may scroll sideways. Tables inside a card keep the compact .ov-table (overview.css).
+   The box doesn't clip, so row menus can open over its edge; the heading rounds its own corners. The line is above each
+   row, not below: filters hide rows, and the last one shown must not add a line to the frame.
+   DataTables needs its own class in the selectors to win over its stylesheet, and builds the box itself. */
+.list-table-box,
+#rtable_wrapper .dt-layout-table > .dt-layout-cell { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); }
+#rtable_wrapper .dt-layout-table > .dt-layout-cell { overflow: hidden; }
+/* nothing found: the scripts hide the table, the frame goes with it */
+.list-table-box:has(> table[hidden]) { display: none; }
+table.list-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: var(--ipt-fs-dense); }
+table.list-table > thead > tr > *,
+table.dataTable.list-table > thead > tr > * { padding: var(--ipt-space-3) var(--ipt-space-4); background: var(--ipt-paper); border-bottom: 0; vertical-align: middle;
+    font-size: var(--ipt-fs-label); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ipt-text-muted); white-space: nowrap; }
+table.list-table > thead > tr > * { text-align: start; }
+table.list-table > thead > tr > :first-child { border-start-start-radius: calc(var(--ipt-radius-card) - 1px); }
+table.list-table > thead > tr > :last-child { border-start-end-radius: calc(var(--ipt-radius-card) - 1px); }
+table.list-table > tbody > tr > td,
+table.dataTable.list-table > tbody > tr > td { padding: var(--ipt-space-4); border-top: 1px solid var(--ipt-border-subtle); border-bottom: 0; vertical-align: middle; }
+/* DataTables has no line above the first row, and a dark one under the last */
+table.dataTable.list-table > tbody > tr:first-child > td { border-top: 1px solid var(--ipt-border-subtle); }
+table.dataTable.list-table > tbody > tr:last-child > td { border-bottom: 0; }
+/* rows with a description or a list: the other cells line up with the first line */
+table.list-table.ov-table > tbody > tr > td { vertical-align: top; }
+
 /* Filters above a list, one on at a time (UI kit): the scripts set aria-pressed on the one in use. The number of rows
    goes after the name in a .filter-count */
 .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }

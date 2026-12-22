@@ -109,8 +109,8 @@
         </div>
 
         <#-- scrolls sideways on a phone instead of widening the page -->
-        <div class="table-responsive">
-            <table class="ov-table bp-table bp-runtable">
+        <div class="list-table-box table-responsive">
+            <table class="ov-table list-table bp-table bp-runtable">
                 <thead>
                 <tr>
                     <th><@s.text name="admin.bulk.col.resource"/></th>

@@ -164,7 +164,7 @@
             </#if>
 
             <div class="text-smaller pt-2">
-            <table id="rtable" class="display dataTable mh-table us-table w-100">
+            <table id="rtable" class="display dataTable list-table mh-table us-table w-100">
                 <thead>
                 <tr>
                     <th><@s.text name="admin.users.name"/></th>

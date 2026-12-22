@@ -73,11 +73,11 @@
         <td>
             <div class="ex-acts">
                 <#if !registryUnreachable && !ext.latest>
-                    <button type="button" class="ex-act ex-act-primary" data-bs-toggle="modal" data-bs-target="#ex-update-modal"
+                    <button type="button" class="btn btn-sm btn-outline-gbif-primary" data-bs-toggle="modal" data-bs-target="#ex-update-modal"
                             data-id="${ext.rowType}" data-title="${ext.title}"
                             data-from="<@issued date=ext.issued!""/>" data-to="<@issued date=newerIssued[ext.rowType]!""/>"
                             data-resources="<#if resources?has_content>ex-used-${ext.rowType?replace("[^A-Za-z0-9]+", "-", "r")}</#if>">
-                        <@icon name="update"/><@s.text name="button.update"/>
+                        <@s.text name="button.update"/>
                     </button>
                 </#if>
                 <div class="dropdown">
@@ -199,27 +199,29 @@
                     </div>
                 </#if>
                 <#if extensions?has_content>
-                    <table class="ov-table ex-table">
-                        <thead>
-                        <tr>
-                            <th><@s.text name="admin.extensions.col.name"/></th>
-                            <th><@s.text name="admin.extensions.col.version"/></th>
-                            <th class="ov-num ex-hide-md"><@s.text name="admin.extensions.col.terms"/></th>
-                            <th><@s.text name="admin.extensions.col.usedBy"/></th>
-                            <th><span class="visually-hidden"><@s.text name="admin.extensions.col.actions"/></span></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <#if coreTypes?has_content>
-                            <tr class="ov-grp"><td colspan="5"><@s.text name="admin.extension.coreTypes"/></td></tr>
-                            <#list coreTypes as ext><@extensionRow ext/></#list>
-                        </#if>
-                        <#if nonCoreTypes?has_content>
-                            <tr class="ov-grp"><td colspan="5"><@s.text name="admin.extension.extensions"/></td></tr>
-                            <#list nonCoreTypes as ext><@extensionRow ext/></#list>
-                        </#if>
-                        </tbody>
-                    </table>
+                    <div class="list-table-box">
+                        <table class="ov-table list-table ex-table">
+                            <thead>
+                            <tr>
+                                <th><@s.text name="admin.extensions.col.name"/></th>
+                                <th><@s.text name="admin.extensions.col.version"/></th>
+                                <th class="ov-num ex-hide-md"><@s.text name="admin.extensions.col.terms"/></th>
+                                <th><@s.text name="admin.extensions.col.usedBy"/></th>
+                                <th><span class="visually-hidden"><@s.text name="admin.extensions.col.actions"/></span></th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <#if coreTypes?has_content>
+                                <tr class="ov-grp"><td colspan="5"><@s.text name="admin.extension.coreTypes"/></td></tr>
+                                <#list coreTypes as ext><@extensionRow ext/></#list>
+                            </#if>
+                            <#if nonCoreTypes?has_content>
+                                <tr class="ov-grp"><td colspan="5"><@s.text name="admin.extension.extensions"/></td></tr>
+                                <#list nonCoreTypes as ext><@extensionRow ext/></#list>
+                            </#if>
+                            </tbody>
+                        </table>
+                    </div>
                 <#else>
                     <div class="ex-empty"><@s.text name="admin.extensions.noneInstalled"/></div>
                 </#if>
@@ -254,7 +256,7 @@
                                         <input type="hidden" name="url" value="${ext.url}"/>
                                         <button type="submit" name="install" value="Install" class="btn btn-sm btn-outline-gbif-primary">
                                             <span class="ex-busy-text" hidden><@icon name="autorenew" class="ex-spin"/> <@s.text name="admin.extensions.installing"/></span>
-                                            <span class="ex-idle-text"><@icon name="download"/> <@s.text name="button.install"/></span>
+                                            <span class="ex-idle-text"><@s.text name="button.install"/></span>
                                         </button>
                                     </form>
                                 </div>
@@ -275,45 +277,47 @@
                     <button type="button" class="filter-chip" aria-pressed="false" data-filter="unused"><@s.text name="admin.extensions.filter.unused"/></button>
                 </div>
                 <#if vocabularies?has_content>
-                    <table class="ov-table ex-table">
-                        <thead>
-                        <tr>
-                            <th><@s.text name="admin.extensions.col.vocabulary"/></th>
-                            <th><@s.text name="admin.extensions.col.version"/></th>
-                            <th class="ov-num ex-hide-md"><@s.text name="admin.extensions.col.concepts"/></th>
-                            <th class="ov-num ex-hide-md"><@s.text name="admin.extensions.col.languages"/></th>
-                            <th><@s.text name="admin.extensions.col.usedBy"/></th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <#list vocabularies as v>
-                            <#assign isDefault = action.isDefaultVocabulary(v.uriString)/>
-                            <#assign usingExtensions = (vocabularyUsedBy[v.uriString])![]/>
-                            <#assign filters = [(!registryUnreachable && !v.latest)?then("update", ""), isDefault?then("default", ""), usingExtensions?has_content?then("", "unused")]?filter(f -> f?has_content)?join(" ")/>
-                            <tr class="ex-row" data-search="${(v.title + ' ' + v.uriString)?lower_case}" data-filters="${filters}">
-                                <td class="ex-name">
-                                    <a class="resource-table-link" href="vocabulary.do?id=${v.uriString?url}">${v.title}</a><#if isDefault> <span class="pill" title="<@s.text name='admin.extensions.default.help'/>"><@s.text name="admin.extensions.default"/></span></#if>
-                                    <span class="ex-rowtype">${v.uriString}</span>
-                                </td>
-                                <td class="ex-ver">
-                                    <@version issuedDate=v.issued!"" latest=v.latest newer=newerVocabularyIssued[v.uriString]!""/>
-                                    <#if !registryUnreachable && !v.latest><span class="ex-small"><@s.text name="admin.extensions.vocabulary.updatedBySynchronise"/></span></#if>
-                                </td>
-                                <td class="ov-num ex-hide-md">${v.concepts?size}</td>
-                                <td class="ov-num ex-hide-md">${(vocabularyLanguages[v.uriString])!0}</td>
-                                <td class="ex-usedby">
-                                    <#if usingExtensions?has_content>
-                                        <#list usingExtensions as e>${e.title}<#sep>, </#sep></#list>
-                                    <#elseif isDefault>
-                                        <span class="ex-muted"><@s.text name="admin.extensions.usedBy.ipt"/></span>
-                                    <#else>
-                                        <span class="ex-muted"><@s.text name="admin.extensions.usedBy.noExtension"/></span>
-                                    </#if>
-                                </td>
+                    <div class="list-table-box">
+                        <table class="ov-table list-table ex-table">
+                            <thead>
+                            <tr>
+                                <th><@s.text name="admin.extensions.col.vocabulary"/></th>
+                                <th><@s.text name="admin.extensions.col.version"/></th>
+                                <th class="ov-num ex-hide-md"><@s.text name="admin.extensions.col.concepts"/></th>
+                                <th class="ov-num ex-hide-md"><@s.text name="admin.extensions.col.languages"/></th>
+                                <th><@s.text name="admin.extensions.col.usedBy"/></th>
                             </tr>
-                        </#list>
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                            <#list vocabularies as v>
+                                <#assign isDefault = action.isDefaultVocabulary(v.uriString)/>
+                                <#assign usingExtensions = (vocabularyUsedBy[v.uriString])![]/>
+                                <#assign filters = [(!registryUnreachable && !v.latest)?then("update", ""), isDefault?then("default", ""), usingExtensions?has_content?then("", "unused")]?filter(f -> f?has_content)?join(" ")/>
+                                <tr class="ex-row" data-search="${(v.title + ' ' + v.uriString)?lower_case}" data-filters="${filters}">
+                                    <td class="ex-name">
+                                        <a class="resource-table-link" href="vocabulary.do?id=${v.uriString?url}">${v.title}</a><#if isDefault> <span class="pill" title="<@s.text name='admin.extensions.default.help'/>"><@s.text name="admin.extensions.default"/></span></#if>
+                                        <span class="ex-rowtype">${v.uriString}</span>
+                                    </td>
+                                    <td class="ex-ver">
+                                        <@version issuedDate=v.issued!"" latest=v.latest newer=newerVocabularyIssued[v.uriString]!""/>
+                                        <#if !registryUnreachable && !v.latest><span class="ex-small"><@s.text name="admin.extensions.vocabulary.updatedBySynchronise"/></span></#if>
+                                    </td>
+                                    <td class="ov-num ex-hide-md">${v.concepts?size}</td>
+                                    <td class="ov-num ex-hide-md">${(vocabularyLanguages[v.uriString])!0}</td>
+                                    <td class="ex-usedby">
+                                        <#if usingExtensions?has_content>
+                                            <#list usingExtensions as e>${e.title}<#sep>, </#sep></#list>
+                                        <#elseif isDefault>
+                                            <span class="ex-muted"><@s.text name="admin.extensions.usedBy.ipt"/></span>
+                                        <#else>
+                                            <span class="ex-muted"><@s.text name="admin.extensions.usedBy.noExtension"/></span>
+                                        </#if>
+                                    </td>
+                                </tr>
+                            </#list>
+                            </tbody>
+                        </table>
+                    </div>
                 </#if>
                 <div class="ex-empty" data-no-match hidden><@s.text name="admin.extensions.noMatch"/></div>
             </section>

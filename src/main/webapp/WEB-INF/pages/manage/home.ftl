@@ -209,7 +209,7 @@
         </div>
     </#if>
     <div class="resource-table">
-        <table class="display dataTable resourcesTable mh-table" id="rtable"></table>
+        <table class="display dataTable resourcesTable list-table mh-table" id="rtable"></table>
     </div>
     <template id="mh-texts">
         <span data-k="total"><@s.text name="manage.home.count"><@s.param>{0}</@s.param></@s.text></span>

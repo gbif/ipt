@@ -59,11 +59,8 @@ div.dt-container .dt-search label:empty { display: none; }
 .mh-page #rtable_wrapper > .dt-layout-row:has(.mh-count) > .dt-layout-cell { display: block; text-align: start; }
 .mh-page .mh-count { font-size: var(--ipt-fs-dense); }
 
-/* the table in a rounded box: small capitals on paper as the heading, 16px cell padding (UI kit, Tables) */
-#rtable_wrapper .dt-layout-table > .dt-layout-cell { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); overflow: hidden; }
-table.dataTable.mh-table { margin: 0 !important; font-size: var(--ipt-fs-dense); color: var(--ipt-ink-strong); }
-table.dataTable.mh-table > thead > tr > th { padding: 12px 16px; background: var(--ipt-paper); border-bottom: 1px solid var(--ipt-border-subtle) !important;
-    font-size: var(--ipt-fs-label); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--ipt-text-muted); white-space: nowrap; vertical-align: middle; }
+/* the table: .list-table in main.css; here what DataTables and this list add */
+table.dataTable.mh-table { margin: 0 !important; color: var(--ipt-ink-strong); }
 table.dataTable.mh-table > thead > tr > th:hover { outline: none; color: var(--ipt-text); }
 table.dataTable.mh-table > thead > tr > th div.dt-column-header { justify-content: flex-start; }
 /* the mark after the label on right-aligned columns too (DataTables puts it before), as on the home page */
@@ -81,9 +78,6 @@ table.dataTable.mh-table > thead > tr > th.dt-ordering-desc .dt-column-order { -
 table.dataTable.mh-table > thead > tr > th:not(.dt-orderable-asc, .dt-orderable-desc) .dt-column-order { display: none; }
 table.dataTable.mh-table > thead > tr > th.dt-ordering-asc,
 table.dataTable.mh-table > thead > tr > th.dt-ordering-desc { color: var(--ipt-text); }
-table.dataTable.mh-table > tbody > tr > td { padding: 16px; border-top: 1px solid var(--ipt-border-subtle); vertical-align: middle; }
-table.dataTable.mh-table > tbody > tr:first-child > td { border-top: 0; }
-table.dataTable.mh-table > tbody > tr:last-child > td { border-bottom: 0; }
 
 /* plain rows: no stripes, and no shading of the sorted column (the arrow says it); the hover stays */
 table.dataTable.mh-table { --dt-column-ordering_alpha: 0; --dt-row_alpha-stripe: 0; }

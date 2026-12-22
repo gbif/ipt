@@ -129,7 +129,7 @@
                 <div id="og-count" class="mh-count"></div>
 
                 <div class="table-responsive text-smaller pt-2">
-                <table id="rtable" class="display dataTable mh-table us-table og-table w-100">
+                <table id="rtable" class="display dataTable list-table mh-table us-table og-table w-100">
                     <thead>
                     <tr>
                         <th><@s.text name="admin.organisation.key"/></th>

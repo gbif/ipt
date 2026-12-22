@@ -60,11 +60,8 @@
 .ex-uselist { margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--ipt-fs-dense); white-space: normal; }
 .ex-uselist li { margin: 1px 0; }
 .ex-acts { display: flex; gap: 10px; justify-content: flex-end; align-items: center; white-space: nowrap; min-height: 1.5em; }
-/* row actions: links with an icon, not buttons */
-.ex-act, a.ex-act:not(.btn) { border: 0; background: none; padding: 0; font-size: inherit; line-height: 1.5; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; color: var(--ipt-text); font-weight: 400; text-decoration: none; }
-.ex-act:hover, a.ex-act:not(.btn):hover { text-decoration: underline; color: var(--ipt-text); }
-.ex-act.ex-act-primary, .ex-act.ex-act-primary:hover { color: rgb(var(--color-gbif-primary)); }
-.ex-act .material-icon { font-size: 0.9rem; }
+/* Update: taller than the first line of the row it sits on, without making the row taller */
+.ex-acts .btn { margin: calc(-1 * var(--ipt-space-2)) 0; }
 .ex-icon-btn { border: 0; background: none; padding: 3px 6px; margin: -3px 0; border-radius: var(--ipt-radius-control); cursor: pointer; color: var(--ipt-text-muted); line-height: 1; display: inline-flex; }
 .ex-icon-btn:hover, .ex-icon-btn[aria-expanded=true] { background: var(--ipt-paper); color: var(--ipt-text); }
 .ex-icon-btn .material-icon { font-size: 1.1rem; transform: translateY(2px); }
@@ -215,14 +212,26 @@
 /* narrow screens: table names wrap at their hyphens, not inside words */
 @media (max-width: 767.98px) { .dpu-table td.ext-mono { width: auto; white-space: normal; overflow-wrap: normal; } }
 
-/* tablets: less space after the numbers, else the table is wider than the page */
-@media (max-width: 991.98px) { .ex-table th.ov-num, .ex-table td.ov-num { padding-right: var(--ipt-space-2); } }
+/* tablets: tighter cells, and headings and actions that wrap, else the table is wider than the page */
+@media (max-width: 991.98px) {
+    table.ex-table > thead > tr > th, table.ex-table > tbody > tr > td, .ex-table tr.ov-grp td,
+    .ex-table th.ov-num, .ex-table td.ov-num { padding-left: var(--ipt-space-2); padding-right: var(--ipt-space-2); }
+    table.ex-table > thead > tr > th { white-space: normal; }
+    .ex-acts { flex-wrap: wrap; row-gap: var(--ipt-space-4); }
+    .ex-acts .btn { padding-left: var(--ipt-space-2); padding-right: var(--ipt-space-2); }
+}
 
 /* narrow screens: each row of the extensions and data packages lists as one block: name, version, used by, actions */
 @media (max-width: 767.98px) {
     .ex-table thead { display: none; }
     .ex-table, .ex-table tbody, .ex-table tr, .ex-table td { display: block; width: 100%; }
-    .ex-table tr { border-bottom: 1px solid var(--ipt-border-subtle); padding: 6px 0; }
-    .ex-table td { border-bottom: 0; padding: 2px 8px; }
+    .ex-table tr { border-top: 1px solid var(--ipt-border-subtle); }
+    .ex-table tr.ex-row { padding: var(--ipt-space-3) 0; }
+    table.ex-table > tbody > tr > td { border-top: 0; padding: 2px var(--ipt-space-4); }
+    .ex-table tr.ov-grp td { padding: var(--ipt-space-2) var(--ipt-space-4); }
+    /* no heading here: the first row shown touches the frame, a group row there has the round corners */
+    .ex-table tr:nth-child(1 of :not(.ex-hidden)) { border-top: 0; }
+    .ex-table tr.ov-grp:nth-child(1 of :not(.ex-hidden)) td { border-radius: calc(var(--ipt-radius-card) - 1px) calc(var(--ipt-radius-card) - 1px) 0 0; }
     .ex-table td.ex-hide-md, .ex-table td:empty { display: none; }
+    .ex-acts .btn { margin: 0; padding-left: var(--ipt-space-3); padding-right: var(--ipt-space-3); }
 }
