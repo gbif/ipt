@@ -307,7 +307,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             return navigator.clipboard.writeText(lines.join("\n")).then(function () {
                 var label = btn.lastChild.textContent;
-                btn.lastChild.textContent = " " + btn.dataset.done;
+                btn.lastChild.textContent = btn.dataset.done;
                 setTimeout(function () { btn.lastChild.textContent = label; }, 2000);
             });
         }).catch(function (e) { console.error("Copying the report failed", e); });

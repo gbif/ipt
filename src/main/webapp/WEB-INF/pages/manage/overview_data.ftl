@@ -272,7 +272,7 @@
         <div class="ov-empty">
             <b><@s.text name="manage.overview.data.empty.title"/></b>
             <@s.text name="manage.overview.data.empty.text"/>
-            <div class="mt-2"><button type="button" class="btn btn-sm btn-outline-gbif-primary ov-open-add-source"><@icon name="add"/> <@s.text name="manage.overview.data.addSource"/></button></div>
+            <div class="mt-2"><button type="button" class="btn btn-sm btn-outline-gbif-primary ov-open-add-source"><@s.text name="manage.overview.data.addSource"/></button></div>
         </div>
 
     <#elseif isDataPackage>

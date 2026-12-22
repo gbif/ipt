@@ -110,7 +110,7 @@
                             <form action="${baseURL}/admin/retryFailedResource.do" method="post" class="fr-retry-form">
                                 <input type="hidden" name="r" value="${f.shortname}"/>
                                 <button type="submit" class="btn btn-sm btn-outline-gbif-primary text-nowrap">
-                                    <@icon name="autorenew"/> <@s.text name="admin.failedResources.retry"/>
+                                    <@s.text name="admin.failedResources.retry"/>
                                 </button>
                             </form>
                         </div>

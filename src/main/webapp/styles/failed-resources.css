@@ -23,7 +23,6 @@
 .fr-name code { font-size: var(--ipt-fs-dense); color: var(--ipt-text); font-weight: 500; }
 .fr-when { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 .fr-retry-form { flex: none; }
-.fr-retry-form .material-icon { vertical-align: -2px; }
 
 /* the reason comes from the exception: keep it as written, wrap long class names */
 .fr-reason { margin-top: 6px; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text); background: var(--ipt-paper); border-radius: var(--ipt-radius-control); padding: 6px 8px; white-space: pre-wrap; overflow-wrap: anywhere; }

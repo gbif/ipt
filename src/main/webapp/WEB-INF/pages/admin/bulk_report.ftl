@@ -74,7 +74,7 @@
                     <form action="${baseURL}/admin/publishAll.do" method="post" class="m-0">
                         <input type="hidden" name="publishMode" value="SELECTED">
                         <#list run.items?filter(i -> i.state?string == "FAILED") as i><input type="hidden" name="selectedResources" value="${i.shortname}"></#list>
-                        <button type="submit" class="btn btn-sm btn-outline-secondary"><@icon name="autorenew"/> <@s.text name="admin.bulk.retry"/>: ${run.count("FAILED")}</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary"><@s.text name="admin.bulk.retry"/>: ${run.count("FAILED")}</button>
                     </form>
                 </#if>
             </div>
@@ -93,7 +93,7 @@
                     · <@s.text name="admin.bulk.scope.${run.scope}"/>
                 </span>
                 <span class="pub-sp"></span>
-                <#if runPage.finished><button type="button" class="btn btn-sm btn-outline-secondary" id="bp-copy" data-done="${action.getText('admin.bulk.copied')}"><@icon name="content_copy"/> <@s.text name="admin.bulk.copy"/></button></#if>
+                <#if runPage.finished><button type="button" class="btn btn-sm btn-outline-secondary" id="bp-copy" data-done="${action.getText('admin.bulk.copied')}"><@s.text name="admin.bulk.copy"/></button></#if>
             </div>
             <div class="bp-prog" aria-hidden="true">
                 <#list ["PUBLISHED", "NOT_CHANGED", "RECORDS_DROPPED", "FAILED", "CANCELLED", "SKIPPED", "RUNNING"] as st>
