@@ -234,9 +234,9 @@
 
 <style>
     .ps-section { margin-bottom: 32px; }
-    .ps-sec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: 14px; }
+    .ps-sec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: var(--ipt-space-4); }
     .ps-sec-head h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
-    .ps-lead { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); margin: 0 0 14px; max-width: 68ch; }
+    .ps-lead { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); margin: 0 0 var(--ipt-space-4); max-width: 68ch; }
     .ps-label { font-size: var(--ipt-fs-dense); font-weight: 600; margin-bottom: 6px; }
     .ps-pill { font-size: var(--ipt-fs-label); font-weight: 500; border-radius: var(--ipt-radius-pill); padding: 1px 8px; line-height: 18px; color: var(--ipt-text); background: var(--ipt-paper); }
     .ps-pill.on { color: #3f7a2b; background: rgba(var(--color-gbif-primary), .12); }
@@ -254,7 +254,7 @@
     /* inside a checkbox label: no taller than the line, so the checkbox lines up as in the other options */
     .ps-opts .ps-num { min-height: 0; height: 1.5rem; padding-top: 0; padding-bottom: 0; }
     .ps-tz { font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); }
-    .ps-next { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin: 0 0 20px; }
+    .ps-next { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin: 0 0 var(--ipt-space-5); }
     .ps-next b { color: var(--ipt-text); font-weight: 600; font-variant-numeric: tabular-nums; }
     .ps-opts { display: flex; flex-direction: column; gap: 12px; max-width: 68ch; font-size: var(--ipt-fs-dense); }
     .ps-opts .form-check-label { display: inline; }

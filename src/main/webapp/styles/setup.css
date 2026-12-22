@@ -7,7 +7,7 @@
 .su-main .ov-card p { font-size: var(--ipt-fs-dense); }
 .su-main .ov-card p:last-child { margin-bottom: 0; }
 .su-main .ov-card p.su-intro { color: var(--ipt-text); margin-bottom: 12px; }
-.su-main .ov-banner { margin-bottom: 14px; }
+.su-main .ov-banner { margin-bottom: var(--ipt-space-4); }
 .su-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 /* same size as the heading buttons (page-heading.css) */
 .su-foot .top-button { margin-top: 0; }
@@ -33,8 +33,8 @@
 }
 
 /* administrator: names side by side, then email, then the passwords; as wide as the settings page grid */
-.su-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; max-width: 760px; }
-.su-grid .st-field { max-width: none; margin-bottom: 14px; }
+.su-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ipt-space-5); max-width: 760px; }
+.su-grid .st-field { max-width: none; margin-bottom: var(--ipt-space-4); }
 /* email: a row of its own (so the passwords start on the next one), the field as wide as one column */
 .su-grid .su-row { grid-column: 1 / -1; max-width: calc(50% - 10px); }
 @media (max-width: 576px) { .su-grid { grid-template-columns: 1fr; } .su-grid .su-row { max-width: none; } }

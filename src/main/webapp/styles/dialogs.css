@@ -135,7 +135,7 @@
 
 /* agreement, summary, select and type-to-confirm under the text */
 .dlg-extra {
-    margin-top: 14px;
+    margin-top: var(--ipt-space-4);
 }
 
 .dlg-extra .form-check-label,

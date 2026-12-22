@@ -2,7 +2,7 @@
 
 .rg-ok { width: 16px; height: 16px; vertical-align: -3px; color: rgb(var(--color-gbif-success)); }
 .rg-wide { max-width: 760px; }
-.rg-card-acts { display: flex; gap: 8px; margin-top: 14px; }
+.rg-card-acts { display: flex; gap: 8px; margin-top: var(--ipt-space-4); }
 .st-main .rg-card-acts:last-child { margin-bottom: 0; }
 
 /* steps before registering */

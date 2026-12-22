@@ -1983,7 +1983,7 @@ div#record_graph .color-bar {
 #map {
     height: 320px;
     border: none;
-    margin-top: 18px;
+    margin-top: var(--ipt-space-4);
 }
 
 

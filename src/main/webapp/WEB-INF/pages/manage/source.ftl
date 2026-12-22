@@ -481,7 +481,7 @@
     #fileSource\.fieldsTerminatedByEscaped, #fileSource\.fieldsEnclosedByEscaped, #source\.fieldsTerminatedByEscaped,
     #source\.fieldsEnclosedByEscaped, #source\.multiValueFieldsDelimitedBy { font-family: var(--bs-font-monospace), monospace; }
     .sp-section { margin-bottom: 32px; }
-    .sp-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: 14px; }
+    .sp-sec-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; margin-bottom: var(--ipt-space-4); }
     .sp-sec-head h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 0; }
     .sp-sec-head > span { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); flex: 1; }
     .sp-toggle { display: inline-flex; align-items: center; gap: 2px; font-size: var(--ipt-fs-dense); align-self: center; }

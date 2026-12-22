@@ -85,7 +85,7 @@
 .bp-banner.info .bp-banner-icon { color: rgb(var(--alert-info-icon-color)); }
 .bp-sum { margin-left: 4px; }
 
-.bp-runhead { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-4); margin-bottom: 14px; }
+.bp-runhead { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-4); margin-bottom: var(--ipt-space-4); }
 .bp-runtop { display: flex; gap: 6px 12px; align-items: baseline; flex-wrap: wrap; }
 .bp-runtop h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); }
 .bp-prog { display: flex; height: 10px; border-radius: var(--ipt-radius-pill); overflow: hidden; background: var(--ipt-paper); margin: 10px 0 8px; }

@@ -47,7 +47,7 @@
 .tr-search[hidden], .tr-head[hidden] { display: none; }
 
 /* adding a translation: the picker of untranslated source values */
-.tr-add { margin-top: 14px; }
+.tr-add { margin-top: var(--ipt-space-4); }
 .tr-add-row { max-width: 420px; }
 
 @media (max-width: 767px) {

@@ -7,7 +7,7 @@
 .ap-where { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); }
 
 /* logo */
-.ap-logo { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.ap-logo { display: flex; gap: var(--ipt-space-5); align-items: flex-start; flex-wrap: wrap; }
 /* the logo at its menu-bar size (main.css #gbif-logo-custom): 38px high, at most 300px wide */
 .ap-logo-preview { min-width: 200px; max-width: 100%; overflow: hidden; height: 76px; flex: none; display: flex; align-items: center; justify-content: center; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: rgb(var(--navbar-color)); padding: 10px 16px; }
 .ap-logo-preview img { height: 38px; width: auto; max-width: 300px; object-fit: contain; }
@@ -18,7 +18,7 @@
 .ov-banner.ap-fixed-note { margin-bottom: 12px; }
 .ap-logo-input { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .ap-logo-input .form-control { max-width: 420px; }
-.ap-logo-link { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ipt-border-subtle); max-width: 520px; }
+.ap-logo-link { margin-top: var(--ipt-space-4); padding-top: 12px; border-top: 1px solid var(--ipt-border-subtle); max-width: 520px; }
 .ap-logo-link .form-control { margin-top: 4px; }
 .ap-logo-remove { padding: 0; color: rgb(var(--color-gbif-danger)) !important; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; font-size: var(--ipt-fs-dense); }
 

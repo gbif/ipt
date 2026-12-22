@@ -148,7 +148,7 @@
     .tb-tname { font-weight: 600; border: 1px solid var(--ipt-border-subtle); background: #fff; border-radius: var(--ipt-radius-tag); padding: 0 6px; }
     .tb-arrow { color: var(--ipt-text-muted); margin: 0 4px; }
     .tb-list { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 0 var(--ipt-space-4); }
-    .tb-sugg { display: grid; grid-template-columns: 22px minmax(160px, 240px) minmax(0, 1fr) auto; gap: 4px 14px; padding: 12px 0; border-top: 1px solid var(--ipt-border-subtle); align-items: start; }
+    .tb-sugg { display: grid; grid-template-columns: 22px minmax(160px, 240px) minmax(0, 1fr) auto; gap: 4px var(--ipt-space-3); padding: 12px 0; border-top: 1px solid var(--ipt-border-subtle); align-items: start; }
     .tb-sugg:first-child { border-top: 0; }
     .tb-sugg .form-check-input { margin-top: 3px; }
     .tb-name { display: flex; flex-direction: column; cursor: pointer; }

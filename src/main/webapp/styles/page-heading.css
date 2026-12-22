@@ -4,7 +4,7 @@
 /* heading: the IPT's centred heading box (as on the other pages), with the resource's pills, details and actions */
 .ov-head { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ov-head h1 { overflow-wrap: anywhere; }
-.ov-meta { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; justify-content: center; font-size: var(--ipt-fs-dense); line-height: 21px; color: var(--ipt-text-muted); margin-top: 8px; }
+.ov-meta { display: flex; gap: 6px var(--ipt-space-3); flex-wrap: wrap; align-items: center; justify-content: center; font-size: var(--ipt-fs-dense); line-height: 21px; color: var(--ipt-text-muted); margin-top: 8px; }
 .ov-head > .ov-acts { justify-content: center; margin-top: 16px; }
 /* left-aligned heading, buttons bottom right: manage, admin and public resource pages */
 .ov-head.ov-head-left { flex-direction: row; flex-wrap: wrap; align-items: flex-start; text-align: left; gap: 12px 32px; }

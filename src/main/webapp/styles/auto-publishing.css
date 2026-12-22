@@ -6,7 +6,7 @@
 .ap-switch { margin: 0; }
 .ap-switch .form-check-label { font-weight: 500; font-size: var(--ipt-fs-dense); }
 .ap-hint { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-top: 2px; max-width: 46rem; }
-.ap-sub { margin-top: 14px; }
+.ap-sub { margin-top: var(--ipt-space-4); }
 .ap-switch .form-check-input:disabled ~ .form-check-label,
 .ap-switch .form-check-input:disabled ~ .ap-hint { opacity: .55; }
 

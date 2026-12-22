@@ -10,5 +10,5 @@
 .og-doi .st-switch { margin-top: 0; }
 .og-doi .st-note { max-width: 520px; }
 .st-main .us-res { margin-top: 6px; }
-.og-card-acts { display: flex; gap: 8px; margin-top: 14px; }
+.og-card-acts { display: flex; gap: 8px; margin-top: var(--ipt-space-4); }
 .og-own { margin-top: 12px; }

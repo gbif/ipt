@@ -91,7 +91,7 @@
 .party-body .form-label { font-size: var(--ipt-fs-label); color: var(--ipt-text); margin-bottom: 2px; }
 .party-alert { border-radius: var(--ipt-radius-card); padding: 6px 10px; margin-bottom: 10px; font-size: var(--ipt-fs-dense); }
 .party-alert-danger { background: rgba(var(--color-gbif-danger), .07); color: rgb(var(--color-gbif-danger)); }
-.party-fieldset { margin-top: 14px; }
+.party-fieldset { margin-top: var(--ipt-space-4); }
 .party-fieldset legend { font-size: var(--ipt-fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ipt-text-muted); margin-bottom: 6px; float: none; }
 .party-rep-row { display: flex; gap: 4px; align-items: center; }
 .party-rep-row-wrap { margin-bottom: 6px; }
@@ -102,7 +102,7 @@
 .party-id-detect.ok { color: rgb(70, 130, 70); }
 .party-id-detect.warn { color: #b07d00; }
 .party-id-directory { margin-top: 4px; max-width: 320px; }
-.party-more { margin-top: 14px; }
+.party-more { margin-top: var(--ipt-space-4); }
 .party-more summary { cursor: pointer; color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); }
 
 .party-empty { color: var(--ipt-text-muted); padding: 10px 2px; }

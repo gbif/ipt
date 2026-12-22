@@ -240,8 +240,8 @@
     .mt-count { font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); }
     .mt-count.none { color: rgb(var(--alert-warning-icon-color)); }
     /* sources not in the match list, grouped by reason */
-    .mt-others { margin-top: 14px; }
-    .mt-group + .mt-group { margin-top: 14px; }
+    .mt-others { margin-top: var(--ipt-space-4); }
+    .mt-group + .mt-group { margin-top: var(--ipt-space-4); }
     .mt-group-h { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-bottom: 4px; }
     .mt-other-rows { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 0 var(--ipt-space-4); }
     .mt-other { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px; row-gap: 2px; padding: 8px 0; border-top: 1px solid var(--ipt-border-subtle); font-size: var(--ipt-fs-dense); }

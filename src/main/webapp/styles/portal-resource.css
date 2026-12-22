@@ -12,7 +12,7 @@
 .rp-prose :is(h1, h2, h3, h4, h5, h6), .rp-kv :is(h1, h2, h3, h4, h5, h6) { font-size: var(--ipt-fs-body); font-weight: 600; }
 
 /* table of contents groups */
-.bd-toc nav .rp-toc-group { font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .05em; color: var(--ipt-off); font-weight: 600; margin: 14px 0 2px; }
+.bd-toc nav .rp-toc-group { font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .05em; color: var(--ipt-off); font-weight: 600; margin: var(--ipt-space-4) 0 2px; }
 .bd-toc nav .rp-toc-group:first-child { margin-top: 0; }
 
 /* citation and licence */
@@ -70,7 +70,7 @@
 }
 
 /* coverage */
-.rp-coverage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.rp-coverage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--ipt-space-5); }
 @media (min-width: 992px) { .rp-coverage-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .rp-map { height: 280px; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); z-index: 0; }
 .rp-cov-desc { font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin: 6px 0 0; }
@@ -98,7 +98,7 @@
 .rp-timeline .rp-axis { position: absolute; inset-inline: 0; top: 20px; height: 2px; background: var(--ipt-border-subtle); }
 .rp-timeline .rp-span { position: absolute; top: 14px; height: 14px; min-width: 4px; background: rgba(var(--color-gbif-primary), .35); border: 1px solid rgb(var(--color-gbif-primary)); border-radius: 3px; }
 .rp-timeline .rp-tick { position: absolute; top: 32px; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); transform: translateX(-50%); }
-#temporal + div { margin-top: 18px; } /* taxa under the time period */
+#temporal + div { margin-top: var(--ipt-space-4); } /* taxa under the time period */
 .rp-taxa + .rp-taxa { margin-top: 12px; }
 .rp-rank { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; font-size: var(--ipt-fs-dense); padding: 4px 0; border-bottom: 1px solid var(--ipt-border-subtle); }
 .rp-rank-name { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); }

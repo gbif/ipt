@@ -5,13 +5,13 @@
 .st-main .form-control::placeholder { color: var(--ipt-off); opacity: 1; }
 
 /* fields: label, input, error, hint */
-.st-field { margin-bottom: 14px; max-width: 520px; }
+.st-field { margin-bottom: var(--ipt-space-4); max-width: 520px; }
 .st-field:last-child { margin-bottom: 0; }
 .st-label { display: block; font-weight: 500; font-size: var(--ipt-fs-dense); margin-bottom: 4px; }
 .st-opt { font-weight: 400; font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); }
 .st-hint { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-top: 4px; }
-.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 20px; max-width: 760px; margin-top: 6px; }
-.st-grid .st-field { margin-bottom: 14px; }
+.st-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--ipt-space-5); max-width: 760px; margin-top: 6px; }
+.st-grid .st-field { margin-bottom: var(--ipt-space-4); }
 @media (max-width: 576px) { .st-grid { grid-template-columns: 1fr; } }
 
 /* notes under a field, as the info banner: neutral box, coloured icon, body text */
@@ -45,7 +45,7 @@
 .st-link-danger { color: rgb(var(--color-gbif-danger)) !important; }
 
 /* whether failure emails go out */
-.st-state { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ipt-border-subtle); font-size: var(--ipt-fs-dense); }
+.st-state { margin-top: var(--ipt-space-4); padding-top: 12px; border-top: 1px solid var(--ipt-border-subtle); font-size: var(--ipt-fs-dense); }
 .st-state .material-icon { width: 16px; height: 16px; vertical-align: -3px; margin-right: 4px; }
 .st-ok { color: rgb(var(--color-gbif-success)); }
 .st-muted-ic { color: var(--ipt-text-muted); }

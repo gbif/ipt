@@ -27,7 +27,7 @@
 .vr-page code { color: var(--ipt-text); background: var(--ipt-paper); padding: 1px 5px; border-radius: var(--ipt-radius-tag); }
 
 /* tables: a block each, opened to its problems and columns */
-.vr-tables { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.vr-tables { margin-top: var(--ipt-space-4); display: flex; flex-direction: column; gap: 10px; }
 .vr-table { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: #fff; }
 .vr-table > summary { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: var(--ipt-space-3) var(--ipt-space-4); cursor: pointer; list-style: none; border-radius: var(--ipt-radius-card); }
 .vr-table > summary::-webkit-details-marker { display: none; }
