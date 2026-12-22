@@ -81,7 +81,7 @@
                     <#if editUserPage>
                         <div class="ov-meta">
                             <#if user.deactivated>
-                                <span class="pill pill-outline"><@s.text name="admin.user.status.deactivated"/></span>
+                                <span class="pill pill-off"><@s.text name="admin.user.status.deactivated"/></span>
                             </#if>
                             <a href="mailto:${user.email}">${user.email}</a>
                             <span>·</span>

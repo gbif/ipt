@@ -186,9 +186,9 @@
                             <div class="mh-shortname">${u.email}</div>
                         </td>
                         <td data-order="${u.role.ordinal()}">
-                            <span class="pill"><@s.text name="user.roles.${u.role?lower_case}"/></span>
+                            <@s.text name="user.roles.${u.role?lower_case}"/>
                             <#if u.deactivated>
-                                <span class="pill pill-outline"><@s.text name="admin.user.status.deactivated"/></span>
+                                <span class="pill pill-off"><@s.text name="admin.user.status.deactivated"/></span>
                             </#if>
                         </td>
                         <#assign n = resourceCounts[key]!0/>

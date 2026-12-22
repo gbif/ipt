@@ -1695,9 +1695,9 @@ div.dt-container .dt-paging .dt-paging-button:active{
 .status-pill.status-deleted::before { background: var(--ipt-danger); }
 .status-pill .material-icon { width: 12px; height: 12px; color: var(--ipt-text-muted); }
 
-/* Small pill: a fact or a state in a line of text or a table, e.g. "Core", "Changed", "Not valid". Grey by default;
-   ok / warn / bad say how it is going, outline marks a property of a field, e.g. "Primary key". The text of ok, warn and
-   bad is darker than the state colours, so it can be read on the tint. Doubled class: containers style their spans. */
+/* Small pill: a fact or a state in a line of text or a table, e.g. "Core", "Changed", "Not valid". Always grey; for a
+   state, a dot says how it is going (ok / warn / bad / off) as on the status pill, and the text always says it too.
+   Outline marks a property of a field, e.g. "Primary key". Doubled class: containers style their spans. */
 .pill.pill {
     display: inline-flex;
     align-items: center;
@@ -1715,11 +1715,13 @@ div.dt-container .dt-paging .dt-paging-button:active{
     vertical-align: middle;
     text-decoration: none;
 }
-.pill.pill-ok { background: rgba(var(--color-gbif-success), .14); color: #377337; }
-.pill.pill-warn { background: rgba(var(--alert-warning-icon-color), .12); color: #a04400; }
-.pill.pill-bad { background: rgba(var(--color-gbif-danger), .12); color: #b3261e; }
+.pill-ok::before, .pill-warn::before, .pill-bad::before, .pill-off::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ipt-off); }
+.pill-ok::before { background: var(--ipt-ok); }
+.pill-warn::before { background: var(--ipt-warning); }
+.pill-bad::before { background: var(--ipt-danger); }
 .pill.pill-outline { background: #fff; border-color: var(--ipt-border); }
-.pill.pill-outline.pill-bad { border-color: rgba(var(--color-gbif-danger), .45); }
+/* a required field: red outline and text, no dot */
+.pill.pill-required { border-color: rgba(var(--color-gbif-danger), .45); color: #b3261e; }
 a.pill.pill:hover { text-decoration: underline; }
 
 /* Filters above a list, one on at a time (UI kit): the scripts set aria-pressed on the one in use. The number of rows

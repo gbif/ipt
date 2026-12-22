@@ -311,7 +311,7 @@
                                             <#-- the name too when the label differs from it (ColDP labels repeat the name) -->
                                             <#if f.title?has_content && f.title != f.name><span class="ext-mono">${f.name}</span></#if>
                                             <div class="ext-tags">
-                                                <#if f.required><span class="pill pill-outline pill-bad"><@s.text name="extension.prop.required"/></span></#if>
+                                                <#if f.required><span class="pill pill-outline pill-required"><@s.text name="extension.prop.required"/></span></#if>
                                                 <#if isPk><span class="pill pill-outline"><@s.text name="admin.dataPackage.tag.primaryKey"/></span>
                                                 <#elseif (c.unique)!false><span class="pill pill-outline"><@s.text name="admin.dataPackage.tag.unique"/></span></#if>
                                                 <#list fks as fk>

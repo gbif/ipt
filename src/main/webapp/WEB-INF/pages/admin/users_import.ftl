@@ -15,8 +15,8 @@
         <#assign skippedRows = rows?filter(r -> !r.created)/>
     </#if>
 
-    <#macro rolePill row>
-        <#if row.role??><span class="pill"><@s.text name="user.roles.${row.role.name()?lower_case}"/></span><#else>${row.roleValue!}</#if>
+    <#macro roleName row>
+        <#if row.role??><@s.text name="user.roles.${row.role.name()?lower_case}"/><#else>${row.roleValue!}</#if>
     </#macro>
 
     <#-- whether the row has an error about the given field, e.g. validation.email.invalid for "email" -->
@@ -272,7 +272,7 @@
                                             <div class="imp-name">${row.firstname} ${row.lastname}</div>
                                             <div class="imp-email">${row.email}</div>
                                         </td>
-                                        <td><@rolePill row/></td>
+                                        <td><@roleName row/></td>
                                         <td class="text-nowrap">
                                             <code class="imp-password">${row.password}</code>
                                             <button type="button" class="us-more-btn imp-copy" title="<@s.text name="button.copy"/>" aria-label="<@s.text name="button.copy"/>"><@icon name="content_copy"/><@icon name="check" class="imp-copied"/></button>
@@ -309,7 +309,7 @@
                                             <div class="imp-name">${row.firstname!} ${row.lastname!}</div>
                                             <div class="imp-email">${row.email!}</div>
                                         </td>
-                                        <td><@rolePill row/></td>
+                                        <td><@roleName row/></td>
                                         <td>
                                             <ul class="imp-err-list">
                                                 <#list row.errors as error><li><@icon name="error"/> <@s.text name=error/></li><#else><li><@icon name="error"/> <@s.text name="admin.users.import.error.stopped"/></li></#list>
