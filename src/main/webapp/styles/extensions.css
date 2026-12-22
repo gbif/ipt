@@ -45,7 +45,7 @@
 .ex-table tr.ov-grp.ex-hidden { display: none; }
 .ex-name b { font-weight: 600; }
 .ex-rowtype { display: block; font-family: var(--bs-font-monospace), monospace; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); overflow-wrap: anywhere; }
-.ex-desc { color: var(--ipt-text); font-size: var(--ipt-fs-dense); margin-top: 2px; max-width: 560px; }
+.ex-desc { color: var(--ipt-text); font-size: var(--ipt-fs-dense); margin-top: 2px; max-width: 560px; overflow-wrap: anywhere; } /* some descriptions contain a long URL */
 .ex-works { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); margin-top: 3px; }
 .ex-works i { font-style: normal; background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 0 6px; margin-left: 3px; color: var(--ipt-text); white-space: nowrap; }
 .ex-ver { white-space: nowrap; }
@@ -232,8 +232,11 @@ a.ext-tag-voc:hover { text-decoration: underline; }
 /* narrow screens: table names wrap at their hyphens, not inside words */
 @media (max-width: 767.98px) { .dpu-table td.ext-mono { width: auto; white-space: normal; overflow-wrap: normal; } }
 
-/* phone: each row of the extensions and data packages lists as one block: name, version, used by, actions */
-@media (max-width: 575.98px) {
+/* tablets: less space after the numbers, else the table is wider than the page */
+@media (max-width: 991.98px) { .ex-table th.ov-num, .ex-table td.ov-num { padding-right: var(--ipt-space-2); } }
+
+/* narrow screens: each row of the extensions and data packages lists as one block: name, version, used by, actions */
+@media (max-width: 767.98px) {
     .ex-table thead { display: none; }
     .ex-table, .ex-table tbody, .ex-table tr, .ex-table td { display: block; width: 100%; }
     .ex-table tr { border-bottom: 1px solid var(--ipt-border-subtle); padding: 6px 0; }
