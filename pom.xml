@@ -297,6 +297,11 @@
               <includes>
                 <include>ApplicationResources_*.properties</include>
               </includes>
+              <!-- not supported by the IPT (AppConfig), only kept in the project for Crowdin; excluded in <resources> too -->
+              <excludes>
+                <exclude>ApplicationResources_fa.properties</exclude>
+                <exclude>ApplicationResources_tr.properties</exclude>
+              </excludes>
             </configuration>
           </execution>
         </executions>
@@ -348,6 +353,11 @@
           <include>ApplicationResources*.properties</include>
           <include>struts*.xml</include>
         </includes>
+        <!-- not supported by the IPT, excluded in native2ascii-maven-plugin too -->
+        <excludes>
+          <exclude>ApplicationResources_fa.properties</exclude>
+          <exclude>ApplicationResources_tr.properties</exclude>
+        </excludes>
         <filtering>false</filtering>
       </resource>
     </resources>

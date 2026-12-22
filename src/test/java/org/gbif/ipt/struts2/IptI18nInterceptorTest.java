@@ -20,6 +20,8 @@ import java.util.Locale;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,36 +39,34 @@ public class IptI18nInterceptorTest extends IptBaseTest {
   @Spy
   private AppConfig appConfigSpy;
 
+  @ParameterizedTest
+  @ValueSource(strings = {"fr", "zh", "ja", "es", "pt", "ru"})
+  public void testSupportedLanguages(String language) {
+    assertEquals(new Locale(language), interceptor.getLocaleFromParam(language));
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"en", "en_GB", "en_US"})
+  public void testEnglishUsesUkDates(String requestedLocale) {
+    assertEquals(Locale.UK, interceptor.getLocaleFromParam(requestedLocale));
+  }
+
   @Test
-  public void testGetLocaleFromParam() {
-    Locale defaultLocale = Locale.getDefault();
+  public void testCountryIsIgnored() {
+    assertEquals(new Locale("pt"), interceptor.getLocaleFromParam("pt_BR"));
+  }
 
-    // Test Italian, which is not yet supported by the IPT and should return the default Locale
-    assertEquals(defaultLocale, interceptor.getLocaleFromParam(Locale.ITALIAN));
+  /**
+   * Farsi and Turkish have a translation file, but aren't supported.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"fa", "fa_IR", "tr", "it", "$", "", "english"})
+  public void testUnsupportedLanguagesAreIgnored(String requestedLocale) {
+    assertNull(interceptor.getLocaleFromParam(requestedLocale));
+  }
 
-    // Test non-interpretable language that should return default Locale unless the default one is English
-    // that will be transformed into English UK
-    if (!defaultLocale.equals(Locale.ENGLISH)) {
-      assertEquals(defaultLocale, interceptor.getLocaleFromParam("$"));
-    } else {
-      assertEquals(Locale.UK, interceptor.getLocaleFromParam("$"));
-    }
-
-    // Test support for Persian, which is soon supported by the IPT, but not supported by Struts2/JRE by default
-    // Not suppoerted yet
-    //assertEquals(new Locale("fa"), interceptor.getLocaleFromParam(new Locale("fa")));
-
-    // Test support for existing 7 languages as of v2.5.0 working as expected:
-    // Spanish, Japanese, Portuguese, Traditional Chinese, Russian, French and English
-    assertEquals(Locale.UK, interceptor.getLocaleFromParam(new Locale("en")));
-    assertEquals(Locale.FRENCH, interceptor.getLocaleFromParam(new Locale("fr")));
-    assertEquals(Locale.CHINESE, interceptor.getLocaleFromParam(new Locale("zh")));
-    assertEquals(Locale.JAPANESE, interceptor.getLocaleFromParam(new Locale("ja")));
-    assertEquals(new Locale("es"), interceptor.getLocaleFromParam(new Locale("es")));
-    assertEquals(new Locale("pt"), interceptor.getLocaleFromParam(new Locale("pt")));
-    assertEquals(new Locale("ru"), interceptor.getLocaleFromParam(new Locale("ru")));
-
-    // Test null in, null out
+  @Test
+  public void testNull() {
     assertNull(interceptor.getLocaleFromParam(null));
   }
 }

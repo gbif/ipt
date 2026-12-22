@@ -66,7 +66,7 @@
       <!-- Default locale interceptor -->
       <interceptor name="defaultLocale" class="org.gbif.ipt.struts2.DefaultLocaleInterceptor"/>
 
-      <!-- extended i18n default interceptor to support other Locales not supported by the Java runtime environment, e.g. Persian (fa) -->
+      <!-- i18n interceptor that only accepts the languages supported by the IPT (those in the language menu) -->
       <interceptor name="i18n" class="org.gbif.ipt.struts2.IptI18nInterceptor"/>
 
       <!-- For storing validation messages after a redirect -->
@@ -310,8 +310,21 @@
 
   </package>
 
+  <!-- parent of the public JSON packages: accepts the languages supported by the IPT only. The i18n interceptor in
+       defaultStack accepts any, and stores it in the session, so for the pages too -->
+  <package name="ipt-json" extends="json-default" abstract="true">
+    <interceptors>
+      <interceptor name="i18n" class="org.gbif.ipt.struts2.IptI18nInterceptor"/>
+      <interceptor-stack name="jsonStack">
+        <interceptor-ref name="i18n"/>
+        <interceptor-ref name="defaultStack"/>
+      </interceptor-stack>
+    </interceptors>
+    <default-interceptor-ref name="jsonStack"/>
+  </package>
+
   <!-- Actions related to the inventory API of the IPT accessible by everyone. -->
-  <package name="default" namespace="/inventory" extends="json-default">
+  <package name="default" namespace="/inventory" extends="ipt-json">
     <action name="dataset" class="org.gbif.ipt.action.portal.InventoryAction">
       <result name="success" type="json">
         <param name="noCache">true</param>
@@ -319,7 +332,7 @@
     </action>
   </package>
 
-  <package name="inventory-v2" namespace="/inventory/v2" extends="json-default">
+  <package name="inventory-v2" namespace="/inventory/v2" extends="ipt-json">
     <action name="dataset" class="org.gbif.ipt.action.portal.InventoryV2Action">
       <result name="success" type="json">
         <param name="noCache">true</param>
@@ -328,7 +341,7 @@
     </action>
   </package>
 
-  <package name="ipt-api" namespace="/api" extends="json-default">
+  <package name="ipt-api" namespace="/api" extends="ipt-json">
     <action name="resources" class="org.gbif.ipt.action.portal.HomeAction">
       <result name="success" type="json">
         <param name="noCache">true</param>

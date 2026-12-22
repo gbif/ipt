@@ -26,8 +26,8 @@ import org.apache.logging.log4j.Logger;
 import org.apache.struts2.interceptor.I18nInterceptor;
 
 /**
- * An interceptor that ensures that all Locales supported by the IPT can be handled properly. Needed because
- * Struts2 i18n interceptor only handles Locales supported by the JRE, which is Locale.getAvailableLocales().
+ * Limits the interface language to the languages supported by the IPT, which are those in the language menu.
+ * The Struts2 i18n interceptor accepts any language known to the JRE.
  */
 public class IptI18nInterceptor extends I18nInterceptor {
 
@@ -37,27 +37,32 @@ public class IptI18nInterceptor extends I18nInterceptor {
 
   private AppConfig appConfig;
 
-  protected Locale getLocaleFromParam(Object requestedLocale) {
-    Locale locale = null;
+  /**
+   * @param requestedLocale value of the request_locale parameter, e.g. "fr" or "pt_BR"
+   * @return the locale of the requested language, or null if the IPT doesn't support it: Struts2 then ignores the
+   *     parameter and the current language stays
+   */
+  @Override
+  protected Locale getLocaleFromParam(String requestedLocale) {
+    if (requestedLocale == null) {
+      return null;
+    }
+
+    String language;
     try {
-      if (requestedLocale != null) {
-        locale = (requestedLocale instanceof Locale) ? (Locale) requestedLocale
-            : LocaleUtils.toLocale(requestedLocale.toString());
-        if (locale != null && LOG.isDebugEnabled()) {
-          LOG.debug("Applied request locale: {}", locale.getLanguage());
-        }
-      }
+      language = LocaleUtils.toLocale(requestedLocale).getLanguage();
     } catch (IllegalArgumentException e) {
       LOG.debug("Invalid request locale: {}", requestedLocale);
-      locale = Locale.getDefault();
+      return null;
     }
-    if (Locale.ENGLISH.equals(locale)) {
-      locale = Locale.UK;
+
+    if (!appConfig.isSupportedLanguage(language)) {
+      LOG.debug("Unsupported request locale: {}", requestedLocale);
+      return null;
     }
-    if (locale != null && !appConfig.isSupportedLocale(locale)) {
-      locale = Locale.getDefault();
-    }
-    return locale;
+
+    // UK ensures a day-month-year order in formatted dates, as for visitors who didn't choose a language
+    return Locale.ENGLISH.getLanguage().equals(language) ? Locale.UK : new Locale(language);
   }
 
   @Inject

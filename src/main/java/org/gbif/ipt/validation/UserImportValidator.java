@@ -66,11 +66,11 @@ public class UserImportValidator extends BaseValidator {
   private static final String BOM = "\uFEFF";
 
   /**
-   * Languages of the IPT interface (one ApplicationResources file each), whose role labels are accepted.
+   * Languages supported by the IPT (AppConfig.isSupportedLanguage), whose role labels are accepted.
    */
   public static final List<Locale> LABEL_LANGUAGES = List.of(
-      Locale.ENGLISH, new Locale("es"), new Locale("fa"), Locale.FRENCH, Locale.JAPANESE, new Locale("pt"),
-      new Locale("ru"), new Locale("tr"), Locale.CHINESE);
+      Locale.ENGLISH, new Locale("es"), Locale.FRENCH, Locale.JAPANESE, new Locale("pt"), new Locale("ru"),
+      Locale.CHINESE);
 
   // normalized role labels (e.g. "manager with registration rights") accepted besides the role names
   private final Map<String, Role> roleLabels = new HashMap<>();

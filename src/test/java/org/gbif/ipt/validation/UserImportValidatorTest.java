@@ -13,6 +13,7 @@
  */
 package org.gbif.ipt.validation;
 
+import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.model.User;
 import org.gbif.ipt.model.User.Role;
 import org.gbif.ipt.model.UserImportRow;
@@ -41,6 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -221,12 +223,14 @@ public class UserImportValidatorTest {
     assertEquals(Role.Manager, allLanguages.parseRole("\u0412\u043b\u0430\u0434\u0435\u043b\u0435\u0446 \u0431\u0435\u0437 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u043e\u043d\u043d\u044b\u0445 \u043f\u0440\u0430\u0432"));
     assertTrue(allLanguages.getAmbiguousRoleLabels().isEmpty(), "Ambiguous role labels: " + allLanguages.getAmbiguousRoleLabels());
 
-    // every interface language is covered
+    // every supported language is covered
+    AppConfig appConfig = mock(AppConfig.class, CALLS_REAL_METHODS);
     Set<String> languages;
     try (Stream<Path> files = Files.list(Path.of("src/main/resources"))) {
       languages = files.map(f -> f.getFileName().toString())
           .filter(n -> n.matches("ApplicationResources_[a-z]{2}\\.properties"))
           .map(n -> n.substring("ApplicationResources_".length(), "ApplicationResources_".length() + 2))
+          .filter(appConfig::isSupportedLanguage)
           .collect(Collectors.toSet());
     }
     assertEquals(languages, UserImportValidator.LABEL_LANGUAGES.stream().map(Locale::getLanguage).collect(Collectors.toSet()));

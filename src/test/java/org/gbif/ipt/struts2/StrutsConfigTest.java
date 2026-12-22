@@ -453,4 +453,39 @@ public class StrutsConfigTest {
     assertTrue(missing.isEmpty(),
         config + " has actions without a role interceptor: " + missing);
   }
+
+  /**
+   * The IPT's i18n interceptor takes the request_locale parameter before the one in Struts' own stacks, which accepts
+   * any language.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"portalStack", "adminStack", "adminAjaxStack", "managerStack", "managerStackWithoutLock",
+      "managerAjaxStack", "jsonStack"})
+  public void iptLanguageCheckBeforeStrutsStacks(String stackName) throws Exception {
+    List<String> refs = stackRefs(parse("/struts.xml"), stackName);
+    int languageCheck = refs.indexOf("i18n");
+    assertTrue(languageCheck >= 0, "No i18n in " + stackName);
+    for (String strutsStack : List.of("defaultStack", "i18nStack")) {
+      int index = refs.indexOf(strutsStack);
+      assertTrue(index < 0 || languageCheck < index, strutsStack + " before i18n in " + stackName);
+    }
+  }
+
+  /**
+   * A package that extends a Struts package directly would use Struts' default stack, without the IPT's interceptors.
+   */
+  @ParameterizedTest
+  @ValueSource(strings = {"/struts.xml", "/struts-manage.xml", "/struts-admin.xml", "/struts-portal.xml"})
+  public void onlyBasePackagesExtendStrutsPackages(String config) throws Exception {
+    NodeList packages = parse(config).getElementsByTagName("package");
+    for (int i = 0; i < packages.getLength(); i++) {
+      Element pkg = (Element) packages.item(i);
+      if (!Set.of("ipt-default", "ipt-json").contains(pkg.getAttribute("name"))) {
+        for (String parent : pkg.getAttribute("extends").split(",")) {
+          assertFalse(Set.of("struts-default", "json-default").contains(parent.trim()),
+              pkg.getAttribute("name") + " extends " + parent);
+        }
+      }
+    }
+  }
 }
