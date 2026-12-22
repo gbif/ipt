@@ -26,17 +26,17 @@
     <div class="st-field<#if wide> rg-wide</#if>">
         <@fieldLabel for=name key=key optional=optional/>
         <#if type == "textarea">
-            <textarea class="form-control form-control-sm<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" rows="5" ${extra?no_esc}>${value}</textarea>
+            <textarea class="form-control<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" rows="5" ${extra?no_esc}>${value}</textarea>
         <#else>
             <#if reveal>
                 <#-- Show / Hide (js/show-password.js): the field starts empty, so only what was typed is shown -->
-                <div class="input-group input-group-sm">
-                    <input type="${type}" class="form-control form-control-sm<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" spellcheck="false" ${extra?no_esc}>
+                <div class="input-group">
+                    <input type="${type}" class="form-control<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" spellcheck="false" ${extra?no_esc}>
                     <button type="button" class="btn btn-outline-secondary" data-show-password aria-controls="${name}" aria-pressed="false"
                             data-show-text="<@s.text name='login.password.show'/>" data-hide-text="<@s.text name='login.password.hide'/>"><@s.text name="login.password.show"/></button>
                 </div>
             <#else>
-                <input type="${type}" class="form-control form-control-sm<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" spellcheck="false" ${extra?no_esc}>
+                <input type="${type}" class="form-control<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" spellcheck="false" ${extra?no_esc}>
             </#if>
         </#if>
         <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="${name}"/>
@@ -136,7 +136,7 @@
                     <input type="hidden" name="associateNetwork" value="true">
                     <div class="st-field">
                         <label for="networkKey" class="visually-hidden"><@s.text name="admin.ipt.network"/></label>
-                        <select id="networkKey" name="networkKey" class="form-select form-select-sm" data-placeholder="<@s.text name='admin.ipt.network.selection'/>">
+                        <select id="networkKey" name="networkKey" class="form-select" data-placeholder="<@s.text name='admin.ipt.network.selection'/>">
                             <option value=""></option>
                             <#list networks as key, name>
                                 <#if key?has_content><option value="${key}"<#if key == ((network.key)!"")?string> selected</#if>>${name}</option></#if>
@@ -202,7 +202,7 @@
 
                         <div class="st-field">
                             <@fieldLabel for="organisation.key" key="admin.organisation.key"/>
-                            <select id="organisation.key" name="organisation.key" class="form-select form-select-sm<#if hasError('organisation.key')> is-invalid</#if>"
+                            <select id="organisation.key" name="organisation.key" class="form-select<#if hasError('organisation.key')> is-invalid</#if>"
                                     data-placeholder="<@s.text name='admin.organisation.name.select'/>"
                                     data-registry="${registryURL}"
                                     data-api="${(cfg.registryUrl!)?contains("gbif-test")?then("https://api.gbif-test.org/v1/", "https://api.gbif.org/v1/")}"

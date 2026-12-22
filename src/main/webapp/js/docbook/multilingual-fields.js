@@ -183,7 +183,7 @@
                 const available = Object.keys(names).filter(lang => used.indexOf(lang) < 0);
                 if (available.length) {
                     const select = el('select', {
-                        class: 'form-select form-select-sm ipt-ml-add ms-auto', 'aria-label': labels.addTranslation
+                        class: 'form-select ipt-ml-add ms-auto', 'aria-label': labels.addTranslation
                     }, [el('option', {value: '', text: '+ ' + labels.addTranslation})]);
                     available.forEach(lang => select.appendChild(el('option', {value: lang, text: nameOf(lang)})));
                     bar.appendChild(select);
@@ -213,7 +213,7 @@
                             }
                         });
 
-                        $(select).next('.select2').addClass('ipt-ml-add-select2 ms-auto');
+                        $(select).next('.select2').addClass('ms-auto');
                         $(select).on('change', onChange);
                     } else {
                         select.addEventListener('change', onChange);

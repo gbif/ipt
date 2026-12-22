@@ -5,7 +5,6 @@
     <#assign currentMenu="manage"/>
 
     <link rel="stylesheet" href="${baseURL}/styles/leaflet/leaflet-1.9.4.css" />
-    <link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
     <script src="${baseURL}/js/leaflet/leaflet-1.9.4.js"></script>
     <#include "/WEB-INF/pages/macros/popover.ftl"/>
 
@@ -1090,7 +1089,7 @@
                     <#macro geoCoord index k path value="">
                         <div class="geo-${k}">
                             <label for="geo-${index}-in-${k}"><@s.text name="eml.geospatialCoverages.boundingCoordinates.${path}"/></label>
-                            <input type="text" class="form-control form-control-sm" id="geo-${index}-in-${k}" data-k="${k}" inputmode="decimal" autocomplete="off"
+                            <input type="text" class="form-control" id="geo-${index}-in-${k}" data-k="${k}" inputmode="decimal" autocomplete="off"
                                    name="eml.geospatialCoverages[${index}].boundingCoordinates.${path}" value="<#if value?is_number>${value?string["0.###"]}</#if>"/>
                         </div>
                     </#macro>
@@ -1125,7 +1124,7 @@
                             <label class="form-label" for="geo-${index}-in-description">
                                 <@s.text name="eml.geospatialCoverages.description"/> <span class="text-gbif-danger">&#42;</span>
                             </label>
-                            <textarea class="form-control form-control-sm" id="geo-${index}-in-description" rows="2" name="eml.geospatialCoverages[${index}].description">${(cov.description)!}</textarea>
+                            <textarea class="form-control" id="geo-${index}-in-description" rows="2" name="eml.geospatialCoverages[${index}].description">${(cov.description)!}</textarea>
                             <div class="geo-desc-msg text-gbif-danger"></div>
                             <#if index?is_number>
                                 <@s.fielderror cssClass="list-unstyled text-gbif-danger geo-desc-srv-error mb-0 mt-1" fieldName="eml.geospatialCoverages[${index}].description"/>
@@ -1222,7 +1221,7 @@
                                         <label class="form-label mt-2" for="geo-fixed-description">
                                             <@s.text name="eml.geospatialCoverages.description"/> <span class="text-gbif-danger">&#42;</span>
                                         </label>
-                                        <textarea class="form-control form-control-sm" id="geo-fixed-description" rows="2" name="eml.geospatialCoverages[0].description" disabled>${(firstGeo.description)!}</textarea>
+                                        <textarea class="form-control" id="geo-fixed-description" rows="2" name="eml.geospatialCoverages[0].description" disabled>${(firstGeo.description)!}</textarea>
                                         <div class="geo-desc-msg text-gbif-danger"></div>
                                         <@s.fielderror cssClass="list-unstyled text-gbif-danger mb-0 mt-1" fieldName="eml.geospatialCoverages[0].description"/>
                                     </div>
@@ -1276,7 +1275,7 @@
                             </div>
                             <div class="tax-group-body">
                                 <label class="form-label" for="tax-${index}-description"><@s.text name="eml.taxonomicCoverages.description"/></label>
-                                <textarea class="form-control form-control-sm tax-description" id="tax-${index}-description" rows="2" name="eml.taxonomicCoverages[${index}].description">${(group.description)!}</textarea>
+                                <textarea class="form-control tax-description" id="tax-${index}-description" rows="2" name="eml.taxonomicCoverages[${index}].description">${(group.description)!}</textarea>
 
                                 <table class="tax-table">
                                     <thead>
@@ -1306,7 +1305,7 @@
                                 </div>
                                 <div class="tax-list" hidden>
                                     <label class="form-label" for="tax-${index}-list"><@s.text name="eml.taxonomicCoverages.taxonList"/></label>
-                                    <textarea class="form-control form-control-sm" id="tax-${index}-list" rows="4"></textarea>
+                                    <textarea class="form-control" id="tax-${index}-list" rows="4"></textarea>
                                     <div class="tax-list-help"><@s.text name="eml.taxonomicCoverages.taxonList.help"/> <@s.text name="manage.metadata.taxcoverage.addSeveralTaxa.help"/></div>
                                     <div class="d-flex gap-2 mt-2">
                                         <button type="button" class="btn btn-sm btn-outline-gbif-primary tax-list-add"><@s.text name="button.add"/></button>
@@ -1395,7 +1394,7 @@
                                     </div>
                                 </#if>
                                 <label class="form-label mt-3" for="tax-fixed-description"><@s.text name="eml.taxonomicCoverages.description"/></label>
-                                <textarea class="form-control form-control-sm" id="tax-fixed-description" rows="2" name="eml.taxonomicCoverages[0].description" disabled>${(eml.taxonomicCoverages[0].description)!}</textarea>
+                                <textarea class="form-control" id="tax-fixed-description" rows="2" name="eml.taxonomicCoverages[0].description" disabled>${(eml.taxonomicCoverages[0].description)!}</textarea>
                             </div>
                         </#if>
 
@@ -1420,7 +1419,7 @@
                         <#local fieldName = "eml.temporalCoverages[${index}].${field}"/>
                         <div class="temp-field" data-type="${type}">
                             <label class="form-label" for="temp-${index}-${type}-${field}"><@s.text name="${labelKey}"/> <span class="text-gbif-danger">&#42;</span></label>
-                            <input type="<#if date>date<#else>text</#if>" class="form-control form-control-sm<#if index?is_number && (action.fieldErrors[fieldName])??> is-invalid</#if>" id="temp-${index}-${type}-${field}"
+                            <input type="<#if date>date<#else>text</#if>" class="form-control<#if index?is_number && (action.fieldErrors[fieldName])??> is-invalid</#if>" id="temp-${index}-${type}-${field}"
                                    data-f="${field}" name="${fieldName}" value="${value}" autocomplete="off"/>
                         </div>
                     </#macro>

@@ -45,7 +45,7 @@
 .ap-label { font-weight: 500; font-size: var(--ipt-fs-dense); margin-bottom: 2px; }
 .ap-row-input { flex: 0 1 300px; }
 .ap-pick { display: flex; gap: 6px; align-items: center; }
-.ap-swatch { width: 38px; height: 31px; padding: 2px; border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); background: #fff; cursor: pointer; flex: none; }
+.ap-swatch { width: 38px; height: var(--ipt-field-height); padding: 2px; border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); background: #fff; cursor: pointer; flex: none; }
 .ap-hex { width: 110px; font-family: SFMono-Regular, Menlo, Consolas, monospace; text-transform: lowercase; }
 .ap-checks { margin-top: 4px; }
 .ap-check { font-size: var(--ipt-fs-dense); }

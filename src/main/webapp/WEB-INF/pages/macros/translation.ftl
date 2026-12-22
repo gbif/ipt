@@ -79,7 +79,7 @@
         <div class="tr-add">
             <label class="mp-fl" for="tr-add"><@s.text name="manage.translation.add.label"/></label>
             <div class="tr-add-row">
-                <select id="tr-add" form="tr-ui" class="form-select form-select-sm">
+                <select id="tr-add" form="tr-ui" class="form-select">
                     <option value=""></option>
                     <#list sourceValuesMap as k, val>
                         <#-- the key as the value: an empty source value would otherwise be taken for the placeholder; "(empty)" in

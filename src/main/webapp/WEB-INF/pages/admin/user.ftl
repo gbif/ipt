@@ -7,7 +7,6 @@
 
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/users.css">
-    <link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
     <title><#if editUserPage><@s.text name="admin.user.title.edit"/><#else><@s.text name="admin.user.title.new"/></#if></title>
     <script src="${baseURL}/js/jconfirmation.jquery.js"></script>

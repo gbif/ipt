@@ -644,7 +644,7 @@
 
         function buildLinkBar() {
             const field = el('input', {
-                type: 'text', inputmode: 'url', class: 'form-control form-control-sm',
+                type: 'text', inputmode: 'url', class: 'form-control',
                 placeholder: labels.linkPlaceholder, 'aria-label': labels.link
             });
             const apply = el('button', {type: 'button', class: 'btn btn-sm btn-outline-gbif-primary'});

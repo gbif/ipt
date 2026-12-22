@@ -43,13 +43,13 @@
     <div class="mt-pair">
         <div>
             <label class="mt-label" for="newSources[${i}]"><@s.text name="manage.mapping.source"/></label>
-            <select id="newSources[${i}]" name="newSources[${i}]" class="form-select form-select-sm mt-source">
+            <select id="newSources[${i}]" name="newSources[${i}]" class="form-select mt-source">
                 <@sourceOptions selected/>
             </select>
         </div>
         <div>
             <label class="mt-label" for="newTableSchemas[${i}]"><@s.text name="manage.mapping.new.table"/></label>
-            <select id="newTableSchemas[${i}]" name="newTableSchemas[${i}]" class="form-select form-select-sm mt-table">
+            <select id="newTableSchemas[${i}]" name="newTableSchemas[${i}]" class="form-select mt-table">
                 <#list dataPackageSchema.tableSchemas as t>
                     <option value="${t.name}">${t.title!t.name}</option>
                 </#list>
@@ -138,7 +138,7 @@
                             <span class="mt-src-meta"><@s.text name="manage.overview.source.columns"/>: ${mt.columns()?c}</span>
                         </label>
                         <div>
-                            <select class="form-select form-select-sm mt-table mt-match-table" aria-label="${sm.source().name}: <@s.text name='manage.mapping.new.table'/>">
+                            <select class="form-select mt-table mt-match-table" aria-label="${sm.source().name}: <@s.text name='manage.mapping.new.table'/>">
                                 <option value=""><@s.text name="manage.mapping.new.chooseTable"/></option>
                                 <#list dataPackageSchema.tableSchemas as t>
                                     <option value="${t.name}"<#if t.name == (mt.table())!""> selected</#if>>${t.title!t.name}</option>
@@ -208,7 +208,7 @@
                 <div class="mt-pair">
                     <div>
                         <label class="mt-label" for="mt-split-source"><@s.text name="manage.mapping.source"/></label>
-                        <select id="mt-split-source" name="source" class="form-select form-select-sm mt-source">
+                        <select id="mt-split-source" name="source" class="form-select mt-source">
                             <#list readableSources as src>
                                 <option value="${src.name}"<#if src.name == from> selected</#if>>${src.name}</option>
                             </#list>
@@ -252,7 +252,7 @@
     @media (max-width: 760px) { .mt-match { grid-template-columns: 22px 1fr; } .mt-match > :nth-child(n+4) { grid-column: 2; } }
     /* as tall as the dropdowns beside it (--s2-height in select2-ipt.css, set on the select2 container only), the bin
        centred in it */
-    .mt-remove { height: calc(1.5rem + .75rem + 2px); padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ipt-text-muted); font-size: var(--ipt-fs-subsection); line-height: 1; }
+    .mt-remove { height: var(--ipt-field-height); padding: 0; display: flex; align-items: center; justify-content: center; color: var(--ipt-text-muted); font-size: var(--ipt-fs-subsection); line-height: 1; }
     .mt-remove:hover { color: rgb(var(--color-gbif-danger)); }
     .mt-t-name { font-weight: 600; }
     .mt-t-desc { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }

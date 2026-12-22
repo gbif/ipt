@@ -244,7 +244,7 @@
                                 <button type="button" class="filter-chip" aria-pressed="false" data-filter="unused"><@s.text name="admin.extensions.usedBy.none"/> <span class="filter-count" data-chip-count>${properties?size - mappedCount}</span></button>
                             </#if>
                         </div>
-                        <input type="search" id="ext-q" class="form-control form-control-sm" placeholder="<@s.text name='admin.extension.search'/>" aria-label="<@s.text name='admin.extension.search'/>" autocomplete="off">
+                        <input type="search" id="ext-q" class="form-control" placeholder="<@s.text name='admin.extension.search'/>" aria-label="<@s.text name='admin.extension.search'/>" autocomplete="off">
                         <span class="flex-grow-1"></span>
                         <button type="button" class="ex-link-btn" id="ext-all-details" data-show="<@s.text name='admin.extension.details.showAll'/>" data-hide="<@s.text name='admin.extension.details.hideAll'/>"><@s.text name="admin.extension.details.showAll"/></button>
                     </div>

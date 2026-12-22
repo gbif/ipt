@@ -149,7 +149,7 @@
             <div id="us-count" class="mh-count"></div>
             <#if showFilter>
                 <div id="us-toolbar" class="mh-toolbar">
-                    <select id="us-role" class="form-select form-select-sm us-role-filter" aria-label="<@s.text name="admin.users.role"/>">
+                    <select id="us-role" class="form-select us-role-filter" aria-label="<@s.text name="admin.users.role"/>">
                         <option value=""><@s.text name="admin.users.allRoles"/></option>
                         <#list ["Admin", "Publisher", "Manager", "User"] as r>
                             <#if roles?seq_contains(r)>

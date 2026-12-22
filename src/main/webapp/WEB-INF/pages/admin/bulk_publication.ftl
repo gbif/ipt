@@ -109,7 +109,7 @@
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="bp-tick-all" data-selected="${action.getText('admin.bulk.tickAll')}" data-excluded="${action.getText('admin.bulk.untickAll')}"></button>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="bp-tick-reset"><@s.text name="button.reset"/></button>
                         </span>
-                        <input type="search" id="bp-q" class="form-control form-control-sm" placeholder="${action.getText('admin.bulk.search')}" aria-label="${action.getText('admin.bulk.search')}" autocomplete="off">
+                        <input type="search" id="bp-q" class="form-control" placeholder="${action.getText('admin.bulk.search')}" aria-label="${action.getText('admin.bulk.search')}" autocomplete="off">
                     </div>
 
                     <#-- scrolls sideways on a phone instead of widening the page -->

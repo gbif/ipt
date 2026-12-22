@@ -37,7 +37,7 @@
         <div class="ap-row-input">
             <div class="ap-pick">
                 <input type="color" class="ap-swatch" id="${field}-picker" value="${(value?matches('#[0-9a-fA-F]{6}'))?then(value?lower_case, '#000000')}" aria-label="<@s.text name='admin.uiManagement.${field}'/>">
-                <input type="text" class="form-control form-control-sm ap-hex" id="${field}-hex" name="colorScheme.${field}" value="${value}" maxlength="7" spellcheck="false" autocomplete="off">
+                <input type="text" class="form-control ap-hex" id="${field}-hex" name="colorScheme.${field}" value="${value}" maxlength="7" spellcheck="false" autocomplete="off">
             </div>
             <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="colorScheme.${field}"/>
             <div class="ap-checks" aria-live="polite"></div>
@@ -106,7 +106,7 @@
                         </div>
                         <div class="ap-logo-input">
                             <label for="file" class="form-label visually-hidden"><@s.text name="admin.uiManagement.iptLogo"/></label>
-                            <input type="file" class="form-control form-control-sm" name="file" id="file" accept="image/png,image/jpeg,image/gif">
+                            <input type="file" class="form-control" name="file" id="file" accept="image/png,image/jpeg,image/gif">
                             <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="file"/>
                             <div class="invalid-feedback d-block" id="ap-logo-error" hidden></div>
                             <div class="ap-where"><@s.text name="admin.uiManagement.logo.formats"/></div>
@@ -115,7 +115,7 @@
                     </div>
                     <div class="ap-logo-link">
                         <label for="logoRedirectUrl" class="ap-label"><@s.text name="admin.uiManagement.logoLink"/></label>
-                        <input type="text" class="form-control form-control-sm" id="logoRedirectUrl" name="logoRedirectUrl" value="${logoRedirectUrl!}" placeholder="${baseURL}" inputmode="url" spellcheck="false" autocomplete="off">
+                        <input type="text" class="form-control" id="logoRedirectUrl" name="logoRedirectUrl" value="${logoRedirectUrl!}" placeholder="${baseURL}" inputmode="url" spellcheck="false" autocomplete="off">
                         <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="logoRedirectUrl"/>
                         <div class="ap-where"><@s.text name="admin.uiManagement.logoLink.help"/></div>
                     </div>

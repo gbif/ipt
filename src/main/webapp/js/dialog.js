@@ -57,14 +57,14 @@
         html += '<div class="modal-body"><div id="' + id + '-text"></div>';
         if (o.select) {
             html += '<div class="dlg-extra"><label class="form-label" for="' + id + '-select"></label>';
-            html += '<select class="form-select form-select-sm" id="' + id + '-select"><option value=""></option></select></div>';
+            html += '<select class="form-select" id="' + id + '-select"><option value=""></option></select></div>';
         }
         if (o.summary !== undefined) {
-            html += '<div class="dlg-extra"><textarea class="form-control form-control-sm" rows="4" id="' + id + '-summary" placeholder="' + escapeAttr(o.summary) + '" aria-label="' + escapeAttr(o.summary) + '"></textarea></div>';
+            html += '<div class="dlg-extra"><textarea class="form-control" rows="4" id="' + id + '-summary" placeholder="' + escapeAttr(o.summary) + '" aria-label="' + escapeAttr(o.summary) + '"></textarea></div>';
         }
         if (o.typeToConfirm) {
             html += '<div class="dlg-extra dlg-type"><label class="form-label" for="' + id + '-type"></label>';
-            html += '<input type="text" class="form-control form-control-sm" id="' + id + '-type" autocomplete="off" spellcheck="false"></div>';
+            html += '<input type="text" class="form-control" id="' + id + '-type" autocomplete="off" spellcheck="false"></div>';
         }
         if (o.agreement) {
             html += '<div class="dlg-extra form-check"><input class="form-check-input" type="checkbox" id="' + id + '-agree">';

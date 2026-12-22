@@ -23,7 +23,7 @@
 <#macro field name key value="" optional=false hint="" type="text" extra="">
     <div class="st-field">
         <@fieldLabel for=name key=key optional=optional/>
-        <input type="${type}" class="form-control form-control-sm<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" autocomplete="off" spellcheck="false" ${extra?no_esc}>
+        <input type="${type}" class="form-control<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" autocomplete="off" spellcheck="false" ${extra?no_esc}>
         <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="${name}"/>
         <#if hint?has_content><div class="st-hint"><@s.text name=hint/></div></#if>
         <#nested>
@@ -138,7 +138,7 @@
                                     <button type="button" class="btn btn-link st-link" id="st-pw-undo"><@s.text name="admin.config.mailSmtpPassword.undo"/></button>
                                 </div>
                             </#if>
-                            <input type="password" class="form-control form-control-sm" id="mailSmtpPassword" name="mailSmtpPassword" autocomplete="new-password"<#if mailPasswordSaved> hidden disabled</#if>>
+                            <input type="password" class="form-control" id="mailSmtpPassword" name="mailSmtpPassword" autocomplete="new-password"<#if mailPasswordSaved> hidden disabled</#if>>
                         </div>
                     </div>
 
@@ -199,7 +199,7 @@
                         <div class="form-check st-keep-last">
                             <input class="form-check-input" type="radio" name="archivalKeep" id="archivalKeepLast" value="last"<#if archivalKeep == "last"> checked</#if>>
                             <label class="form-check-label" for="archivalKeepLast"><@s.text name="admin.config.archivalLimit.last"/></label>
-                            <input type="text" inputmode="numeric" class="form-control form-control-sm st-num<#if hasError('archivalLimit')> is-invalid</#if>" id="archivalLimit" name="archivalLimit" value="${archivalLimit!}" aria-label="<@s.text name='admin.config.archivalLimit'/>">
+                            <input type="text" inputmode="numeric" class="form-control st-num<#if hasError('archivalLimit')> is-invalid</#if>" id="archivalLimit" name="archivalLimit" value="${archivalLimit!}" aria-label="<@s.text name='admin.config.archivalLimit'/>">
                             <span><@s.text name="admin.config.archivalLimit.versions"/></span>
                         </div>
                         <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="archivalLimit"/>

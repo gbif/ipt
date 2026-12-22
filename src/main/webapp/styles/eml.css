@@ -79,7 +79,7 @@
 .geo-compass .geo-s { grid-column: 2; grid-row: 3; }
 .geo-compass label { display: block; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); margin-bottom: 1px; }
 .geo-compass input { font-variant-numeric: tabular-nums; }
-.geo-mid { height: 31px; border: 1.5px dashed var(--c); border-radius: 3px; background: color-mix(in srgb, var(--c) 10%, transparent); font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); display: flex; align-items: center; justify-content: center; }
+.geo-mid { height: var(--ipt-field-height); border: 1.5px dashed var(--c); border-radius: 3px; background: color-mix(in srgb, var(--c) 10%, transparent); font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); display: flex; align-items: center; justify-content: center; }
 .geo-msg, .geo-desc-msg { font-size: var(--ipt-fs-dense); }
 .geo-msg:not(:empty) { margin-top: 4px; }
 .geo-area .form-label { font-size: var(--ipt-fs-dense); margin: 10px 0 2px; }
@@ -222,9 +222,9 @@ a.tax-show-all { font-size: var(--ipt-fs-label) !important; color: rgb(var(--col
 .kw-head { display: flex; align-items: center; justify-content: space-between; cursor: move; }
 .kw-remove { border: 0; background: none; color: var(--ipt-text-muted); padding: 2px 4px; border-radius: var(--ipt-radius-control); line-height: 1; }
 .kw-remove:hover { color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .08); }
-.kw-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; cursor: text; min-height: calc(1.5em + .5rem + 2px); height: auto; }
+.kw-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; cursor: text; height: auto; }
 .kw-chips:focus-within { border-color: rgba(var(--color-gbif-primary), .6); box-shadow: 0 0 0 .2rem rgba(var(--color-gbif-primary), .15); }
-.kw-chip { display: inline-flex; align-items: center; gap: 2px; font-size: var(--ipt-fs-meta); border-radius: var(--ipt-radius-tag); padding: 1px 2px 1px 7px; background: var(--ipt-paper); }
+.kw-chip { display: inline-flex; align-items: center; gap: 2px; font-size: var(--ipt-fs-meta); line-height: 20px; border-radius: var(--ipt-radius-tag); padding: 1px 2px 1px 7px; background: var(--ipt-paper); }
 .kw-chip-x { border: 0; background: none; color: var(--ipt-text-muted); padding: 0 2px; line-height: 1; display: inline-flex; }
 .kw-chip-x:hover { color: rgb(var(--color-gbif-danger)); }
 .kw-entry { flex: 1; min-width: 160px; border: 0; outline: 0; padding: 0; font-size: inherit; background: transparent; }

@@ -30,13 +30,13 @@
         <@fieldLabel for=name key=key optional=optional/>
         <#if reveal>
             <#-- Show / Hide (js/show-password.js): the field starts empty, so only what was typed is shown -->
-            <div class="input-group input-group-sm">
-                <input type="${type}" class="form-control form-control-sm<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}"<#if placeholder?has_content> placeholder="${placeholder}"</#if> spellcheck="false" ${extra?no_esc}>
+            <div class="input-group">
+                <input type="${type}" class="form-control<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}"<#if placeholder?has_content> placeholder="${placeholder}"</#if> spellcheck="false" ${extra?no_esc}>
                 <button type="button" class="btn btn-outline-secondary" data-show-password aria-controls="${name}" aria-pressed="false"
                         data-show-text="<@s.text name='login.password.show'/>" data-hide-text="<@s.text name='login.password.hide'/>"><@s.text name="login.password.show"/></button>
             </div>
         <#else>
-            <input type="${type}" class="form-control form-control-sm<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}"<#if placeholder?has_content> placeholder="${placeholder}"</#if> spellcheck="false" ${extra?no_esc}>
+            <input type="${type}" class="form-control<#if hasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}"<#if placeholder?has_content> placeholder="${placeholder}"</#if> spellcheck="false" ${extra?no_esc}>
         </#if>
         <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="${name}"/>
         <#if hint?has_content><div class="st-hint"><@s.text name=hint/></div></#if>
@@ -184,7 +184,7 @@
                     <div class="ov-ch"><h2 id="og-org-title"><@s.text name="admin.registration.section.registry"/></h2></div>
                     <div class="st-field">
                         <@fieldLabel for="organisation.key" key="admin.organisation.key"/>
-                        <select id="organisation.key" name="organisation.key" class="form-select form-select-sm<#if hasError('organisation.key')> is-invalid</#if>"
+                        <select id="organisation.key" name="organisation.key" class="form-select<#if hasError('organisation.key')> is-invalid</#if>"
                                 data-placeholder="<@s.text name='admin.organisation.name.select'/>"
                                 data-registry="${registryURL}"
                                 data-text-request="${action.getText('admin.registration.token.request')}">

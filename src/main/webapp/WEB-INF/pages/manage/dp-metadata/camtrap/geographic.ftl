@@ -3,7 +3,6 @@
     <#include "/WEB-INF/pages/inc/header.ftl">
     <title><@s.text name='manage.datapackagemetadata.camtrap.geographic.title'/></title>
     <link rel="stylesheet" href="${baseURL}/styles/leaflet/leaflet-1.9.4.css" />
-    <link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/eml.css">
     <script src="${baseURL}/js/leaflet/leaflet-1.9.4.js"></script>

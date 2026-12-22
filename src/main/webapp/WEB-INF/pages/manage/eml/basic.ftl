@@ -6,7 +6,6 @@
     <link rel="stylesheet" href="${baseURL}/styles/select2/select2-4.0.13.min.css">
     <link rel="stylesheet" href="${baseURL}/styles/select2/select2-bootstrap4.min.css">
     <link rel="stylesheet" href="${baseURL}/styles/select2-ipt.css">
-    <link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
     <script src="${baseURL}/js/select2/select2-4.0.13.min.js"></script>
     <#include "/WEB-INF/pages/macros/docbook_editor.ftl"/>
     <@docBookEditorAssets/>
@@ -108,22 +107,6 @@
             makeSureResourceParameterIsPresentInURL('${resource.shortname}');
         });
     </script>
-    <style>
-        .form-control, .form-select {
-            min-height: calc(1.5em + .5rem + 2px);
-            padding: .25rem .5rem;
-            font-size: var(--ipt-fs-dense);
-            border-radius: var(--ipt-radius-control);
-        }
-
-        /* select2 at the same size (select2-ipt.css) */
-        body .select2-container--bootstrap4 {
-            --s2-font-size: var(--ipt-fs-dense);
-            --s2-height: calc(1.5em + .5rem + 2px);
-            --s2-padding-x: .5rem;
-            --s2-radius: .2rem;
-        }
-    </style>
     <#assign currentMenu="manage"/>
     <#assign currentMetadataPage = "basic"/>
     <#include "/WEB-INF/pages/macros/icon.ftl"/>

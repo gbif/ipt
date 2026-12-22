@@ -1,6 +1,5 @@
     <#setting number_format="#####.##">
     <#include "/WEB-INF/pages/inc/header.ftl">
-    <link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
     <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
     <#-- runs on DOMContentLoaded, after Bootstrap and html5sortable from the footer -->
     <script src="${baseURL}/js/eml-cards.js"></script>

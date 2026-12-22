@@ -1,16 +1,16 @@
 /* select2 in the IPT: the look of a Bootstrap 5 form-select, on top of the bootstrap4 theme.
    Load it right after select2-bootstrap4.min.css. Sizes come from the variables below; a page or a wrapper sets them
-   (smaller-inputs.css, manage-home.css, ...) instead of overriding the select2 rules. The dropdown is appended to
+   (mapping.css, manage-home.css) instead of overriding the select2 rules. The dropdown is appended to
    <body>, so it only gets variables set on .select2-container--bootstrap4 itself, not those of a wrapper. */
 
 .select2-container--bootstrap4 {
-    --s2-font-size: var(--ipt-fs-body);
-    --s2-height: calc(1.5em + .75rem + 2px);
+    --s2-font-size: var(--ipt-field-font-size);
+    --s2-height: var(--ipt-field-height);
     --s2-padding-x: .75rem;
     /* where the chevron sits: .75rem from the right edge at every size, as on a Bootstrap 5 form-select (form-select-sm
        makes only the text padding smaller), so select2 and plain selects line up */
     --s2-chevron-x: .75rem;
-    --s2-radius: var(--bs-border-radius);
+    --s2-radius: var(--ipt-radius-control);
     --s2-color: var(--ipt-text);
     --s2-muted: var(--ipt-text-muted);
     --s2-border: var(--bs-border-color);
@@ -266,7 +266,7 @@ select.is-invalid ~ .select2-container--bootstrap4.select2-container--open .sele
 
 .select2-container--bootstrap4 .select2-search--dropdown .select2-search__field {
     padding: .25rem .5rem;
-    font-size: var(--ipt-fs-dense);
+    font-size: var(--s2-font-size);
     color: var(--s2-color);
     border: 1px solid var(--s2-border);
     border-radius: var(--ipt-radius-control);

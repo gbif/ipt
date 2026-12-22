@@ -180,7 +180,7 @@
                         <span><@s.text name="admin.vocabulary.concepts.desc"/></span>
                     </div>
                     <div class="ext-toolbar">
-                        <input type="search" id="ext-q" class="form-control form-control-sm" placeholder="<@s.text name='admin.vocabulary.search'/>" aria-label="<@s.text name='admin.vocabulary.search'/>" autocomplete="off">
+                        <input type="search" id="ext-q" class="form-control" placeholder="<@s.text name='admin.vocabulary.search'/>" aria-label="<@s.text name='admin.vocabulary.search'/>" autocomplete="off">
                         <span class="flex-grow-1"></span>
                         <button type="button" class="ex-link-btn" id="ext-all-details" data-show="<@s.text name='admin.extension.details.showAll'/>" data-hide="<@s.text name='admin.extension.details.hideAll'/>"><@s.text name="admin.extension.details.showAll"/></button>
                     </div>

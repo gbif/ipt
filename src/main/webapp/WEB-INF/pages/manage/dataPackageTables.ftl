@@ -103,7 +103,7 @@
                                 <#list sg.asks as a>
                                     <div class="tb-ask">
                                         <label for="ask-${sg.id}-${a.field}"><@s.text name="manage.tables.ask"><@s.param><strong>${a.field}</strong></@s.param></@s.text></label>
-                                        <input type="text" class="form-control form-control-sm" id="ask-${sg.id}-${a.field}" name="ask_${sg.id}_${a.field}" value="${a.value}">
+                                        <input type="text" class="form-control" id="ask-${sg.id}-${a.field}" name="ask_${sg.id}_${a.field}" value="${a.value}">
                                     </div>
                                 </#list>
                                 <#list sg.warnings as w>

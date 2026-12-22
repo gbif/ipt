@@ -67,7 +67,7 @@
 <#macro setupField name key value="" optional=false hint="" type="text" extra="">
     <div class="st-field">
         <label for="${name}" class="st-label"><@s.text name=key/><#if optional> <span class="st-opt"><@s.text name="admin.config.optional"/></span></#if></label>
-        <input type="${type}" class="form-control form-control-sm<#if setupHasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" spellcheck="false" ${extra?no_esc}>
+        <input type="${type}" class="form-control<#if setupHasError(name)> is-invalid</#if>" id="${name}" name="${name}" value="${value}" spellcheck="false" ${extra?no_esc}>
         <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="${name}"/>
         <#if hint?has_content><div class="st-hint"><@s.text name=hint/></div></#if>
     </div>

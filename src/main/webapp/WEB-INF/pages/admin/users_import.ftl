@@ -4,7 +4,6 @@
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/eml.css">
     <link rel="stylesheet" href="${baseURL}/styles/users.css">
-    <link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
     <title><@s.text name="admin.users.import.title"/></title>
     <#assign currentMenu = "admin"/>

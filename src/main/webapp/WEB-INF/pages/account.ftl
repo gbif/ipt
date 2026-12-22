@@ -5,7 +5,6 @@
 <link rel="stylesheet" href="${baseURL}/styles/page-heading.css">
 <link rel="stylesheet" href="${baseURL}/styles/overview.css">
 <link rel="stylesheet" href="${baseURL}/styles/users.css">
-<link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
 <title><@s.text name="account.title"/></title>
 <#assign currentMenu = "account"/>
 <#include "/WEB-INF/pages/inc/menu.ftl">

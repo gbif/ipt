@@ -520,9 +520,9 @@
                 <form id="make-public-modal-form" action="resource-makePublic.do" method="post">
                     <input name="r" type="hidden" value="${resource.shortname}"/>
                     <#if resource.makePublicDate?has_content>
-                        <input id="makePublicDateTime" name="makePublicDateTime" class="form-control form-control-sm w-auto" type="datetime-local" aria-label="<@s.text name='manage.overview.visibility.change.public.date'/>" value="${resource.makePublicDate?datetime?string["yyyy-MM-dd'T'HH:mm"]}" />
+                        <input id="makePublicDateTime" name="makePublicDateTime" class="form-control w-auto" type="datetime-local" aria-label="<@s.text name='manage.overview.visibility.change.public.date'/>" value="${resource.makePublicDate?datetime?string["yyyy-MM-dd'T'HH:mm"]}" />
                     <#else>
-                        <input id="makePublicDateTime" name="makePublicDateTime" class="form-control form-control-sm w-auto" type="datetime-local" aria-label="<@s.text name='manage.overview.visibility.change.public.date'/>" value="${makePublicDateTime!}" />
+                        <input id="makePublicDateTime" name="makePublicDateTime" class="form-control w-auto" type="datetime-local" aria-label="<@s.text name='manage.overview.visibility.change.public.date'/>" value="${makePublicDateTime!}" />
                     </#if>
                     <div class="form-text"><@s.text name="manage.overview.visibility.change.public.date.help"/></div>
                 </form>
@@ -641,7 +641,7 @@
                 </ul>
 
                 <div>
-                    <input type="text" id="sourceName" name="sourceName" class="form-control form-control-sm my-1" placeholder="<@s.text name='source.name'/>" aria-label="<@s.text name='source.name'/>" style="display: none">
+                    <input type="text" id="sourceName" name="sourceName" class="form-control my-1" placeholder="<@s.text name='source.name'/>" aria-label="<@s.text name='source.name'/>" style="display: none">
                     <ul id="field-error-sourceName" class="invalid-feedback list-unstyled field-error my-1">
                         <li class="text-start">
                             <span><@s.text name="manage.source.name.empty"/></span>
@@ -650,7 +650,7 @@
                 </div>
 
                 <div>
-                    <input type="url" id="url" name="url" class="form-control form-control-sm my-1" placeholder="URL" aria-label="URL" style="display: none">
+                    <input type="url" id="url" name="url" class="form-control my-1" placeholder="URL" aria-label="URL" style="display: none">
                     <ul id="field-error-url" class="invalid-feedback list-unstyled field-error my-1">
                         <li class="text-start">
                             <@s.text name="validation.required"><@s.param><@s.text name="manage.source.url"/></@s.param></@s.text>
@@ -719,7 +719,7 @@
                     <input name="r" type="hidden" value="${resource.shortname}"/>
                     <label class="form-label text-smaller mb-1" for="add-mapping-source"><@s.text name="manage.mapping.source"/></label>
                     <div class="mb-3">
-                        <select name="source" class="form-select form-select-sm" id="add-mapping-source" required data-default="<#if mappableSources?size == 1>${mappableSources[0].name}</#if>">
+                        <select name="source" class="form-select" id="add-mapping-source" required data-default="<#if mappableSources?size == 1>${mappableSources[0].name}</#if>">
                             <#if (mappableSources?size > 1)><option value=""></option></#if>
                             <#list mappableSources as src>
                                 <option value="${src.name}">${src.name}</option>
@@ -727,7 +727,7 @@
                         </select>
                     </div>
                     <label class="form-label text-smaller mb-1" for="rowType"><@s.text name="manage.overview.data.mapTo"/></label>
-                    <select name="id" class="form-select form-select-sm" id="rowType" size="1">
+                    <select name="id" class="form-select" id="rowType" size="1">
                         <optgroup label="<@s.text name='manage.overview.DwC.Mappings.cores.select'/>">
                             <#list potentialCores as c>
                                 <#if c?has_content>
@@ -776,7 +776,7 @@
                             <@s.text name="manage.overview.metadata.citation.overridden"/>
                         </div>
                     </#if>
-                    <@s.file name="datapackageMetadataFile" cssClass="form-control form-control-sm my-1"/>
+                    <@s.file name="datapackageMetadataFile" cssClass="form-control my-1"/>
                     <div id="datapackage-metadata-validate" class="text-smaller" style="display: none;">
                         <@checkbox name="validateDatapackageMetadata" i18nkey="button.validate" />
                     </div>
@@ -784,7 +784,7 @@
             <#else>
                 <form id="upload-metadata-form" action='replace-eml.do' method='post' enctype="multipart/form-data">
                     <input name="r" type="hidden" value="${resource.shortname}"/>
-                    <@s.file name="emlFile" cssClass="form-control form-control-sm my-1"/>
+                    <@s.file name="emlFile" cssClass="form-control my-1"/>
                     <div id="eml-validate" style="display: none;">
                         <@checkbox name="validateEml" i18nkey="button.validate" />
                     </div>
@@ -818,7 +818,7 @@
                     </div>
                     <form id="addNetworkForm" action='resource-addNetwork.do' method='post'>
                         <input name="r" type="hidden" value="${resource.shortname}"/>
-                        <select name="id" class="form-select form-select-sm" id="network" size="1" aria-label="<@s.text name='manage.overview.networks.select'/>">
+                        <select name="id" class="form-select" id="network" size="1" aria-label="<@s.text name='manage.overview.networks.select'/>">
                             <option value="" disabled selected><@s.text name='manage.overview.networks.select'/></option>
                         </select>
                     </form>
@@ -840,7 +840,7 @@
                 <p class="mb-2"><@s.text name="manage.overview.registration.datasetType.change.confirm"/></p>
                 <form id="dwcDpDatasetTypeForm" action="resource-updateDwcDpDatasetType.do" method="post">
                     <input name="r" type="hidden" value="${resource.shortname}"/>
-                    <select name="dwcDpDatasetType" class="form-select form-select-sm" id="registeredDwcDpDatasetType" size="1" aria-label="<@s.text name='manage.overview.registration.datasetType'/>">
+                    <select name="dwcDpDatasetType" class="form-select" id="registeredDwcDpDatasetType" size="1" aria-label="<@s.text name='manage.overview.registration.datasetType'/>">
                         <option value="" disabled <#if !resource.dwcDpDatasetType??>selected</#if>><@s.text name="manage.overview.registration.datasetType.select"/></option>
                         <#list action.getDwcDpRegistrationDatasetTypes() as datasetType>
                             <option value="${datasetType.name()}" <#if resource.dwcDpDatasetType?? && resource.dwcDpDatasetType == datasetType>selected</#if>><@s.text name="portal.resource.type.${datasetType.name()?lower_case?replace('_', '')}"/></option>
@@ -862,7 +862,7 @@
             <#if (numberOfPotentialManagers>0)>
                 <form id="addManagerForm" action='resource-addManager.do' method='post'>
                     <input name="r" type="hidden" value="${resource.shortname}"/>
-                    <select name="id" class="form-select form-select-sm" id="manager" size="1" aria-label="<@s.text name='manage.overview.resource.managers.select'/>">
+                    <select name="id" class="form-select" id="manager" size="1" aria-label="<@s.text name='manage.overview.resource.managers.select'/>">
                         <option value="" disabled selected><@s.text name='manage.overview.resource.managers.select'/></option>
                         <#list potentialManagers?sort_by("name") as u>
                             <option value="${u.email}">${u.name}</option>
@@ -930,7 +930,7 @@
             </div>
             <div class="dlg-extra dlg-type" id="delete-type-wrap" hidden>
                 <label class="form-label" for="delete-type"></label>
-                <input type="text" class="form-control form-control-sm" id="delete-type" autocomplete="off" spellcheck="false">
+                <input type="text" class="form-control" id="delete-type" autocomplete="off" spellcheck="false">
             </div>
         </div>
         <div class="modal-footer">

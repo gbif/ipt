@@ -89,6 +89,9 @@
     --ipt-space-5: 24px;
     --ipt-space-6: 32px;
     --ipt-space-7: 48px;
+    /* form fields, as tall as the buttons (btn-sm); see "Style form elements" */
+    --ipt-field-height: 36px;
+    --ipt-field-font-size: var(--ipt-fs-dense);
     --ipt-radius-tag: 2px;
     --ipt-radius-control: 4px;
     --ipt-radius-card: 8px;
@@ -496,6 +499,7 @@ table {
 
 #login-form .form-control {
     height: 44px;
+    font-size: var(--ipt-fs-body);
 }
 
 #login-forgot {
@@ -1443,8 +1447,6 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
 .input-group > .btn:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
     min-height: 0;
     padding: 0 var(--ipt-space-3);
-}
-.input-group-sm > .btn:is(.btn-gbif-solid, .btn-gbif-primary, .btn-outline-secondary, .btn-outline-gbif-primary, .btn-outline-gbif-danger, .btn-danger) {
     font-size: var(--ipt-fs-dense) !important;
 }
 .btn > .material-icon.me-1, .btn > .material-icon.me-2 { margin-right: 0 !important; }
@@ -1560,6 +1562,20 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
 .form-label {
     font-size: var(--ipt-fs-dense) !important;
     font-weight: 500;
+}
+
+/* One field height, 36px, as the buttons. The -sm classes (31px) are only for dense tables of fields: mapping,
+   translation, taxa, user import. :where keeps the weight of one class, so a page can still change a field. */
+.form-control:where(:not(.form-control-sm)), .form-select:where(:not(.form-select-sm)) {
+    min-height: var(--ipt-field-height);
+    border-radius: var(--ipt-radius-control);
+    font-size: var(--ipt-field-font-size);
+    line-height: calc(var(--ipt-field-height) - .75rem - 2px);
+}
+
+/* iPhones zoom the page in when a field with text under 16px gets the focus */
+@media (max-width: 767.98px) {
+    :root { --ipt-field-font-size: var(--ipt-fs-body); }
 }
 
 .form-control, .form-select, .form-control:focus, .form-select:focus {
@@ -3439,14 +3455,6 @@ span.contact-citation-banner {
 .ipt-ml-add {
     width: auto;
     max-width: 14rem;
-}
-
-/* searchable "add translation" list (select2), sized like a small control on every page */
-.ipt-ml-add-select2.select2-container--bootstrap4 {
-    --s2-font-size: var(--ipt-fs-dense);
-    --s2-height: calc(1.5em + .5rem + 2px);
-    --s2-padding-x: .5rem;
-    --s2-radius: .2rem;
 }
 
 /* note on the translations of the title and description, resource page */

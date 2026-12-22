@@ -59,7 +59,7 @@
                         <button type="button" class="filter-chip" aria-pressed="false" data-filter="error"><@s.text name="admin.logs.errors"/> <span class="filter-count" data-count="error">0</span></button>
                         <button type="button" class="filter-chip" aria-pressed="false" data-filter="warn"><@s.text name="admin.logs.warnings"/> <span class="filter-count" data-count="warn">0</span></button>
                     </div>
-                    <input type="search" id="lg-q" class="form-control form-control-sm" placeholder="<@s.text name='admin.logs.search'/>" aria-label="<@s.text name='admin.logs.search'/>" autocomplete="off">
+                    <input type="search" id="lg-q" class="form-control" placeholder="<@s.text name='admin.logs.search'/>" aria-label="<@s.text name='admin.logs.search'/>" autocomplete="off">
                 </div>
                 <div id="lg-list" class="lg-list"></div>
                 <div id="lg-empty" class="ex-empty" role="status"><@s.text name="admin.logs.loading"/></div>

@@ -187,7 +187,7 @@
                         <@s.text name="admin.extension.vocabularies"/><span class="ex-n">${vocabularies?size}</span><#if (vocabulariesToUpdate > 0)><span class="ex-n ex-n-up" title="<@s.text name='admin.extensions.toUpdate'/>"><@icon name="update"/>${vocabulariesToUpdate}</span></#if>
                     </button>
                 </div>
-                <input type="search" id="ex-q" class="form-control form-control-sm" placeholder="<@s.text name='admin.extensions.search'/>" aria-label="<@s.text name='admin.extensions.search'/>" autocomplete="off">
+                <input type="search" id="ex-q" class="form-control" placeholder="<@s.text name='admin.extensions.search'/>" aria-label="<@s.text name='admin.extensions.search'/>" autocomplete="off">
             </div>
 
             <#-- installed core types and extensions: one table, core types first -->

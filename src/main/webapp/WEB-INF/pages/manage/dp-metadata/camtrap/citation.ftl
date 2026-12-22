@@ -2,7 +2,6 @@
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
     <#include "/WEB-INF/pages/inc/header.ftl">
     <title><@s.text name='manage.datapackagemetadata.camtrap.citation.title'/></title>
-    <link rel="stylesheet" href="${baseURL}/styles/smaller-inputs.css">
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/eml.css">
     <#assign currentMenu="manage"/>
