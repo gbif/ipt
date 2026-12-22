@@ -1774,7 +1774,7 @@ $(document).ready(function () {
         function render() {
             var narrowing = state.filter !== 'all' || state.query !== '';
             $('[data-ov-filter]').each(function () {
-                $(this).toggleClass('on', $(this).attr('data-ov-filter') === state.filter);
+                this.setAttribute('aria-pressed', $(this).attr('data-ov-filter') === state.filter);
             });
 
             var $rows = $data.find('tr.ov-row');

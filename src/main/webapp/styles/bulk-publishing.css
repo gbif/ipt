@@ -1,5 +1,5 @@
 /* Bulk publishing page (admin/bulk_publication.ftl, admin/bulk_report.ftl). Builds on overview.css (.ov-head, .ov-table),
-   publishing.css (.pub-log-list, .pub-meta) and extensions.css-style chips (.ex-chip, repeated here). */
+   publishing.css (.pub-log-list, .pub-meta). */
 
 .bp-h2 { font-size: var(--ipt-fs-body); font-weight: 600; color: var(--ipt-text); margin: 1.25rem 0 0.5rem; }
 .bp-h2 small { font-weight: 400; color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); margin-left: 6px; }
@@ -29,10 +29,6 @@
 /* chips, tick buttons and search */
 .bp-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 8px; }
 .bp-chips { flex: 1; margin: 0; }
-.ex-chip { border: 1px solid var(--ipt-border); background: #fff; border-radius: var(--ipt-radius-pill); padding: 2px 10px; cursor: pointer; font-size: var(--ipt-fs-meta); color: var(--ipt-text); }
-.ex-chip:hover { border-color: var(--ipt-off); }
-.ex-chip.on { background: rgba(var(--color-gbif-primary), .1); border-color: rgb(var(--color-gbif-primary)); color: var(--ipt-text); font-weight: 600; }
-.ex-chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .bp-tick-acts { display: inline-flex; gap: 6px; }
 .bp-tools input[type=search] { width: 240px; max-width: 100%; margin-left: auto; }
 

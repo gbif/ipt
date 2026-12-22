@@ -8,14 +8,7 @@
 .party-toggle-all { font-size: var(--ipt-fs-dense); padding: 2px 10px; }
 
 /* role filter tabs */
-.party-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-.party-ftab { border: 1px solid var(--ipt-border); background: #fff; border-radius: var(--ipt-radius-pill); padding: 2px 12px; font-size: var(--ipt-fs-dense); cursor: pointer; color: var(--ipt-text); display: inline-flex; gap: 6px; align-items: center; }
-.party-ftab:hover { border-color: var(--ipt-off); }
-.party-ftab.active { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .08); color: var(--ipt-text); }
-.party-ftab.missing { border-color: rgba(var(--color-gbif-danger), .7); color: rgb(var(--color-gbif-danger)); }
-.party-ftab-state { font-size: var(--ipt-fs-label); }
-.party-ftab.missing .party-ftab-state { font-weight: 600; }
-.party-count { background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 0 7px; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
+.party-filters { margin-bottom: 12px; }
 
 /* citation preview */
 .party-citation { border: 1px solid var(--ipt-border-subtle); background: #fff; border-radius: var(--ipt-radius-card); padding: var(--ipt-space-4); margin-bottom: 12px; }

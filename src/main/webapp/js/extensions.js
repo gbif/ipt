@@ -35,11 +35,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // filter chips: one per panel is on
-    document.querySelectorAll(".ex-panel .ex-chips").forEach(function (group) {
+    document.querySelectorAll(".ex-panel .filter-chips").forEach(function (group) {
         group.addEventListener("click", function (e) {
-            var chip = e.target.closest(".ex-chip");
+            var chip = e.target.closest(".filter-chip");
             if (!chip) return;
-            group.querySelectorAll(".ex-chip").forEach(function (c) { c.classList.toggle("on", c === chip); });
+            group.querySelectorAll(".filter-chip").forEach(function (c) { c.setAttribute("aria-pressed", c === chip); });
             apply();
         });
     });
@@ -54,7 +54,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function apply() {
         var q = (search && search.value || "").trim().toLowerCase();
         document.querySelectorAll(".ex-panel").forEach(function (p) {
-            var chip = p.querySelector(".ex-chip.on");
+            var chip = p.querySelector(".filter-chip[aria-pressed=true]");
             var filter = chip ? chip.dataset.filter : "all";
             var items = p.querySelectorAll(".ex-row, .ex-card");
             var shown = 0;

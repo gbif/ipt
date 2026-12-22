@@ -235,13 +235,13 @@
                         <span><@s.text name="admin.extension.terms.desc"><@s.param>${groups?size}</@s.param></@s.text></span>
                     </div>
                     <div class="ext-toolbar">
-                        <div class="ex-chips" role="group" id="ext-chips">
-                            <button type="button" class="ex-chip on" data-filter="all"><@s.text name="admin.extensions.filter.all"/>: <span data-chip-count>${properties?size}</span></button>
-                            <#if requiredCount gt 0><button type="button" class="ex-chip" data-filter="req"><@s.text name="extension.prop.required"/>: <span data-chip-count>${requiredCount}</span></button></#if>
-                            <#if vocabularyCount gt 0><button type="button" class="ex-chip" data-filter="voc"><@s.text name="admin.extension.filter.vocabulary"/>: <span data-chip-count>${vocabularyCount}</span></button></#if>
+                        <div class="filter-chips" role="group" id="ext-chips">
+                            <button type="button" class="filter-chip" aria-pressed="true" data-filter="all"><@s.text name="admin.extensions.filter.all"/> <span class="filter-count" data-chip-count>${properties?size}</span></button>
+                            <#if requiredCount gt 0><button type="button" class="filter-chip" aria-pressed="false" data-filter="req"><@s.text name="extension.prop.required"/> <span class="filter-count" data-chip-count>${requiredCount}</span></button></#if>
+                            <#if vocabularyCount gt 0><button type="button" class="filter-chip" aria-pressed="false" data-filter="voc"><@s.text name="admin.extension.filter.vocabulary"/> <span class="filter-count" data-chip-count>${vocabularyCount}</span></button></#if>
                             <#if resourceCount gt 0>
-                                <button type="button" class="ex-chip" data-filter="used"><@s.text name="admin.extension.filter.used"/>: <span data-chip-count>${mappedCount}</span></button>
-                                <button type="button" class="ex-chip" data-filter="unused"><@s.text name="admin.extensions.usedBy.none"/>: <span data-chip-count>${properties?size - mappedCount}</span></button>
+                                <button type="button" class="filter-chip" aria-pressed="false" data-filter="used"><@s.text name="admin.extension.filter.used"/> <span class="filter-count" data-chip-count>${mappedCount}</span></button>
+                                <button type="button" class="filter-chip" aria-pressed="false" data-filter="unused"><@s.text name="admin.extensions.usedBy.none"/> <span class="filter-count" data-chip-count>${properties?size - mappedCount}</span></button>
                             </#if>
                         </div>
                         <input type="search" id="ext-q" class="form-control form-control-sm" placeholder="<@s.text name='admin.extension.search'/>" aria-label="<@s.text name='admin.extension.search'/>" autocomplete="off">

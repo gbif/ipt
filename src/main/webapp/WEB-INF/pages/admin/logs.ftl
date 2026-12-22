@@ -54,10 +54,10 @@
                     <span><@s.text name="admin.logs.intro"/></span>
                 </div>
                 <div class="ext-toolbar">
-                    <div class="ex-chips" role="group">
-                        <button type="button" class="ex-chip on" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
-                        <button type="button" class="ex-chip" data-filter="error"><@s.text name="admin.logs.errors"/>: <span data-count="error">0</span></button>
-                        <button type="button" class="ex-chip" data-filter="warn"><@s.text name="admin.logs.warnings"/>: <span data-count="warn">0</span></button>
+                    <div class="filter-chips" role="group">
+                        <button type="button" class="filter-chip" aria-pressed="true" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
+                        <button type="button" class="filter-chip" aria-pressed="false" data-filter="error"><@s.text name="admin.logs.errors"/> <span class="filter-count" data-count="error">0</span></button>
+                        <button type="button" class="filter-chip" aria-pressed="false" data-filter="warn"><@s.text name="admin.logs.warnings"/> <span class="filter-count" data-count="warn">0</span></button>
                     </div>
                     <input type="search" id="lg-q" class="form-control form-control-sm" placeholder="<@s.text name='admin.logs.search'/>" aria-label="<@s.text name='admin.logs.search'/>" autocomplete="off">
                 </div>

@@ -193,9 +193,9 @@
             <#-- installed core types and extensions: one table, core types first -->
             <section id="ex-installed" class="ex-panel" role="tabpanel" aria-labelledby="ex-tab-installed">
                 <#if extensionsToUpdate gt 0>
-                    <div class="ex-chips" role="group">
-                        <button type="button" class="ex-chip on" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
-                        <button type="button" class="ex-chip" data-filter="update"><@s.text name="admin.extensions.toUpdate"/>: ${extensionsToUpdate}</button>
+                    <div class="filter-chips" role="group">
+                        <button type="button" class="filter-chip" aria-pressed="true" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
+                        <button type="button" class="filter-chip" aria-pressed="false" data-filter="update"><@s.text name="admin.extensions.toUpdate"/> <span class="filter-count">${extensionsToUpdate}</span></button>
                     </div>
                 </#if>
                 <#if extensions?has_content>
@@ -233,11 +233,11 @@
                 <#elseif !newExtensions?has_content>
                     <div class="ex-empty"><@s.text name="extension.already.installed"/></div>
                 <#else>
-                    <div class="ex-chips" role="group">
-                        <button type="button" class="ex-chip on" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
-                        <button type="button" class="ex-chip" data-filter="core"><@s.text name="admin.extension.coreTypes"/></button>
+                    <div class="filter-chips" role="group">
+                        <button type="button" class="filter-chip" aria-pressed="true" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
+                        <button type="button" class="filter-chip" aria-pressed="false" data-filter="core"><@s.text name="admin.extension.coreTypes"/></button>
                         <#list coreNames as c>
-                            <button type="button" class="ex-chip" data-filter="for:${c}"><@s.text name="admin.extensions.filter.for"><@s.param>${c}</@s.param></@s.text></button>
+                            <button type="button" class="filter-chip" aria-pressed="false" data-filter="for:${c}"><@s.text name="admin.extensions.filter.for"><@s.param>${c}</@s.param></@s.text></button>
                         </#list>
                     </div>
                     <div class="ex-cards">
@@ -268,11 +268,11 @@
             <#-- installed vocabularies, with the installed extensions that use them -->
             <section id="ex-vocabularies" class="ex-panel" role="tabpanel" aria-labelledby="ex-tab-vocabularies" hidden>
                 <p class="ex-help"><@s.text name="admin.extensions.vocabularies.help"/></p>
-                <div class="ex-chips" role="group">
-                    <button type="button" class="ex-chip on" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
-                    <#if (vocabulariesToUpdate > 0)><button type="button" class="ex-chip" data-filter="update"><@s.text name="admin.extensions.toUpdate"/>: ${vocabulariesToUpdate}</button></#if>
-                    <button type="button" class="ex-chip" data-filter="default"><@s.text name="admin.extensions.filter.default"/></button>
-                    <button type="button" class="ex-chip" data-filter="unused"><@s.text name="admin.extensions.filter.unused"/></button>
+                <div class="filter-chips" role="group">
+                    <button type="button" class="filter-chip" aria-pressed="true" data-filter="all"><@s.text name="admin.extensions.filter.all"/></button>
+                    <#if (vocabulariesToUpdate > 0)><button type="button" class="filter-chip" aria-pressed="false" data-filter="update"><@s.text name="admin.extensions.toUpdate"/> <span class="filter-count">${vocabulariesToUpdate}</span></button></#if>
+                    <button type="button" class="filter-chip" aria-pressed="false" data-filter="default"><@s.text name="admin.extensions.filter.default"/></button>
+                    <button type="button" class="filter-chip" aria-pressed="false" data-filter="unused"><@s.text name="admin.extensions.filter.unused"/></button>
                 </div>
                 <#if vocabularies?has_content>
                     <table class="ov-table ex-table">

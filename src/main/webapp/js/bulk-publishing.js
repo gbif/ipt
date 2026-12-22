@@ -125,7 +125,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         Object.keys(chips).forEach(function (k) { setText('[data-chip-count="' + k + '"]', count(chips[k])); });
         if (chipBar) chipBar.hidden = !editable;
-        document.querySelectorAll(".bp-chips .ex-chip").forEach(function (b) { b.classList.toggle("on", b.dataset.chip === chip); });
+        document.querySelectorAll(".bp-chips .filter-chip").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.chip === chip); });
 
         if (tickActs) {
             tickActs.hidden = !editable;
@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 render();
             });
         });
-        setup.querySelectorAll(".bp-chips .ex-chip").forEach(function (b) {
+        setup.querySelectorAll(".bp-chips .filter-chip").forEach(function (b) {
             b.addEventListener("click", function () { chip = b.dataset.chip; page = 1; render(); });
         });
         rows.forEach(function (row) {

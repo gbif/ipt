@@ -221,7 +221,7 @@
         root.querySelector('[data-count="all"]').textContent = all.length;
         FLAGS.forEach(name => {
             const count = all.filter(card => flag(card, name)).length;
-            const tab = root.querySelector(`.party-ftab[data-filter="${name}"]`);
+            const tab = root.querySelector(`.filter-chip[data-filter="${name}"]`);
             const state = tab.querySelector('[data-state]');
             const missing = count === 0 && tab.dataset.required === 'true';
             tab.querySelector('[data-count]').textContent = count;
@@ -229,9 +229,8 @@
             state.textContent = missing ? text.filterRequired : '';
             state.hidden = !missing;
         });
-        root.querySelectorAll('.party-ftab').forEach(tab => {
+        root.querySelectorAll('.filter-chip').forEach(tab => {
             const active = tab.dataset.filter === filter;
-            tab.classList.toggle('active', active);
             tab.setAttribute('aria-pressed', active);
         });
 

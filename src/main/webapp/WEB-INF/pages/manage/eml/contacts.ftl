@@ -372,13 +372,13 @@
                                 </p>
 
                                 <div class="party-toolbar">
-                                    <div class="party-filters" role="group" aria-label="${t('eml.party.filter.label')}">
-                                        <button type="button" class="party-ftab active" data-act="filter" data-filter="all" aria-pressed="true">
-                                            <@s.text name="eml.party.filter.all"/> <span class="party-count" data-count="all"></span>
+                                    <div class="filter-chips party-filters" role="group" aria-label="${t('eml.party.filter.label')}">
+                                        <button type="button" class="filter-chip" data-act="filter" data-filter="all" aria-pressed="true">
+                                            <@s.text name="eml.party.filter.all"/> <span class="filter-count" data-count="all"></span>
                                         </button>
                                         <#list partyFlags as flag>
-                                            <button type="button" class="party-ftab" data-act="filter" data-filter="${flag}" data-required="${(flag != 'metadataProvider')?c}" aria-pressed="false">
-                                                <@s.text name="eml.party.filter.${flag}"/> <span class="party-count" data-count="${flag}"></span><span class="party-ftab-state" data-state="${flag}"></span>
+                                            <button type="button" class="filter-chip" data-act="filter" data-filter="${flag}" data-required="${(flag != 'metadataProvider')?c}" aria-pressed="false">
+                                                <@s.text name="eml.party.filter.${flag}"/> <span class="filter-count" data-count="${flag}"></span><span class="filter-state" data-state="${flag}"></span>
                                             </button>
                                         </#list>
                                     </div>

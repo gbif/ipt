@@ -128,10 +128,10 @@
         <div class="ov-tools">
             <#local placeholder><@s.text name=isDataPackage?then('manage.overview.data.filter.placeholder.dp', 'manage.overview.data.filter.placeholder')/></#local>
             <input type="search" id="ov-data-filter" placeholder="${placeholder}" aria-label="${placeholder}">
-            <button type="button" class="ov-chip on" data-ov-filter="all"><@s.text name="manage.overview.data.filter.all"/></button>
-            <#if anyChanged><button type="button" class="ov-chip" data-ov-filter="changed"><@s.text name="manage.overview.data.filter.changed"/></button></#if>
-            <#if unmappedSources?has_content><button type="button" class="ov-chip" data-ov-filter="unmapped"><@s.text name="manage.overview.data.filter.unmapped"/> ${unmappedSources?size}</button></#if>
-            <#if anyProblem><button type="button" class="ov-chip" data-ov-filter="problems"><@s.text name="manage.overview.data.filter.problems"/></button></#if>
+            <button type="button" class="filter-chip" aria-pressed="true" data-ov-filter="all"><@s.text name="manage.overview.data.filter.all"/></button>
+            <#if anyChanged><button type="button" class="filter-chip" aria-pressed="false" data-ov-filter="changed"><@s.text name="manage.overview.data.filter.changed"/></button></#if>
+            <#if unmappedSources?has_content><button type="button" class="filter-chip" aria-pressed="false" data-ov-filter="unmapped"><@s.text name="manage.overview.data.filter.unmapped"/> <span class="filter-count">${unmappedSources?size}</span></button></#if>
+            <#if anyProblem><button type="button" class="filter-chip" aria-pressed="false" data-ov-filter="problems"><@s.text name="manage.overview.data.filter.problems"/></button></#if>
         </div>
     </#if>
 </#macro>

@@ -1722,6 +1722,30 @@ div.dt-container .dt-paging .dt-paging-button:active{
 .pill.pill-outline.pill-bad { border-color: rgba(var(--color-gbif-danger), .45); }
 a.pill.pill:hover { text-decoration: underline; }
 
+/* Filters above a list, one on at a time (UI kit): the scripts set aria-pressed on the one in use. The number of rows
+   goes after the name in a .filter-count */
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 0 var(--ipt-space-3);
+    border: 1px solid var(--ipt-border);
+    border-radius: var(--ipt-radius-pill);
+    background: #fff;
+    color: var(--ipt-text);
+    font-size: var(--ipt-fs-meta);
+    line-height: 1.25;
+    cursor: pointer;
+}
+.filter-chip:hover { border-color: var(--ipt-off); }
+.filter-chip[aria-pressed=true] { background: var(--ipt-brand-soft); border-color: var(--ipt-brand); font-weight: 500; }
+.filter-count { color: var(--ipt-text-muted); font-weight: 400; }
+/* nothing under a filter that needs something, e.g. no contact on the Contacts page */
+.filter-chip.missing { border-color: rgba(var(--color-gbif-danger), .7); color: rgb(var(--color-gbif-danger)); }
+.filter-state { font-size: var(--ipt-fs-label); font-weight: 600; }
+
 /* Resource type and subtype pills (UI kit): 24px high, fully round, 12px medium capitals in the text colour. A type has
    the light tint of a GBIF palette colour that says its group (Darwin Core types green / blue / purple, data packages
    peach and coral, metadata-only grey); a subtype is white with a border, so it never reads as a second type.

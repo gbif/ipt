@@ -186,13 +186,13 @@
             });
         }
 
-        root.querySelector(".ex-chips").addEventListener("click", function (e) {
-            var chip = e.target.closest(".ex-chip");
+        root.querySelector(".filter-chips").addEventListener("click", function (e) {
+            var chip = e.target.closest(".filter-chip");
             if (!chip) {
                 return;
             }
-            root.querySelectorAll(".ex-chip").forEach(function (c) {
-                c.classList.toggle("on", c === chip);
+            root.querySelectorAll(".filter-chip").forEach(function (c) {
+                c.setAttribute("aria-pressed", c === chip);
             });
             filter = chip.dataset.filter;
             shown = PAGE;

@@ -35,10 +35,7 @@
 
 .ex-panel[hidden] { display: none; }
 .ex-help { color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); margin: 4px 0 8px; max-width: 760px; }
-.ex-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 12px; }
-.ex-chip { border: 1px solid var(--ipt-border); background: #fff; border-radius: var(--ipt-radius-pill); padding: 2px 10px; cursor: pointer; font-size: var(--ipt-fs-meta); color: var(--ipt-text); }
-.ex-chip:hover { border-color: var(--ipt-off); }
-.ex-chip.on { background: rgba(var(--color-gbif-primary), .1); border-color: rgb(var(--color-gbif-primary)); color: var(--ipt-text); font-weight: 600; }
+.ex-panel .filter-chips { margin: 4px 0 12px; }
 
 /* tables */
 .ex-table tr.ex-row.ex-hidden { display: none; }
@@ -138,7 +135,6 @@
 .ext-toc .ext-zero { opacity: .45; }
 /* toolbar under the heading: filters, search, then "show all details" on the right */
 .ext-toolbar { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-.ext-toolbar .ex-chips { margin: 0; }
 .ext-toolbar input[type=search] { width: 240px; max-width: 100%; }
 #ext-all-details { font-size: var(--ipt-fs-dense); }
 @media (max-width: 767.98px) { .ext-toolbar input[type=search] { width: 100%; } }

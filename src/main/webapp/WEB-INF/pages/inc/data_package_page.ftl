@@ -263,14 +263,14 @@
                         <span><#if isDwcDp><@s.text name="admin.dataPackage.tables.desc.dwcDp"/><#else><@s.text name="admin.dataPackage.tables.desc"/></#if></span>
                     </div>
                     <div class="ext-toolbar">
-                        <div class="ex-chips" role="group" id="ext-chips">
-                            <button type="button" class="ex-chip on" data-filter="all"><@s.text name="admin.extensions.filter.all"/>: <span data-chip-count>${fieldCount}</span></button>
-                            <#if requiredCount gt 0><button type="button" class="ex-chip" data-filter="req"><@s.text name="extension.prop.required"/>: <span data-chip-count>${requiredCount}</span></button></#if>
-                            <#if keyCount gt 0><button type="button" class="ex-chip" data-filter="key"><@s.text name="admin.dataPackage.filter.keys"/>: <span data-chip-count>${keyCount}</span></button></#if>
-                            <#if valuesCount gt 0><button type="button" class="ex-chip" data-filter="voc"><@s.text name="admin.dataPackage.filter.values"/>: <span data-chip-count>${valuesCount}</span></button></#if>
+                        <div class="filter-chips" role="group" id="ext-chips">
+                            <button type="button" class="filter-chip" aria-pressed="true" data-filter="all"><@s.text name="admin.extensions.filter.all"/> <span class="filter-count" data-chip-count>${fieldCount}</span></button>
+                            <#if requiredCount gt 0><button type="button" class="filter-chip" aria-pressed="false" data-filter="req"><@s.text name="extension.prop.required"/> <span class="filter-count" data-chip-count>${requiredCount}</span></button></#if>
+                            <#if keyCount gt 0><button type="button" class="filter-chip" aria-pressed="false" data-filter="key"><@s.text name="admin.dataPackage.filter.keys"/> <span class="filter-count" data-chip-count>${keyCount}</span></button></#if>
+                            <#if valuesCount gt 0><button type="button" class="filter-chip" aria-pressed="false" data-filter="voc"><@s.text name="admin.dataPackage.filter.values"/> <span class="filter-count" data-chip-count>${valuesCount}</span></button></#if>
                             <#if resourceCount gt 0>
-                                <button type="button" class="ex-chip" data-filter="used"><@s.text name="admin.extension.filter.used"/>: <span data-chip-count>${mappedCount}</span></button>
-                                <button type="button" class="ex-chip" data-filter="unused"><@s.text name="admin.extensions.usedBy.none"/>: <span data-chip-count>${fieldCount - mappedCount}</span></button>
+                                <button type="button" class="filter-chip" aria-pressed="false" data-filter="used"><@s.text name="admin.extension.filter.used"/> <span class="filter-count" data-chip-count>${mappedCount}</span></button>
+                                <button type="button" class="filter-chip" aria-pressed="false" data-filter="unused"><@s.text name="admin.extensions.usedBy.none"/> <span class="filter-count" data-chip-count>${fieldCount - mappedCount}</span></button>
                             </#if>
                         </div>
                         <input type="search" id="ext-q" class="form-control form-control-sm" placeholder="<@s.text name='admin.dataPackage.search'/>" aria-label="<@s.text name='admin.dataPackage.search'/>" autocomplete="off">

@@ -17,7 +17,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // hides the terms not matching the search and the chip, then the empty groups; counts follow the search
     function apply() {
         var q = (search && search.value || "").trim().toLowerCase();
-        var chip = chips && chips.querySelector(".ex-chip.on");
+        var chip = chips && chips.querySelector(".filter-chip[aria-pressed=true]");
         var filter = chip ? chip.dataset.filter : "all";
         var shown = 0;
         terms.forEach(function (t) {
@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
         var tocTotal = document.querySelector("[data-toc-count='']");
         if (tocTotal) tocTotal.textContent = shown;
         if (chips) {
-            chips.querySelectorAll(".ex-chip").forEach(function (c) {
+            chips.querySelectorAll(".filter-chip").forEach(function (c) {
                 var n = terms.filter(function (t) { return (!q || (t.dataset.search || "").indexOf(q) >= 0) && has(t, c.dataset.filter); }).length;
                 c.querySelector("[data-chip-count]").textContent = n;
             });
@@ -56,9 +56,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (search) search.addEventListener("input", apply);
     if (chips) {
         chips.addEventListener("click", function (e) {
-            var chip = e.target.closest(".ex-chip");
+            var chip = e.target.closest(".filter-chip");
             if (!chip) return;
-            chips.querySelectorAll(".ex-chip").forEach(function (c) { c.classList.toggle("on", c === chip); });
+            chips.querySelectorAll(".filter-chip").forEach(function (c) { c.setAttribute("aria-pressed", c === chip); });
             apply();
         });
     }
@@ -120,7 +120,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!term || !term.classList.contains("ext-term")) return;
         if (term.hidden) {
             if (search) search.value = "";
-            if (chips) chips.querySelectorAll(".ex-chip").forEach(function (c) { c.classList.toggle("on", c.dataset.filter === "all"); });
+            if (chips) chips.querySelectorAll(".filter-chip").forEach(function (c) { c.setAttribute("aria-pressed", c.dataset.filter === "all"); });
             apply();
         }
         terms.forEach(function (t) { t.classList.toggle("ext-here", t === term); });

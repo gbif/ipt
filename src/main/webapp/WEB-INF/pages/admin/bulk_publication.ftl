@@ -100,9 +100,9 @@
 
                 <#if rows?has_content>
                     <div class="bp-tools">
-                        <div class="ex-chips bp-chips" role="group" aria-label="${action.getText('admin.bulk.show')}">
+                        <div class="filter-chips bp-chips" role="group" aria-label="${action.getText('admin.bulk.show')}">
                             <#list ["all", "included", "notReady", "registered", "auto"] as chip>
-                                <button type="button" class="ex-chip<#if chip == "included"> on</#if>" data-chip="${chip}"><@s.text name="admin.bulk.chip.${chip}"/>: <span data-chip-count="${chip}">-</span></button>
+                                <button type="button" class="filter-chip" aria-pressed="${(chip == "included")?c}" data-chip="${chip}"><@s.text name="admin.bulk.chip.${chip}"/> <span class="filter-count" data-chip-count="${chip}">-</span></button>
                             </#list>
                         </div>
                         <span class="bp-tick-acts" hidden>

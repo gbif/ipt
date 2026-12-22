@@ -189,8 +189,6 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 .ov-vr-count { color: var(--ipt-text-muted); }
 .ov-tools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 4px 0 6px; }
 .ov-tools input[type=search] { border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); padding: 3px 8px; font-size: var(--ipt-fs-dense); width: 210px; }
-.ov-chip { border: 1px solid var(--ipt-border); background: #fff; border-radius: var(--ipt-radius-pill); padding: 1px 9px; cursor: pointer; font-size: var(--ipt-fs-label); }
-.ov-chip.on { background: rgba(var(--color-gbif-primary), .12); border-color: rgb(var(--color-gbif-primary)); color: var(--ipt-text); font-weight: 600; }
 .ov-empty { border: 1px dashed var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-4); text-align: center; color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); }
 .ov-empty b { display: block; color: var(--ipt-text); font-size: var(--ipt-fs-dense); margin-bottom: 4px; font-weight: 600; }
 
