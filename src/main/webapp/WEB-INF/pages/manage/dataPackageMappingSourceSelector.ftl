@@ -227,10 +227,11 @@
 <style>
     /* the ways to map side by side, as wide as the page: three for DwC-DP, two for other data packages */
     .mt-hows { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .mt-hows .mp-choice { padding: var(--ipt-space-4); }
     .mt-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 24px; gap: 12px; align-items: end; margin-bottom: 10px; }
     #mt-split .mt-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 24px; }
     .mt-label { font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin-bottom: 3px; }
-    .mt-matches { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 0 14px; }
+    .mt-matches { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 0 var(--ipt-space-4); }
     .mt-match { display: grid; grid-template-columns: 22px minmax(140px, 1fr) minmax(0, 1.4fr) minmax(150px, auto); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--ipt-border-subtle); }
     .mt-match:first-child { border-top: 0; }
     .mt-src-name { font-weight: 600; font-size: var(--ipt-fs-dense); margin: 0; cursor: pointer; }
@@ -242,7 +243,7 @@
     .mt-others { margin-top: 14px; }
     .mt-group + .mt-group { margin-top: 14px; }
     .mt-group-h { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-bottom: 4px; }
-    .mt-other-rows { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 0 14px; }
+    .mt-other-rows { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 0 var(--ipt-space-4); }
     .mt-other { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px; row-gap: 2px; padding: 8px 0; border-top: 1px solid var(--ipt-border-subtle); font-size: var(--ipt-fs-dense); }
     .mt-other:first-child { border-top: 0; }
     .mt-other-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }

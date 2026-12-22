@@ -116,7 +116,7 @@ td.ph-recs { font-weight: 600; color: var(--ipt-text); }
 .ph-machines { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ipt-space-1) var(--ipt-space-5); margin: var(--ipt-space-6) 0 0; font-size: var(--ipt-fs-dense); }
 
 /* nothing to show */
-.ph-empty { border: 1px dashed var(--ipt-border); border-radius: var(--ipt-radius-card); padding: 30px; text-align: center; color: var(--ipt-text-muted); margin-top: 8px; }
+.ph-empty { border: 1px dashed var(--ipt-border); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-6); text-align: center; color: var(--ipt-text-muted); margin-top: 8px; }
 .ph-empty h2, .ph-empty h3 { color: var(--ipt-text); font-weight: 500; font-size: var(--ipt-fs-subsection); margin: 0 0 6px; }
 .ph-empty p:last-child { margin-bottom: 0; }
 

@@ -1,6 +1,5 @@
 /* Auto-publishing settings + Scheduled publications (admin). Builds on overview.css (.ov-card, .ov-banner). */
 
-.ap-page .ov-card { padding: 16px 20px; }
 .ap-page .ov-card .ov-sub { margin-bottom: 12px; }
 
 /* switches with their hint under the label */

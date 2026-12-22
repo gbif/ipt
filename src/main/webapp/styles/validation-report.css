@@ -29,7 +29,7 @@
 /* tables: a block each, opened to its problems and columns */
 .vr-tables { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
 .vr-table { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: #fff; }
-.vr-table > summary { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 10px 14px; cursor: pointer; list-style: none; border-radius: var(--ipt-radius-card); }
+.vr-table > summary { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: var(--ipt-space-3) var(--ipt-space-4); cursor: pointer; list-style: none; border-radius: var(--ipt-radius-card); }
 .vr-table > summary::-webkit-details-marker { display: none; }
 .vr-table > summary:hover { background: var(--ipt-paper); }
 .vr-table[open] > summary { border-bottom: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card) var(--ipt-radius-card) 0 0; }
@@ -37,7 +37,7 @@
 .vr-table[open] > summary .vr-chev { transform: none; }
 .vr-name { font-weight: 500; font-size: var(--ipt-fs-dense); }
 .vr-rows { font-size: var(--ipt-fs-meta); color: var(--ipt-text-muted); font-variant-numeric: tabular-nums; }
-.vr-table-body { padding: 12px 14px; overflow-x: auto; }
+.vr-table-body { padding: var(--ipt-space-4); overflow-x: auto; }
 .vr-tables.only-problems .vr-table.clean { display: none; }
 
 .vr-problems { list-style: none; margin: 0 0 12px; padding: 0; font-size: var(--ipt-fs-dense); display: flex; flex-direction: column; gap: 10px; }

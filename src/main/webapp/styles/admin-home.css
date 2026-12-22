@@ -27,7 +27,7 @@
 @media (max-width: 991.98px) { .ah-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 575.98px) { .ah-grid { grid-template-columns: minmax(0, 1fr); } }
 
-.ah-card { --ah-accent: var(--color-gbif-primary); position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: #fff; transition: border-color .15s; }
+.ah-card { --ah-accent: var(--color-gbif-primary); position: relative; display: flex; flex-direction: column; gap: 4px; padding: var(--ipt-space-4); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: #fff; transition: border-color .15s; }
 /* hover: the border turns green (the accent), nothing else changes (UI kit) */
 .ah-card:hover, .ah-card:focus-within { border-color: rgba(var(--ah-accent), .6); }
 /* card title as the other cards (overview): Rubik 500 18px in the text colour */

@@ -49,7 +49,7 @@
 
 /* record ID choice cards */
 .mp-cards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
-.mp-choice { position: relative; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 9px 12px; cursor: pointer; background: #fff; display: block; margin: 0; }
+.mp-choice { position: relative; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-3); cursor: pointer; background: #fff; display: block; margin: 0; }
 .mp-choice:hover { border-color: var(--ipt-off); }
 .mp-choice input { position: absolute; opacity: 0; pointer-events: none; }
 .mp-choice.on { border-color: rgb(var(--color-gbif-primary)); box-shadow: 0 0 0 1px rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .035); }

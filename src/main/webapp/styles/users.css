@@ -25,12 +25,11 @@
 
 /* user page */
 
-.us-page .ov-card { padding: 16px 20px; }
 .us-page .ov-card .ov-ch { margin-bottom: 4px; }
 
 /* role choice: one card per role, with what it can do */
 .us-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
-.us-role { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 10px 12px; cursor: pointer; margin: 0; }
+.us-role { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-3); cursor: pointer; margin: 0; }
 .us-role:hover { border-color: var(--ipt-off); }
 .us-role:has(input:checked) { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .05); }
 .us-role:has(input:focus-visible) { box-shadow: 0 0 0 .2rem rgba(var(--color-gbif-primary), .2); }

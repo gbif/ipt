@@ -18,7 +18,7 @@
 .party-count { background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 0 7px; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 
 /* citation preview */
-.party-citation { border: 1px solid var(--ipt-border-subtle); background: #fff; border-radius: var(--ipt-radius-card); padding: 8px 12px; margin-bottom: 12px; }
+.party-citation { border: 1px solid var(--ipt-border-subtle); background: #fff; border-radius: var(--ipt-radius-card); padding: var(--ipt-space-4); margin-bottom: 12px; }
 .party-citation-lbl { font-size: var(--ipt-fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ipt-text-muted); margin-bottom: 4px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .party-citation-order { color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); margin-top: 2px; }
 .party-citation-switch { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: var(--ipt-fs-dense); color: var(--ipt-text); margin: 0; min-height: 0; }
@@ -33,7 +33,7 @@
 .party-card:hover { box-shadow: 0 1px 4px rgba(0, 0, 0, .06); }
 .party-card.invalid { border-color: rgba(var(--color-gbif-danger), .6); }
 .party-card.sortable-placeholder, #party-items .border { min-height: 48px; border-radius: var(--ipt-radius-card); }
-.party-summary { display: flex; align-items: center; gap: 8px; padding: 6px 8px; cursor: pointer; min-height: 48px; }
+.party-summary { display: flex; align-items: center; gap: 8px; padding: var(--ipt-space-3) var(--ipt-space-4); cursor: pointer; min-height: 48px; }
 .party-summary:focus-visible { outline: 2px solid rgba(var(--color-gbif-primary), .6); outline-offset: -2px; border-radius: var(--ipt-radius-card); }
 .party-grip { cursor: grab; color: var(--ipt-off); display: flex; padding: 4px 0; }
 .party-grip:hover { color: var(--ipt-text-muted); }
@@ -86,7 +86,7 @@
 .party-menu .dropdown-item small.party-cited-note { color: rgb(var(--color-gbif-primary)); }
 
 /* card body */
-.party-body { display: none; border-top: 1px solid var(--ipt-border-subtle); padding: 12px 14px 14px; background: #fcfcfd; border-radius: 0 0 var(--ipt-radius-card) var(--ipt-radius-card); }
+.party-body { display: none; border-top: 1px solid var(--ipt-border-subtle); padding: var(--ipt-space-4); background: #fcfcfd; border-radius: 0 0 var(--ipt-radius-card) var(--ipt-radius-card); }
 .party-card.open > .party-body { display: block; }
 .party-body .form-label { font-size: var(--ipt-fs-label); color: var(--ipt-text); margin-bottom: 2px; }
 .party-alert { border-radius: var(--ipt-radius-card); padding: 6px 10px; margin-bottom: 10px; font-size: var(--ipt-fs-dense); }

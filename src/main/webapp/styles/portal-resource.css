@@ -16,7 +16,7 @@
 .bd-toc nav .rp-toc-group:first-child { margin-top: 0; }
 
 /* citation and licence */
-.rp-cite { background: var(--ipt-paper); border-radius: var(--ipt-radius-card); padding: 10px 12px; }
+.rp-cite { background: var(--ipt-paper); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-4); }
 .rp-cite-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: var(--ipt-fs-dense); }
 .rp-cite .howtocite { background: none; padding: 0 !important; border: 0; }
 .rp-copy { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
@@ -110,7 +110,7 @@ button.rp-chip:hover { background: #e2e6ea; }
 /* contacts as rows that open to the details (macro personRow) */
 .rp-people, .rp-rows { display: flex; flex-direction: column; gap: 6px; font-size: var(--ipt-fs-dense); }
 .rp-person-row { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); overflow: hidden; }
-.rp-pr-head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) calc(2em + 6px); gap: 4px 16px; align-items: start; padding: 8px 12px; list-style: none; }
+.rp-pr-head { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) calc(2em + 6px); gap: 4px 16px; align-items: start; padding: var(--ipt-space-3) var(--ipt-space-4); list-style: none; }
 summary.rp-pr-head { cursor: pointer; }
 summary.rp-pr-head::-webkit-details-marker { display: none; }
 summary.rp-pr-head:hover { background: var(--ipt-paper); }
@@ -124,7 +124,7 @@ summary.rp-pr-head:hover { background: var(--ipt-paper); }
 .rp-pr-chevron { transition: transform .15s; }
 .rp-person-row[open] .rp-pr-chevron { transform: rotate(180deg); }
 .rp-person-row:not(details) .rp-pr-actions { padding-right: calc(1em + 6px); } /* line the mail icons up with rows that have a chevron */
-.rp-pr-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; padding: 8px 12px 10px; background: var(--ipt-paper); border-top: 1px solid #eef0f2; font-size: var(--ipt-fs-dense); }
+.rp-pr-details { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0; padding: var(--ipt-space-3) var(--ipt-space-4); background: var(--ipt-paper); border-top: 1px solid #eef0f2; font-size: var(--ipt-fs-dense); }
 .rp-pr-details dt { font-weight: 500; color: var(--ipt-text-muted); }
 .rp-pr-details dd { margin: 0; color: var(--ipt-text); }
 @media (max-width: 575.98px) {
@@ -149,7 +149,7 @@ summary.rp-pr-head:hover { background: var(--ipt-paper); }
 .rp-pr-head.rp-more-head { display: flex; align-items: baseline; gap: 12px; }
 .rp-more-hint { flex: 1; min-width: 0; color: var(--ipt-text-muted); font-size: var(--ipt-fs-dense); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-more-head .rp-pr-chevron { align-self: center; color: var(--ipt-text-muted); }
-.rp-more-body { padding: 10px 12px; background: var(--ipt-paper); border-top: 1px solid #eef0f2; }
+.rp-more-body { padding: var(--ipt-space-4); background: var(--ipt-paper); border-top: 1px solid #eef0f2; }
 .rp-more-body > :last-child { margin-bottom: 0; }
 /* keywords under the description (macro keywordChips) */
 .rp-keywords { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }

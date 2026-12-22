@@ -155,7 +155,7 @@
     .sl-more { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin: 8px 0 0; }
     .sp-ok-ic { width: 18px; height: 18px; flex: none; }
     .sl-ok { display: flex; gap: 6px; align-items: center; font-size: var(--ipt-fs-dense); color: var(--ipt-text); }
-    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-dense); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: 12px 14px; background: var(--ipt-paper); }
+    .sl-text { white-space: pre-wrap; font-size: var(--ipt-fs-dense); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); padding: var(--ipt-space-4); background: var(--ipt-paper); }
 </style>
 
 <#include "/WEB-INF/pages/inc/footer.ftl">

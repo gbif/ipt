@@ -1,6 +1,6 @@
 /* Health status (health.ftl). Builds on overview.css (.ov-card, .ov-banner). */
 
-.hl-page .ov-card { padding: 16px 20px; margin: 0; }
+.hl-page .ov-card { margin: 0; }
 .hl-page .ov-card .ov-ch { margin-bottom: 8px; }
 
 /* two columns on wide screens, one on narrow ones */
@@ -13,7 +13,7 @@
 
 /* one row per check: severity only in the icon, text in normal colours */
 .hl-list { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); }
-.hl-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; font-size: var(--ipt-fs-dense); }
+.hl-row { display: flex; gap: 10px; align-items: flex-start; padding: var(--ipt-space-3) var(--ipt-space-4); font-size: var(--ipt-fs-dense); }
 .hl-row + .hl-row { border-top: 1px solid var(--ipt-border-subtle); }
 .hl-body { flex: 1; min-width: 0; }
 .hl-name { color: var(--ipt-text); }

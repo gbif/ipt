@@ -38,7 +38,7 @@
 .ap-scheme-default { font-weight: 400; color: var(--ipt-text-muted); }
 
 /* colour rows */
-.ap-rows { margin: 0 -16px -14px; border-top: 1px solid var(--ipt-border-subtle); }
+.ap-rows { margin: 0 calc(-1 * var(--ipt-space-4)) calc(-1 * var(--ipt-space-4)); border-top: 1px solid var(--ipt-border-subtle); }
 .ap-row { display: flex; gap: 16px; padding: 12px 16px; flex-wrap: wrap; }
 .ap-row + .ap-row { border-top: 1px solid var(--ipt-border-subtle); }
 .ap-row-text { flex: 1 1 260px; }

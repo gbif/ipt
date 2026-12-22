@@ -1,6 +1,5 @@
 /* Resource loading problems (admin/failedResources.ftl). Builds on overview.css (.ov-card, .ov-banner). */
 
-.fr-page .ov-card { padding: 16px 20px; }
 .fr-page .ov-card .ov-ch { margin-bottom: 4px; }
 
 /* count next to a card title */
@@ -14,7 +13,7 @@
 
 /* one row per resource */
 .fr-list { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); margin-bottom: 12px; }
-.fr-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; }
+.fr-row { display: flex; gap: 10px; align-items: flex-start; padding: var(--ipt-space-3) var(--ipt-space-4); }
 .fr-row + .fr-row { border-top: 1px solid var(--ipt-border-subtle); }
 .fr-body { flex: 1; min-width: 0; }
 .fr-ic { flex: none; line-height: 1; }

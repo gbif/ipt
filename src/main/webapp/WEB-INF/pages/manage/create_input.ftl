@@ -23,7 +23,7 @@
 
     /* the two ways to start, side by side */
     .cr-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
-    .path-option { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: 14px 16px; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); cursor: pointer; transition: background .1s ease, border-color .1s ease; }
+    .path-option { display: flex; gap: 12px; align-items: flex-start; margin: 0; padding: var(--ipt-space-4); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); cursor: pointer; transition: background .1s ease, border-color .1s ease; }
     .path-option:hover { background: var(--ipt-paper); }
     .path-option.selected { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .06); }
     .path-option .form-check-input { margin-top: 3px; }
