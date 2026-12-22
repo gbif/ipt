@@ -44,5 +44,6 @@
 
 @media (max-width: 575.98px) {
   .fr-row { flex-wrap: wrap; }
+  .fr-body { flex-basis: calc(100% - 40px); } /* the whole line next to the icon, so Retry goes under it */
   .fr-retry-form { margin-left: 28px; }
 }

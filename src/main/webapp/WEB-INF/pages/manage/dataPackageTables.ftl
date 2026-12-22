@@ -168,7 +168,7 @@
     .tb-ask input { width: 12rem; }
     .tb-warn { display: flex; align-items: flex-start; gap: 6px; font-size: var(--ipt-fs-dense); line-height: 1.4; color: rgb(var(--alert-warning-icon-color)); margin-top: 4px; }
     .tb-warn > .material-icon { margin-top: 0.2em; }
-    @media (max-width: 760px) { .tb-sugg { grid-template-columns: 22px 1fr; } .tb-sugg > :nth-child(n+3) { grid-column: 2; } }
+    @media (max-width: 760px) { .tb-sugg { grid-template-columns: 22px minmax(0, 1fr); } .tb-sugg > :nth-child(n+3) { grid-column: 2; } }
 </style>
 
 <#include "/WEB-INF/pages/inc/footer.ftl"/>

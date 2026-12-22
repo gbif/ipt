@@ -31,10 +31,11 @@
 .ov-head-left .top-button { margin-top: 0; }
 /* a long resource title in the breadcrumb is cut to about the width of a short page title; the full title is in its title attribute */
 .ov-head-left .breadcrumb { flex-wrap: nowrap; }
-/* only the resource name is shortened when the crumbs don't fit; the others keep their width, else "Manage" is squeezed
+/* only the resource name and the current page are shortened when the crumbs don't fit; the others keep their width, else "Manage" is squeezed
    under its text and runs into the next crumb's "/" */
 .ov-head-left .breadcrumb-item { min-width: 0; white-space: nowrap; flex-shrink: 0; }
 .ov-head-left .breadcrumb-item.ov-crumb-resource { flex-shrink: 1; max-width: 18rem; overflow: hidden; text-overflow: ellipsis; }
+.ov-head-left .breadcrumb-item.active { flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; } /* long page names on phones */
 .ov-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .ov-acts form { display: inline-block; margin: 0; }
 /* "More actions" menu button: the chevron sits close to the text and turns up while the menu is open */

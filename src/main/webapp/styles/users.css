@@ -69,7 +69,7 @@ table.dataTable.us-table td.dt-right, table.dataTable.us-table th.dt-right { tex
 .imp-format .us-tag { background: rgba(var(--color-gbif-primary), .1); color: rgb(var(--color-gbif-primary)); }
 .imp-format .us-tag.imp-optional { background: var(--ipt-paper); color: var(--ipt-text); }
 .imp-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; }
-.imp-role-opt { display: inline-flex; align-items: center; gap: 6px; }
+.imp-role-opt { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 
 /* review: inputs fill their column; email is the widest */
 .imp-edit td { padding: 6px 6px; }
