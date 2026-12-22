@@ -125,7 +125,7 @@
             <#if adminRights>
                 <div class="ov-acts">
                     <a href="${baseURL}/health-check.do" data-post class="btn btn-sm btn-outline-gbif-primary top-button">
-                        <@icon name="autorenew"/> <@s.text name="portal.health.checkAgain"/>
+                        <@s.text name="portal.health.checkAgain"/>
                     </a>
                 </div>
             </#if>

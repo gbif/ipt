@@ -34,7 +34,7 @@
             </div>
             <div class="ov-acts">
                 <#-- the files are under a long list of messages -->
-                <a href="#lg-files" class="btn btn-sm btn-outline-secondary top-button"><@icon name="download" class="me-1"/><@s.text name="admin.logs.files"/></a>
+                <a href="#lg-files" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="admin.logs.files"/></a>
                 <a href="${baseURL}/admin/" class="btn btn-sm btn-outline-secondary top-button">
                     <@s.text name="button.back"/>
                 </a>

@@ -49,7 +49,7 @@
 
             <div class="ov-acts">
                 <#if log?? || textLog??>
-                    <a href="${baseURL}/manage/sourcelog-download.do?r=${resource.shortname}&s=${source.name?url}" class="btn btn-sm btn-outline-gbif-primary top-button"><@icon name="download"/> <@s.text name="button.download"/></a>
+                    <a href="${baseURL}/manage/sourcelog-download.do?r=${resource.shortname}&s=${source.name?url}" class="btn btn-sm btn-outline-gbif-primary top-button"><@s.text name="button.download"/></a>
                 </#if>
                 <a href="${baseURL}/manage/source.do?r=${resource.shortname}&id=${source.name?url}" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>
             </div>

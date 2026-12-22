@@ -97,7 +97,7 @@
                                 data-id="${extension.rowType}" data-title="${extension.title}"
                                 data-from="<@issued date=extension.issued!""/>" data-to="<@issued date=newerIssued[extension.rowType]!""/>"
                                 data-resources="<#if resourceCount gt 0>ext-resource-names</#if>">
-                            <@icon name="update" class="me-1"/><@s.text name="button.update"/>
+                            <@s.text name="button.update"/>
                         </button>
                     </#if>
                     <a href="${baseURL}/admin/extensions.do" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>

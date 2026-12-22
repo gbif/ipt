@@ -162,7 +162,8 @@
                 <form action="extensions.do" method="post" id="ex-synchronise-form">
                     <input type="hidden" name="synchronise" value="true"/>
                     <button type="submit" id="synchronise" class="btn btn-sm btn-outline-gbif-primary top-button" title="<@s.text name='admin.extensions.synchronise.tooltip'/>"<#if registryUnreachable> disabled</#if>>
-                        <@icon name="autorenew" class="ex-sync-icon"/> <@s.text name="button.synchronise"/>
+                        <#-- only shown while it runs (js/extensions.js) -->
+                        <span class="ex-sync-icon" hidden><@icon name="autorenew" class="ex-spin"/></span> <@s.text name="button.synchronise"/>
                     </button>
                 </form>
                 <a href="${baseURL}/admin/" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>

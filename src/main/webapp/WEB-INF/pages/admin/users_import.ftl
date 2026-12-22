@@ -224,7 +224,7 @@
                     <#elseif completed>
                         <#if createdRows?has_content>
                             <button type="button" id="downloadCredentials" class="btn btn-sm btn-outline-gbif-primary top-button">
-                                <@icon name="download"/> <@s.text name="admin.users.import.button.downloadCredentials"/>
+                                <@s.text name="admin.users.import.button.downloadCredentials"/>
                             </button>
                         </#if>
                         <a href="${baseURL}/admin/users.do" class="btn btn-sm btn-outline-secondary top-button">

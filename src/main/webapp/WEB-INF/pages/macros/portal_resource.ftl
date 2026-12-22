@@ -252,7 +252,7 @@
     <#if files?has_content>
         <div class="dropdown d-inline-block">
             <button type="button" class="btn btn-sm btn-outline-gbif-primary dropdown-toggle top-button rp-download" data-bs-toggle="dropdown" aria-expanded="false">
-                <@icon "download"/> <@s.text name='portal.resource.downloadButton'/>
+                <@s.text name='portal.resource.downloadButton'/>
             </button>
             <ul class="dropdown-menu dropdown-menu-end rp-download-menu">
                 <#list files as f>

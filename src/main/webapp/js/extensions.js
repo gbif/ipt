@@ -144,7 +144,7 @@ document.addEventListener("DOMContentLoaded", function () {
         busy(sync);
         sync.addEventListener("submit", function () {
             var icon = sync.querySelector(".ex-sync-icon");
-            if (icon) icon.classList.add("ex-spin");
+            if (icon) icon.hidden = false;
         });
     }
 

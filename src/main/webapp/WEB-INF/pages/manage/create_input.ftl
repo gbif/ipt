@@ -557,7 +557,7 @@
 
                 <div class="ov-acts">
                     <#if (organisations?size>0)>
-                        <button type="submit" id="create" class="btn btn-sm btn-gbif-solid top-button" name="create" value="create"><@icon name="add"/> <@s.text name="button.create"/></button>
+                        <button type="submit" id="create" class="btn btn-sm btn-gbif-solid top-button" name="create" value="create"><@s.text name="button.create"/></button>
                     </#if>
                     <a href="${baseURL}/manage/" class="btn btn-sm btn-outline-secondary top-button">
                         <@s.text name="button.cancel"/>

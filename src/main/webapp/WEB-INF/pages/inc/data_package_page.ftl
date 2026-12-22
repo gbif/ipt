@@ -147,7 +147,7 @@
                 <#if outdated && schema.updatable>
                     <#-- the update page shows what changes for each resource before anything is updated -->
                     <a href="${baseURL}/admin/dataPackageUpdateImpact.do?id=${schema.identifier?url}" class="btn btn-sm btn-gbif-solid top-button">
-                        <@icon name="update" class="me-1"/><@s.text name="button.update"/>
+                        <@s.text name="button.update"/>
                     </a>
                 </#if>
                 <#-- managers open it in a new tab from the mapping pages: no Back -->

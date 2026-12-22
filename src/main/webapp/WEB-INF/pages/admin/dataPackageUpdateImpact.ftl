@@ -67,7 +67,7 @@
                     <input type="hidden" name="id" value="${impact.installed.identifier}"/>
                     <button id="update" type="submit" name="update" class="btn btn-sm btn-gbif-solid top-button">
                         <#-- "Update to v1.2" only when the version changes: a re-issued version keeps its number -->
-                        <@icon name="update" class="me-1"/><#if sameVersion><@s.text name="button.update"/><#else><@s.text name="admin.dataPackages.update.button"><@s.param>${impact.update.version!}</@s.param></@s.text></#if>
+                        <#if sameVersion><@s.text name="button.update"/><#else><@s.text name="admin.dataPackages.update.button"><@s.param>${impact.update.version!}</@s.param></@s.text></#if>
                     </button>
                 </form>
                 <a href="${baseURL}/admin/dataPackage.do?id=${impact.installed.identifier?url}" class="btn btn-sm btn-outline-secondary top-button"><@s.text name="button.back"/></a>

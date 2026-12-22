@@ -39,7 +39,7 @@
                 </div>
                 <div class="ov-acts">
                     <#if !unavailable?has_content>
-                        <button type="submit" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@icon name="add"/> <@s.text name="manage.tables.create"/></button>
+                        <button type="submit" class="btn btn-sm btn-gbif-solid top-button" name="save" value="save"><@s.text name="manage.tables.create"/></button>
                     </#if>
                     <a class="btn btn-sm btn-outline-secondary top-button" href="dataPackageMappingSourceNew.do?r=${resource.shortname}&id=${resource.dataPackageIdentifier?url}&how=SPLIT&from=${source.name?url}"><@s.text name="button.back"/></a>
                 </div>
