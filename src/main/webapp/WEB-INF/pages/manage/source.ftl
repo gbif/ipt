@@ -385,7 +385,7 @@
                             <div class="sp-sec-head"><h2><@s.text name="manage.source.database"/></h2></div>
                             <div class="row g-3">
                                 <div class="col-lg-6">
-                                    <@select name="rdbms" options=jdbcOptions value="${source.rdbms.name!}" i18nkey="sqlSource.rdbms" />
+                                    <@select name="rdbms" options=jdbcOptions value="${(source.rdbms.name)!}" i18nkey="sqlSource.rdbms" />
                                 </div>
                                 <div class="col-lg-6" id="host-block"<#if hideServer> hidden</#if>>
                                     <@input name="sqlSource.host" value=sqlSource.host! help="i18n"/>
@@ -404,7 +404,8 @@
                         <section class="sp-section">
                             <div class="sp-sec-head"><h2><@s.text name="manage.source.query.title"/></h2></div>
                             <@text name="sqlSource.sql" value=sqlSource.sql! help="i18n"/>
-                            <#if sqlSource.sql?has_content>
+                            <#-- the limit clause depends on the database type, missing if the IPT doesn't support it -->
+                            <#if sqlSource.sql?has_content && (source.rdbms)??>
                                 <div class="mt-2 text-smaller">
                                     <a id="generatedSqlLink" href="#"><@s.text name="sqlSource.sqlLimited"/></a>
                                 </div>
