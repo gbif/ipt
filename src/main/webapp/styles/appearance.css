@@ -54,9 +54,3 @@
 .ap-check-ok .material-icon { color: rgb(var(--color-gbif-success)); }
 .ap-check-low { color: #a15c00; }
 .ap-check-low .material-icon { color: rgb(var(--alert-warning-icon-color)); }
-
-/* unsaved changes, as on the mapping page */
-.ap-savebar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--ipt-border-subtle); box-shadow: 0 -4px 14px rgba(0, 0, 0, .06); transform: translateY(110%); transition: transform .2s; z-index: 1020; }
-.ap-savebar.show { transform: none; }
-.ap-savebar .container { padding-top: 10px; padding-bottom: 10px; display: flex; gap: 12px; align-items: center; font-size: var(--ipt-fs-dense); }
-.ap-grow { flex: 1; font-weight: 600; }

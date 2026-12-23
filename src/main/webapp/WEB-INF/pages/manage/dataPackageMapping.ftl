@@ -543,9 +543,9 @@
         </div>
     </div>
 
-    <div class="mp-savebar" id="mp-savebar" aria-hidden="true">
+    <div class="save-bar" id="mp-savebar" aria-hidden="true">
         <div class="container">
-            <span class="ov-grow"><@s.text name="manage.mapping.savebar.unsaved"/></span>
+            <span class="save-bar-msg"><@s.text name="manage.mapping.savebar.unsaved"/></span>
             <a class="btn btn-sm btn-outline-secondary" href="dataPackageMapping.do?r=${resource.shortname}&id=${mapping.dataPackageSchema.identifier?url}&mid=${(mid?c)!}" id="mp-discard"><@s.text name="manage.mapping.savebar.discard"/></a>
             <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
         </div>

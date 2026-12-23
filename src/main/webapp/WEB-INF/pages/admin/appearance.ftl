@@ -159,9 +159,9 @@
         </div>
     </div>
 
-    <div class="ap-savebar" id="ap-savebar" aria-hidden="true">
+    <div class="save-bar" id="ap-savebar" aria-hidden="true">
         <div class="container">
-            <span class="ap-grow"><@s.text name="admin.uiManagement.savebar.unsaved"/></span>
+            <span class="save-bar-msg"><@s.text name="admin.uiManagement.savebar.unsaved"/></span>
             <a class="btn btn-sm btn-outline-secondary" href="${baseURL}/admin/appearance.do" id="ap-discard"><@s.text name="admin.uiManagement.savebar.discard"/></a>
             <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
         </div>

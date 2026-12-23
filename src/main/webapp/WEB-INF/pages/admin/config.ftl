@@ -246,9 +246,9 @@
         </div>
     </div>
 
-    <div class="st-savebar" id="st-savebar" aria-hidden="true">
+    <div class="save-bar" id="st-savebar" aria-hidden="true">
         <div class="container">
-            <span class="st-grow"><@s.text name="admin.config.savebar.unsaved"/></span>
+            <span class="save-bar-msg"><@s.text name="admin.config.savebar.unsaved"/></span>
             <a class="btn btn-sm btn-outline-secondary" href="${baseURL}/admin/config.do" id="st-discard"><@s.text name="admin.config.savebar.discard"/></a>
             <button type="submit" class="btn btn-sm btn-gbif-solid" name="save" value="save"><@s.text name="button.save"/></button>
         </div>
