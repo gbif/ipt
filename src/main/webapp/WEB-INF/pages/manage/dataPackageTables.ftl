@@ -50,7 +50,7 @@
     <div class="container-fluid bg-body">
         <div class="container main-content-container mb-md-4 pt-3">
             <#if unavailable?has_content>
-                <div class="ov-banner warn" role="status"><@icon name="warning" class="ov-ic"/><div class="ov-grow"><@s.text name=unavailable/></div></div>
+                <div class="ipt-banner warn" role="status"><@icon name="warning" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name=unavailable/></div></div>
             <#else>
                 <p class="text-smaller mb-2"><@s.text name=introKey/></p>
                 <#-- how the tables point to each other -->
@@ -60,10 +60,10 @@
                     </#list>
                 </div>
                 <#if unusedColumns?has_content>
-                    <div class="ov-banner warn compact mb-3" role="status"><@icon name="warning" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.tables.unused"><@s.param>${unusedColumns?join(", ")}</@s.param></@s.text></div></div>
+                    <div class="ipt-banner warn compact mb-3" role="status"><@icon name="warning" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.tables.unused"><@s.param>${unusedColumns?join(", ")}</@s.param></@s.text></div></div>
                 </#if>
                 <#if suggestions?filter(x -> x.existing)?has_content>
-                    <div class="ov-banner info compact mb-3" role="status"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.tables.existing"/></div></div>
+                    <div class="ipt-banner info compact mb-3" role="status"><@icon name="info" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.tables.existing"/></div></div>
                 </#if>
                 <div class="tb-list">
                     <#list suggestions as sg>

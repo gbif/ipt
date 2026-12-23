@@ -1,8 +1,5 @@
 /* Appearance page (admin/appearance.ftl); sections are the overview's cards (overview.css) */
 
-/* as the IPT's warning alerts (main.css .alert-warning) */
-.ap-banner { background: rgb(var(--alert-warning-background-color)); border: 1px solid rgb(var(--alert-warning-border-color)); color: var(--ipt-text); }
-.ap-banner .ov-ic { color: rgb(var(--alert-warning-icon-color)); }
 
 .ap-where { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); }
 
@@ -14,8 +11,6 @@
 .ap-logo-default { display: flex; }
 /* the IPT logo at its menu-bar size (main.css #gbif-logo.ipt-logo) */
 #ap-ipt-logo { height: 36px; width: auto; display: block; }
-/* the white bar and the IPT logo are fixed: a note above the colours that can be set */
-.ov-banner.ap-fixed-note { margin-bottom: 12px; }
 .ap-logo-input { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .ap-logo-input .form-control { max-width: 420px; }
 .ap-logo-link { margin-top: var(--ipt-space-4); padding-top: 12px; border-top: 1px solid var(--ipt-border-subtle); max-width: 520px; }

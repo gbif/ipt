@@ -36,11 +36,11 @@
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
     <#-- page state: at the top of the page, with the alerts -->
     <#if registryUnreachable>
-        <div class="ex-banner ex-banner-warning" role="status">
-            <@icon name="warning" class="ex-banner-icon"/>
-            <div class="ex-banner-body">
+        <div class="ipt-banner warn" role="status">
+            <@icon name="warning" class="ipt-banner-icon"/>
+            <div class="ipt-banner-body">
                 <h2><@s.text name="admin.extensions.registry.title"/></h2>
-                <div class="ex-banner-text"><@s.text name="admin.dataPackage.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
+                <div class="ipt-banner-text"><@s.text name="admin.dataPackage.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
             </div>
             <a href="dataPackages.do" class="btn btn-sm btn-outline-secondary"><@s.text name="admin.extensions.registry.retry"/></a>
         </div>

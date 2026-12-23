@@ -296,7 +296,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // a plain-text summary of every resource in the run, for an email or an issue
     function copyReport(btn) {
         var lines = [document.querySelector("h1").textContent.trim(), report.querySelector(".bp-runtop .pub-meta").textContent.replace(/\s+/g, " ").trim(),
-            report.querySelector(".bp-banner b").textContent.trim() + " " + report.querySelector(".bp-sum").textContent.replace(/\s+/g, " ").trim(), ""];
+            report.querySelector(".ipt-banner b").textContent.trim() + " " + report.querySelector(".bp-sum").textContent.replace(/\s+/g, " ").trim(), ""];
         var url = runSection.dataset.url + "?all=true";
         fetchReport(url).then(function (html) {
             if (html === null) return;

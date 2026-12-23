@@ -8,9 +8,9 @@
     <#else>
         <section class="ov-card">
             <p class="su-intro"><@s.text name="admin.config.setup.welcome"/></p>
-            <div class="ov-banner info compact">
-                <span class="ov-ic"><@icon name="info_outlined"/></span>
-                <div class="ov-grow"><@s.text name="admin.config.setup.instructions"/></div>
+            <div class="ipt-banner info compact">
+                <span class="ipt-banner-icon"><@icon name="info_outlined"/></span>
+                <div class="ipt-banner-body"><@s.text name="admin.config.setup.instructions"/></div>
             </div>
             <@setupField name="dataDirPath" key="admin.config.setup.datadir" value=dataDirPath! hint="admin.config.setup.examples" extra='autocomplete="off" autofocus'/>
         </section>

@@ -1,4 +1,4 @@
-/* User accounts pages (admin/users.ftl, admin/user.ftl). Builds on overview.css (.ov-card, .ov-table, .ov-banner)
+/* User accounts pages (admin/users.ftl, admin/user.ftl). Builds on overview.css (.ov-card, .ov-table)
    and, on the list, manage-home.css (.mh-table header, pager, search box, count). */
 
 /* list: role filter next to the search, at the height of the search box */

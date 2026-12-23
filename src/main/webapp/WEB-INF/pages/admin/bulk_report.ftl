@@ -63,12 +63,12 @@
     <#-- only one page of results is rendered; the filter and the page come back with each poll -->
     <div id="bp-run-block" data-finished="${runPage.finished?c}" data-matched="${runPage.matched?c}" data-page="${runPage.page?c}" data-size="${runPage.size?c}" data-filter="${runPage.filter}">
         <#if runPage.finished>
-            <div class="bp-banner ${(problems > 0)?then('warn', 'ok')}" role="status">
-                <@icon name=(problems > 0)?then("warning", "check_circle") class="bp-banner-icon"/>
-                <div class="bp-grow">
+            <div class="ipt-banner ${(problems > 0)?then('warn', 'ok')}" role="status">
+                <@icon name=(problems > 0)?then("warning", "check_circle") class="ipt-banner-icon"/>
+                <div class="ipt-banner-body">
                     <b><@s.text name="admin.bulk.finished"><@s.param>${runPage.ended?time?string["HH:mm"]}</@s.param></@s.text></b>
                     <span class="bp-sum"><@summary/></span>
-                    <#if (problems > 0)><div class="bp-banner-text"><@s.text name="admin.bulk.finished.problems"/></div></#if>
+                    <#if (problems > 0)><div class="ipt-banner-text"><@s.text name="admin.bulk.finished.problems"/></div></#if>
                 </div>
                 <#if (run.count("FAILED") > 0)>
                     <form action="${baseURL}/admin/publishAll.do" method="post" class="m-0">
@@ -79,9 +79,9 @@
                 </#if>
             </div>
         <#else>
-            <div class="bp-banner info" role="status">
-                <@icon name="info" class="bp-banner-icon"/>
-                <div class="bp-grow"><@s.text name="admin.bulk.running.help"/></div>
+            <div class="ipt-banner info" role="status">
+                <@icon name="info" class="ipt-banner-icon"/>
+                <div class="ipt-banner-body"><@s.text name="admin.bulk.running.help"/></div>
             </div>
         </#if>
 

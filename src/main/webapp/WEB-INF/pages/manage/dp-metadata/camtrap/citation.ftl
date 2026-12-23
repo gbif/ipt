@@ -32,9 +32,9 @@
 
                     <div class="bd-content">
                         <div class="my-md-3 p-3">
-                            <div class="ov-banner info" role="status">
-                                <@icon name="info" class="ov-ic"/>
-                                <div class="ov-grow"><@s.text name="datapackagemetadata.citation.warning"/></div>
+                            <div class="ipt-banner info" role="status">
+                                <@icon name="info" class="ipt-banner-icon"/>
+                                <div class="ipt-banner-body"><@s.text name="datapackagemetadata.citation.warning"/></div>
                             </div>
 
                             <div class="d-flex justify-content-end">

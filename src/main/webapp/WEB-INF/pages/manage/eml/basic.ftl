@@ -287,9 +287,9 @@
 
                         <#if unsupportedLicence>
                             <#-- e.g. from an uploaded EML: only the licences GBIF supports can be chosen. The text stays until one is -->
-                            <div class="ov-banner bad compact mt-2 mb-2">
-                                <span class="ov-ic text-gbif-danger"><@icon name="error"/></span>
-                                <span class="ov-grow"><@s.text name="validation.license.gbif.unsupported"><@s.param>${action.getLicenseLabel(eml)}</@s.param></@s.text></span>
+                            <div class="ipt-banner bad compact mt-2 mb-2">
+                                <span class="ipt-banner-icon"><@icon name="error"/></span>
+                                <span class="ipt-banner-body"><@s.text name="validation.license.gbif.unsupported"><@s.param>${action.getLicenseLabel(eml)}</@s.param></@s.text></span>
                             </div>
                         </#if>
 

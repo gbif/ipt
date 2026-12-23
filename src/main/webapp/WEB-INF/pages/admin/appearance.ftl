@@ -90,9 +90,9 @@
         <div class="container main-content-container">
             <main class="pt-4 pb-5">
                 <#if colorSchemeReplaced && previousColorScheme??>
-                    <div class="ov-banner ap-banner" role="status">
-                        <@icon name="warning" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="admin.uiManagement.replaced"/></div>
+                    <div class="ipt-banner warn" role="status">
+                        <@icon name="warning" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="admin.uiManagement.replaced"/></div>
                     </div>
                 </#if>
 
@@ -137,9 +137,9 @@
                 <section class="ov-card" aria-labelledby="ap-navbar-title">
                     <div class="ov-ch"><h2 id="ap-navbar-title"><@s.text name="admin.uiManagement.group.navbar"/></h2></div>
                     <div class="ov-sub"><@s.text name="admin.uiManagement.contrast.help"/></div>
-                    <div class="ov-banner info compact ap-fixed-note">
-                        <@icon name="info" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="admin.uiManagement.navbar.fixed"/></div>
+                    <div class="ipt-banner info compact mb-3">
+                        <@icon name="info" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="admin.uiManagement.navbar.fixed"/></div>
                     </div>
                     <div class="ap-rows">
                         <@colourRow field="navbarLinkColor" value=colorScheme.navbarLinkColor checks="navbar:4.5"/>

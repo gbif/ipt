@@ -5,7 +5,7 @@
 <#macro publishConfirm cls textKey agreement=false>
         <#local noData = action.noDataPublication>
         <#-- the overview's orange banner on top of the question; icon markup has double quotes, hence js_string -->
-        <#local noDataBanner><#if noData?has_content><div class="ov-banner warn compact mb-3"><@icon name="warning" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.overview.publishing.${noData}"><@s.param>${resource.recordsPublished?string.number}</@s.param></@s.text></div></div></#if></#local>
+        <#local noDataBanner><#if noData?has_content><div class="ipt-banner warn compact mb-3"><@icon name="warning" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.overview.publishing.${noData}"><@s.param>${resource.recordsPublished?string.number}</@s.param></@s.text></div></div></#if></#local>
         $('.${cls}').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.publish.title'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", question: "${noDataBanner?markup_string?js_string?no_esc}<#if outdatedExtensions><@s.text name='manage.overview.publishing.outdatedExtensions'/><br><br></#if><@s.text name=textKey><@s.param>${resourceVisibility}</@s.param><@s.param>${resourceVisibility}</@s.param></@s.text>", yesAnswer: "<@s.text name='manage.overview.publishVersion'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", cancelAnswer: "<@s.text name='button.cancel'/>", summary: "<@s.text name='manage.overview.publishing.doi.summary.placeholder'/>",<#if agreement> checkboxText: "<@s.text name='manage.overview.confirm.publish.doiAgreement'/>",</#if> buttonType: "primary", tone: "${noData?has_content?then('warn', 'info')}"});
 </#macro>
 <#macro dwcaValidator>
@@ -250,22 +250,22 @@
 
         <#-- page state, at the top: only when something stops publishing; versions and changes are in the Publication card -->
         <#if isDeleted>
-            <div id="overview-status" class="ov-banner del" role="status">
-                <@icon name="cancel" class="ov-ic text-discreet"/>
-                <div class="ov-grow">
+            <div id="overview-status" class="ipt-banner del" role="status">
+                <@icon name="cancel" class="ipt-banner-icon"/>
+                <div class="ipt-banner-body">
                     <h2><@s.text name="manage.overview.banner.deleted.title"/></h2>
-                    <div class="ov-text"><#if resource.isAlreadyAssignedDoi()><@s.text name="manage.resource.status.intro.deleted"/><#else><@s.text name="manage.overview.banner.deleted.text"/></#if></div>
+                    <div class="ipt-banner-text"><#if resource.isAlreadyAssignedDoi()><@s.text name="manage.resource.status.intro.deleted"/><#else><@s.text name="manage.overview.banner.deleted.text"/></#if></div>
                 </div>
                 <#if !disableRegistrationRights>
                     <button type="button" class="btn btn-sm btn-gbif-solid proxy-button-undelete-resource"><@s.text name="button.undelete"/></button>
                 </#if>
             </div>
         <#elseif publishBlockers?has_content>
-            <div id="overview-status" class="ov-banner bad" role="status">
-                <@icon name="error" class="ov-ic alert-red-2"/>
-                <div class="ov-grow">
+            <div id="overview-status" class="ipt-banner bad" role="status">
+                <@icon name="error" class="ipt-banner-icon"/>
+                <div class="ipt-banner-body">
                     <h2><#if isPublished><@s.text name="manage.overview.banner.blocked.title"><@s.param>${nextVersion}</@s.param></@s.text><#else><@s.text name="manage.overview.banner.blocked.titleFirst"/></#if></h2>
-                    <ul class="ov-text">
+                    <ul class="ipt-banner-text">
                         <#list publishBlockers as b>
                             <li>${b.text}${b.detail}<#if b.href?has_content> <a href="${b.href}" class="${b.linkClass}">${b.linkText} →</a></#if></li>
                         </#list>
@@ -273,11 +273,11 @@
                 </div>
             </div>
         <#elseif usesAutoPublishing && autoPublicationSuspendedForThisResource>
-            <div id="overview-status" class="ov-banner bad" role="status">
-                <@icon name="error" class="ov-ic alert-red-2"/>
-                <div class="ov-grow">
+            <div id="overview-status" class="ipt-banner bad" role="status">
+                <@icon name="error" class="ipt-banner-icon"/>
+                <div class="ipt-banner-body">
                     <h2><@s.text name="manage.overview.banner.suspended.title"/></h2>
-                    <div class="ov-text"><@s.text name="manage.overview.banner.suspended.text"/></div>
+                    <div class="ipt-banner-text"><@s.text name="manage.overview.banner.suspended.text"/></div>
                 </div>
                 <#if report??><a href="#anchor-publish" class="btn btn-sm btn-outline-secondary ov-show-report"><@s.text name="manage.overview.published.report.show"/></a></#if>
             </div>
@@ -511,9 +511,9 @@
                 <label class="form-check-label" for="makePublicAtDate"><@s.text name="manage.overview.visibility.change.public.date"/></label>
             </div>
             <#if !publicDateAllowed>
-                <div class="ov-banner info compact mt-2" role="status">
-                    <@icon name="lock" class="ov-ic"/>
-                    <div class="ov-grow"><@s.text name=cfg.autoPublishingEnabled?then("manage.overview.visibility.change.public.date.adminOnly", "manage.overview.visibility.change.public.date.off")/></div>
+                <div class="ipt-banner info compact mt-2" role="status">
+                    <@icon name="lock" class="ipt-banner-icon"/>
+                    <div class="ipt-banner-body"><@s.text name=cfg.autoPublishingEnabled?then("manage.overview.visibility.change.public.date.adminOnly", "manage.overview.visibility.change.public.date.off")/></div>
                 </div>
             </#if>
             <div id="makePublicDateTimeWrapper" class="pt-2 ps-4" style="display: none !important;">

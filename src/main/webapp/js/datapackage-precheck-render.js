@@ -29,7 +29,7 @@
         'metadata.yaml',
     ]);
 
-    // Panel states as the page banners (.ov-banner in overview.css): a tint and border of the state's colour, the
+    // Panel states as the page banners (.ipt-banner in main.css): a tint and border of the state's colour, the
     // colour itself on the icon, its dark shade on the heading (UI kit)
     const STATUS = {
         success: { bg: 'rgb(var(--alert-success-background-color))', border: 'rgb(var(--alert-success-border-color))', color: 'rgb(var(--alert-success-icon-color))', heading: 'rgb(var(--alert-success-text-color))', icon: 'check_circle' },

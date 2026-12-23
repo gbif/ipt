@@ -74,9 +74,9 @@
     <div class="ap-page">
 
         <#if !autoPublishingEnabled && scheduledResources?has_content>
-            <div class="ov-banner warn" role="status">
-                <@icon name="warning" class="ov-ic"/>
-                <div class="ov-grow">
+            <div class="ipt-banner warn" role="status">
+                <@icon name="warning" class="ipt-banner-icon"/>
+                <div class="ipt-banner-body">
                     <@s.text name="admin.scheduledPublications.suppressed"/>
                     <a href="${baseURL}/admin/autoPublishingSettings.do"><@s.text name="admin.home.autoPublicationSettings"/></a>
                 </div>

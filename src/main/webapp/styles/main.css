@@ -1338,11 +1338,37 @@ a.no-text-decoration, a.no-text-decoration:focus, a.no-text-decoration:hover {
 }
 /* Custom alerts colors END */
 
+/* ---------- Banners: the state of the page or the IPT, or a rule worth knowing ----------
+   .ipt-banner + bad / warn / ok / info / del (deleted resource), with .ipt-banner-icon, .ipt-banner-body (an h2, or only
+   text) and .ipt-banner-text; a button after the body sits in the middle. The colour is on the icon and, darker, on the
+   heading (UI kit); the text keeps the body colour. .compact: inside a form section, under the control it explains.
+   Not named .banner: ad blockers hide that. */
+.ipt-banner { --banner-icon: var(--ipt-text-muted); --banner-heading: var(--ipt-text); display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--ipt-space-3); margin: 0 0 var(--ipt-space-4); padding: var(--ipt-space-3) var(--ipt-space-4); border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); background: var(--ipt-paper); color: var(--ipt-text); font-size: var(--ipt-fs-dense); }
+.ipt-banner[hidden] { display: none; }
+.ipt-banner.bad { --banner-icon: rgb(var(--alert-danger-icon-color)); --banner-heading: rgb(var(--alert-danger-text-color)); background: rgb(var(--alert-danger-background-color)); border-color: rgb(var(--alert-danger-border-color)); }
+.ipt-banner.warn { --banner-icon: rgb(var(--alert-warning-icon-color)); --banner-heading: rgb(var(--alert-warning-text-color)); background: rgb(var(--alert-warning-background-color)); border-color: rgb(var(--alert-warning-border-color)); }
+.ipt-banner.ok { --banner-icon: rgb(var(--alert-success-icon-color)); --banner-heading: rgb(var(--alert-success-text-color)); background: rgb(var(--alert-success-background-color)); border-color: rgb(var(--alert-success-border-color)); }
+.ipt-banner.info { --banner-icon: rgb(var(--alert-info-icon-color)); --banner-heading: rgb(var(--alert-info-text-color)); background: rgb(var(--alert-info-background-color)); border-color: rgb(var(--alert-info-border-color)); }
+.ipt-banner-icon { flex: none; font-size: 1.25rem; line-height: 1; color: var(--banner-icon); }
+.ipt-banner-body { flex: 1; min-width: 240px; }
+/* both classes: .ov-card h2 (overview.css, loaded later) would win in a card */
+.ipt-banner .ipt-banner-body h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-body); font-weight: 500; line-height: 1.25; color: var(--banner-heading); }
+.ipt-banner-text { margin: 2px 0 0; }
+.ipt-banner ul { margin: 4px 0 0; padding-left: 18px; }
+.ipt-banner ul li { margin: 2px 0; }
+.ipt-banner > .btn, .ipt-banner > form { align-self: center; }
+/* links in a red or orange banner: the way to fix it, in the banner text's grey with a soft underline, not in the green
+   that means OK. !important: every link is coloured with !important above */
+.ipt-banner.bad a:not(.btn), .ipt-banner.warn a:not(.btn) { color: var(--ipt-text) !important; text-decoration: underline !important; text-decoration-color: rgba(79, 76, 77, .5) !important; text-underline-offset: 2px; }
+.ipt-banner.bad a:not(.btn):hover, .ipt-banner.warn a:not(.btn):hover { text-decoration-color: currentColor !important; filter: none; }
+.ipt-banner.compact { gap: var(--ipt-space-2); margin: 0; padding: var(--ipt-space-2) var(--ipt-space-3); }
+.ipt-banner.compact .ipt-banner-icon { margin-top: 1px; font-size: 1.1rem; }
+
 /* the messages above a page heading (inc/action_alerts.ftl, and the overview's own in .ov-alerts) in the page-state
-   banners' look (overview.css .ov-banner): a light tint with a border, small text, the icon and a small close button
+   banners' look (.ipt-banner): a light tint with a border, small text, the icon and a small close button
    centred on the text */
 #action-alerts .alert, .ov-alerts > .alert {
-    padding: 12px 14px;
+    padding: var(--ipt-space-3) var(--ipt-space-4);
     font-size: var(--ipt-fs-dense);
     color: var(--ipt-text);
     border-radius: var(--ipt-radius-card);
@@ -1394,7 +1420,7 @@ div.ov-alerts > *, .container:has(> #action-alerts) > *, #action-alerts > .alert
     color: inherit !important;
 }
 #action-alerts .alert-dismissible, .ov-alerts > .alert-dismissible {
-    padding-right: 14px;
+    padding-right: var(--ipt-space-4);
 }
 #action-alerts .alert-dismissible .btn-close, .ov-alerts > .alert-dismissible .btn-close {
     position: static;

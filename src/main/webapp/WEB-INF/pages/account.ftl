@@ -58,9 +58,9 @@
                         <@input name="user.email" value=user.email! disabled=true />
                     </div>
                     <div class="col-12">
-                        <div class="ov-banner info compact">
-                            <span class="ov-ic"><@icon name="info_outlined"/></span>
-                            <div class="ov-grow"><@s.text name="account.email.note"/></div>
+                        <div class="ipt-banner info compact">
+                            <span class="ipt-banner-icon"><@icon name="info_outlined"/></span>
+                            <div class="ipt-banner-body"><@s.text name="account.email.note"/></div>
                         </div>
                     </div>
                 </div>

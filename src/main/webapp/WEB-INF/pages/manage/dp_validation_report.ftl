@@ -197,9 +197,9 @@
                     <@status descErrors descWarnings/>
                 </div>
                 <#if blocked>
-                    <div class="ov-banner bad compact mt-3">
-                        <@icon name="error" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="manage.validation.descriptor.blocking"/></div>
+                    <div class="ipt-banner bad compact mt-3">
+                        <@icon name="error" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="manage.validation.descriptor.blocking"/></div>
                     </div>
                 </#if>
                 <#if dv.issues?has_content>

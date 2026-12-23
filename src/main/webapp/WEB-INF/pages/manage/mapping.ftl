@@ -139,11 +139,11 @@
              left out when publishing, removed when the page is saved (#3382) -->
         <#assign undefinedTerms = action.getUndefinedTerms()/>
         <#if undefinedTerms?has_content>
-            <div class="ov-banner warn" id="mp-undefined">
-                <span class="ov-ic"><@icon name="warning"/></span>
-                <div class="ov-grow">
+            <div class="ipt-banner warn" id="mp-undefined">
+                <span class="ipt-banner-icon"><@icon name="warning"/></span>
+                <div class="ipt-banner-body">
                     <h2><@s.text name="manage.mapping.undefined.title"/></h2>
-                    <p class="ov-text"><@s.text name="manage.mapping.undefined.text"><@s.param>${extensionTitle}</@s.param></@s.text></p>
+                    <p class="ipt-banner-text"><@s.text name="manage.mapping.undefined.text"><@s.param>${extensionTitle}</@s.param></@s.text></p>
                     <ul>
                         <#list undefinedTerms as t>
                             <li><span title="${t.qualifiedName}">${t.name}</span><#if t.column??> · <@s.text name="manage.mapping.fields.head.column"/>: ${t.column}</#if><#if t.constant??> · <@s.text name="manage.mapping.fields.head.constant"/>: ${t.constant}</#if></li>

@@ -570,7 +570,7 @@
     <div class="container-fluid bg-body">
         <main class="container main-content-container mb-md-4 pt-4">
             <#if (organisations?size==0)>
-                <div class="ov-banner bad" role="status"><@icon name="error" class="ov-ic text-gbif-danger"/><div class="ov-grow"><@s.text name="manage.resource.create.forbidden"/></div></div>
+                <div class="ipt-banner bad" role="status"><@icon name="error" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.resource.create.forbidden"/></div></div>
             </#if>
 
             <section class="cr-section">
@@ -626,9 +626,9 @@
 
                     <div id="precheckPanel"></div>
 
-                    <div id="importNote" class="ov-banner info compact" role="status" style="display: none;">
-                        <@icon name="info" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="manage.resource.create.import.note"/></div>
+                    <div id="importNote" class="ipt-banner info compact" role="status" style="display: none;">
+                        <@icon name="info" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="manage.resource.create.import.note"/></div>
                     </div>
                 </div>
             </section>

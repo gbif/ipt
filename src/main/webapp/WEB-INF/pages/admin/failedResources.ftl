@@ -117,9 +117,9 @@
                     </#list>
                 </div>
 
-                <div class="ov-banner info compact fr-help">
-                    <span class="ov-ic"><@icon name="info_outlined"/></span>
-                    <div class="ov-grow">
+                <div class="ipt-banner info compact fr-help">
+                    <span class="ipt-banner-icon"><@icon name="info_outlined"/></span>
+                    <div class="ipt-banner-body">
                         <p class="mb-1"><@s.text name="admin.failedResources.retry.help"/></p>
                         <p class="mb-1 fr-path-line">
                             <@s.text name="admin.failedResources.folder"/>

@@ -27,10 +27,10 @@
 <#-- when the data was last inferred and Re-infer, or why inferring failed (a warning: publishing goes on without it) -->
 <#macro inferBar scope page>
     <#local failed = (scope.errors)?has_content/>
-    <div id="scope-infer-bar" class="<#if failed>ov-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>">
+    <div id="scope-infer-bar" class="<#if failed>ipt-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>">
         <#if failed>
-            <span class="ov-ic"><@icon name="warning"/></span>
-            <span class="ov-grow">
+            <span class="ipt-banner-icon"><@icon name="warning"/></span>
+            <span class="ipt-banner-body">
                 <#list scope.errors as error>
                     <span class="d-block"><@s.text name="${error}"/></span>
                 </#list>

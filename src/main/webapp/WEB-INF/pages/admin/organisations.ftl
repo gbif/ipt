@@ -118,9 +118,9 @@
     <main class="container main-content-container pt-4 pb-5">
         <#if !registered>
             <div>
-                <div class="ov-banner info mb-0">
-                    <span class="ov-ic"><@icon name="info_outlined"/></span>
-                    <div class="ov-grow"><@s.text name="admin.home.organisations.disabled"/></div>
+                <div class="ipt-banner info mb-0">
+                    <span class="ipt-banner-icon"><@icon name="info_outlined"/></span>
+                    <div class="ipt-banner-body"><@s.text name="admin.home.organisations.disabled"/></div>
                 </div>
             </div>
         <#else>

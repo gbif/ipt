@@ -85,11 +85,11 @@
 <#-- page state: at the top of the page, above the heading -->
 <#if issues?has_content>
     <div class="container px-0 ov-alerts">
-        <div class="ov-banner ${anyBad?then('bad', 'warn')}" role="status">
-            <span class="ov-ic"><#if anyBad><@icon name="error"/><#else><@icon name="warning"/></#if></span>
-            <div class="ov-grow">
+        <div class="ipt-banner ${anyBad?then('bad', 'warn')}" role="status">
+            <span class="ipt-banner-icon"><#if anyBad><@icon name="error"/><#else><@icon name="warning"/></#if></span>
+            <div class="ipt-banner-body">
                 <h2><#if anyBad><@s.text name="portal.health.problems"/><#else><@s.text name="portal.health.warnings"/></#if></h2>
-                <p class="ov-text"><#list issues as i>${i.label}<#sep>, </#sep></#list></p>
+                <p class="ipt-banner-text"><#list issues as i>${i.label}<#sep>, </#sep></#list></p>
             </div>
         </div>
     </div>

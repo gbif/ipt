@@ -152,7 +152,7 @@
             <#-- right under the ticked sources it is about, before the sources Continue leaves alone -->
             <p class="text-smaller text-muted mt-2 mb-0"><@s.text name="manage.mapping.new.MATCH.after"/></p>
             <#else>
-                <div class="ov-banner info compact" role="status"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.mapping.new.nothingToMatch"/></div></div>
+                <div class="ipt-banner info compact" role="status"><@icon name="info" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.mapping.new.nothingToMatch"/></div></div>
             </#if>
             <#if notRead?has_content>
                 <p class="mt-rest"><@s.text name="manage.mapping.new.notRead"><@s.param>${notRead?map(x -> x.name)?join(", ")}</@s.param></@s.text>

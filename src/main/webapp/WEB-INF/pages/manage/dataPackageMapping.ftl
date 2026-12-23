@@ -417,7 +417,7 @@
                                         </#list>
                                     </select>
                                 </div>
-                                <div id="mp-merge-info" class="ov-banner info compact" role="note"<#if rowMode == "ROW" || (rowMode == "ITEMS" && !mergeKey?has_content)> hidden</#if>><@icon name="info" class="ov-ic"/><span class="ov-grow"><@s.text name="manage.mapping.rows.merge.info"/></span></div>
+                                <div id="mp-merge-info" class="ipt-banner info compact" role="note"<#if rowMode == "ROW" || (rowMode == "ITEMS" && !mergeKey?has_content)> hidden</#if>><@icon name="info" class="ipt-banner-icon"/><span class="ipt-banner-body"><@s.text name="manage.mapping.rows.merge.info"/></span></div>
                             </div>
                         </section>
 

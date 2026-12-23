@@ -1,4 +1,4 @@
-/* Resource loading problems (admin/failedResources.ftl). Builds on overview.css (.ov-card, .ov-banner). */
+/* Resource loading problems (admin/failedResources.ftl). Builds on overview.css (.ov-card). */
 
 .fr-page .ov-card .ov-ch { margin-bottom: 4px; }
 

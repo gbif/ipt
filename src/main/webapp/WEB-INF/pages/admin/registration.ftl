@@ -254,9 +254,9 @@
                         <input type="hidden" name="ipt.primaryContactType" value="technical">
                     </section>
 
-                    <div class="ov-banner info compact">
-                        <@icon name="info_outlined" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="admin.registration.intro2"/></div>
+                    <div class="ipt-banner info compact">
+                        <@icon name="info_outlined" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="admin.registration.intro2"/></div>
                     </div>
                     <div class="rg-card-acts">
                         <button type="submit" name="save" value="save" class="btn btn-sm btn-gbif-solid"<#if !validatedBaseURL> disabled</#if>><@s.text name="button.register"/></button>

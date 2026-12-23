@@ -1167,12 +1167,12 @@
                         <#if geoCanInfer>
                             <#-- inferring failed: a warning, publishing goes on without the inferred coverage -->
                             <#assign geoInferFailed = !(inferredMetadata.inferredGeographicCoverage.data)?? && (inferredMetadata.inferredGeographicCoverage)?? && inferredMetadata.inferredGeographicCoverage.errors?size != 0/>
-                            <div id="geo-infer-bar" class="<#if geoInferFailed>ov-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>" hidden>
+                            <div id="geo-infer-bar" class="<#if geoInferFailed>ipt-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>" hidden>
                                 <#if (inferredMetadata.inferredGeographicCoverage.data)??>
                                     <span class="flex-grow-1"><@s.text name="manage.metadata.geocoverage.inferredOn"><@s.param>${(inferredMetadata.lastModified?datetime?string.medium)!}</@s.param></@s.text></span>
                                 <#elseif (inferredMetadata.inferredGeographicCoverage)?? && inferredMetadata.inferredGeographicCoverage.errors?size != 0>
-                                    <span class="ov-ic"><@icon name="warning"/></span>
-                                    <span class="ov-grow">
+                                    <span class="ipt-banner-icon"><@icon name="warning"/></span>
+                                    <span class="ipt-banner-body">
                                         <#list inferredMetadata.inferredGeographicCoverage.errors as error>
                                             <span class="d-block"><@s.text name="${error}"/></span>
                                         </#list>
@@ -1343,15 +1343,15 @@
 
                             <#-- inferring failed: a warning, publishing goes on without the inferred coverage -->
                             <#assign taxInferFailed = !(inferredMetadata.inferredTaxonomicCoverage.data)?? && (inferredMetadata.inferredTaxonomicCoverage)?? && inferredMetadata.inferredTaxonomicCoverage.errors?size != 0/>
-                            <div id="tax-infer-bar" class="<#if taxInferFailed>ov-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>" hidden>
+                            <div id="tax-infer-bar" class="<#if taxInferFailed>ipt-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>" hidden>
                                 <#if (inferredMetadata.inferredTaxonomicCoverage.data)??>
                                     <span class="flex-grow-1"><@s.text name="manage.metadata.geocoverage.inferredOn"><@s.param>${(inferredMetadata.lastModified?datetime?string.medium)!}</@s.param></@s.text></span>
                                     <a id="tax-copy" href="" class="metadata-action-link custom-link" title="<@s.text name='manage.metadata.taxcoverage.copy.help'/>">
                                         <@icon name="content_copy" class="link-icon-primary"/> <span><@s.text name="manage.metadata.taxcoverage.copy"/></span>
                                     </a>
                                 <#elseif (inferredMetadata.inferredTaxonomicCoverage)?? && inferredMetadata.inferredTaxonomicCoverage.errors?size != 0>
-                                    <span class="ov-ic"><@icon name="warning"/></span>
-                                    <span class="ov-grow">
+                                    <span class="ipt-banner-icon"><@icon name="warning"/></span>
+                                    <span class="ipt-banner-body">
                                         <#list inferredMetadata.inferredTaxonomicCoverage.errors as error>
                                             <span class="d-block"><@s.text name="${error}"/></span>
                                         </#list>
@@ -1486,15 +1486,15 @@
 
                             <#-- inferring failed: a warning, publishing goes on without the inferred coverage -->
                             <#assign tempInferFailed = !(inferredMetadata.inferredTemporalCoverage.data)?? && (inferredMetadata.inferredTemporalCoverage)?? && inferredMetadata.inferredTemporalCoverage.errors?size != 0/>
-                            <div id="temp-infer-bar" class="<#if tempInferFailed>ov-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>" hidden>
+                            <div id="temp-infer-bar" class="<#if tempInferFailed>ipt-banner warn compact cov-infer-warn<#else>geo-infer-bar</#if>" hidden>
                                 <#if (inferredMetadata.inferredTemporalCoverage.data)??>
                                     <span class="flex-grow-1"><@s.text name="manage.metadata.geocoverage.inferredOn"><@s.param>${(inferredMetadata.lastModified?datetime?string.medium)!}</@s.param></@s.text></span>
                                     <a id="temp-copy" href="" class="metadata-action-link custom-link" title="<@s.text name='manage.metadata.tempcoverage.copy.help'/>">
                                         <@icon name="content_copy" class="link-icon-primary"/> <span><@s.text name="manage.metadata.taxcoverage.copy"/></span>
                                     </a>
                                 <#elseif tempInferFailed>
-                                    <span class="ov-ic"><@icon name="warning"/></span>
-                                    <span class="ov-grow">
+                                    <span class="ipt-banner-icon"><@icon name="warning"/></span>
+                                    <span class="ipt-banner-body">
                                         <#list inferredMetadata.inferredTemporalCoverage.errors as error>
                                             <span class="d-block"><@s.text name="${error}"/></span>
                                         </#list>

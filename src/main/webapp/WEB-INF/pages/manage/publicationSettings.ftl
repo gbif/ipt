@@ -85,13 +85,13 @@
                 </div>
 
                 <#if registeredOrDoi>
-                    <div class="ov-banner info compact mt-3" role="status">
-                        <@icon name="info" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="manage.publicationSettings.organisation.registered"><@s.param><a href="mailto:helpdesk@gbif.org">helpdesk@gbif.org</a></@s.param></@s.text></div>
+                    <div class="ipt-banner info compact mt-3" role="status">
+                        <@icon name="info" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="manage.publicationSettings.organisation.registered"><@s.param><a href="mailto:helpdesk@gbif.org">helpdesk@gbif.org</a></@s.param></@s.text></div>
                     </div>
-                    <div class="ov-banner warn compact mt-2" id="ps-org-changed" role="status" hidden>
-                        <@icon name="warning" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="manage.publicationSettings.organisation.changed"><@s.param><a href="mailto:helpdesk@gbif.org">helpdesk@gbif.org</a></@s.param></@s.text></div>
+                    <div class="ipt-banner warn compact mt-2" id="ps-org-changed" role="status" hidden>
+                        <@icon name="warning" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="manage.publicationSettings.organisation.changed"><@s.param><a href="mailto:helpdesk@gbif.org">helpdesk@gbif.org</a></@s.param></@s.text></div>
                     </div>
                 </#if>
             </section>
@@ -104,16 +104,16 @@
                 </div>
 
                 <#if suspended>
-                    <div class="ov-banner bad compact mb-3" role="status">
-                        <@icon name="error" class="ov-ic text-gbif-danger"/>
-                        <div class="ov-grow"><@s.text name="manage.publicationSettings.auto.suspended"/></div>
+                    <div class="ipt-banner bad compact mb-3" role="status">
+                        <@icon name="error" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="manage.publicationSettings.auto.suspended"/></div>
                     </div>
                 </#if>
 
                 <#if !iptAutoOn || !configurable>
-                    <div class="ov-banner info compact mb-3" role="status">
-                        <@icon name="lock" class="ov-ic"/>
-                        <div class="ov-grow">
+                    <div class="ipt-banner info compact mb-3" role="status">
+                        <@icon name="lock" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body">
                             <#if !iptAutoOn && hasSchedule><@s.text name="manage.overview.autopublish.disabledByAdmin.disableOnly"/>
                             <#elseif !iptAutoOn><@s.text name="manage.overview.autopublish.disabledByAdmin"/>
                             <#elseif hasSchedule><@s.text name="manage.overview.autopublish.adminOnly.disableOnly"/>
@@ -123,9 +123,9 @@
                 </#if>
 
                 <#if publicDateSet>
-                    <div class="ov-banner info compact mb-3" id="ps-once" role="status">
-                        <@icon name="visibility" class="ov-ic"/>
-                        <div class="ov-grow">
+                    <div class="ipt-banner info compact mb-3" id="ps-once" role="status">
+                        <@icon name="visibility" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body">
                             <#if iptAutoOn><@s.text name="manage.publicationSettings.auto.once"><@s.param>${resource.makePublicDate?datetime?string.medium_short}</@s.param><@s.param><a href="resource.do?r=${resource.shortname}">${action.getText("manage.publicationSettings.auto.once.overview")}</a></@s.param></@s.text>
                             <#else><@s.text name="manage.overview.publication.autoOnceOff"><@s.param>${resource.makePublicDate?datetime?string.medium_short}</@s.param></@s.text></#if>
                         </div>
@@ -133,9 +133,9 @@
                 </#if>
 
                 <#if configurable && resource.isDeprecatedAutoPublishingConfiguration()>
-                    <div class="ov-banner warn compact mb-3" role="status">
-                        <@icon name="warning" class="ov-ic"/>
-                        <div class="ov-grow"><@s.text name="manage.publicationSettings.auto.deprecated"/></div>
+                    <div class="ipt-banner warn compact mb-3" role="status">
+                        <@icon name="warning" class="ipt-banner-icon"/>
+                        <div class="ipt-banner-body"><@s.text name="manage.publicationSettings.auto.deprecated"/></div>
                     </div>
                 </#if>
 
@@ -217,9 +217,9 @@
                                     <@s.fielderror cssClass="invalid-feedback list-unstyled field-error my-1 d-block" fieldName="failureEmails"/>
                                     <span class="ps-sub"><@s.text name="manage.publicationSettings.auto.emails.help"/></span>
                                     <#if !publicationFailureEmailConfigured>
-                                        <div class="ov-banner warn compact mt-2" role="status">
-                                            <@icon name="warning" class="ov-ic"/>
-                                            <div class="ov-grow"><@s.text name="manage.autopublish.options.notifyFailure.notConfigured"/></div>
+                                        <div class="ipt-banner warn compact mt-2" role="status">
+                                            <@icon name="warning" class="ipt-banner-icon"/>
+                                            <div class="ipt-banner-body"><@s.text name="manage.autopublish.options.notifyFailure.notConfigured"/></div>
                                         </div>
                                     </#if>
                                 </div>

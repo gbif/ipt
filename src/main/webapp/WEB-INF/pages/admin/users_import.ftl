@@ -243,11 +243,11 @@
         <div class="my-3 us-page imp-page">
             <#if completed>
                 <#if createdRows?has_content>
-                    <div class="ov-banner warn">
-                        <span class="ov-ic"><@icon name="key"/></span>
-                        <div class="ov-grow">
+                    <div class="ipt-banner warn">
+                        <span class="ipt-banner-icon"><@icon name="key"/></span>
+                        <div class="ipt-banner-body">
                             <h2><@s.text name="admin.users.import.passwords.share.title"/></h2>
-                            <p class="ov-text"><@s.text name="admin.users.import.completed.intro"/></p>
+                            <p class="ipt-banner-text"><@s.text name="admin.users.import.completed.intro"/></p>
                         </div>
                     </div>
 
@@ -323,17 +323,17 @@
                 </#if>
 
             <#elseif preview>
-                <div class="ov-banner info">
-                    <span class="ov-ic"><@icon name="info"/></span>
-                    <div class="ov-grow">
-                        <p class="ov-text mt-0"><@s.text name="admin.users.import.review.create"/></p>
+                <div class="ipt-banner info">
+                    <span class="ipt-banner-icon"><@icon name="info"/></span>
+                    <div class="ipt-banner-body">
+                        <p class="ipt-banner-text mt-0"><@s.text name="admin.users.import.review.create"/></p>
                     </div>
                 </div>
 
-                <div id="editedNotice" class="ov-banner warn" role="status" hidden>
-                    <span class="ov-ic"><@icon name="warning"/></span>
-                    <div class="ov-grow">
-                        <p class="ov-text mt-0"><@s.text name="admin.users.import.preview.edited"/></p>
+                <div id="editedNotice" class="ipt-banner warn" role="status" hidden>
+                    <span class="ipt-banner-icon"><@icon name="warning"/></span>
+                    <div class="ipt-banner-body">
+                        <p class="ipt-banner-text mt-0"><@s.text name="admin.users.import.preview.edited"/></p>
                     </div>
                 </div>
 
@@ -423,10 +423,10 @@
                     <input type="file" id="file" name="file" accept=".csv,.txt,text/csv" hidden>
                 </form>
 
-                <div class="ov-banner info mt-3">
-                    <span class="ov-ic"><@icon name="key"/></span>
-                    <div class="ov-grow">
-                        <p class="ov-text mt-0"><@s.text name="admin.users.import.passwords"/></p>
+                <div class="ipt-banner info mt-3">
+                    <span class="ipt-banner-icon"><@icon name="key"/></span>
+                    <div class="ipt-banner-body">
+                        <p class="ipt-banner-text mt-0"><@s.text name="admin.users.import.passwords"/></p>
                     </div>
                 </div>
 

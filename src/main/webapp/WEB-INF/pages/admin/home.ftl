@@ -40,11 +40,11 @@
 
     <#if hasLoadProblems>
         <#-- as the overview page's banners: red when resources failed to load, orange when they only loaded with problems -->
-        <div class="ah-banner <#if failed>ah-banner-danger<#else>ah-banner-warning</#if>" role="status">
-            <#if failed><@icon name="error" class="ah-banner-icon"/><#else><@icon name="warning" class="ah-banner-icon"/></#if>
-            <div class="ah-banner-body">
+        <div class="ipt-banner <#if failed>bad<#else>warn</#if>" role="status">
+            <#if failed><@icon name="error" class="ipt-banner-icon"/><#else><@icon name="warning" class="ipt-banner-icon"/></#if>
+            <div class="ipt-banner-body">
                 <h2><@s.text name="admin.failedResources.title"/></h2>
-                <div class="ah-banner-text"><@loadProblems/></div>
+                <div class="ipt-banner-text"><@loadProblems/></div>
             </div>
             <a href="${baseURL}/admin/failedResources.do" class="btn btn-sm btn-outline-secondary"><@s.text name="admin.failedResources.view"/></a>
         </div>

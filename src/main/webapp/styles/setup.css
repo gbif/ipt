@@ -7,7 +7,7 @@
 .su-main .ov-card p { font-size: var(--ipt-fs-dense); }
 .su-main .ov-card p:last-child { margin-bottom: 0; }
 .su-main .ov-card p.su-intro { color: var(--ipt-text); margin-bottom: 12px; }
-.su-main .ov-banner { margin-bottom: var(--ipt-space-4); }
+.su-main .ipt-banner { margin-bottom: var(--ipt-space-4); }
 .su-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
 /* same size as the heading buttons (page-heading.css) */
 .su-foot .top-button { margin-top: 0; }

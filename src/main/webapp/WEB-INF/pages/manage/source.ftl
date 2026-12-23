@@ -275,20 +275,20 @@
                 <#if source??>
                     <#-- problems found when the source was last analysed -->
                     <#if problem??>
-                        <div class="ov-banner bad" role="status"><@icon name="error" class="ov-ic text-gbif-danger"/><div class="ov-grow">${problem}</div></div>
+                        <div class="ipt-banner bad" role="status"><@icon name="error" class="ipt-banner-icon"/><div class="ipt-banner-body">${problem}</div></div>
                     <#elseif id?has_content && source.sourceType == 'URL' && !source.processing && !source.readable>
-                        <div class="ov-banner bad" role="status"><@icon name="error" class="ov-ic text-gbif-danger"/><div class="ov-grow"><@s.text name="manage.source.url.notDownloaded"/></div></div>
+                        <div class="ipt-banner bad" role="status"><@icon name="error" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.url.notDownloaded"/></div></div>
                     <#elseif id?has_content && (source.sourceType == 'TEXT_FILE' || source.sourceType == 'EXCEL_FILE' || (source.sourceType == 'URL' && !source.processing))>
                         <#if !problemMessages??>
-                            <div class="ov-banner info" role="status">
-                                <@icon name="info" class="ov-ic"/>
-                                <div class="ov-grow"><@s.text name="manage.source.problems.notChecked"/></div>
+                            <div class="ipt-banner info" role="status">
+                                <@icon name="info" class="ipt-banner-icon"/>
+                                <div class="ipt-banner-body"><@s.text name="manage.source.problems.notChecked"/></div>
                                 <button type="submit" class="btn btn-sm btn-outline-secondary sp-analyze" name="analyze" value="analyze"><@s.text name="button.analyze"/></button>
                             </div>
                         <#elseif problemMessages?has_content>
-                            <div class="ov-banner warn" role="status">
-                                <@icon name="warning" class="ov-ic"/>
-                                <div class="ov-grow">
+                            <div class="ipt-banner warn" role="status">
+                                <@icon name="warning" class="ipt-banner-icon"/>
+                                <div class="ipt-banner-body">
                                     <h2><@s.text name="manage.source.problems.found.title"/></h2>
                                     <ul>
                                         <#list problemMessages as message>
@@ -296,12 +296,12 @@
                                         </#list>
                                     </ul>
                                     <#if (source.linesWithEmbeddedBreaksRemoved!0) gt 0>
-                                        <div class="ov-text"><@s.text name="manage.source.fixed.lineBreaksRemoved"><@s.param>${source.linesWithEmbeddedBreaksRemoved?c}</@s.param></@s.text></div>
+                                        <div class="ipt-banner-text"><@s.text name="manage.source.fixed.lineBreaksRemoved"><@s.param>${source.linesWithEmbeddedBreaksRemoved?c}</@s.param></@s.text></div>
                                     </#if>
                                     <#if emptyLinesMessage??>
-                                        <div class="ov-text">${emptyLinesMessage}</div>
+                                        <div class="ipt-banner-text">${emptyLinesMessage}</div>
                                     </#if>
-                                    <div class="ov-text"><a href="${baseURL}/manage/sourcelog.do?r=${resource.shortname}&s=${source.name?url}"><@s.text name="manage.source.problems.seeLog"/></a></div>
+                                    <div class="ipt-banner-text"><a href="${baseURL}/manage/sourcelog.do?r=${resource.shortname}&s=${source.name?url}"><@s.text name="manage.source.problems.seeLog"/></a></div>
                                 </div>
                             </div>
                         <#elseif !isEmpty>
@@ -318,7 +318,7 @@
                         </#if>
                     </#if>
                     <#if isEmpty>
-                        <div class="ov-banner warn" role="status"><@icon name="warning" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.empty"/></div></div>
+                        <div class="ipt-banner warn" role="status"><@icon name="warning" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.empty"/></div></div>
                     </#if>
 
                     <#-- the first rows, as the IPT reads them: above the settings, but under the query that makes them for SQL -->
@@ -362,14 +362,14 @@
                          unnamed columns can't be checked when a new file moves them (#3302) -->
                     <#macro noHeaderRow>
                         <div class="col-12" id="noHeaderRow"<#if ((source.ignoreHeaderLines)!1) != 0> hidden</#if>>
-                            <div class="ov-banner info compact" role="note"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.noHeaderRow"/></div></div>
+                            <div class="ipt-banner info compact" role="note"><@icon name="info" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.noHeaderRow"/></div></div>
                         </div>
                     </#macro>
                     <#-- shown when a setting that decides how the source is read changes -->
                     <#macro readingSettingsChanged>
                         <#if id?has_content>
                             <div class="col-12" id="readingSettingsChanged" hidden>
-                                <div class="ov-banner info compact" role="status"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.readingSettings.help"/></div></div>
+                                <div class="ipt-banner info compact" role="status"><@icon name="info" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.readingSettings.help"/></div></div>
                             </div>
                         </#if>
                     </#macro>

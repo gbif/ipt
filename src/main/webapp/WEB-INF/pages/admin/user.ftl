@@ -129,11 +129,11 @@
     <main class="container main-content-container mb-5">
         <div class="my-3 us-page">
             <#if editUserPage && user.deactivated>
-                <div class="ov-banner warn">
-                    <span class="ov-ic"><@icon name="lock"/></span>
-                    <div class="ov-grow">
+                <div class="ipt-banner warn">
+                    <span class="ipt-banner-icon"><@icon name="lock"/></span>
+                    <div class="ipt-banner-body">
                         <h2><@s.text name="admin.user.deactivated.title"/></h2>
-                        <p class="ov-text"><@s.text name="admin.user.deactivated.text"/></p>
+                        <p class="ipt-banner-text"><@s.text name="admin.user.deactivated.text"/></p>
                     </div>
                     <a href="${actionUrl}&amp;activate=true" data-post class="btn btn-sm btn-outline-gbif-primary"><@s.text name="button.activate"/></a>
                 </div>
@@ -158,9 +158,9 @@
                                 <@input name="user.email" value=user.email! />
                             </div>
                             <div class="col-12">
-                                <div class="ov-banner info compact">
-                                    <span class="ov-ic"><@icon name="info_outlined"/></span>
-                                    <div class="ov-grow"><@s.text name="admin.user.email.note"/></div>
+                                <div class="ipt-banner info compact">
+                                    <span class="ipt-banner-icon"><@icon name="info_outlined"/></span>
+                                    <div class="ipt-banner-body"><@s.text name="admin.user.email.note"/></div>
                                 </div>
                             </div>
                         </#if>

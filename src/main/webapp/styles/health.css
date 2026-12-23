@@ -1,4 +1,4 @@
-/* Health status (health.ftl). Builds on overview.css (.ov-card, .ov-banner). */
+/* Health status (health.ftl). Builds on overview.css (.ov-card). */
 
 .hl-page .ov-card { margin: 0; }
 .hl-page .ov-card .ov-ch { margin-bottom: 8px; }

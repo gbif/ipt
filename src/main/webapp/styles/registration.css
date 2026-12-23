@@ -13,6 +13,6 @@
 .rg-steps { margin: 0; padding: 0; border: 0; min-width: 0; }
 .rg-steps[disabled] .rg-step { opacity: .55; }
 .rg-locked { display: flex; align-items: center; gap: 4px; margin: 0 0 10px; }
-.rg-steps .ov-banner.info { margin-bottom: 0; }
+.rg-steps .ipt-banner.info { margin-bottom: 0; }
 .rg-steps .select2-container { max-width: 520px; }
 #rg-url .st-state { margin-top: 12px; }

@@ -42,19 +42,19 @@
     <#include "/WEB-INF/pages/inc/action_alerts.ftl">
     <#-- page state: at the top of the page, with the alerts -->
     <#if isAdmin && registryUnreachable>
-        <div class="ex-banner ex-banner-warning" role="status">
-            <@icon name="warning" class="ex-banner-icon"/>
-            <div class="ex-banner-body">
+        <div class="ipt-banner warn" role="status">
+            <@icon name="warning" class="ipt-banner-icon"/>
+            <div class="ipt-banner-body">
                 <h2><@s.text name="admin.extensions.registry.title"/></h2>
-                <div class="ex-banner-text"><@s.text name="admin.extensions.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
+                <div class="ipt-banner-text"><@s.text name="admin.extensions.registry.text"><@s.param>${cfg.registryUrl}</@s.param></@s.text></div>
             </div>
         </div>
     <#elseif outdated>
-        <div class="ex-banner ex-banner-warning" role="status">
-            <@icon name="warning" class="ex-banner-icon"/>
-            <div class="ex-banner-body">
+        <div class="ipt-banner warn" role="status">
+            <@icon name="warning" class="ipt-banner-icon"/>
+            <div class="ipt-banner-body">
                 <h2><@s.text name="admin.extensions.version.newer"><@s.param><@issued date=newerIssued[extension.rowType]!""/></@s.param></@s.text></h2>
-                <div class="ex-banner-text"><@s.text name="admin.extension.version.warning"/></div>
+                <div class="ipt-banner-text"><@s.text name="admin.extension.version.warning"/></div>
             </div>
         </div>
     </#if>

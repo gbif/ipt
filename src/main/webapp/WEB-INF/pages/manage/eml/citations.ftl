@@ -123,9 +123,9 @@
                             <@textinline name="eml.citation.citation" help="i18n"/>
                             <p class="party-intro"><@s.text name="manage.metadata.citations.intro"/></p>
 
-                            <div class="ov-banner info compact mb-3">
-                                <span class="ov-ic"><@icon name="info"/></span>
-                                <div class="ov-grow"><p class="ov-text my-0"><@s.text name="manage.metadata.citations.warning"/></p></div>
+                            <div class="ipt-banner info compact mb-3">
+                                <span class="ipt-banner-icon"><@icon name="info"/></span>
+                                <div class="ipt-banner-body"><p class="ipt-banner-text my-0"><@s.text name="manage.metadata.citations.warning"/></p></div>
                             </div>
 
                             <div class="row g-3">

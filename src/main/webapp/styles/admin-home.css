@@ -5,18 +5,6 @@
 .ah-crumbs { margin: 0 0 var(--ipt-space-2); }
 .ah-head h1 { margin: 0; }
 
-/* the resource loading banner, as the overview page's banners (overview.css .ov-banner) */
-.ah-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 24px; padding: 12px 14px; border-radius: var(--ipt-radius-card); font-size: var(--ipt-fs-dense); }
-.ah-banner-icon { font-size: 1.25rem; flex: none; }
-.ah-banner-body { flex: 1; min-width: 240px; }
-.ah-banner h2 { margin: 0; font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-body); font-weight: 500; }
-.ah-banner-text { margin: 2px 0 0; color: var(--ipt-text); }
-.ah-banner-danger { background: rgb(var(--alert-danger-background-color)); border: 1px solid rgb(var(--alert-danger-border-color)); }
-.ah-banner-danger h2 { color: rgb(var(--alert-danger-text-color)); }
-.ah-banner-danger .ah-banner-icon { color: rgb(var(--alert-danger-icon-color)); }
-.ah-banner-warning { background: rgb(var(--alert-warning-background-color)); border: 1px solid rgb(var(--alert-warning-border-color)); }
-.ah-banner-warning h2 { color: rgb(var(--alert-warning-text-color)); }
-.ah-banner-warning .ah-banner-icon { color: rgb(var(--alert-warning-icon-color)); }
 
 .ah-group { margin-bottom: 1.75rem; }
 .ah-group h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .06em; color: var(--ipt-text-muted); font-weight: 500; margin: 0 0 .5rem; }

@@ -81,27 +81,27 @@
         <main class="pt-2 pb-5">
             <#-- what the update means overall: blocked publishing, mappings to review, or nothing -->
             <#if severity == "BLOCKS_PUBLICATION">
-                <div class="ov-banner bad mt-3" role="status">
-                    <@icon name="error" class="ov-ic text-gbif-danger"/>
-                    <div class="ov-grow">
+                <div class="ipt-banner bad mt-3" role="status">
+                    <@icon name="error" class="ipt-banner-icon"/>
+                    <div class="ipt-banner-body">
                         <h2><@s.text name="admin.dataPackages.update.banner.blocked.title"/></h2>
-                        <div class="ov-text"><@s.text name="admin.dataPackages.update.banner.blocked.text"/></div>
+                        <div class="ipt-banner-text"><@s.text name="admin.dataPackages.update.banner.blocked.text"/></div>
                     </div>
                 </div>
             <#elseif severity == "NEEDS_REVIEW">
-                <div class="ov-banner warn mt-3" role="status">
-                    <@icon name="warning" class="ov-ic"/>
-                    <div class="ov-grow">
+                <div class="ipt-banner warn mt-3" role="status">
+                    <@icon name="warning" class="ipt-banner-icon"/>
+                    <div class="ipt-banner-body">
                         <h2><@s.text name="admin.dataPackages.update.banner.review.title"/></h2>
-                        <div class="ov-text"><@s.text name="admin.dataPackages.update.banner.review.text"/></div>
+                        <div class="ipt-banner-text"><@s.text name="admin.dataPackages.update.banner.review.text"/></div>
                     </div>
                 </div>
             <#else>
-                <div class="ov-banner info mt-3" role="status">
-                    <@icon name="info" class="ov-ic"/>
-                    <div class="ov-grow">
+                <div class="ipt-banner info mt-3" role="status">
+                    <@icon name="info" class="ipt-banner-icon"/>
+                    <div class="ipt-banner-body">
                         <h2><@s.text name="admin.dataPackages.update.summary.none"/></h2>
-                        <div class="ov-text"><@s.text name="admin.dataPackages.update.banner.none.text"/></div>
+                        <div class="ipt-banner-text"><@s.text name="admin.dataPackages.update.banner.none.text"/></div>
                     </div>
                 </div>
             </#if>

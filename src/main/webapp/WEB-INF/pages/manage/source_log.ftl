@@ -61,12 +61,12 @@
     <main class="container main-content-container mb-md-4 pt-4">
         <#if log??>
             <#if (log.linesWithEmbeddedBreaksRemoved > 0)>
-                <div class="ov-banner info" role="status"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.fixed.lineBreaksRemoved"><@s.param>${log.linesWithEmbeddedBreaksRemoved?c}</@s.param></@s.text></div></div>
+                <div class="ipt-banner info" role="status"><@icon name="info" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.fixed.lineBreaksRemoved"><@s.param>${log.linesWithEmbeddedBreaksRemoved?c}</@s.param></@s.text></div></div>
             </#if>
 
             <#-- read without trouble but no rows: as on the source page -->
             <#if log.rows == 0>
-                <div class="ov-banner warn" role="status"><@icon name="warning" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.empty"/></div></div>
+                <div class="ipt-banner warn" role="status"><@icon name="warning" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.empty"/></div></div>
             </#if>
 
             <#if log.problems?has_content>
@@ -126,10 +126,10 @@
                 <div class="sl-ok"><@icon name="check_circle" class="sp-ok-ic text-gbif-success"/><span><@s.text name="manage.source.log.noProblems"/></span></div>
             </#if>
         <#elseif textLog??>
-            <div class="ov-banner info" role="status"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.log.notChecked"/></div></div>
+            <div class="ipt-banner info" role="status"><@icon name="info" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.log.notChecked"/></div></div>
             <pre class="sl-text">${textLog}</pre>
         <#else>
-            <div class="ov-banner info" role="status"><@icon name="info" class="ov-ic"/><div class="ov-grow"><@s.text name="manage.source.log.none"/></div></div>
+            <div class="ipt-banner info" role="status"><@icon name="info" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.source.log.none"/></div></div>
         </#if>
     </main>
 </div>
