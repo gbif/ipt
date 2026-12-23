@@ -450,7 +450,29 @@ public class SourceActionTest extends IptBaseTest {
     assertFalse(validateDuckDbSource("/data/occurrences.duckdb").containsKey("sqlSource.database"));
   }
 
+  /**
+   * The host and database are put in the JDBC URL as they are, so neither can have connection options.
+   */
+  @Test
+  public void testHostAndDatabaseWithOptionsAreRefusedOnSave() throws Exception {
+    assertTrue(validateSqlSource("mysql", "db.example.org?option=1", "biodiversity").containsKey("sqlSource.host"));
+    assertTrue(validateSqlSource("mysql", "db.example.org", "biodiversity?option=1")
+        .containsKey("sqlSource.database"));
+    assertTrue(validateSqlSource("mssql", "db.example.org", "biodiversity;option=1")
+        .containsKey("sqlSource.database"));
+  }
+
+  @Test
+  public void testPlainHostAndDatabaseAreAcceptedOnSave() throws Exception {
+    assertTrue(validateSqlSource("mysql", "db.example.org:3306", "biodiversity").isEmpty());
+    assertTrue(validateSqlSource("mssql", "server\\SQLEXPRESS", "Biodiversity Data").isEmpty());
+  }
+
   private Map<String, List<String>> validateDuckDbSource(String database) throws Exception {
+    return validateSqlSource("duckdb", null, database);
+  }
+
+  private Map<String, List<String>> validateSqlSource(String rdbms, String host, String database) throws Exception {
     Resource resource = new Resource();
     resource.setShortname("res1");
     when(resourceManager.get("res1")).thenReturn(resource);
@@ -464,10 +486,11 @@ public class SourceActionTest extends IptBaseTest {
 
     SqlSource source = new SqlSource();
     source.setName("occurrences");
+    source.setHost(host);
     source.setDatabase(database);
     source.setSql("SELECT * FROM occurrence");
     action.setSource(source);
-    action.setRdbms("duckdb");
+    action.setRdbms(rdbms);
     action.validateHttpPostOnly();
     return action.getFieldErrors();
   }

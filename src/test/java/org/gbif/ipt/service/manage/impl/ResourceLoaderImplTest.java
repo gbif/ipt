@@ -25,6 +25,7 @@ import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.DataPackageSchema;
 import org.gbif.ipt.model.DataPackageTableSchema;
 import org.gbif.ipt.model.DataPackageTableSchemaName;
+import org.gbif.ipt.model.ExcelFileSource;
 import org.gbif.ipt.model.Extension;
 import org.gbif.ipt.model.ExtensionMapping;
 import org.gbif.ipt.model.ExtensionProperty;
@@ -35,6 +36,7 @@ import org.gbif.ipt.model.InferredMetadata;
 import org.gbif.ipt.model.PropertyMapping;
 import org.gbif.ipt.model.Resource;
 import org.gbif.ipt.model.ResourceLoadNotice;
+import org.gbif.ipt.model.SourceBase;
 import org.gbif.ipt.model.SqlSource;
 import org.gbif.ipt.model.TextFileSource;
 import org.gbif.ipt.model.User;
@@ -57,6 +59,7 @@ import org.gbif.metadata.eml.ipt.model.Eml;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -976,6 +979,68 @@ public class ResourceLoaderImplTest {
     loader.load(resourceDir, null, alog, callbacks);
 
     verify(callbacks, never()).save(any());
+  }
+
+  /**
+   * Source names are part of file names, and read from resource.xml as they are, without the setter's clean up.
+   */
+  @Test
+  public void testLoadFailsForSourceNameWithPath() throws Exception {
+    for (String name : List.of("../../other/sources/occurrence", "..\\..\\other", "/etc/hosts")) {
+      TextFileSource source = new TextFileSource();
+      setNameAsStored(source, name);
+      Resource stored = new Resource();
+      stored.setCreator(user("creator@example.org"));
+      stored.addSource(source, true);
+      when(resourcePersister.load(any(InputStream.class))).thenReturn(stored);
+
+      assertThrows(InvalidConfigException.class, () -> loader.load(resourceDir, null, alog, callbacks), name);
+    }
+  }
+
+  /**
+   * A mapping can have its own copy of a source that isn't one of the resource's sources: its file is in the
+   * resource's sources too, whatever resource.xml says.
+   */
+  @Test
+  public void testLoadSetsFileOfMappingSource() {
+    Extension occurrence = extension(Constants.DWC_ROWTYPE_OCCURRENCE, Constants.DWC_OCCURRENCE_ID);
+    when(extensionManager.get(Constants.DWC_ROWTYPE_OCCURRENCE)).thenReturn(occurrence);
+    ExcelFileSource source = new ExcelFileSource();
+    source.setName("orphan");
+    source.setFile(tempDir.resolve("elsewhere.xls").toFile());
+    ExtensionMapping mapping = mapping(occurrence, 0, Constants.DWC_OCCURRENCE_ID);
+    mapping.setSource(source);
+    Resource stored = new Resource();
+    stored.setCreator(user("creator@example.org"));
+    stored.setMappings(new ArrayList<>(List.of(mapping)));
+    when(resourcePersister.load(any(InputStream.class))).thenReturn(stored);
+
+    loader.load(resourceDir, null, alog, callbacks);
+
+    assertEquals(new File(resourceDir, "sources"), source.getFile().getParentFile());
+  }
+
+  @Test
+  public void testLoadFailsForMappingSourceNameWithPath() throws Exception {
+    Extension occurrence = extension(Constants.DWC_ROWTYPE_OCCURRENCE, Constants.DWC_OCCURRENCE_ID);
+    when(extensionManager.get(Constants.DWC_ROWTYPE_OCCURRENCE)).thenReturn(occurrence);
+    TextFileSource source = new TextFileSource();
+    setNameAsStored(source, "../../other/sources/occurrence");
+    ExtensionMapping mapping = mapping(occurrence, 0, Constants.DWC_OCCURRENCE_ID);
+    mapping.setSource(source);
+    Resource stored = new Resource();
+    stored.setCreator(user("creator@example.org"));
+    stored.setMappings(new ArrayList<>(List.of(mapping)));
+    when(resourcePersister.load(any(InputStream.class))).thenReturn(stored);
+
+    assertThrows(InvalidConfigException.class, () -> loader.load(resourceDir, null, alog, callbacks));
+  }
+
+  private static void setNameAsStored(SourceBase source, String name) throws Exception {
+    Field field = SourceBase.class.getDeclaredField("name");
+    field.setAccessible(true);
+    field.set(source, name);
   }
 
   private Resource resourceWithImportedCoreIdTerm() {

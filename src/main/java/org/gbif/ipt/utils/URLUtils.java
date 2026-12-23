@@ -26,7 +26,10 @@ import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 
+import javax.annotation.Nullable;
+
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.apache.commons.validator.routines.UrlValidator;
 import org.apache.http.HttpHost;
 import org.apache.logging.log4j.LogManager;
@@ -182,5 +185,22 @@ public class URLUtils {
       LOG.error("URL redirection error", ex);
       throw new IllegalArgumentException(ex);
     }
+  }
+
+  /**
+   * Refuses to read a source from anything but the web, e.g. a local file. Checked when a source is read because
+   * sources also come from uploaded resource.xml files, and a server can redirect to any URL.
+   */
+  public static void requireHttpUrl(@Nullable String url) throws IOException {
+    if (!isHttpUrl(url)) {
+      throw new IOException("The URL of a source must start with http:// or https://: " + url);
+    }
+  }
+
+  /**
+   * @return true if the URL is an http or https one, so it can't open a local file
+   */
+  public static boolean isHttpUrl(@Nullable String url) {
+    return Strings.CI.startsWithAny(url, "http://", "https://");
   }
 }

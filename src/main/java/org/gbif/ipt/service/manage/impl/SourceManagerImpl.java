@@ -649,10 +649,12 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
 
     try {
       String encodedFileURL = url.toString();
+      URLUtils.requireHttpUrl(encodedFileURL);
 
       Optional<String> redirectedUrl = URLUtils.getRedirectedUrl(encodedFileURL);
       if (redirectedUrl.isPresent()) {
         encodedFileURL = redirectedUrl.get();
+        URLUtils.requireHttpUrl(encodedFileURL);
       }
 
       FileStoreManager.AsyncDownloadResult downloadResult =
@@ -1349,6 +1351,7 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
           validateDuckDbDatabase(source.getDatabase());
           conn = DriverManager.getConnection(source.getJdbcUrl(), duckDbConnectionProperties());
         } else {
+          validateHostAndDatabase(source);
           conn = DriverManager.getConnection(source.getJdbcUrl(), source.getUsername(), source.getPassword());
         }
         // Disable Auto Commit to allow use of cursors (in PostgreSQL, but probably others too).
@@ -1425,6 +1428,19 @@ public class SourceManagerImpl extends BaseManager implements SourceManager {
     if (!SqlSource.isValidDuckDbDatabase(database)) {
       throw new SQLException(
           "The DuckDB database must be the path of a local database file, without connection options (';' or '?')");
+    }
+  }
+
+  /**
+   * Refuses a host or database that would change how the IPT connects (see {@link SqlSource#hasValidHost()} and
+   * {@link SqlSource#hasValidDatabase()}). Checked when connecting for the same reason as the DuckDB database.
+   */
+  private static void validateHostAndDatabase(SqlSource source) throws SQLException {
+    if (!source.hasValidHost()) {
+      throw new SQLException("The host must be a server name or address, optionally with a port");
+    }
+    if (!source.hasValidDatabase()) {
+      throw new SQLException("The database must be a name, without connection options (';' or '?')");
     }
   }
 

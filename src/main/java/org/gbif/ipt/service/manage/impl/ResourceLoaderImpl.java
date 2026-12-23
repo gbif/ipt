@@ -217,6 +217,7 @@ public class ResourceLoaderImpl implements ResourceLoader {
 
         // add proper source file pointer
         for (Source src : resource.getSources()) {
+          checkSourceName(src);
           src.setResource(resource);
           src.setProcessing(false);
           if (src instanceof FileSource frSrc) {
@@ -225,6 +226,19 @@ public class ResourceLoaderImpl implements ResourceLoader {
         }
         // mappings saved with their own copy of a replaced source, which has no file, use the resource's source again
         resource.linkMappingSources();
+        // a mapping can also have a source that isn't in the resource's sources: its file is there too, whatever
+        // resource.xml says
+        List<Source> mappingSources = new ArrayList<>();
+        resource.getMappings().forEach(m -> mappingSources.add(m.getSource()));
+        resource.getDataPackageMappings().forEach(m -> mappingSources.add(m.getSource()));
+        for (Source src : mappingSources) {
+          if (src != null) {
+            checkSourceName(src);
+          }
+          if (src instanceof FileSource frSrc) {
+            frSrc.setFile(dataDir.sourceFile(resource, frSrc));
+          }
+        }
 
         // pre v2.2 resources: set IdentifierStatus if null
         if (resource.getIdentifierStatus() == null) {
@@ -313,6 +327,17 @@ public class ResourceLoaderImpl implements ResourceLoader {
       }
     }
     return null;
+  }
+
+  /**
+   * The name is part of the names of the source's files. {@link Source#setName} cleans it up, but it's read from
+   * resource.xml as it is there, and the file can come from an uploaded archive.
+   */
+  private static void checkSourceName(Source source) {
+    if (StringUtils.containsAny(source.getName(), '/', '\\')) {
+      throw new InvalidConfigException(TYPE.RESOURCE_CONFIG,
+          "The name of a source can't contain a path: " + source.getName());
+    }
   }
 
   private Resource readResourceConfig(File cfgFile) throws IOException {

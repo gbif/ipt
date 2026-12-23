@@ -16,12 +16,27 @@ package org.gbif.ipt.config;
 import org.gbif.ipt.IptBaseTest;
 import org.gbif.ipt.config.JdbcSupport.JdbcInfo;
 import org.gbif.ipt.config.JdbcSupport.LIMIT_TYPE;
+import org.gbif.ipt.model.SqlSource;
 
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class JdbcInfoTest extends IptBaseTest {
+
+  @Test
+  public void testJdbcUrl() {
+    JdbcInfo info = new JdbcSupport.JdbcInfo("mysql", "MySQL", "com.mysql.jdbc.Driver", "jdbc:mysql://{host}/{database}",
+      LIMIT_TYPE.LIMIT);
+    SqlSource source = new SqlSource();
+    source.setHost(" db.example.org:3306 ");
+    source.setDatabase(" biodiversity ");
+    assertEquals("jdbc:mysql://db.example.org:3306/biodiversity", info.getJdbcUrl(source));
+
+    // the database isn't a template
+    source.setDatabase("{host}");
+    assertEquals("jdbc:mysql://db.example.org:3306/{host}", info.getJdbcUrl(source));
+  }
 
   @Test
   public void testSql() {

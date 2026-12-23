@@ -174,6 +174,11 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
       return ERROR;
     }
 
+    if (!URLUtils.isHttpUrl(url)) {
+      addActionError(getAlertText("manage.source.url.invalid", url));
+      return ERROR;
+    }
+
     // prepare a new, empty URL source
     source = new UrlSource();
     source.setResource(resource);
@@ -960,6 +965,8 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
             addFieldError("sqlSource.host", getText("validation.required", new String[]{getText("sqlSource.host")}));
           } else if (StringUtils.trimToEmpty(src.getHost()).length() < 2) {
             addFieldError("sqlSource.host", getText("validation.short", new String[]{getText("sqlSource.host"), "2"}));
+          } else if (!src.hasValidHost()) {
+            addFieldError("sqlSource.host", getText("sqlSource.host.invalid"));
           }
         }
 
@@ -971,6 +978,8 @@ public class SourceAction extends ManagerBaseAction implements UploadedFilesAwar
             getText("validation.short", new String[] {getText("sqlSource.database"), "2"}));
         } else if ("duckdb".equalsIgnoreCase(rdbms) && !SqlSource.isValidDuckDbDatabase(src.getDatabase())) {
           addFieldError("sqlSource.database", getText("manage.source.duckdb.database.invalid"));
+        } else if (!"duckdb".equalsIgnoreCase(rdbms) && !src.hasValidDatabase()) {
+          addFieldError("sqlSource.database", getText("sqlSource.database.invalid"));
         }
       }
 

@@ -120,11 +120,12 @@ public class JdbcSupport {
     }
 
     public String getJdbcUrl(SqlSource source) {
-      String jdbcUrl = this.url.replace("{database}", StringUtils.trimToEmpty(source.getDatabase()));
+      // the host first: it can't contain "{database}", while a database could contain "{host}"
+      String jdbcUrl = this.url;
       if (source.getHost() != null) {
-        jdbcUrl = jdbcUrl.replace("{host}", source.getHost());
+        jdbcUrl = jdbcUrl.replace("{host}", source.getHost().trim());
       }
-      return jdbcUrl;
+      return jdbcUrl.replace("{database}", StringUtils.trimToEmpty(source.getDatabase()));
     }
 
     public String getName() {
@@ -137,6 +138,13 @@ public class JdbcSupport {
 
     public String getUrl() {
       return url;
+    }
+
+    /**
+     * @return true if the JDBC URL has a host; not for a database that is a file, e.g. DuckDB
+     */
+    public boolean usesHost() {
+      return url.contains("{host}");
     }
 
   }

@@ -16,12 +16,17 @@ package org.gbif.ipt.model;
 import org.gbif.ipt.config.JdbcSupport;
 
 import java.util.Date;
+import java.util.regex.Pattern;
+
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * A SQL view based data source.
  * The view is configured via a fully custom and raw select statement that can use any db specific feature needed.
  */
 public class SqlSource extends SourceBase {
+
+  private static final Pattern HOST = Pattern.compile("[\\p{L}\\p{N}._\\-:,\\[\\]\\\\]+");
 
   private String sql;
   private JdbcSupport.JdbcInfo rdbms;
@@ -79,6 +84,33 @@ public class SqlSource extends SourceBase {
 
   public String getSql() {
     return sql;
+  }
+
+  /**
+   * The host is put in the JDBC URL as it is, so it can only have what a server name or address needs: no characters
+   * that would start a path, options or credentials. Allows a port, an IPv6 address, an SQL Server instance
+   * (server\instance) and several hosts separated by commas.
+   *
+   * @return true if the host is blank or valid, or the database type doesn't use one, e.g. a database that is a file
+   */
+  public boolean hasValidHost() {
+    return !usesHost() || StringUtils.isBlank(host) || HOST.matcher(host.trim()).matches();
+  }
+
+  /**
+   * The database is put in the JDBC URL as it is, so it can't have connection options, which follow a ';' or '?'.
+   * An administrator can add options for all sources in jdbc.properties. After a host it can't start with '//' either:
+   * with a host like "ldap" that makes the URL of another server.
+   */
+  public boolean hasValidDatabase() {
+    String db = StringUtils.trimToEmpty(database);
+    return !StringUtils.containsAny(db, ';', '?')
+        && db.chars().noneMatch(Character::isISOControl)
+        && !(usesHost() && db.startsWith("//"));
+  }
+
+  private boolean usesHost() {
+    return rdbms == null || rdbms.usesHost();
   }
 
   /**

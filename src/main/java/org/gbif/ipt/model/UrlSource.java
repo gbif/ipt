@@ -14,6 +14,7 @@
 package org.gbif.ipt.model;
 
 import org.gbif.ipt.utils.IptFileUtils;
+import org.gbif.ipt.utils.URLUtils;
 import org.gbif.utils.file.ClosableReportingIterator;
 import org.gbif.utils.file.csv.CSVReader;
 import org.gbif.utils.file.csv.CSVReaderFactory;
@@ -27,6 +28,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -131,6 +133,7 @@ public class UrlSource extends SourceBase implements RowIterable, SourceWithHead
   }
 
   private CSVReader getReader() throws IOException {
+    URLUtils.requireHttpUrl(Objects.toString(url, null));
     // when the URL is a zip archive, from the file the source reads in it
     InputStream input = IptFileUtils.fileInZipArchive(url.toURL().openStream(), archiveFile);
     try {
