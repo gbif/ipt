@@ -288,7 +288,7 @@ public class RegistrationAction extends POSTAction {
         LOG.error(e);
       } catch (IOException e) {
         LOG.error("The organisation association couldnt be saved: {}", e.getMessage(), e);
-        addActionError(getText("admin.organisation.saveError"));
+        addActionError(getText("admin.registration.failed.save"));
         addActionError(escapeHtml(e.getMessage()));
         return INPUT;
       }
