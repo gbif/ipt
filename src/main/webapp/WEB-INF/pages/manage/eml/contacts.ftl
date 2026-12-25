@@ -31,7 +31,7 @@
     <#include "/WEB-INF/pages/inc/menu.ftl">
     <#include "/WEB-INF/pages/macros/forms.ftl"/>
 
-    <#-- the dataset roles, in the order of the role chips -->
+    <#-- the dataset roles, in the order of the role buttons -->
     <#assign partyFlags = ["contact", "creator", "metadataProvider"]/>
 
     <#function t key>
@@ -175,45 +175,39 @@
                     <span class="party-sub" data-summary-sub></span>
                 </span>
                 <span class="party-chips" data-summary-chips></span>
-                <span class="party-roles" role="group" aria-label="${t('eml.party.roles')}">
-                    <#-- says what the pills are; shown on open cards and on cards without a role -->
-                    <span class="party-roles-lbl" aria-hidden="true"><@s.text name="eml.party.roles"/>:</span>
-                    <#list partyFlags as flag>
-                        <button type="button" class="party-role" data-act="role" data-flag="${flag}" aria-pressed="false"><@s.text name="eml.party.chip.${flag}"/></button>
-                    </#list>
-                    <span data-other-role-chips></span>
-                    <span class="dropdown">
-                        <button type="button" class="party-role party-role-add" data-act="other-roles-menu" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="true"></button>
-                        <div class="dropdown-menu dropdown-menu-end party-menu party-menu-scroll" data-other-roles-menu></div>
-                    </span>
-                </span>
-                <span class="party-order">
-                    <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}">
-                        <@icon name="keyboard_arrow_up"/>
-                    </button>
-                    <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}">
-                        <@icon name="keyboard_arrow_down"/>
-                    </button>
-                </span>
+                <#-- the roles held; picked inside the card -->
+                <span class="party-role-pills" data-role-pills></span>
+                <#-- move, copy and remove; contacts.js fills the menu when it opens -->
                 <span class="dropdown">
-                    <button type="button" class="party-icon-btn" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('eml.party.copyFrom.title')}" title="${t('eml.party.copyFrom')}">
-                        <@icon name="content_copy"/>
+                    <button type="button" class="party-icon-btn" data-act="card-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('manage.overview.moreActions')}" title="${t('manage.overview.moreActions')}">
+                        <@icon name="more_horiz"/>
                     </button>
-                    <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>
+                    <div class="dropdown-menu dropdown-menu-end" data-card-menu></div>
                 </span>
-                <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('eml.party.remove')}" title="${t('eml.party.remove')}">
-                    <@icon name="delete"/>
-                </button>
                 <span class="party-icon-btn party-chev" aria-hidden="true">
                     <@icon name="keyboard_arrow_down"/>
                 </span>
             </div>
 
             <div class="party-body">
+                <div class="party-roles" role="group" aria-label="${t('eml.party.roles')}">
+                    <span class="form-label party-roles-lbl" aria-hidden="true"><@s.text name="eml.party.roles"/></span>
+                    <#list partyFlags as flag>
+                        <button type="button" class="party-role" data-act="role" data-flag="${flag}" aria-pressed="false"><@s.text name="eml.party.chip.${flag}"/></button>
+                    </#list>
+                    <span data-other-role-chips></span>
+                    <span class="dropdown">
+                        <button type="button" class="party-role" data-act="other-roles-menu" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="true"></button>
+                        <div class="dropdown-menu party-menu party-menu-scroll" data-other-roles-menu></div>
+                    </span>
+                </div>
                 <#-- the name rule, above the fields it is about; contacts.js shows it only while none of them is filled in -->
                 <div class="party-alert party-alert-danger" data-name-error hidden><@s.text name="eml.party.nameRule"/></div>
                 <#-- shown live by contacts.js; it replaces the validator's eml.parties[i].associatedPartyRoles field error -->
                 <div class="party-alert party-alert-danger" data-role-error hidden><@s.text name="eml.party.role.pick"/></div>
+
+                <#-- a creator, metadata provider or originator the citation leaves out, see Resource.getCitationAgentName -->
+                <div class="party-alert party-alert-warning" data-cite-warning hidden><@s.text name="eml.party.notCited.help"/></div>
 
                 <div class="row g-2">
                     <div class="col-md-3">
@@ -460,6 +454,7 @@
                                  data-moved="${t('eml.party.moved')}"
                                  data-role-add="${t('eml.party.role.add')}"
                                  data-role-remove="${t('eml.party.role.remove')}"
+                                 data-author="${action.getText('eml.party.author', ['{0}'])}"
                                  data-author-position="${t('eml.party.authorPosition')}"
                                  data-other-roles-add="${t('eml.party.otherRoles.add')}"
                                  data-other-roles-add-first="${t('eml.party.otherRoles.addFirst')}"
@@ -467,6 +462,11 @@
                                  data-other-roles-cited="${t('eml.party.otherRoles.cited')}"
                                  data-other-roles-cited-title="${t('eml.party.otherRoles.citedTitle')}"
                                  data-needs-name="${t('eml.party.needsName')}"
+                                 data-not-cited="${t('eml.party.notCited')}"
+                                 data-move-up="${t('eml.party.moveUp')}"
+                                 data-move-down="${t('eml.party.moveDown')}"
+                                 data-remove="${t('eml.party.remove')}"
+                                 data-copy-from="${t('eml.party.copyFrom')}"
                                  data-needs-role="${t('eml.party.needsRole')}"
                                  data-has-errors="${t('eml.party.hasErrors')}"
                                  data-identifier-recognised="${t('eml.party.identifier.recognised')}"

@@ -8,9 +8,10 @@
 
     // dataset roles: hidden inputs eml.parties[i].<flag> = true/false
     const FLAGS = ['contact', 'creator', 'metadataProvider'];
-    // associated party roles that put the party in the citation, see Resource.generateResourceCitation
+    // roles that put the party in the citation, dataset ones and associated party ones, see Resource.generateResourceCitation
+    const CITED_FLAGS = ['creator', 'metadataProvider'];
     const CITED_OTHER_ROLES = ['originator', 'metadataProvider'];
-    // not offered in the "+ Role" menu: the Metadata provider chip covers it (a role already held still shows)
+    // not offered in the "+ Role" menu: the Metadata provider button covers it (a role already held still shows)
     const HIDDEN_OTHER_ROLES = ['metadataProvider'];
     const P = window.IptPeople;
     const REPEATABLE = ['position', 'email', 'homepage', 'phone', 'address'];
@@ -163,6 +164,17 @@
         return authors;
     }
 
+    function citationIsAuto() {
+        const auto = root.querySelector('[data-citation-auto]');
+        return !!auto && auto.value === 'true';
+    }
+
+    // holds a role that is cited, but has no name the citation can use, e.g. a first name without a last name
+    function leftOutOfCitation(card) {
+        return (CITED_FLAGS.some(name => flag(card, name)) || otherRoles(card).some(role => CITED_OTHER_ROLES.includes(role)))
+            && !citationName(card);
+    }
+
     // ---------- names and indexes ----------
 
     function setName(el, name) {
@@ -234,13 +246,7 @@
             tab.setAttribute('aria-pressed', active);
         });
 
-        // up and down move among the cards shown
         const shown = visibleCards();
-        shown.forEach((card, index) => {
-            card.querySelector('[data-act="up"]').disabled = index === 0;
-            card.querySelector('[data-act="down"]').disabled = index === shown.length - 1;
-        });
-
         const empty = root.querySelector('[data-empty]');
         empty.hidden = shown.length > 0;
         empty.textContent = all.length ? text.filterEmpty : text.empty;
@@ -267,6 +273,8 @@
             }
             root.querySelector('[data-citation-on]').hidden = !toggle.checked;
             root.querySelector('[data-citation-off]').hidden = toggle.checked;
+            // the author tags and the "not in the citation" warnings
+            refreshAll();
         });
     }
 
@@ -291,6 +299,9 @@
         const name = displayName(card);
         const named = hasName(card);
         const withRole = hasRole(card);
+        // about the generated citation only
+        const auto = citationIsAuto();
+        const notCited = auto && named && leftOutOfCitation(card);
 
         const nameEl = card.querySelector('[data-summary-name]');
         nameEl.textContent = name || text.new;
@@ -301,6 +312,8 @@
             sub.innerHTML = `<span class="err">${esc(text.needsName)}</span>`;
         } else if (!withRole) {
             sub.innerHTML = `<span class="err">${esc(text.needsRole)}</span>` + (subline(card) ? ' \u00B7 ' + esc(subline(card)) : '');
+        } else if (notCited) {
+            sub.innerHTML = `<span class="warn">${esc(text.notCited)}</span>` + (subline(card) ? ' \u00B7 ' + esc(subline(card)) : '');
         } else {
             sub.textContent = subline(card) || '\u00A0';
         }
@@ -318,30 +331,38 @@
         card.querySelector('[data-summary-chips]').innerHTML = chips.join('');
 
         card.classList.toggle('invalid', !named || !withRole || card.classList.contains('has-errors'));
+        card.classList.toggle('not-cited', notCited);
+        card.querySelector('[data-cite-warning]').hidden = !notCited;
         card.querySelector('[data-name-error]').hidden = named;
         card.querySelector('[data-role-error]').hidden = withRole;
         card.classList.toggle('no-role', !withRole);
 
-        // dataset role chips; the creator chip shows the author position
+        // the header names the roles held and the place in the citation
+        const position = auto ? authors.findIndex(author => author.card === card) + 1 : 0;
+        const roles = otherRoles(card);
+        card.querySelector('[data-role-pills]').innerHTML = FLAGS.filter(name => flag(card, name)).map(flagLabel)
+            .concat(roles.map(roleLabel))
+            .map(label => `<span class="pill">${esc(label)}</span>`).join('')
+            + (position ? `<span class="party-chip party-author" title="${esc(text.authorPosition)}">${esc(text.author.replace('{0}', position))}</span>` : '');
+
+        // dataset role buttons; a note marks the roles that put someone in the citation
+        const citedNote = ` <span class="party-cited" title="${esc(text.otherRolesCitedTitle)}">${esc(text.otherRolesCited)}</span>`;
         card.querySelectorAll('.party-role[data-act="role"]').forEach(button => {
             const name = button.dataset.flag;
             const on = flag(card, name);
-            const position = authors.findIndex(author => author.card === card) + 1;
             button.classList.toggle('on', on);
             button.setAttribute('aria-pressed', on);
             // says what a click does
             button.title = (on ? text.roleRemove : text.roleAdd) + ' ' + flagLabel(name);
-            button.innerHTML = (on ? '' : '+ ') + esc(flagLabel(name))
-                + (name === 'creator' && on && position ? ` <span class="n" title="${esc(text.authorPosition)}">#${position}</span>` : '');
+            button.innerHTML = esc(flagLabel(name)) + (auto && CITED_FLAGS.includes(name) ? citedNote : '');
         });
 
         // other (associated party) roles
-        const roles = otherRoles(card);
         card.querySelector('[data-other-role-chips]').innerHTML = roles.map(role => {
             const cited = CITED_OTHER_ROLES.includes(role);
-            return `<button type="button" class="party-role other on" data-act="rm-other-role" data-role="${esc(role)}"`
+            return `<button type="button" class="party-role on" data-act="rm-other-role" data-role="${esc(role)}"`
                 + ` title="${esc(text.roleRemove + ' ' + roleLabel(role) + (cited ? ' (' + text.otherRolesCitedTitle + ')' : ''))}">`
-                + esc(roleLabel(role)) + (cited ? ` <span class="n">\u00B7 ${esc(text.otherRolesCited)}</span>` : '')
+                + esc(roleLabel(role)) + (auto && cited ? citedNote : '')
                 + ' <span class="n" aria-hidden="true">\u00D7</span></button>';
         }).join('');
         card.querySelector('[data-act="other-roles-menu"]').textContent = '+ ' + (roles.length ? text.otherRolesAdd : text.otherRolesAddFirst);
@@ -572,6 +593,20 @@
             + `<button type="button" class="dropdown-item" data-act="copy-another">${esc(text.copyAnother)}</button>`;
     }
 
+    // up and down move among the cards shown
+    function buildCardMenu(menu, card) {
+        const shown = visibleCards();
+        const index = shown.indexOf(card);
+        const item = (act, label, disabled, danger) => `<button type="button" class="dropdown-item${danger ? ' dropdown-item-danger' : ''}`
+            + `${disabled ? ' disabled' : ''}" data-act="${act}"${disabled ? ' disabled' : ''}>${esc(label)}</button>`;
+        menu.classList.remove('party-menu');
+        menu.innerHTML = item('up', text.moveUp, index === 0)
+            + item('down', text.moveDown, index === shown.length - 1)
+            + item('card-copy', text.copyFrom)
+            + '<div class="dropdown-divider"></div>'
+            + item('remove', text.remove, false, true);
+    }
+
     function buildOtherRolesMenu(menu, card) {
         const held = otherRoles(card);
         menu.innerHTML = `<h6 class="dropdown-header">${esc(text.otherRolesMenu)}</h6>`
@@ -588,6 +623,10 @@
         const toggle = event.target;
         const menu = toggle.parentElement.querySelector('.dropdown-menu');
         const card = toggle.closest('[data-party]');
+        if (toggle.dataset.act === 'card-menu') {
+            buildCardMenu(menu, card);
+            return;
+        }
         if (toggle.dataset.act === 'copy-menu') {
             buildCopyMenu(menu, card);
         } else if (toggle.dataset.act === 'other-roles-menu') {
@@ -647,7 +686,7 @@
                 reindex();
                 refreshAll();
                 changed();
-                // the new chip takes the focus once the menu has closed and handed it back to its button
+                // the new button takes the focus once the menu has closed and handed it back to its button
                 setTimeout(() => card.querySelector(`[data-act="rm-other-role"][data-role="${CSS.escape(input.value)}"]`)?.focus());
                 break;
             }
@@ -665,12 +704,18 @@
             case 'up':
             case 'down':
                 move(card, act === 'up' ? -1 : 1);
-                if (!target.disabled) {
-                    target.focus();
-                } else {
-                    card.querySelector(`[data-act="${act === 'up' ? 'down' : 'up'}"]`).focus();
-                }
+                card.querySelector('[data-act="card-menu"]').focus();
                 break;
+            case 'card-copy': {
+                // the menu stays open and now lists the people to copy from
+                event.stopPropagation();
+                const menu = target.closest('.dropdown-menu');
+                menu.classList.add('party-menu');
+                buildCopyMenu(menu, card);
+                bootstrap.Dropdown.getInstance(card.querySelector('[data-act="card-menu"]')).update();
+                menu.querySelector('.dropdown-item').focus();
+                break;
+            }
             case 'remove': {
                 const name = displayName(card);
                 $(card).find('select.party-country').select2('destroy');

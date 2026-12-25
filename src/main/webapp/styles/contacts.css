@@ -25,6 +25,7 @@
 .party-card { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); margin-bottom: 8px; background: #fff; transition: box-shadow .15s; }
 .party-card:hover { box-shadow: 0 1px 4px rgba(0, 0, 0, .06); }
 .party-card.invalid { border-color: rgba(var(--color-gbif-danger), .6); }
+.party-card.not-cited:not(.invalid) { border-color: var(--ipt-warning); }
 .party-card.sortable-placeholder, #party-items .border { min-height: 48px; border-radius: var(--ipt-radius-card); }
 .party-summary { display: flex; align-items: center; gap: 8px; padding: var(--ipt-space-3) var(--ipt-space-4); cursor: pointer; min-height: 48px; }
 .party-summary:focus-visible { outline: 2px solid rgba(var(--color-gbif-primary), .6); outline-offset: -2px; border-radius: var(--ipt-radius-card); }
@@ -35,29 +36,32 @@
 .party-name { font-weight: 600; }
 .party-name.party-name-empty { color: var(--ipt-text-muted); font-weight: 400; font-style: italic; }
 .party-sub { color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.party-sub .warn { color: rgb(var(--alert-warning-text-color)); font-weight: 500; }
 .party-sub .err { color: rgb(var(--color-gbif-danger)); }
 .party-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .party-chip { font-size: var(--ipt-fs-label); border-radius: var(--ipt-radius-tag); padding: 1px 6px; background: var(--ipt-paper); color: var(--ipt-text-muted); white-space: nowrap; }
+.party-chip.party-author { border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); background: #fff; color: var(--ipt-text); font-weight: 500; line-height: 18px; padding: 0 6px; }
 .party-chip.err { background: rgba(var(--color-gbif-danger), .1); color: rgb(var(--color-gbif-danger)); }
 
-/* role chips: dataset roles switch on and off, other roles are removed with x */
-.party-roles { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-items: center; flex: 0 1 auto; max-width: 60%; }
+/* the roles held, in the card header */
+.party-role-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: 0 1 auto; max-width: 60%; }
+.party-role-pills:empty, .party-chips:empty { display: none; }
+
+/* menus in the card line up with the buttons and icons next to them */
+.party-summary .dropdown, .party-roles .dropdown { display: inline-flex; }
+
+/* role buttons, first in an open card: dataset roles switch on and off, other roles are removed with x */
+.party-roles { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: var(--ipt-space-3); }
 .party-roles > span[data-other-role-chips] { display: contents; }
-/* menus in the card header line up with the pills and icons next to them */
-.party-summary .dropdown { display: inline-flex; }
-.party-role { font-size: var(--ipt-fs-label); border-radius: var(--ipt-radius-pill); padding: 1px 9px; cursor: pointer; white-space: nowrap; line-height: 1.5;
-    border: 1px dashed #c3c9cf; background: #fff; color: #8a939b; }
-.party-role:hover { border-color: rgb(var(--color-gbif-primary)); color: rgb(var(--color-gbif-primary)); }
-.party-role.on { border: 1px solid rgb(var(--color-gbif-primary)); background: rgb(var(--color-gbif-primary)); color: #fff; font-weight: 600; }
-.party-role.on:hover { filter: brightness(.92); color: #fff; }
-.party-role.other.on { background: #eef2f7; border-color: #c9d4e3; color: #3d5a80; }
-.party-role.other.on:hover { filter: none; border-color: rgb(var(--color-gbif-danger)); color: rgb(var(--color-gbif-danger)); }
-.party-role .n { opacity: .85; font-weight: 400; margin-left: 3px; }
-/* names the pills on open cards and on cards that still need a role (#3322) */
-.party-roles-lbl { display: none; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); white-space: nowrap; }
-.party-card.open .party-roles-lbl, .party-card.no-role .party-roles-lbl { display: inline; }
-.party-card.no-role .party-roles-lbl { color: rgb(var(--color-gbif-danger)); font-weight: 600; }
-.party-card.no-role .party-role:not(.on) { border-color: rgba(var(--color-gbif-danger), .7); }
+.party-roles .party-roles-lbl { margin: 0 4px 0 0; }
+.party-role { font-size: var(--ipt-fs-dense); line-height: 20px; padding: 4px 10px; border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-control); background: #fff; color: var(--ipt-text); cursor: pointer; }
+.party-role:hover { border-color: var(--ipt-off); }
+.party-role:focus-visible { outline: 2px solid var(--ipt-brand); outline-offset: 1px; }
+.party-role.on { background: var(--ipt-brand-soft); border-color: var(--ipt-brand); font-weight: 500; }
+.party-role .n { color: var(--ipt-text-muted); font-weight: 400; margin-left: 3px; }
+.party-cited { font-size: var(--ipt-fs-label); font-weight: 400; line-height: 16px; border-radius: var(--ipt-radius-tag); padding: 0 4px; margin-left: 2px; background: rgba(0, 0, 0, .06); }
+.party-card.no-role .party-roles-lbl { color: rgb(var(--color-gbif-danger)); }
+.party-card.no-role .party-role { border-color: rgba(var(--color-gbif-danger), .7); }
 
 .party-icon-btn { border: 0; background: none; padding: 4px; border-radius: var(--ipt-radius-control); cursor: pointer; color: var(--ipt-text-muted); display: inline-flex; }
 .party-icon-btn:hover { background: var(--ipt-paper); color: var(--ipt-text); }
@@ -83,6 +87,7 @@
 .party-body .form-label { font-size: var(--ipt-fs-label); color: var(--ipt-text); margin-bottom: 2px; }
 .party-alert { border-radius: var(--ipt-radius-card); padding: 6px 10px; margin-bottom: 10px; font-size: var(--ipt-fs-dense); }
 .party-alert-danger { background: rgba(var(--color-gbif-danger), .07); color: rgb(var(--color-gbif-danger)); }
+.party-alert-warning { background: rgb(var(--alert-warning-background-color)); color: rgb(var(--alert-warning-text-color)); }
 .party-fieldset { margin-top: var(--ipt-space-4); }
 .party-fieldset legend { font-size: var(--ipt-fs-label); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--ipt-text-muted); margin-bottom: 6px; float: none; }
 .party-rep-row { display: flex; gap: 4px; align-items: center; }
@@ -120,5 +125,15 @@
 #parties .field-error li { margin: 0; }
 #parties .form-control.is-invalid, #parties .form-select.is-invalid { background-image: none; padding-right: .75rem; }
 
-/* narrow screens: the roles take their own line; the name gives up width so the icons stay on the first line (after the rules above, so it wins) */
-@media (max-width: 767.98px) { .party-summary { flex-wrap: wrap; } .party-who { flex: 1 1 0; min-width: 0; } .party-roles { order: 10; flex-basis: 100%; max-width: none; justify-content: flex-start; } }
+/* narrow screens: the name gives up width so the icons stay on the first line (after the rules above, so it wins) */
+@media (max-width: 767.98px) { .party-summary { flex-wrap: wrap; } .party-who { flex: 1 1 0; min-width: 0; } }
+/* contacts on tablets and phones: roles and tags move under the name (::after breaks the line) */
+@media (max-width: 991.98px) {
+    #party-items .party-summary { flex-wrap: wrap; }
+    #party-items .party-summary::after { content: ""; order: 9; flex-basis: 100%; margin-top: -8px; }
+    #party-items .party-who { flex: 1 1 0; min-width: 0; }
+    #party-items .party-role-pills { order: 10; max-width: none; justify-content: flex-start; }
+    #party-items .party-chips { order: 11; }
+    /* a warning wraps instead of being cut off */
+    #party-items .party-card:is(.not-cited, .invalid) .party-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
