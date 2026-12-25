@@ -59,7 +59,6 @@
 .geo-area.invalid { border-color: rgba(196, 62, 62, .6); }
 .geo-area-bad { color: #c43e3e; display: inline-flex; }
 .geo-area-bad[hidden] { display: none; }
-.geo-sw { width: 12px; height: 12px; border-radius: 2px; background: var(--c); flex: none; }
 .geo-area-title { font-weight: 600; font-size: var(--ipt-fs-dense); }
 .geo-crosses { font-size: var(--ipt-fs-label); border-radius: 3px; padding: 1px 6px; background: #eef2f7; color: #0078B4; white-space: nowrap; }
 .geo-crosses[hidden], .geo-crosses-help[hidden] { display: none; }
@@ -85,6 +84,11 @@
 /* map handles of the selected box: corners resize, the centre moves it */
 .geo-handle span { display: block; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); }
 .geo-handle.geo-centre span { border-radius: 3px; cursor: move; }
+/* the round number of an area, on its card and in the top left corner of its box; outside the corner of a small box */
+.geo-num { flex: none; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; color: #fff; font-size: var(--ipt-fs-label); font-weight: 500; line-height: 20px; text-align: center; }
+.geo-num.dark { color: #222; }
+.geo-num-pin .geo-num { position: absolute; left: 7px; top: 7px; }
+.geo-num-pin.out .geo-num { left: auto; top: auto; right: 0; bottom: 0; }
 /* a just added box pulses so it is easy to spot */
 @keyframes geo-new { 0%, 100% { stroke-width: 3px; fill-opacity: .18; } 50% { stroke-width: 7px; fill-opacity: .4; } }
 .geo-new { animation: geo-new .6s ease-in-out 3; }

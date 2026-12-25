@@ -20,6 +20,8 @@
         $(document).ready(function () {
             var DECIMAL = "${decimalDelimiter}";
             var COLORS = ["#4C9C2E", "#0078B4", "#664192", "#D1628E", "#E37C72", "#00B7EE"];
+            // white numbers can't be read on these
+            var LIGHT_COLORS = ["#E37C72", "#00B7EE"];
             var FIXED_COLOR = "#0078B4";
             var GLOBAL = {w: -180, e: 180, s: -90, n: 90};
             <#if (inferredMetadata.inferredGeographicCoverage.data.boundingCoordinates.min.longitude)??
@@ -163,6 +165,11 @@
             function colorOf(i) {
                 return COLORS[i % COLORS.length];
             }
+            // the round number of an area, on its card and on its box
+            function numberBadge(i) {
+                var c = colorOf(i);
+                return "<span class='geo-num" + (LIGHT_COLORS.indexOf(c) >= 0 ? " dark" : "") + "' style='background:" + c + "' aria-hidden='true'>" + (i + 1) + "</span>";
+            }
 
             // messages under an area's coordinates; server messages (fielderror) stay until the area is edited
             function showCardState($card, live, force) {
@@ -203,14 +210,24 @@
                         var bounds = latLngBounds(b);
                         all.push(bounds);
                         var rect = L.rectangle(bounds, {color: c, weight: i === sel ? 3 : 1.5, fillOpacity: i === sel ? .18 : .06}).addTo(drawn);
-                        rect.on("click", function () {
+                        var pick = function () {
                             select(i, false);
                             // the card may be out of sight in the scrolling column next to the map
                             cards().eq(i)[0].scrollIntoView({behavior: "smooth", block: "nearest"});
-                        });
+                        };
+                        rect.on("click", pick);
+                        // the number of its card, in the top left corner; next to the corner if the box is too small for it
+                        var p = map.latLngToContainerPoint(bounds.getNorthWest()), q = map.latLngToContainerPoint(bounds.getSouthEast());
+                        var small = q.x - p.x < 44 || q.y - p.y < 44;
+                        var number = L.marker(bounds.getNorthWest(), {
+                            icon: L.divIcon({className: "geo-num-pin" + (small ? " out" : ""), iconSize: [0, 0], html: numberBadge(i)}),
+                            keyboard: false,
+                            zIndexOffset: i === sel ? 0 : -1000
+                        }).addTo(drawn);
+                        number.on("click", pick);
                         if (i === sel) {
                             selRect = rect;
-                            addHandles($card, b, rect, c);
+                            addHandles($card, b, rect, c, number);
                         }
                     });
                 } else {
@@ -233,7 +250,7 @@
             }
 
             // corner handles (south-west, north-east) and a centre handle that moves the whole box
-            function addHandles($card, b, rect, c) {
+            function addHandles($card, b, rect, c, number) {
                 function icon(cls) {
                     return L.divIcon({className: "geo-handle " + cls, iconSize: [14, 14], html: "<span style='border-color:" + c + "'></span>"});
                 }
@@ -257,6 +274,7 @@
                     }
                     rect.setBounds([[nb.s, lo], [nb.n, hi]]);
                     mid.setLatLng([(nb.s + nb.n) / 2, (lo + hi) / 2]);
+                    number.setLatLng([nb.n, lo]);
                     writeBox($card, nb);
                     showCardState($card, true);
                 }
@@ -302,6 +320,7 @@
                 cards().each(function (i) {
                     var $card = $(this);
                     $card.attr("id", "geo-area-" + i).css("--c", colorOf(i));
+                    $card.find(".geo-num").replaceWith(numberBadge(i));
                     $card.find(".geo-area-title").text(format(T.area, [i + 1]));
                     $card.find("[name]").each(function () {
                         this.name = this.name.replace(/geospatialCoverages\[\d+\]/, "geospatialCoverages[" + i + "]");
@@ -1096,7 +1115,7 @@
                     <#macro geoArea index cov={}>
                         <div class="geo-area" id="geo-area-${index}">
                             <div class="geo-area-head">
-                                <span class="geo-sw" aria-hidden="true"></span>
+                                <span class="geo-num" aria-hidden="true"></span>
                                 <span class="geo-area-name">
                                     <span class="geo-area-title"><@s.text name="manage.metadata.geocoverage.area"><@s.param>${index + 1}</@s.param></@s.text></span>
                                     <span class="geo-area-sub">${(cov.description)!}</span>
