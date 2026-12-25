@@ -46,24 +46,21 @@
         </#if>
         <span class="ov-sp"></span>
         <a id="${viewOrEditElementId}" class="ov-hact" href="${viewOrEditAction}"><@s.text name=viewOrEditKey/></a>
-        <div class="dropdown">
-            <button class="ov-hact ov-more-btn" type="button" id="metadata-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
-            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="metadata-menu">
-                <#if hasValidationReport>
-                    <li><a class="dropdown-item show-metadata-validation-result" href="#"><@s.text name="manage.overview.metadata.modal.validation.report"/></a></li>
-                </#if>
-                <li>
-                    <a class="dropdown-item" id="download-metadata-button" href="${baseURL}/manage/eml.do?r=${resource.shortname}" download>
-                        <#if isEmlBased><@s.text name="manage.overview.metadata.downloadEml"/><#else><@s.text name="manage.overview.metadata.download"/></#if>
-                    </a>
-                </li>
-                <li>
-                    <a class="dropdown-item" id="upload-metadata-button" href="#anchor-metadata">
-                        <#if isEmlBased><@s.text name="manage.overview.metadata.uploadEml"/><#else><@s.text name="manage.overview.metadata.upload"/></#if>
-                    </a>
-                </li>
-            </ul>
-        </div>
+        <@cardMenu id="metadata-menu">
+            <#if hasValidationReport>
+                <li><a class="dropdown-item show-metadata-validation-result" href="#"><@s.text name="manage.overview.metadata.modal.validation.report"/></a></li>
+            </#if>
+            <li>
+                <a class="dropdown-item" id="download-metadata-button" href="${baseURL}/manage/eml.do?r=${resource.shortname}" download>
+                    <#if isEmlBased><@s.text name="manage.overview.metadata.downloadEml"/><#else><@s.text name="manage.overview.metadata.download"/></#if>
+                </a>
+            </li>
+            <li>
+                <a class="dropdown-item" id="upload-metadata-button" href="#anchor-metadata">
+                    <#if isEmlBased><@s.text name="manage.overview.metadata.uploadEml"/><#else><@s.text name="manage.overview.metadata.upload"/></#if>
+                </a>
+            </li>
+        </@cardMenu>
     </div>
 
     <div class="ov-sub">

@@ -79,6 +79,7 @@
                     </form>
                 </#if>
             </#if>
+            <@cardMenu id="visibility-menu" foldOnly=true/>
         </#if>
     </div>
 

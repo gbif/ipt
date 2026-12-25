@@ -8,6 +8,16 @@
         <#local noDataBanner><#if noData?has_content><div class="ipt-banner warn compact mb-3"><@icon name="warning" class="ipt-banner-icon"/><div class="ipt-banner-body"><@s.text name="manage.overview.publishing.${noData}"><@s.param>${resource.recordsPublished?string.number}</@s.param></@s.text></div></div></#if></#local>
         $('.${cls}').jConfirmAction({titleQuestion: "<@s.text name='manage.overview.confirm.publish.title'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", question: "${noDataBanner?markup_string?js_string?no_esc}<#if outdatedExtensions><@s.text name='manage.overview.publishing.outdatedExtensions'/><br><br></#if><@s.text name=textKey><@s.param>${resourceVisibility}</@s.param><@s.param>${resourceVisibility}</@s.param></@s.text>", yesAnswer: "<@s.text name='manage.overview.publishVersion'><@s.param>${resource.nextVersionPlainString}</@s.param></@s.text>", cancelAnswer: "<@s.text name='button.cancel'/>", summary: "<@s.text name='manage.overview.publishing.doi.summary.placeholder'/>",<#if agreement> checkboxText: "<@s.text name='manage.overview.confirm.publish.doiAgreement'/>",</#if> buttonType: "primary", tone: "${noData?has_content?then('warn', 'info')}"});
 </#macro>
+<#-- a card heading's menu, "More" beside the actions. When they don't fit beside the title, js/overview.js moves them all into
+     this menu and it shows as "..." (.ov-folded-acts, overview.css). foldOnly: a card without other menu items, hidden until then -->
+<#macro cardMenu id foldOnly=false>
+    <div class="dropdown ov-card-menu<#if foldOnly> ov-fold-only</#if>">
+        <button class="ov-hact ov-more-btn" type="button" id="${id}" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><span class="ov-more-text"><@s.text name="button.more"/><@icon name="expand_more"/></span><@icon name="more_horiz" class="ov-more-dots"/></button>
+        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="${id}">
+            <#nested>
+        </ul>
+    </div>
+</#macro>
 <#macro dwcaValidator>
     <#if (resource.recordsPublished>0)>
         <a href="https://tools.gbif.org/dwca-validator/?archiveUrl=${baseURL}/archive.do?r=${resource.shortname}" title="<@s.text name="manage.overview.publishing.validator"/>" target="_blank" class="icon icon-validate">

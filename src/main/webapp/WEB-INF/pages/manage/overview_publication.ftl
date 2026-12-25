@@ -69,26 +69,25 @@
         <#-- the next version's page, as it will look once published -->
         <#assign canPreviewNext = !isDeleted && !(isPublished && !hasChanges) && validMetadata>
         <#if canPreviewNext || hasPublicationLog || report?? || validationReportAvailable || hasValidatorLink>
-            <div class="dropdown">
-                <button class="ov-hact ov-more-btn" type="button" id="publication-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<@s.text name='manage.overview.moreActions'/>"><@s.text name="button.more"/><@icon name="expand_more"/></button>
-                <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="publication-menu">
-                    <#if canPreviewNext>
-                        <li><a class="dropdown-item" href="${baseURL}/resource/preview?r=${resource.shortname}"><@s.text name="manage.overview.metadata.preview"><@s.param>v${nextVersion}</@s.param></@s.text></a></li>
-                    </#if>
-                    <#if hasPublicationLog>
-                        <li><a class="dropdown-item" href="${baseURL}/publicationlog.do?r=${resource.shortname}"><@s.text name="portal.publication.log"/></a></li>
-                    </#if>
-                    <#if report??>
-                        <li><@reportToggle class="dropdown-item"/></li>
-                    </#if>
-                    <#if validationReportAvailable>
-                        <li><a class="dropdown-item" href="${baseURL}/manage/validationReport.do?r=${resource.shortname}"><@s.text name="manage.overview.menu.validationReport"/></a></li>
-                    </#if>
-                    <#if hasValidatorLink>
-                        <li><a class="dropdown-item" href="https://tools.gbif.org/dwca-validator/?archiveUrl=${baseURL}/archive.do?r=${resource.shortname}" target="_blank" rel="noopener"><@s.text name="manage.overview.menu.validator"/> <@icon name="open_in_new"/></a></li>
-                    </#if>
-                </ul>
-            </div>
+            <@cardMenu id="publication-menu">
+                <#if canPreviewNext>
+                    <li><a class="dropdown-item" href="${baseURL}/resource/preview?r=${resource.shortname}"><@s.text name="manage.overview.metadata.preview"><@s.param>v${nextVersion}</@s.param></@s.text></a></li>
+                </#if>
+                <#if hasPublicationLog>
+                    <li><a class="dropdown-item" href="${baseURL}/publicationlog.do?r=${resource.shortname}"><@s.text name="portal.publication.log"/></a></li>
+                </#if>
+                <#if report??>
+                    <li><@reportToggle class="dropdown-item"/></li>
+                </#if>
+                <#if validationReportAvailable>
+                    <li><a class="dropdown-item" href="${baseURL}/manage/validationReport.do?r=${resource.shortname}"><@s.text name="manage.overview.menu.validationReport"/></a></li>
+                </#if>
+                <#if hasValidatorLink>
+                    <li><a class="dropdown-item" href="https://tools.gbif.org/dwca-validator/?archiveUrl=${baseURL}/archive.do?r=${resource.shortname}" target="_blank" rel="noopener"><@s.text name="manage.overview.menu.validator"/> <@icon name="open_in_new"/></a></li>
+                </#if>
+            </@cardMenu>
+        <#else>
+            <@cardMenu id="publication-menu" foldOnly=true/>
         </#if>
     </div>
 
@@ -246,6 +245,7 @@
         </h2>
         <span class="ov-sp"></span>
         <a id="add-manager-button" class="ov-hact" href="#"><@s.text name="manage.overview.managers.add"/></a>
+        <@cardMenu id="managers-menu" foldOnly=true/>
     </div>
     <div class="ov-sub"><@s.text name="manage.overview.resource.managers.intro"><@s.param>${resource.shortname}</@s.param></@s.text></div>
 

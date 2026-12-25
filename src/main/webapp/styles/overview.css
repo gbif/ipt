@@ -55,6 +55,15 @@
 .ov-hmenu { color: var(--ipt-text-muted); border-radius: var(--ipt-radius-control); }
 .ov-hmenu:hover, .ov-hmenu[aria-expanded=true] { color: var(--ipt-text); background: var(--ipt-paper); }
 .ov-ch .dropdown { display: flex; }
+/* when the actions don't fit beside the title they are all in the menu, and "More" is "..." at the top right of the card
+   (js/overview.js initCardActions) */
+.ov-more-text { display: inline-flex; align-items: center; gap: 2px; }
+.ov-more-dots, .ov-card-menu.ov-fold-only, .ov-folded-acts .ov-more-text { display: none; }
+.ov-folded-acts .ov-more-dots { display: block; }
+#sections .ov-card .ov-ch.ov-folded-acts { position: relative; justify-content: flex-start; padding-right: 36px; }
+.ov-folded-acts > .ov-sp { display: none; }
+.ov-folded-acts > .ov-card-menu, .ov-folded-acts > .ov-card-menu.ov-fold-only { display: flex; position: absolute; top: -2px; right: -6px; }
+.ov-card-menu .dropdown-item.ov-blocked { opacity: .55; }
 .ov-card .ov-sub { color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); margin: 2px 0 10px; }
 
 /* sources & mappings table */
@@ -133,6 +142,20 @@ tr.ov-sec.ov-shown .ov-sec-maps { display: none; }
 @media (min-width: 992px) {
     .ov-name-acts { display: inline-flex; }
     .ov-name-menu { display: none; }
+}
+/* the menu stays at the top right of its cell, else it drops to a line of its own under a long name */
+@media (max-width: 991.98px) {
+    #sections .ov-card :has(> .ov-name-menu) { position: relative; padding-right: 28px; }
+    .ov-src > :has(> .ov-name-menu) { flex: 1; }
+    .ov-name-menu { position: absolute; top: 2px; right: 0; margin: 0; }
+    .ov-src .ov-name-menu { top: -6px; }
+    .ov-name-menu > a { display: block; padding: 8px 6px; }
+    .ov-unused-row > .ov-src { flex: 1; }
+}
+/* phones: the file type above the source's name, which gets the whole width; the menu is beside the type */
+@media (max-width: 575.98px) {
+    .ov-table .ov-src { position: relative; flex-direction: column; gap: 2px; }
+    #sections .ov-card .ov-table .ov-src > :has(> .ov-name-menu) { position: static; padding-right: 0; }
 }
 /* the same split on every resource */
 .ov-split th:first-child { width: 45%; }

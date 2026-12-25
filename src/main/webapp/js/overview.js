@@ -1731,6 +1731,90 @@ $(document).ready(function () {
         dialogWindow.modal('show');
     });
 
+    // ---- card headings: actions that don't fit beside the title go into the card's "..." menu ----
+    // the links, buttons and forms themselves move, so their handlers and ids stay
+    function initCardActions(head) {
+        var menu = head.querySelector(':scope > .ov-card-menu');
+        var title = head.querySelector(':scope > h2');
+        if (!menu || !title) return null;
+        var list = menu.querySelector('.dropdown-menu');
+        var toggle = menu.querySelector('.ov-more-btn');
+        var actions = [].filter.call(head.children, function (el) {
+            return el.matches('.ov-hact') || el.matches('form') && el.querySelector('.ov-hact');
+        });
+        if (!actions.length) return null;
+
+        function button(el) {
+            return el.matches('form') ? el.querySelector('button') : el;
+        }
+
+        function unfold() {
+            if (!head.classList.contains('ov-folded-acts')) return;
+            bootstrap.Dropdown.getOrCreateInstance(toggle).hide();
+            actions.forEach(function (el) {
+                button(el).classList.replace('dropdown-item', 'ov-hact');
+                head.insertBefore(el, menu);
+            });
+            list.querySelectorAll(':scope > .ov-fold-item').forEach(function (li) { li.remove(); });
+            head.classList.remove('ov-folded-acts');
+        }
+
+        function fold() {
+            var first = list.firstElementChild;
+            actions.forEach(function (el) {
+                var li = document.createElement('li');
+                li.className = 'ov-fold-item';
+                button(el).classList.replace('ov-hact', 'dropdown-item');
+                li.appendChild(el);
+                list.insertBefore(li, first);
+            });
+            // deleting stays apart from the rest
+            if (first && first.querySelector('.dropdown-item-danger')) {
+                var divider = document.createElement('li');
+                divider.className = 'ov-fold-item';
+                divider.innerHTML = '<hr class="dropdown-divider">';
+                list.insertBefore(divider, first);
+            }
+            head.classList.add('ov-folded-acts');
+        }
+
+        // they fit when all of them are on the title's line
+        function fits() {
+            function middle(el) {
+                var box = el.getBoundingClientRect();
+                return box.top + box.height / 2;
+            }
+            var line = middle(title);
+            return actions.map(button).concat(toggle).every(function (el) {
+                return !el.getClientRects().length || Math.abs(middle(el) - line) < 8;
+            });
+        }
+
+        return function () {
+            unfold();
+            if (!fits()) fold();
+        };
+    }
+
+    (function () {
+        var updates = [].map.call(document.querySelectorAll('#sections .ov-card .ov-ch'), initCardActions).filter(Boolean);
+        var width = window.innerWidth;
+
+        function updateAll() {
+            updates.forEach(function (update) { update(); });
+        }
+
+        updateAll();
+        // the text is wider or narrower once the fonts are there
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(updateAll);
+        // the width only: on phones the height changes with the address bar
+        $(window).on('resize', function () {
+            if (window.innerWidth === width) return;
+            width = window.innerWidth;
+            updateAll();
+        });
+    })();
+
     // ---- redesigned overview: actions that hand over to the existing buttons and modals ----
     // when registering is blocked, the greyed-out Register link opens the list of what's missing
     $('#register-blocked').on('click', function () {
