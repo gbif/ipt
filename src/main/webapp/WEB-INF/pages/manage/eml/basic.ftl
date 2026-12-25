@@ -50,6 +50,12 @@
                 minimumResultsForSearch: 'Infinity',
                 theme: 'bootstrap4'
             });
+            // no placeholder: their empty option has a text
+            $('select#resource\\.coreType, select#resource\\.subtype, select#eml\\.intellectualRights').select2({
+                width: "100%",
+                minimumResultsForSearch: 'Infinity',
+                theme: 'bootstrap4'
+            });
 
             // the logo: a file (uploaded when the form is saved) or a link to an image. The preview follows both
             var logoPreviewUrl = null;
@@ -221,7 +227,9 @@
                         </div>
                     </div>
 
-                    <#if (resource.coreType) != "dwc-dp">
+                    <#-- a Darwin Core data package has no type to choose: the part is only about the licence -->
+                    <#assign hasType = (resource.coreType!"") != "dwc-dp"/>
+                    <#if hasType>
                     <#assign coreType = (resource.coreType!"")?lower_case/>
                     <#assign typeLocked = resourceHasCore == "true"/>
                     <#-- which types each subtype belongs to (MetadataAction groups the subtype vocabulary) -->
@@ -236,54 +244,63 @@
                         </#list>
                     </#list>
                     <#assign subtype = (resource.subtype!"")?lower_case/>
-                    <div class="my-3 p-3" id="s-type" data-toc="${action.getText('manage.metadata.section.type')}">
-                        <@textinline name="manage.metadata.section.type" requiredField=true/>
-
-                        <#if typeLocked>
-                            <#-- fixed by the core mapping: only the type itself, nothing to choose; resource.coreType isn't posted, so it keeps its value -->
-                            <div class="bm-ro mt-2">
-                                <@icon name="lock"/>
-                                <b>${types[coreType]!resource.coreType}</b>
-                                <span><@s.text name="manage.metadata.basic.type.locked"/></span>
-                            </div>
-                        <#else>
-                            <div class="bm-cards mt-2" role="radiogroup" aria-label="${action.getText('resource.coreType')}">
-                                <#list types as key, label>
-                                    <#if key?has_content>
-                                        <label class="geo-mode bm-choice">
-                                            <input type="radio" class="form-check-input flex-shrink-0" name="resource.coreType" value="${key}"<#if key == coreType> checked</#if>>
-                                            <span>
-                                                <span class="geo-mode-label">${label}</span>
-                                                <span class="geo-mode-desc"><@s.text name="manage.metadata.basic.type.${key}"/></span>
-                                            </span>
-                                        </label>
-                                    </#if>
-                                </#list>
-                            </div>
-                        </#if>
-                        <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="resource.coreType"/>
-
-                        <div id="subtype-part" class="mt-3"<#if !(coreType?has_content && subtypeTypes?values?join(" ")?contains(coreType))> hidden</#if>>
-                            <div class="d-flex text-smaller">
-                                <a tabindex="0" role="button" class="popover-link" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-html="true"
-                                   data-bs-content="${action.getText('resource.subtype.help')}"><@icon name="info_outlined" class="text-gbif-primary help-icon-m"/></a>
-                                <span class="form-label"><@s.text name="resource.subtype"/></span>
-                            </div>
-                            <input type="hidden" id="resource.subtype" name="resource.subtype" value="${subtype}"/>
-                            <div class="bm-chips" role="group" aria-label="${action.getText('resource.subtype')}">
-                                <#list subtypeLabels as key, label>
-                                    <button type="button" class="bm-chip" data-subtype="${key}" data-types="${subtypeTypes[key]} "
-                                            aria-pressed="${(key == subtype)?c}"<#if !(subtypeTypes[key] + " ")?contains(" " + coreType + " ")> hidden</#if>>${label}</button>
-                                </#list>
-                            </div>
-                        </div>
-                    </div>
                     </#if>
 
                     <#assign selectedLicence = licenseKeySelected!""/>
                     <#assign unsupportedLicence = eml.intellectualRights?has_content && !selectedLicence?has_content/>
-                    <div class="my-3 p-3" id="s-licence" data-toc="${action.getText('eml.intellectualRights.license')}">
-                        <@textinline name="eml.intellectualRights.license" help="i18n" requiredField=true/>
+                    <#assign typeSection = hasType?then("manage.metadata.section.typeLicence", "eml.intellectualRights.license")/>
+                    <div class="my-3 p-3" id="s-type" data-toc="${action.getText(typeSection)}">
+                        <@textinline name=typeSection help=hasType?then("", "i18n") requiredField=!hasType/>
+
+                        <#if hasType>
+                        <div class="row g-3 mt-0 mb-3">
+                            <div class="col-lg-6">
+                                <div class="d-flex text-smaller">
+                                    <a tabindex="0" role="button" class="popover-link" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-html="true"
+                                       data-bs-content="${action.getText('resource.coreType.help')}"><@icon name="info_outlined" class="text-gbif-primary help-icon-m"/></a>
+                                    <label class="form-label" for="resource.coreType"><@s.text name="resource.coreType"/><#if !typeLocked> <span class="text-gbif-danger">&#42;</span></#if></label>
+                                </div>
+                                <#if typeLocked>
+                                    <#-- fixed by the core mapping: not posted, so it keeps its value -->
+                                    <input type="text" class="form-control" id="resource.coreType" value="${types[coreType]!resource.coreType}" disabled aria-describedby="type-note">
+                                    <p id="type-note" class="bm-note"><@s.text name="manage.metadata.basic.type.locked"/></p>
+                                <#else>
+                                    <select class="form-select" id="resource.coreType" name="resource.coreType" required aria-describedby="type-note">
+                                        <#list types as key, label>
+                                            <option value="${key}"<#if key == coreType> selected</#if><#if key?has_content> data-note="${action.getText('manage.metadata.basic.type.' + key)}"</#if>>${label}</option>
+                                        </#list>
+                                    </select>
+                                    <@s.fielderror id="field-error-resource.coreType" cssClass="invalid-feedback d-block list-unstyled field-error my-1" fieldName="resource.coreType"/>
+                                    <p id="type-note" class="bm-note"><#if types[coreType]?? && coreType?has_content><@s.text name="manage.metadata.basic.type.${coreType}"/></#if></p>
+                                </#if>
+                            </div>
+                            <div class="col-lg-6" id="subtype-part"<#if !(coreType?has_content && subtypeTypes?values?join(" ")?contains(coreType))> hidden</#if>>
+                                <div class="d-flex text-smaller">
+                                    <a tabindex="0" role="button" class="popover-link" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-html="true"
+                                       data-bs-content="${action.getText('resource.subtype.help')}"><@icon name="info_outlined" class="text-gbif-primary help-icon-m"/></a>
+                                    <label class="form-label" for="resource.subtype"><@s.text name="resource.subtype"/></label>
+                                </div>
+                                <select class="form-select" id="resource.subtype" name="resource.subtype">
+                                    <option value=""><@s.text name="resource.subtype.none"/></option>
+                                    <#-- a stored subtype that doesn't fit the type stays until another one is chosen -->
+                                    <#if subtype?has_content && !((subtypeTypes[subtype]!"") + " ")?contains(" " + coreType + " ")>
+                                        <option value="${subtype}" selected>${subtypeLabels[subtype]!subtype}</option>
+                                    </#if>
+                                    <#list subtypeLabels as key, label>
+                                        <#if (subtypeTypes[key] + " ")?contains(" " + coreType + " ")>
+                                            <option value="${key}"<#if key == subtype> selected</#if>>${label}</option>
+                                        </#if>
+                                    </#list>
+                                </select>
+                                <#-- the subtypes of every type, for when the type is changed -->
+                                <template id="subtype-options">
+                                    <#list subtypeLabels as key, label>
+                                        <option value="${key}" data-types="${subtypeTypes[key]} ">${label}</option>
+                                    </#list>
+                                </template>
+                            </div>
+                        </div>
+                        </#if>
 
                         <#if unsupportedLicence>
                             <#-- e.g. from an uploaded EML: only the licences GBIF supports can be chosen. The text stays until one is -->
@@ -293,37 +310,42 @@
                             </div>
                         </#if>
 
-                        <#-- the Creative Commons icons of the public resource page (images/icons/cc) -->
-                        <#assign licenceIcons = {"cczero": ["cc", "zero"], "ccby": ["cc", "by"], "ccbync": ["cc", "by", "nc"]}/>
-                        <#assign licencePerms = {"cczero": ["+anyUse", "+noAttribution"], "ccby": ["+anyUse", "+attribution"], "ccbync": ["+attribution", "-nonCommercial"]}/>
-                        <div class="bm-cards mt-2" role="radiogroup" aria-label="${action.getText('eml.intellectualRights.license')}">
-                            <#-- the licence text is what the EML stores -->
+                        <#if hasType>
+                        <div class="d-flex text-smaller">
+                            <a tabindex="0" role="button" class="popover-link" data-bs-toggle="popover" data-bs-trigger="focus" data-bs-html="true"
+                               data-bs-content="${action.getText('eml.intellectualRights.license.help')}"><@icon name="info_outlined" class="text-gbif-primary help-icon-m"/></a>
+                            <label class="form-label" for="eml.intellectualRights"><@s.text name="eml.intellectualRights.license"/> <span class="text-gbif-danger">&#42;</span></label>
+                        </div>
+                        </#if>
+                        <#-- the licence text is what the EML stores -->
+                        <select class="form-select" id="eml.intellectualRights" name="eml.intellectualRights" required<#if !hasType> aria-label="${action.getText(typeSection)}"</#if> aria-describedby="licence-note">
                             <#if unsupportedLicence>
-                                <input type="radio" class="d-none" name="eml.intellectualRights" value="${eml.intellectualRights}" checked aria-hidden="true" tabindex="-1">
+                                <option value="${eml.intellectualRights}" selected>${action.getLicenseLabel(eml)}</option>
+                            <#elseif !selectedLicence?has_content>
+                                <option value="" selected><@s.text name="eml.intellectualRights.nolicenses"/></option>
                             </#if>
                             <#list licenses as key, licenceName>
-                                <#if !key?has_content || !licenseTexts[key]??><#continue></#if>
-                                <#assign licenceText = licenseTexts[key]/>
-                                <label class="geo-mode bm-choice">
-                                    <input type="radio" class="form-check-input flex-shrink-0" name="eml.intellectualRights" value="${licenceText}"<#if key == selectedLicence> checked</#if>>
-                                    <span>
-                                        <span class="geo-mode-label">
-                                            <#if licenceIcons[key]??><span class="bm-cc"><#list licenceIcons[key] as i><img src="${baseURL}/images/icons/cc/${i}.svg" alt=""></#list></span></#if>
-                                            ${licenceName}
-                                        </span>
-                                        <#if licencePerms[key]??>
-                                            <ul class="bm-perm">
-                                                <#list licencePerms[key] as perm>
-                                                    <li><#if perm?starts_with("+")><@icon name="check" class="bm-y"/><#else><@icon name="close" class="bm-n"/></#if> <@s.text name="manage.metadata.basic.licence.${perm?substring(1)}"/></li>
-                                                </#list>
-                                            </ul>
-                                        </#if>
-                                    </span>
-                                </label>
+                                <#if key?has_content && licenseTexts[key]??>
+                                    <option value="${licenseTexts[key]}" data-licence="${key}"<#if key == selectedLicence> selected</#if>>${licenceName}</option>
+                                </#if>
+                            </#list>
+                        </select>
+                        <@s.fielderror id="field-error-eml.intellectualRights" cssClass="invalid-feedback d-block list-unstyled field-error my-1" fieldName="eml.intellectualRights.license"/>
+
+                        <#-- what the chosen licence allows, with the Creative Commons icons of the public resource page (images/icons/cc) -->
+                        <#assign licenceIcons = {"cczero": ["cc", "zero"], "ccby": ["cc", "by"], "ccbync": ["cc", "by", "nc"]}/>
+                        <#assign licencePerms = {"cczero": ["+anyUse", "+noAttribution"], "ccby": ["+anyUse", "+attribution"], "ccbync": ["+attribution", "-nonCommercial"]}/>
+                        <div id="licence-note" aria-live="polite">
+                            <#list licencePerms as key, perms>
+                                <div class="bm-perm" data-licence="${key}"<#if key != selectedLicence> hidden</#if>>
+                                    <span class="bm-cc"><#list licenceIcons[key] as i><img src="${baseURL}/images/icons/cc/${i}.svg" alt=""></#list></span>
+                                    <#list perms as perm>
+                                        <span><#if perm?starts_with("+")><@icon name="check" class="bm-y"/><#else><@icon name="close" class="bm-n"/></#if> <@s.text name="manage.metadata.basic.licence.${perm?substring(1)}"/></span>
+                                    </#list>
+                                </div>
                             </#list>
                         </div>
-                        <@s.fielderror cssClass="invalid-feedback d-block list-unstyled my-1" fieldName="eml.intellectualRights.license"/>
-                        <p class="text-smaller text-muted mt-2 mb-0"><@s.text name="eml.intellectualRights.license.disclaimer"/></p>
+                        <p class="bm-note"><@s.text name="eml.intellectualRights.license.disclaimer"/></p>
                     </div>
 
                     <div class="my-3 p-3" id="s-description" data-toc="${action.getText('eml.description')}">
@@ -483,38 +505,26 @@
 
 <script>
     (function () {
-        // subtypes follow the type: only the chosen type's chips show, a click picks one, a second click clears it
-        var subtypeInput = document.getElementById("resource.subtype");
-        var subtypePart = document.getElementById("subtype-part");
-        function showSubtypes(type) {
-            var any = false;
-            document.querySelectorAll(".bm-chip").forEach(function (chip) {
-                var fits = !!type && chip.dataset.types.indexOf(" " + type + " ") !== -1;
-                chip.hidden = !fits;
-                any = any || fits;
+        // the subtypes and the note below follow the type (jQuery events: select2 sends no others)
+        var $subtype = $("#resource\\.subtype");
+        $("select#resource\\.coreType").on("change", function () {
+            var type = this.value;
+            var $fitting = $($("#subtype-options").prop("content")).children().filter(function () {
+                return !!type && this.dataset.types.indexOf(" " + type + " ") !== -1;
             });
-            subtypePart.hidden = !any;
-        }
-        function pickSubtype(value) {
-            subtypeInput.value = value;
-            document.querySelectorAll(".bm-chip").forEach(function (chip) {
-                chip.setAttribute("aria-pressed", String(chip.dataset.subtype === value));
+            $subtype.children().slice(1).remove();
+            $subtype.append($fitting.clone()).val("").trigger("change");
+            $("#subtype-part").prop("hidden", !$fitting.length);
+            $("#type-note").text($(this).find(":selected").data("note") || "");
+        });
+
+        // what the chosen licence allows
+        $("#eml\\.intellectualRights").on("change", function () {
+            var licence = $(this).find(":selected").data("licence");
+            $("#licence-note .bm-perm").each(function () {
+                this.hidden = this.dataset.licence !== licence;
             });
-            subtypeInput.dispatchEvent(new Event("input", {bubbles: true}));
-        }
-        if (subtypeInput) {
-            document.querySelectorAll("input[name='resource.coreType']").forEach(function (radio) {
-                radio.addEventListener("change", function () {
-                    pickSubtype("");
-                    showSubtypes(this.value);
-                });
-            });
-            document.querySelectorAll(".bm-chip").forEach(function (chip) {
-                chip.addEventListener("click", function () {
-                    pickSubtype(subtypeInput.value === chip.dataset.subtype ? "" : chip.dataset.subtype);
-                });
-            });
-        }
+        });
 
         // soft hints on the title in the metadata language, saving is never blocked
         var title = document.getElementById("eml.title");
