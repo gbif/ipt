@@ -82,6 +82,7 @@
 /* the description folds after about 12 lines (with the logo floated in it), so a long one doesn't push the rest down */
 .rp-clamp.rp-clamp-long { max-height: 18em; -webkit-mask-image: linear-gradient(to bottom, #000 15em, transparent 18em); mask-image: linear-gradient(to bottom, #000 15em, transparent 18em); }
 .rp-clamp-fits.rp-clamp-long { -webkit-mask-image: none; mask-image: none; }
+.rp-description { overflow-wrap: break-word; } /* long DOIs and links on phones */
 .rp-description + .rp-clamp-more { margin-top: 6px; }
 
 /* a light line under the heading on the public resource pages only (as in the UI kit's dataset page): with no box,

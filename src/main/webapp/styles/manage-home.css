@@ -78,6 +78,10 @@ table.dataTable.mh-table > thead > tr > th:not(.dt-orderable-asc, .dt-orderable-
 table.dataTable.mh-table > thead > tr > th.dt-ordering-asc,
 table.dataTable.mh-table > thead > tr > th.dt-ordering-desc { color: var(--ipt-text); }
 
+/* long column names (French, Russian) wrap, and the resource keeps a readable width, else the other columns squeeze it */
+table.dataTable.mh-table > thead > tr > th { white-space: normal; }
+@media (min-width: 1200px) { table.dataTable.mh-table > tbody > tr > td.mh-name { min-width: 190px; } }
+
 /* plain rows: no stripes, and no shading of the sorted column (the arrow says it); the hover stays */
 table.dataTable.mh-table { --dt-column-ordering_alpha: 0; --dt-row_alpha-stripe: 0; }
 

@@ -205,6 +205,9 @@
     table.ex-table > thead > tr > th, table.ex-table > tbody > tr > td, .ex-table tr.ov-grp td,
     .ex-table th.ov-num, .ex-table td.ov-num { padding-left: var(--ipt-space-2); padding-right: var(--ipt-space-2); }
     table.ex-table > thead > tr > th { white-space: normal; }
+    /* the name and description get the space, the version's date wraps */
+    table.ex-table > thead > tr > th:first-child { width: 38%; }
+    td.ex-ver { min-width: 124px; white-space: normal; }
     .ex-acts { flex-wrap: wrap; row-gap: var(--ipt-space-4); }
     .ex-acts .btn { padding-left: var(--ipt-space-2); padding-right: var(--ipt-space-2); }
 }

@@ -11,6 +11,11 @@
 #sections .bd-toc nav a.sidebar-navigation-link .mp-count { margin-left: auto; }
 #sections .bd-toc li.mp-toc-group a { padding-left: 20px; font-size: var(--ipt-fs-dense); }
 #sections .bd-toc li.mp-toc-group.redundant a { opacity: .65; }
+/* tablet: a long class name has the line to itself, its count goes under it */
+@media (max-width: 991.98px) {
+    #sections .bd-toc li.mp-toc-group a { flex-wrap: wrap; gap: 2px 6px; padding-left: 10px; padding-right: 0; }
+    #sections .bd-toc li.mp-toc-group a > span:first-child { min-width: 0; overflow-wrap: break-word; }
+}
 
 .mp-count { background: var(--ipt-paper); border-radius: var(--ipt-radius-pill); padding: 0 7px; font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); white-space: nowrap; font-weight: 500; }
 .mp-count.bad { background: rgba(var(--color-gbif-danger), .12); color: rgb(var(--color-gbif-danger)); }

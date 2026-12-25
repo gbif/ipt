@@ -30,6 +30,7 @@
 .ov-ready ul { list-style: none; margin: 0; padding: 0; }
 .ov-ready li { display: flex; gap: 6px; align-items: flex-start; margin: 3px 0; color: var(--ipt-text); }
 .ov-ready li .ov-dot { margin-top: 5px; }
+.ov-ready li > :not(.ov-dot) { min-width: 0; overflow-wrap: anywhere; } /* long term names in the narrow tablet column */
 
 /* action messages and loading notices: above the heading box, as wide as it */
 .ov-alerts .alert { border-radius: var(--ipt-radius-card); }

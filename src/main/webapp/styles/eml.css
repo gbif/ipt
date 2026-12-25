@@ -15,7 +15,7 @@
 .bd-toc nav.eml-side #eml-other a.current { color: var(--ipt-text) !important; font-weight: 600; }
 
 /* Save and Back under the lists */
-.eml-side-save { display: flex; gap: 6px; margin-top: 16px; padding: 12px 0 0; border-top: 1px solid var(--ipt-border-subtle); }
+.eml-side-save { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; padding: 12px 0 0; border-top: 1px solid var(--ipt-border-subtle); }
 
 /* the parts "On this page" jumps to stop below the fixed navbar, the heading as far below it as on the overview page */
 .bd-content [data-toc] { scroll-margin-top: 66px; }

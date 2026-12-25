@@ -15,6 +15,7 @@
 .ov-head-left .ov-grow { flex: 1 1 420px; min-width: 0; }
 .ov-head-left .breadcrumb, .ov-head-left .ov-meta { justify-content: flex-start; }
 .ov-head-left > .ov-acts { margin-top: 0; align-self: flex-end; }
+@media (max-width: 767.98px) { .ov-head-left > .ov-acts { justify-content: flex-start; } } /* when they wrap */
 /* with lines under the title, a long title takes the whole width and the buttons sit beside those lines, so the title
    doesn't wrap early beside the buttons. The heading becomes a grid: breadcrumb and title across both columns, everything
    under the title in the first, the buttons at the bottom of the second */
