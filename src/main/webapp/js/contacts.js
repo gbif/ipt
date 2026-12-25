@@ -280,7 +280,6 @@
 
     function refreshCitation(authors) {
         const out = root.querySelector('[data-citation-text]');
-        root.querySelector('[data-citation]').hidden = filter !== 'all' && filter !== 'creator';
         if (!out) {
             return;
         }

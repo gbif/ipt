@@ -162,7 +162,8 @@ window.IptPeople = (function () {
         const search = document.getElementById('party-picker-search');
         const results = document.getElementById('party-picker-results');
         const ok = document.getElementById('party-picker-ok');
-        let people = null, selected = null, target = null;
+        // ready: the dialog is fully open and nothing has been copied yet
+        let people = null, selected = null, target = null, ready = false;
 
         function render() {
             const query = search.value.trim().toLowerCase();
@@ -191,27 +192,52 @@ window.IptPeople = (function () {
                     const agent = person.agent || {};
                     const details = [agent.organisation && [agent.firstName, agent.lastName].some(Boolean) ? agent.organisation : '',
                         (agent.position || [])[0], (agent.email || [])[0]].filter(Boolean).join(' \u00B7 ');
+                    const usedIn = (person.usedIn || []).map(options.usageText).join('; ');
                     const isSelected = selected === index;
                     return `<div class="party-picker-result${isSelected ? ' sel' : ''}" data-i="${index}" tabindex="0" role="option" aria-selected="${isSelected}">`
-                        + `<span class="party-who"><span class="party-name">${esc(nameOfAgent(agent))}</span>`
-                        + `<span class="party-sub">${details ? esc(details) + '<br>' : ''}<i>${esc(text.pickerUsedIn)} ${esc((person.usedIn || []).map(options.usageText).join('; '))}</i></span></span>`
+                        + `<div class="party-picker-name">${esc(nameOfAgent(agent))}</div>`
+                        + (details ? `<div class="party-picker-details">${esc(details)}</div>` : '')
+                        + `<div class="party-picker-used" title="${esc(usedIn)}">${esc(text.pickerUsedIn)} ${esc(usedIn)}</div>`
                         + '</div>';
                 }).join('')
                 : `<div class="party-picker-msg">${esc(text.pickerNoMatch)}</div>`;
         }
 
-        el.addEventListener('shown.bs.modal', () => search.focus());
-        search.addEventListener('input', render);
+        function copySelected() {
+            // while the dialog fades in or out, a second click or a held Enter must not copy again
+            if (!ready || selected == null || !people) {
+                return;
+            }
+            ready = false;
+            const person = people[selected];
+            const into = target && target.isConnected ? target : null;
+            modal.hide();
+            options.onPick(person, into);
+        }
+
+        el.addEventListener('shown.bs.modal', () => {
+            ready = true;
+            search.focus();
+        });
+        search.addEventListener('input', () => {
+            render();
+            results.scrollTop = 0;
+        });
         results.addEventListener('click', event => {
             const result = event.target.closest('[data-i]');
             if (result) {
+                // marks the row without drawing the list again: a double click needs both clicks on the same row
                 selected = Number(result.dataset.i);
-                render();
+                results.querySelectorAll('[data-i]').forEach(row => {
+                    row.classList.toggle('sel', row === result);
+                    row.setAttribute('aria-selected', row === result);
+                });
+                ok.disabled = false;
             }
         });
         results.addEventListener('dblclick', event => {
             if (event.target.closest('[data-i]')) {
-                ok.click();
+                copySelected();
             }
         });
         results.addEventListener('keydown', event => {
@@ -219,24 +245,17 @@ window.IptPeople = (function () {
             if (result && (event.key === 'Enter' || event.key === ' ')) {
                 event.preventDefault();
                 selected = Number(result.dataset.i);
-                ok.click();
+                copySelected();
             }
         });
-        ok.addEventListener('click', () => {
-            if (selected == null || !people) {
-                return;
-            }
-            const person = people[selected];
-            const into = target && target.isConnected ? target : null;
-            modal.hide();
-            options.onPick(person, into);
-        });
+        ok.addEventListener('click', copySelected);
 
         return {
             // target: the card to copy into, or null for a new one
             open(into) {
                 target = into;
                 selected = null;
+                ready = false;
                 search.value = '';
                 modal.show();
                 if (people) {
