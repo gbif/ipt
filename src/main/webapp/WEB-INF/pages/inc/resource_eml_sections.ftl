@@ -114,7 +114,6 @@
                     <#-- filled for translated metadata, see IptMultilingualFields.translationNote -->
                     <p id="metadata-translations" class="metadata-translations text-muted mb-0" hidden></p>
                     <div class="rp-description overflow-x-auto rp-clamp rp-clamp-long" data-show-more="${action.getText('portal.resource.showMore')}">
-                        <@resourceLogo url=(eml.logoUrl)!""/>
                         <div id="description-container" property="dc:abstract" class="rp-prose"<#if eml.description?has_content> data-docbook="${eml.description}"</#if>>
                             <#if !eml.description?has_content>
                                 <p><@s.text name='portal.resource.no.description'/></p>

@@ -50,40 +50,43 @@
 
 <div class="container-fluid bg-body">
     <div class="container">
-        <div class="ov-head ov-head-left">
-            <div class="ov-grow">
-                <div class="fs-smaller">
-                    <nav style="--bs-breadcrumb-divider: url(&#34;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z' fill='currentColor'/%3E%3C/svg%3E&#34;);" aria-label="breadcrumb">
-                        <ol class="breadcrumb mb-0">
-                            <li class="breadcrumb-item"><a href="${baseURL}"><@s.text name="breadcrumb.home"/></a></li>
-                            <li class="breadcrumb-item active" aria-current="page"><@s.text name="breadcrumb.resource"/></li>
-                        </ol>
-                    </nav>
+        <div class="rp-head">
+            <@resourceLogo url=((dpMetadata.logo)?string)!""/>
+            <div class="ov-head ov-head-left">
+                <div class="ov-grow">
+                    <div class="fs-smaller">
+                        <nav style="--bs-breadcrumb-divider: url(&#34;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Cpath d='M2.5 0L1 1.5 3.5 4 1 6.5 2.5 8l4-4-4-4z' fill='currentColor'/%3E%3C/svg%3E&#34;);" aria-label="breadcrumb">
+                            <ol class="breadcrumb mb-0">
+                                <li class="breadcrumb-item"><a href="${baseURL}"><@s.text name="breadcrumb.home"/></a></li>
+                                <li class="breadcrumb-item active" aria-current="page"><@s.text name="breadcrumb.resource"/></li>
+                            </ol>
+                        </nav>
+                    </div>
+
+                    <h1 property="dc:title" class="rtitle mb-0 ipt-page-title">
+                        ${dpMetadata.title!resource.shortname}
+                    </h1>
+
+                    <div class="ov-meta">
+                        <span class="type-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
+                        <@licenceTag colDpLicenseCode/>
+                    </div>
+
+                    <@versionLine latestVersion=resource.metadataVersion.toPlainString() pubDateText=colDpIssued/>
                 </div>
 
-                <h1 property="dc:title" class="rtitle mb-0 ipt-page-title">
-                    ${dpMetadata.title!resource.shortname}
-                </h1>
+                <#if resource.lastPublished??>
+                    <div class="ov-acts">
+                        <@dataPackageDownloadButtons metadataFile="metadata.yaml" metadataKey="portal.resource.download.metadataYaml.description"/>
 
-                <div class="ov-meta">
-                    <span class="type-pill type-${resourceTypeLowerCase}"><@s.text name="portal.resource.type.${resourceTypeLowerCase}"/></span>
-                    <@licenceTag colDpLicenseCode/>
-                </div>
-
-                <@versionLine latestVersion=resource.metadataVersion.toPlainString() pubDateText=colDpIssued/>
+                        <#if managerRights>
+                            <a href="${baseURL}/manage/resource.do?r=${resource.shortname}" class="btn btn-sm btn-outline-secondary top-button">
+                                <@s.text name='button.edit'/>
+                            </a>
+                        </#if>
+                    </div>
+                </#if>
             </div>
-
-            <#if resource.lastPublished??>
-                <div class="ov-acts">
-                    <@dataPackageDownloadButtons metadataFile="metadata.yaml" metadataKey="portal.resource.download.metadataYaml.description"/>
-
-                    <#if managerRights>
-                        <a href="${baseURL}/manage/resource.do?r=${resource.shortname}" class="btn btn-sm btn-outline-secondary top-button">
-                            <@s.text name='button.edit'/>
-                        </a>
-                    </#if>
-                </div>
-            </#if>
         </div>
     </div>
 </div>
@@ -164,7 +167,6 @@
                 <section id="description" class="rp-section section">
                     <h2 class="rp-h"><@s.text name='portal.resource.description'/></h2>
                     <div class="rp-description overflow-x-auto rp-clamp rp-clamp-long" data-show-more="${action.getText('portal.resource.showMore')}">
-                        <@resourceLogo url=((dpMetadata.logo)?string)!""/>
                         <div property="dc:abstract" class="rp-prose">
                             <#if (dpMetadata.description)?has_content>
                                 ${dpMetadata.description?no_esc}

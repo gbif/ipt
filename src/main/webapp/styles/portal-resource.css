@@ -79,7 +79,7 @@
 .rp-clamp.rp-clamp-fits { -webkit-mask-image: none; mask-image: none; }
 .rp-clamp-more { display: block; padding: 0; border: 0; background: none; font-size: inherit; color: rgb(var(--color-gbif-primary)); }
 .rp-clamp-more:hover { text-decoration: underline; }
-/* the description folds after about 12 lines (with the logo floated in it), so a long one doesn't push the rest down */
+/* the description folds after about 12 lines, so a long one doesn't push the rest down */
 .rp-clamp.rp-clamp-long { max-height: 18em; -webkit-mask-image: linear-gradient(to bottom, #000 15em, transparent 18em); mask-image: linear-gradient(to bottom, #000 15em, transparent 18em); }
 .rp-clamp-fits.rp-clamp-long { -webkit-mask-image: none; mask-image: none; }
 .rp-description { overflow-wrap: break-word; } /* long DOIs and links on phones */
@@ -87,7 +87,8 @@
 
 /* a light line under the heading on the public resource pages only (as in the UI kit's dataset page): with no box,
    it marks where the heading ends and the page starts; the manage and admin headings have none */
-.ov-head.ov-head-left { border-bottom: 1px solid var(--ipt-border-subtle); }
+.rp-head { display: flex; gap: 20px; padding-bottom: var(--ipt-space-5); border-bottom: 1px solid var(--ipt-border-subtle); }
+.rp-head > .ov-head.ov-head-left { flex: 1 1 auto; min-width: 0; padding-bottom: 0; }
 
 /* the licence tag after the type pills in the heading (macros/portal_resource.ftl licenceTag), UI kit tag:
    outlined, 2px corners, as tall as the pills; main.css colours and underlines every link with !important */
@@ -170,7 +171,12 @@ summary.rp-pr-head:hover { background: var(--ipt-paper); }
 .rp-preview-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; margin: 0; padding: 8px 12px; border-radius: var(--ipt-radius-card); background: var(--ipt-paper); color: var(--ipt-text); font-size: var(--ipt-fs-dense); text-align: center; }
 .rp-preview-notice .material-icon { color: var(--ipt-text-muted); }
 
-/* the resource logo floated at the start of the description (macro resourceLogo), any shape from square to banner;
-   .rp-description scrolls wide content and holds the float */
-.rp-logo { float: left; margin: 4px 16px 8px 0; }
-.rp-logo img { display: block; max-height: 96px; max-width: min(200px, 40vw); object-fit: contain; }
+/* the resource logo in a white box left of the heading (macro resourceLogo): square, wider for a banner; above the
+   heading on phones, where the title needs the width */
+.rp-logo { display: flex; align-items: center; justify-content: center; flex-shrink: 0; height: 96px; min-width: 96px; padding: 6px; border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-control); background: #fff; }
+.rp-logo img { display: block; max-height: 82px; max-width: 164px; }
+@media (max-width: 767.98px) {
+    .rp-head { flex-direction: column; gap: 12px; }
+    .rp-logo { align-self: flex-start; height: 64px; min-width: 64px; padding: 4px; }
+    .rp-logo img { max-height: 54px; }
+}

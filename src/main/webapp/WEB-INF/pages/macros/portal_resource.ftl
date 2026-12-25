@@ -69,8 +69,8 @@
     <#return action.getCountryName(code)!code/>
 </#function>
 
-<#-- The resource logo, floated at the start of the description so the text runs beside and below it; nothing without a URL.
-     A logo that fails to load removes itself. url: EML logoUrl, Camtrap DP image or ColDP logo -->
+<#-- The resource logo, in a box at the start of the page heading (first in .rp-head); nothing without a URL.
+     A logo that fails to load removes itself, box included. url: EML logoUrl, Camtrap DP image or ColDP logo -->
 <#macro resourceLogo url="">
     <#if url?has_content>
         <div class="rp-logo"><img src="${url}" alt="" onerror="this.parentNode.remove()"></div>
