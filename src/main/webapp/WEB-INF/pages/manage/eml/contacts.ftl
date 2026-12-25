@@ -210,15 +210,20 @@
                 <div class="party-alert party-alert-warning" data-cite-warning hidden><@s.text name="eml.party.notCited.help"/></div>
 
                 <div class="row g-2">
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" data-for="agent.firstName" for="${base}agent.firstName"><@s.text name="eml.contact.firstName"/></label>
                         <input class="form-control" type="text" id="${base}agent.firstName" name="${base}agent.firstName" data-name="agent.firstName" value="${(agent.firstName)!}"/>
                         <@ferr name="${base}agent.firstName" tpl=tpl/>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-4">
                         <label class="form-label" data-for="agent.lastName" for="${base}agent.lastName"><@s.text name="eml.contact.lastName"/></label>
                         <input class="form-control" type="text" id="${base}agent.lastName" name="${base}agent.lastName" data-name="agent.lastName" data-name-field value="${(agent.lastName)!}"/>
                         <@ferr name="${base}agent.lastName" tpl=tpl/>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" data-for="agent.salutation" for="${base}agent.salutation"><@s.text name="eml.contact.salutation"/></label>
+                        <input class="form-control" type="text" id="${base}agent.salutation" name="${base}agent.salutation" data-name="agent.salutation" value="${(agent.salutation)!}"/>
+                        <@ferr name="${base}agent.salutation" tpl=tpl/>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label" data-for="agent.organisation" for="${base}agent.organisation"><@s.text name="eml.contact.organisation"/></label>
@@ -247,12 +252,14 @@
                     </legend>
                     <div class="row g-2">
                         <div class="col-md-6" data-rep="identifier">
-                            <label class="form-label" data-rep-label><@s.text name="eml.party.identifier.label"/></label>
+                            <#-- the hint under the field, also read out with the label -->
+                            <label class="form-label" data-rep-label><@s.text name="eml.party.identifier.label"/><span class="visually-hidden"> (<@s.text name="eml.party.identifier.hint"/>)</span></label>
                             <div data-rep-rows>
                                 <#list (agent.userIds)![] as userId>
                                     <@identifierRow base=base index=userId?index userId=userId tpl=tpl/>
                                 </#list>
                             </div>
+                            <div class="party-hint" aria-hidden="true"><@s.text name="eml.party.identifier.hint"/></div>
                             <button type="button" class="party-add-link" data-act="add-rep">+ <@s.text name="eml.party.add.identifier"/></button>
                             <template data-rep-template>
                                 <@identifierRow base="" index=0 userId={} tpl=true/>
@@ -289,17 +296,6 @@
                             <label class="form-label" data-for="agent.address.postalCode" for="${base}agent.address.postalCode"><@s.text name="eml.contact.address.postalCode"/></label>
                             <input class="form-control" type="text" id="${base}agent.address.postalCode" name="${base}agent.address.postalCode" data-name="agent.address.postalCode" value="${(agent.address.postalCode)!}"/>
                             <@ferr name="${base}agent.address.postalCode" tpl=tpl/>
-                        </div>
-                    </div>
-                </details>
-
-                <details class="party-more" data-more>
-                    <summary><@s.text name="eml.party.more"/> – <@s.text name="eml.contact.salutation"/><span data-more-summary></span></summary>
-                    <div class="row g-2 mt-1">
-                        <div class="col-md-3">
-                            <label class="form-label" data-for="agent.salutation" for="${base}agent.salutation"><@s.text name="eml.contact.salutation"/></label>
-                            <input class="form-control" type="text" id="${base}agent.salutation" name="${base}agent.salutation" data-name="agent.salutation" value="${(agent.salutation)!}"/>
-                            <@ferr name="${base}agent.salutation" tpl=tpl/>
                         </div>
                     </div>
                 </details>
@@ -450,6 +446,9 @@
                                  data-expand-all="${t('eml.party.expandAll')}"
                                  data-collapse-all="${t('eml.party.collapseAll')}"
                                  data-removed="${t('eml.party.removed')}"
+                                 data-remove-title="${action.getText('dialog.party.remove.title', ['{0}'])}"
+                                 data-remove-title-unnamed="${t('dialog.party.remove.titleUnnamed')}"
+                                 data-remove-text="${t('dialog.party.remove.text')}"
                                  data-moved="${t('eml.party.moved')}"
                                  data-role-add="${t('eml.party.role.add')}"
                                  data-role-remove="${t('eml.party.role.remove')}"

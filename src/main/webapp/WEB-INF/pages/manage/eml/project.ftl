@@ -199,7 +199,7 @@
                     <div class="row g-2">
                         <div class="col-md-8" data-rep="identifier">
                             <#-- the legend names the group; the label stays for screen readers and lists the directories -->
-                            <label class="visually-hidden" data-rep-label><@s.text name="eml.party.identifier.label"/></label>
+                            <label class="visually-hidden" data-rep-label><@s.text name="eml.party.identifier.label"/> (<@s.text name="eml.party.identifier.hint"/>)</label>
                             <div data-rep-rows>
                                 <#list (person.userIds)![] as userId>
                                     <@identifierRow base=base index=userId?index userId=userId tpl=tpl/>

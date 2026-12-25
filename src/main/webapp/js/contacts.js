@@ -366,14 +366,12 @@
         }).join('');
         card.querySelector('[data-act="other-roles-menu"]').textContent = '+ ' + (roles.length ? text.otherRolesAdd : text.otherRolesAddFirst);
 
-        // folded sections say what they hold
+        // the folded address says what it holds
         const country = card.querySelector('select.party-country');
         const countryLabel = country && country.value ? country.options[country.selectedIndex].text.trim() : '';
         const address = [field(card, 'agent.address.city'), countryLabel].filter(Boolean).join(', ')
-            || (repValues(card, 'address').length ? repValues(card, 'address')[0] : '');
+            || repValues(card, 'address')[0];
         card.querySelector('[data-address-summary]').textContent = address ? ' \u2013 ' + address : '';
-        const salutation = field(card, 'agent.salutation');
-        card.querySelector('[data-more-summary]').textContent = salutation ? ': ' + salutation : '';
     }
 
     // ---------- cards ----------
@@ -390,12 +388,51 @@
         if (isNew && typeof initInfoPopovers === 'function') {
             initInfoPopovers(card);
         }
-        // address and salutation stay folded unless they hold an error
+        // the address stays folded unless it holds an error
         card.querySelectorAll('details').forEach(details => {
             if (details.querySelector('.field-error li')) {
                 details.open = true;
             }
         });
+    }
+
+    // true if any contact detail has been filled in; roles don't count
+    function isFilled(value) {
+        return value && typeof value === 'object' ? Object.values(value).some(isFilled) : Boolean(value);
+    }
+
+    // asks first, unless the card is still empty
+    function confirmRemove(card) {
+        if (!isFilled(agentOf(card))) {
+            removeCard(card);
+            return;
+        }
+        const name = displayName(card);
+        IPT.confirm({
+            title: name ? text.removeTitle.replace('{0}', () => esc(name)) : text.removeTitleUnnamed,
+            text: esc(text.removeText),
+            confirm: text.remove
+        }).then(result => {
+            if (result) {
+                removeCard(card);
+            } else {
+                card.querySelector('[data-act="card-menu"]').focus();
+            }
+        });
+    }
+
+    function removeCard(card) {
+        const name = displayName(card);
+        const visible = visibleCards();
+        const at = visible.indexOf(card);
+        const neighbour = visible[at + 1] || visible[at - 1];
+        $(card).find('select.party-country').select2('destroy');
+        card.remove();
+        reindex();
+        refreshAll();
+        changed();
+        toast(`${text.removed}: ${name || text.new}`);
+        (neighbour ? neighbour.querySelector('[data-act="card-menu"]') : root.querySelector('[data-act="add"]')).focus();
     }
 
     function newCard() {
@@ -715,16 +752,9 @@
                 menu.querySelector('.dropdown-item').focus();
                 break;
             }
-            case 'remove': {
-                const name = displayName(card);
-                $(card).find('select.party-country').select2('destroy');
-                card.remove();
-                reindex();
-                refreshAll();
-                changed();
-                toast(`${text.removed}: ${name || text.new}`);
+            case 'remove':
+                confirmRemove(card);
                 break;
-            }
             case 'add': {
                 const created = newCard();
                 if (filter !== 'all') {
