@@ -7,6 +7,7 @@
     <@docBookEditorAssets/>
     <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
     <script src="${baseURL}/js/select2/select2-4.0.13.min.js"></script>
+    <script src="${baseURL}/js/card-menu.js"></script>
     <script src="${baseURL}/js/people.js"></script>
     <#-- runs on DOMContentLoaded, after Bootstrap and html5sortable from the footer -->
     <script src="${baseURL}/js/contacts.js"></script>
@@ -26,6 +27,7 @@
     <#assign currentMetadataPage = "contacts"/>
     <#assign currentMenu="manage"/>
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
+    <#include "/WEB-INF/pages/macros/card_menu.ftl"/>
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/eml.css">
     <#include "/WEB-INF/pages/inc/menu.ftl">
@@ -178,12 +180,7 @@
                 <#-- the roles held; picked inside the card -->
                 <span class="party-role-pills" data-role-pills></span>
                 <#-- move, copy and remove; contacts.js fills the menu when it opens -->
-                <span class="dropdown">
-                    <button type="button" class="party-icon-btn" data-act="card-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('manage.overview.moreActions')}" title="${t('manage.overview.moreActions')}">
-                        <@icon name="more_horiz"/>
-                    </button>
-                    <div class="dropdown-menu dropdown-menu-end" data-card-menu></div>
-                </span>
+                <@cardMenu/>
                 <span class="party-icon-btn party-chev" aria-hidden="true">
                     <@icon name="keyboard_arrow_down"/>
                 </span>
@@ -446,9 +443,8 @@
                                  data-expand-all="${t('eml.party.expandAll')}"
                                  data-collapse-all="${t('eml.party.collapseAll')}"
                                  data-removed="${t('eml.party.removed')}"
-                                 data-remove-title="${action.getText('dialog.party.remove.title', ['{0}'])}"
+                                 <@cardMenuTexts/>
                                  data-remove-title-unnamed="${t('dialog.party.remove.titleUnnamed')}"
-                                 data-remove-text="${t('dialog.party.remove.text')}"
                                  data-moved="${t('eml.party.moved')}"
                                  data-role-add="${t('eml.party.role.add')}"
                                  data-role-remove="${t('eml.party.role.remove')}"
@@ -461,10 +457,6 @@
                                  data-other-roles-cited-title="${t('eml.party.otherRoles.citedTitle')}"
                                  data-needs-name="${t('eml.party.needsName')}"
                                  data-not-cited="${t('eml.party.notCited')}"
-                                 data-move-up="${t('eml.party.moveUp')}"
-                                 data-move-down="${t('eml.party.moveDown')}"
-                                 data-remove="${t('eml.party.remove')}"
-                                 data-copy-from="${t('eml.party.copyFrom')}"
                                  data-needs-role="${t('eml.party.needsRole')}"
                                  data-has-errors="${t('eml.party.hasErrors')}"
                                  data-identifier-recognised="${t('eml.party.identifier.recognised')}"

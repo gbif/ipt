@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
     <script src="${baseURL}/js/select2/select2-4.0.13.min.js"></script>
     <#-- runs on DOMContentLoaded, after Bootstrap and html5sortable from the footer -->
+    <script src="${baseURL}/js/card-menu.js"></script>
     <script src="${baseURL}/js/eml-cards.js"></script>
     <script>
         $(document).ready(function () {

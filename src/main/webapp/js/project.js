@@ -222,13 +222,8 @@
             removeCard(item);
             return;
         }
-        const name = displayName(item);
-        IPT.confirm({
-            title: name ? text.removeTitle.replace('{0}', () => esc(name)) : kindText('remove', item),
-            text: esc(text.removeText),
-            confirm: text.remove
-        }).then(result => {
-            if (result) {
+        IptCardMenu.confirmRemove(text, displayName(item), kindText('remove', item)).then(yes => {
+            if (yes) {
                 removeCard(item);
             } else {
                 menuButtonOf(item).focus();
@@ -369,8 +364,7 @@
     function buildCardMenu(menu, item) {
         const all = items(listOf(item));
         const index = all.indexOf(item);
-        menu.classList.remove('party-menu');
-        menu.innerHTML = P.cardMenuHtml(text, {first: index === 0, last: index === all.length - 1, copy: item.dataset.kind === 'person'});
+        IptCardMenu.fill(menu, text, {first: index === 0, last: index === all.length - 1, copy: item.dataset.kind === 'person'});
     }
 
     // people of the contacts page and the other people on this page, then the other resources

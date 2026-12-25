@@ -407,13 +407,8 @@
             removeCard(card);
             return;
         }
-        const name = displayName(card);
-        IPT.confirm({
-            title: name ? text.removeTitle.replace('{0}', () => esc(name)) : text.removeTitleUnnamed,
-            text: esc(text.removeText),
-            confirm: text.remove
-        }).then(result => {
-            if (result) {
+        IptCardMenu.confirmRemove(text, displayName(card), text.removeTitleUnnamed).then(yes => {
+            if (yes) {
                 removeCard(card);
             } else {
                 card.querySelector('[data-act="card-menu"]').focus();
@@ -633,8 +628,7 @@
     function buildCardMenu(menu, card) {
         const shown = visibleCards();
         const index = shown.indexOf(card);
-        menu.classList.remove('party-menu');
-        menu.innerHTML = P.cardMenuHtml(text, {first: index === 0, last: index === shown.length - 1, copy: true});
+        IptCardMenu.fill(menu, text, {first: index === 0, last: index === shown.length - 1, copy: true});
     }
 
     function buildOtherRolesMenu(menu, card) {

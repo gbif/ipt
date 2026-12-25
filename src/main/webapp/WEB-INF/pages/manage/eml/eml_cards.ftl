@@ -10,9 +10,12 @@
   </@cardList>
 -->
 
+<#include "/WEB-INF/pages/macros/card_menu.ftl"/>
+
 <#macro cardList base titleKey addKey emptyKey>
     <div class="ec-list" data-cards="${base}" data-title="${action.getText(titleKey)}"
-         data-removed="${action.getText('eml.party.removed')}" data-moved="${action.getText('eml.party.moved')}">
+         data-removed="${action.getText('eml.party.removed')}" data-moved="${action.getText('eml.party.moved')}"
+         <@cardMenuTexts/>>
         <div class="ms-steps" data-items><#nested "cards"></div>
         <p class="geo-hint mt-0" data-empty hidden><@s.text name=emptyKey/></p>
         <#-- errors for the whole list, e.g. a list that must not be empty -->
@@ -29,7 +32,7 @@
 
 <#--
   The header of a card: grip, number ("Collection 1"; none for a one-field card, whose field goes in the header
-  instead, as the nested content), up/down and remove.
+  instead, as the nested content) and menu.
 -->
 <#macro cardHead titleKey index=-1 inline=false>
     <div class="ms-step-head">
@@ -41,10 +44,6 @@
         <#else>
             <span class="ms-step-title" data-card-title><#if (index >= 0)>${action.getText(titleKey)?replace('{0}', (index + 1)?c)}</#if></span>
         </#if>
-        <span class="party-order">
-            <button type="button" class="party-icon-btn" data-act="up" aria-label="${action.getText('eml.party.moveUp')}" title="${action.getText('eml.party.moveUp')}"><@icon "keyboard_arrow_up"/></button>
-            <button type="button" class="party-icon-btn" data-act="down" aria-label="${action.getText('eml.party.moveDown')}" title="${action.getText('eml.party.moveDown')}"><@icon "keyboard_arrow_down"/></button>
-        </span>
-        <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${action.getText('eml.party.remove')}" title="${action.getText('eml.party.remove')}"><@icon "delete"/></button>
+        <@cardMenu/>
     </div>
 </#macro>

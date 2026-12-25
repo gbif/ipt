@@ -85,7 +85,6 @@ const ICONS = [
   'info',
   'key',
   'keyboard_arrow_down',
-  'keyboard_arrow_up',
   'layers',
   'link',
   'lock',

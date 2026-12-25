@@ -2,6 +2,7 @@
     <#include "/WEB-INF/pages/inc/header.ftl">
     <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
     <#-- runs on DOMContentLoaded, after Bootstrap and html5sortable from the footer -->
+    <script src="${baseURL}/js/card-menu.js"></script>
     <script src="${baseURL}/js/eml-cards.js"></script>
     <title><@s.text name='manage.metadata.citations.title'/></title>
     <script>

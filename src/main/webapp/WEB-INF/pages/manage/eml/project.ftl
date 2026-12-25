@@ -1,6 +1,7 @@
     <#setting number_format="#####.##">
     <#include "/WEB-INF/pages/inc/header.ftl">
     <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
+    <script src="${baseURL}/js/card-menu.js"></script>
     <script src="${baseURL}/js/people.js"></script>
     <#-- runs on DOMContentLoaded, after Bootstrap and html5sortable from the footer -->
     <script src="${baseURL}/js/project.js"></script>
@@ -20,6 +21,7 @@
     <#assign currentMetadataPage = "project"/>
     <#assign currentMenu="manage"/>
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
+    <#include "/WEB-INF/pages/macros/card_menu.ftl"/>
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/eml.css">
     <#include "/WEB-INF/pages/inc/menu.ftl">
@@ -115,12 +117,7 @@
             </span>
             <span class="party-chips" data-summary-chips></span>
             <#-- move, copy (people) and remove; project.js fills the menu when it opens -->
-            <span class="dropdown">
-                <button type="button" class="party-icon-btn" data-act="card-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('manage.overview.moreActions')}" title="${t('manage.overview.moreActions')}">
-                    <@icon name="more_horiz"/>
-                </button>
-                <div class="dropdown-menu dropdown-menu-end" data-card-menu></div>
-            </span>
+            <@cardMenu/>
             <span class="party-icon-btn party-chev" aria-hidden="true"><@icon "keyboard_arrow_down"/></span>
         </div>
     </#macro>
@@ -408,15 +405,10 @@
                              data-personnel="${t('rtf.project.personnel')}"
                              data-has-errors="${t('eml.party.hasErrors')}"
                              data-removed="${t('eml.party.removed')}"
-                             data-move-up="${t('eml.party.moveUp')}"
-                             data-move-down="${t('eml.party.moveDown')}"
-                             data-remove="${t('eml.party.remove')}"
-                             data-copy-from="${t('eml.party.copyFrom')}"
-                             data-remove-title="${action.getText('dialog.party.remove.title', ['{0}'])}"
+                             <@cardMenuTexts/>
                              data-remove-person="${t('dialog.project.remove.person')}"
                              data-remove-award="${t('dialog.project.remove.award')}"
                              data-remove-project="${t('dialog.project.remove.project')}"
-                             data-remove-text="${t('dialog.party.remove.text')}"
                              data-moved="${t('eml.party.moved')}"
                              data-identifier-recognised="${t('eml.party.identifier.recognised')}"
                              data-identifier-orcid-format="${t('eml.party.identifier.orcidFormat')}"

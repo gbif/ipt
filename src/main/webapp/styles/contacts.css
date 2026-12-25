@@ -68,9 +68,6 @@
 .party-icon-danger:hover { color: rgb(var(--color-gbif-danger)); background: rgba(var(--color-gbif-danger), .08); }
 .party-icon-btn:disabled { opacity: .3; cursor: default; background: none; }
 .party-icon-btn svg, .party-grip svg { width: 18px; height: 18px; fill: currentColor; }
-.party-order { display: flex; flex-direction: column; }
-.party-order .party-icon-btn { padding: 0 2px; }
-.party-order svg { width: 16px; height: 16px; }
 .party-chev { pointer-events: none; }
 .party-chev svg { transition: transform .15s; }
 .party-card.open > .party-summary .party-chev svg { transform: rotate(180deg); }

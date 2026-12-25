@@ -227,8 +227,6 @@ a.tax-show-all { font-size: var(--ipt-fs-label) !important; color: rgb(var(--col
 .ms-step.invalid { border-color: rgba(196, 62, 62, .6); }
 .ms-step-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
 .ms-step-title { margin: 0 auto 0 0; font-weight: 600; font-size: var(--ipt-fs-dense); }
-.ms-step .party-order { flex-direction: row; }
-.ms-step .party-order .party-icon-btn { padding: 4px; }
 .ms-steps > .border { border-radius: var(--ipt-radius-card); }
 /* the same cards on the Citations and links and Collection Data pages (js/eml-cards.js); a one-field card has its field in the header */
 .ec-inline { padding: 8px 12px; }

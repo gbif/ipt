@@ -1,6 +1,7 @@
     <#setting number_format="#####.##">
     <#include "/WEB-INF/pages/inc/header.ftl">
     <title><@s.text name='manage.metadata.methods.title'/></title>
+    <script src="${baseURL}/js/card-menu.js"></script>
     <script>
         $(document).ready(function () {
             $('#metadata-section').change(function () {
@@ -20,6 +21,7 @@
     <#assign currentMetadataPage = "methods"/>
     <#assign currentMenu="manage"/>
     <#include "/WEB-INF/pages/macros/icon.ftl"/>
+    <#include "/WEB-INF/pages/macros/card_menu.ftl"/>
     <link rel="stylesheet" href="${baseURL}/styles/overview.css">
     <link rel="stylesheet" href="${baseURL}/styles/contacts.css">
     <link rel="stylesheet" href="${baseURL}/styles/eml.css">
@@ -44,11 +46,7 @@
                     <@icon "drag_indicator"/>
                 </span>
                 <label class="ms-step-title" for="${name}" data-step-title><#if index?has_content>${t('manage.metadata.methods.step')?replace('{0}', (index + 1)?c)}</#if></label>
-                <span class="party-order">
-                    <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}"><@icon "keyboard_arrow_up"/></button>
-                    <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}"><@icon "keyboard_arrow_down"/></button>
-                </span>
-                <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('manage.metadata.methods.removeStep')}" title="${t('manage.metadata.methods.removeStep')}"><@icon "delete"/></button>
+                <@cardMenu/>
             </div>
             <textarea class="form-control" rows="4" id="${name}" name="${name}">${value}</textarea>
             <#if posted?has_content>
@@ -133,7 +131,8 @@
     <div id="ms-i18n" hidden
          data-step="${t('manage.metadata.methods.step')}"
          data-removed="${t('eml.party.removed')}"
-         data-moved="${t('eml.party.moved')}"></div>
+         data-moved="${t('eml.party.moved')}"
+         <@cardMenuTexts/>></div>
 
     <#include "/WEB-INF/pages/manage/eml/unsaved_changes_modal.ftl">
 
@@ -165,7 +164,7 @@
                 toast.timer = setTimeout(() => el.classList.remove('show'), 2500);
             }
 
-            // numbers, names and the up/down state follow the order on the page
+            // numbers and names follow the order on the page
             function reindex() {
                 const all = steps();
                 all.forEach((step, i) => {
@@ -176,8 +175,6 @@
                     const title = step.querySelector('[data-step-title]');
                     title.htmlFor = name;
                     title.textContent = text.step.replace('{0}', i + 1);
-                    step.querySelector('[data-act=up]').disabled = i === 0;
-                    step.querySelector('[data-act=down]').disabled = i === all.length - 1;
                     // a field error belongs to the place it was posted for, so it goes when the step moves
                     const error = step.querySelector('.field-error');
                     if (error && error.id !== 'field-error-' + name) {
@@ -189,13 +186,64 @@
                 none.hidden = all.length > 0;
             }
 
+            // also after adding a step: html5sortable only knows the steps that were there when it was called
+            function initSortable() {
+                if (typeof sortable === 'function') {
+                    sortable(list, {
+                        forcePlaceholderSize: true,
+                        placeholderClass: 'border',
+                        handle: '.party-grip',
+                        items: '[data-step]'
+                    });
+                }
+            }
+
             document.getElementById('ms-add').addEventListener('click', e => {
                 e.preventDefault();
                 const card = document.getElementById('ms-step-template').content.firstElementChild.cloneNode(true);
                 list.appendChild(card);
                 reindex();
+                initSortable();
                 card.querySelector('textarea').focus();
                 changed();
+            });
+
+            function menuButton(step) {
+                return step.querySelector('[data-act=card-menu]');
+            }
+
+            // asks first, unless the step is still empty
+            function confirmRemove(step) {
+                if (!step.querySelector('textarea').value.trim()) {
+                    remove(step);
+                    return;
+                }
+                IptCardMenu.confirmRemove(text, text.step.replace('{0}', steps().indexOf(step) + 1)).then(yes => {
+                    if (yes) {
+                        remove(step);
+                    } else {
+                        menuButton(step).focus();
+                    }
+                });
+            }
+
+            function remove(step) {
+                const all = steps();
+                const index = all.indexOf(step);
+                const neighbour = all[index + 1] || all[index - 1];
+                step.remove();
+                reindex();
+                changed();
+                toast(text.removed + ': ' + text.step.replace('{0}', index + 1));
+                (neighbour ? menuButton(neighbour) : document.getElementById('ms-add')).focus();
+            }
+
+            list.addEventListener('show.bs.dropdown', e => {
+                if (e.target.dataset.act === 'card-menu') {
+                    const all = steps();
+                    const index = all.indexOf(e.target.closest('[data-step]'));
+                    IptCardMenu.fill(e.target.parentElement.querySelector('[data-card-menu]'), text, {first: index === 0, last: index === all.length - 1});
+                }
             });
 
             list.addEventListener('click', e => {
@@ -206,19 +254,17 @@
                 const step = button.closest('[data-step]');
                 const act = button.dataset.act;
                 if (act === 'remove') {
-                    const number = steps().indexOf(step) + 1;
-                    step.remove();
-                    reindex();
-                    toast(text.removed + ' ' + text.step.replace('{0}', number));
+                    confirmRemove(step);
+                    return;
                 } else if (act === 'up' && step.previousElementSibling) {
                     list.insertBefore(step, step.previousElementSibling);
                     reindex();
-                    button.disabled ? step.querySelector('[data-act=down]').focus() : button.focus();
+                    menuButton(step).focus();
                     toast(text.moved + ' ' + (steps().indexOf(step) + 1));
                 } else if (act === 'down' && step.nextElementSibling) {
                     list.insertBefore(step.nextElementSibling, step);
                     reindex();
-                    button.disabled ? step.querySelector('[data-act=up]').focus() : button.focus();
+                    menuButton(step).focus();
                     toast(text.moved + ' ' + (steps().indexOf(step) + 1));
                 } else {
                     return;
@@ -236,18 +282,11 @@
                 reindex();
             });
 
-            if (typeof sortable === 'function') {
-                const instance = sortable(list, {
-                    forcePlaceholderSize: true,
-                    placeholderClass: 'border',
-                    handle: '.party-grip',
-                    items: '[data-step]'
-                });
-                instance[0].addEventListener('sortupdate', () => {
-                    reindex();
-                    changed();
-                });
-            }
+            initSortable();
+            list.addEventListener('sortupdate', () => {
+                reindex();
+                changed();
+            });
 
             reindex();
         })();

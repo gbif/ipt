@@ -2,8 +2,8 @@
  * Lists of small cards on the EML pages (Citations and links, Collection Data). A list ([data-cards="eml.collections"])
  * holds cards ([data-card]) in [data-items]; a card's fields are posted as eml.collections[i].collectionName, or
  * eml.alternateIdentifiers[i] for a list of plain values. The template's fields are named TPL.collectionName (TPL for a
- * plain value). reindex() renames the fields, numbers the card titles (data-title, "Collection {0}") and sets up/down
- * after every add, remove and move, so the posted lists follow the card order.
+ * plain value). reindex() renames the fields, numbers the card titles (data-title, "Collection {0}") after
+ * every add, remove and move, so the posted lists follow the card order. Each card has a menu (js/card-menu.js).
  *
  * A card with a type switch ([data-switch]) shows the fields of the chosen type only ([data-type-fields]); the others
  * are not posted.
@@ -83,11 +83,53 @@
                 if (titleEl) {
                     titleEl.textContent = title(index);
                 }
-                card.querySelector('[data-act=up]').disabled = index === 0;
-                card.querySelector('[data-act=down]').disabled = index === all.length - 1;
                 card.classList.toggle('invalid', !!card.querySelector('.field-error li, .is-invalid'));
             });
             list.querySelector('[data-empty]').hidden = all.length > 0;
+        }
+
+        // whether something has been filled in; fields of the other type aren't posted, so they don't count
+        function isFilled(card) {
+            return fields(card).some(function (el) {
+                return el.type !== 'hidden' && !el.closest('[data-type-fields][hidden]') && el.value.trim();
+            });
+        }
+
+        function menuButton(card) {
+            return card.querySelector('[data-act=card-menu]');
+        }
+
+        // "Collection 1", or the value of a one-field card, which shows no number
+        function nameOf(card) {
+            const value = card.querySelector('[data-card-title]') ? '' : fields(card)[0].value.trim();
+            return value || title(cards().indexOf(card));
+        }
+
+        // asks first, unless the card is still empty
+        function confirmRemove(card) {
+            if (!isFilled(card)) {
+                remove(card);
+                return;
+            }
+            IptCardMenu.confirmRemove(text, nameOf(card)).then(function (yes) {
+                if (yes) {
+                    remove(card);
+                } else {
+                    menuButton(card).focus();
+                }
+            });
+        }
+
+        function remove(card) {
+            const all = cards();
+            const index = all.indexOf(card);
+            const neighbour = all[index + 1] || all[index - 1];
+            const name = nameOf(card);
+            card.remove();
+            reindex();
+            changed();
+            toast(text.removed + ': ' + name);
+            (neighbour ? menuButton(neighbour) : list.querySelector('.add-buttons [data-act=add]')).focus();
         }
 
         function setType(card, type) {
@@ -102,6 +144,18 @@
             });
         }
 
+        // also after adding a card: html5sortable only knows the cards that were there when it was called
+        function initSortable() {
+            if (typeof sortable === 'function') {
+                sortable(holder, {
+                    forcePlaceholderSize: true,
+                    placeholderClass: 'border',
+                    handle: '.party-grip',
+                    items: '[data-card]'
+                });
+            }
+        }
+
         function add() {
             const fragment = list.querySelector('template[data-template]').content.cloneNode(true);
             const card = fragment.querySelector('[data-card]');
@@ -110,6 +164,7 @@
                 initInfoPopovers(card);
             }
             reindex();
+            initSortable();
             const first = card.querySelector('input:not([type=hidden]), textarea');
             if (first) {
                 first.focus();
@@ -134,24 +189,30 @@
             if (button.closest('[data-switch]')) {
                 setType(card, button.dataset.type);
             } else if (act === 'remove') {
-                const number = cards().indexOf(card);
-                card.remove();
-                reindex();
-                toast(text.removed + ': ' + title(number));
+                confirmRemove(card);
+                return;
             } else if (act === 'up' && card.previousElementSibling) {
                 holder.insertBefore(card, card.previousElementSibling);
                 reindex();
-                (button.disabled ? card.querySelector('[data-act=down]') : button).focus();
+                menuButton(card).focus();
                 toast(text.moved + ' ' + (cards().indexOf(card) + 1));
             } else if (act === 'down' && card.nextElementSibling) {
                 holder.insertBefore(card.nextElementSibling, card);
                 reindex();
-                (button.disabled ? card.querySelector('[data-act=up]') : button).focus();
+                menuButton(card).focus();
                 toast(text.moved + ' ' + (cards().indexOf(card) + 1));
             } else {
                 return;
             }
             changed();
+        });
+
+        list.addEventListener('show.bs.dropdown', function (event) {
+            if (event.target.dataset.act === 'card-menu') {
+                const all = cards();
+                const index = all.indexOf(event.target.closest('[data-card]'));
+                IptCardMenu.fill(event.target.parentElement.querySelector('[data-card-menu]'), text, {first: index === 0, last: index === all.length - 1});
+            }
         });
 
         // a posted error no longer applies once its field is edited
@@ -171,10 +232,7 @@
         // empty cards are left out, so a blank card never blocks saving; fields of the other type aren't posted
         form.addEventListener('submit', function () {
             cards().forEach(function (card) {
-                const typed = fields(card).filter(function (el) {
-                    return el.type !== 'hidden' && !el.closest('[data-type-fields][hidden]');
-                });
-                if (!typed.some(function (el) { return el.value.trim(); })) {
+                if (!isFilled(card)) {
                     card.remove();
                     return;
                 }
@@ -185,18 +243,11 @@
             reindex();
         });
 
-        if (typeof sortable === 'function') {
-            const instance = sortable(holder, {
-                forcePlaceholderSize: true,
-                placeholderClass: 'border',
-                handle: '.party-grip',
-                items: '[data-card]'
-            });
-            instance[0].addEventListener('sortupdate', function () {
-                reindex();
-                changed();
-            });
-        }
+        initSortable();
+        holder.addEventListener('sortupdate', function () {
+            reindex();
+            changed();
+        });
 
         cards().forEach(function (card) {
             if (card.dataset.type) {
