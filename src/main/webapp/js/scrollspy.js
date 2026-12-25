@@ -115,7 +115,7 @@
                 if (!$active) {
                     // at the bottom of the page: the last section that's on screen
                     sectionToLink.forEach(function ($link, el) {
-                        if (el.getBoundingClientRect().top < window.innerHeight) $active = $link;
+                        if (el.offsetParent !== null && el.getBoundingClientRect().top < window.innerHeight) $active = $link;
                     });
                 }
                 if ($active) {

@@ -170,7 +170,7 @@
                     </div>
                     <#-- the core / extension's name; "core" or "extension" is the pill below; the resource is in the breadcrumb -->
                     <h1 class="pb-2 mb-0 pt-2 ipt-page-title">${extensionTitle}</h1>
-                    <#-- core or extension, and its source; "Columns not used" (js/mapping.js) opens the by-column view -->
+                    <#-- core or extension, and its source; "Unmapped columns" (js/mapping.js) opens the by-column view -->
                     <div class="ov-meta mp-source-line">
                         <span class="pill"><#if isCoreMapping><@s.text name="manage.overview.data.group.core"/><#else><@s.text name="extension"/></#if></span>
                         <#-- every term of the core / extension, with definitions, examples and vocabularies, in a new tab -->
@@ -179,7 +179,7 @@
                             <#if !mapping.source.readable><span class="ov-missing"><@s.text name="manage.source.notReadable"/></span><#t>
                             <#elseif mapping.source.isSqlSource()>${columns?size} <@s.text name="manage.overview.source.columns"/><#t>
                             <#else><#attempt>${mapping.source.rows?string.number} <@s.text name="manage.overview.source.rows"/> · <#recover></#attempt>${columns?size} <@s.text name="manage.overview.source.columns"/></#if><#t>
-                            <span id="mp-unused" hidden> · <button type="button" class="ov-link-btn mu" data-goto-view="column"></button></span><#t>
+                            <span id="mp-unused" hidden> · <button type="button" class="ov-link-btn" data-goto-unmapped></button></span><#t>
                         </span>
                     </div>
                     <#-- what still needs fixing (js/mapping.js), red / orange; empty and hidden otherwise -->
@@ -284,6 +284,7 @@
                                     <li class="mp-toc-group<#if redundants?seq_contains(g)> redundant</#if>"><a href="#anchor-mp-group-${g?index}" class="sidebar-navigation-link" data-group-link="${g?index}"><span><#if g?has_content>${g}<#else><@s.text name="manage.mapping.noClass"/></#if></span><span class="mp-count" data-group-count="${g?index}"></span></a></li>
                                 </#if>
                             </#list>
+                            <li id="mp-toc-unmapped" hidden><a href="#anchor-mp-unmapped" class="sidebar-navigation-link"><span class="ov-dot off"></span><span><@s.text name="manage.mapping.no.mapped.title"/></span><span class="mp-count"></span></a></li>
                         </ul>
                     </nav>
 
@@ -462,6 +463,10 @@
                                 <button type="button" data-show="unmapped"><@s.text name="manage.mapping.show.unmapped"/><span class="mp-count"></span></button>
                                 <button type="button" data-show="all"><@s.text name="manage.mapping.show.all"/><span class="mp-count"></span></button>
                             </div>
+                            <div class="mp-seg" id="mp-show-col" role="group" hidden>
+                                <button type="button" data-show-col="all" class="on"><@s.text name="manage.mapping.show.all"/><span class="mp-count"></span></button>
+                                <button type="button" data-show-col="unmapped"><@s.text name="manage.mapping.show.unmapped"/><span class="mp-count"></span></button>
+                            </div>
                             <input type="search" id="mp-q" class="form-control form-control-sm" form="mp-ui" placeholder="<@s.text name='manage.mapping.fields.search'/>" aria-label="<@s.text name='manage.mapping.fields.search'/>">
                         </div>
 
@@ -500,6 +505,13 @@
                                 <tbody></tbody>
                             </table>
                         </div>
+                    </section>
+
+                    <#-- UNMAPPED COLUMNS: by name, each a way to its row in the by-column view (js/mapping.js); hidden when there are none -->
+                    <span class="mp-anchor" id="anchor-mp-unmapped"></span>
+                    <section id="mp-unmapped" class="mp-section" hidden>
+                        <div class="mp-sec-head"><h2><@s.text name="manage.mapping.no.mapped.title"/></h2></div>
+                        <div class="mp-unmapped-list"></div>
                     </section>
                 </div>
             </main>

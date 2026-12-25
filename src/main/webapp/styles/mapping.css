@@ -33,9 +33,6 @@
 /* as far from the resource name as the title is, so the name sits evenly between them */
 .ov-meta.mp-source-line { margin-top: 12px; }
 .mp-source-line .ov-link-btn { font-size: inherit; }
-/* "Columns not used": a quiet link */
-.ov-meta .ov-link-btn.mu { color: var(--ipt-text-muted); font-weight: 400; text-decoration: underline dotted var(--ipt-off); text-underline-offset: 3px; }
-.ov-meta .ov-link-btn.mu:hover { color: rgb(var(--color-gbif-primary)); }
 /* status line: red / orange items with an icon, hidden when empty */
 .mp-status { gap: 6px 8px; margin-top: 8px; }
 .mp-status:empty { display: none; }
@@ -97,6 +94,7 @@
 .mp-seg[hidden] { display: none; }
 .mp-seg button { border: 0; background: #fff; font-size: var(--ipt-fs-dense); padding: 3px 10px; cursor: pointer; color: var(--ipt-text-muted); border-right: 1px solid var(--ipt-border-subtle); display: inline-flex; gap: 5px; align-items: center; }
 .mp-seg button:last-child { border-right: 0; }
+.mp-seg button:disabled { cursor: default; color: var(--ipt-off); }
 .mp-seg button.on { background: var(--ipt-paper); color: var(--ipt-text); font-weight: 600; }
 
 /* field groups */
@@ -121,6 +119,7 @@
     .mp-toolbar > .mp-seg button { justify-content: center; padding: 5px 8px; }
     .mp-toolbar > .mp-seg button:nth-child(2n) { border-right: 0; }
     .mp-toolbar > .mp-seg button:nth-child(-n+2) { border-bottom: 1px solid var(--ipt-border-subtle); }
+    .mp-toolbar > #mp-show-col button { border-bottom: 0; }
     .mp-toolbar input[type=search] { width: 100%; }
 }
 .mp-group { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); margin-bottom: 10px; scroll-margin-top: calc(var(--ov-bars-height) + 54px + 10px); }
@@ -185,6 +184,7 @@ select.mp-locked { pointer-events: none; background-color: #f6f7f8; color: var(-
 .mp-cols td.c b { font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: var(--ipt-fs-dense); overflow-wrap: anywhere; }
 .mp-cols td.c small { display: block; color: var(--ipt-text-muted); }
 .mp-cols tr.un td { background: #fffaf0; }
+.mp-cols tr.flash td { animation: mp-flash 1.4s; }
 .mp-cols td:first-child { width: 24%; }
 .mp-cols td:last-child { width: 36%; }
 .mp-chip { display: inline-flex; gap: 4px; align-items: center; font-size: var(--ipt-fs-label); border: 1px solid var(--ipt-border); border-radius: var(--ipt-radius-pill); padding: 0 4px 0 8px; margin: 1px 2px 3px 0; background: #fff; }
@@ -194,6 +194,20 @@ select.mp-locked { pointer-events: none; background-color: #f6f7f8; color: var(-
 .mp-chip button.mp-jump:hover { color: rgb(var(--color-gbif-primary)); }
 .mp-chip.id { border-color: rgba(var(--color-gbif-primary), .5); background: rgba(var(--color-gbif-primary), .06); padding-right: 8px; }
 .mp-cols select { max-width: 260px; margin-top: 2px; }
+/* phone: a column's name, samples and field under each other, the table is wider than the screen otherwise */
+@media (max-width: 575.98px) {
+    .mp-cols thead { display: none; }
+    .mp-cols, .mp-cols tbody, .mp-cols tr, .mp-cols td { display: block; }
+    .mp-cols tr { padding: 8px 0; border-bottom: 1px solid var(--ipt-border-subtle); }
+    .mp-cols tr.un { background: #fffaf0; }
+    .mp-cols tr td, .mp-cols td:first-child, .mp-cols td:last-child { width: auto; padding: 2px 8px; border: 0; }
+    .mp-cols .mp-sv { max-width: 100%; }
+}
+
+/* unmapped columns at the end of the page: each name opens its row in the by-column view */
+.mp-unmapped-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.mp-unmapped-list .mp-chip { margin: 0; padding: 2px 10px; font-size: var(--ipt-fs-dense); color: var(--ipt-text); text-align: left; overflow-wrap: anywhere; }
+.mp-unmapped-list .mp-chip:hover { border-color: rgb(var(--color-gbif-primary)); color: rgb(var(--color-gbif-primary)); }
 
 /* room for the save bar (.save-bar, main.css) */
 body.mp-dirty { padding-bottom: 60px; }

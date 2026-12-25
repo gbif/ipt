@@ -415,7 +415,32 @@
         }
 
         // ---------- by source column ----------
+        // columns no field uses, by index; the record ID's column is used (the mirrored core ID field only repeats it)
+        function unmappedColumns() {
+            var used = {};
+            fields.forEach(function (f) { if (!f.mirrored) sourceCols(f).forEach(function (c) { used[c] = true; }); });
+            if (idMode() === 'column' && idCol() >= 0) used[idCol()] = true;
+            return columns.map(function (c, ci) { return ci; }).filter(function (ci) { return !used[ci]; });
+        }
+        // a column without a header has only its number
+        function columnName(ci) { return $.trim(columns[ci]) || fmt(i18n.columnN, ci + 1); }
+
+        // "Unmapped" also keeps the columns mapped since it was chosen, so a row doesn't vanish once it's mapped
+        var showCol = 'all', keptCols = [];
+        function setShowCol(v) {
+            showCol = v;
+            keptCols = [];
+            $('#mp-show-col button').each(function () { $(this).toggleClass('on', $(this).attr('data-show-col') === v); });
+            renderShowCol(unmappedColumns().length);
+        }
+        // the filter's counts; nothing to choose "Unmapped" for when every column is mapped
+        function renderShowCol(unmapped) {
+            $('#mp-show-col [data-show-col=all] .mp-count').text(columns.length);
+            $('#mp-show-col [data-show-col=unmapped]').prop('disabled', !unmapped && showCol !== 'unmapped').children('.mp-count').text(unmapped);
+        }
+
         function renderByColumn() {
+            if (showCol === 'unmapped') unmappedColumns().forEach(function (ci) { if (keptCols.indexOf(ci) < 0) keptCols.push(ci); });
             var feeds = columns.map(function () { return []; });
             fields.forEach(function (f) { if (!f.mirrored) sourceCols(f).forEach(function (c) { feeds[c].push(f); }); });
             var mode = idMode(), ic = idCol();
@@ -433,6 +458,7 @@
             });
             var html = columns.map(function (c, ci) {
                 if (query && c.toLowerCase().indexOf(query) < 0) return '';
+                if (showCol === 'unmapped' && keptCols.indexOf(ci) < 0) return '';
                 var isId = mode === 'column' && ic === ci, unused = !isId && !feeds[ci].length;
                 return '<tr class="' + (unused ? 'un' : '') + '"><td class="c"><b>' + esc(c) + '</b><small>' + esc(fmt(i18n.columnN, ci + 1)) + (unused ? ' \u00b7 ' + esc(i18n.notUsed) : '') + '</small></td>' +
                     '<td><div class="mp-samples">' + (rows.every(function (r, ri) { return !$.trim(sample(ci, ri).v); }) ? '<span class="mp-sv-none">' + esc(i18n.allEmpty) + '</span>'
@@ -448,7 +474,7 @@
             }).join('');
             var $body = $('#mp-bycolumn tbody');
             $body.find('select[data-map-column]').each(function () { if ($(this).data('select2')) $(this).select2('destroy'); });
-            $body.html(html);
+            $body.html(html || '<tr><td colspan="3" class="mp-sv-none">' + esc(i18n.noResults) + '</td></tr>');
             select2($body.find('select[data-map-column]'), {placeholder: i18n.mapTo});
         }
 
@@ -457,12 +483,10 @@
             var reqMissing = 0, withProblems = 0;
             var groupMapped = {}, groupProblems = {}, groupMissing = {}, groupTotal = {};
             var counts = {default: 0, problems: 0, unmapped: 0, all: fields.length};
-            var used = {};
             fields.forEach(function (f) {
                 var m = isMapped(f), pr = problems(f);
                 if (f.required && !m) reqMissing++;
                 if (pr.length) withProblems++;
-                sourceCols(f).forEach(function (c) { used[c] = true; });
                 groupTotal[f.group] = (groupTotal[f.group] || 0) + 1;
                 if (m) groupMapped[f.group] = (groupMapped[f.group] || 0) + 1;
                 if (pr.length) groupProblems[f.group] = (groupProblems[f.group] || 0) + 1;
@@ -472,8 +496,7 @@
                 if (!m && !f.mirrored) counts.unmapped++;
             });
             var mode = idMode(), ic = idCol(), idMissing = mode === 'column' && ic < 0;
-            if (mode === 'column' && ic >= 0) used[ic] = true;
-            var unused = columns.length - Object.keys(used).length;
+            var unmapped = unmappedColumns();
             var valueProblems = withProblems - reqMissing;
 
             // what needs doing, each item a way to it: red (bad) or orange (w)
@@ -514,7 +537,15 @@
                 }).join('') : '<li><span class="ov-dot ok"></span><span>' + esc(i18n.readyNone) + '</span></li>');
             }
             // in the source line: not a problem (one source can feed several mappings), but data that isn't published
-            $('#mp-unused').prop('hidden', unused <= 0).children('button').text(fmt(i18n.statusUnused, unused));
+            $('#mp-unused').prop('hidden', !unmapped.length || !document.getElementById('mp-fields')).children('button').text(fmt(i18n.statusUnused, unmapped.length));
+            // at the end of the page (not under the by-column table, which has them), and in the sidebar
+            $('#mp-toc-unmapped').prop('hidden', !unmapped.length);
+            $('#mp-unmapped').prop('hidden', !unmapped.length || view !== 'field');
+            $('#mp-toc-unmapped .mp-count').text(unmapped.length);
+            $('#mp-unmapped .mp-unmapped-list').html(unmapped.map(function (ci) {
+                return '<button type="button" class="mp-chip" data-goto-unmapped="' + ci + '">' + esc(columnName(ci)) + '</button>';
+            }).join(''));
+            renderShowCol(unmapped.length);
 
             $('#mp-dot-id').attr('class', 'ov-dot ' + (idMissing || idBad ? 'bad' : 'ok'));
             $('#mp-dot-filter').attr('class', 'ov-dot ' + ($filterOn.is(':checked') ? 'ok' : 'off'));
@@ -542,11 +573,15 @@
         }
 
         function setView(v) {
+            // coming to the by-column view: its filter starts again from what's unmapped now
+            if (v === 'column' && view !== 'column') setShowCol(unmappedColumns().length ? showCol : 'all');
             view = v;
             $('#mp-view button').each(function () { $(this).toggleClass('on', $(this).attr('data-view') === v); });
             $('#mp-byfield').prop('hidden', v !== 'field');
             $('#mp-bycolumn').prop('hidden', v !== 'column');
             $('#mp-show').prop('hidden', v !== 'field');
+            $('#mp-show-col').prop('hidden', v !== 'column');
+            $('#mp-unmapped').prop('hidden', v !== 'field' || !unmappedColumns().length);
             $('#mp-q').attr('placeholder', v === 'field' ? i18n.searchField : i18n.searchColumn).attr('aria-label', v === 'field' ? i18n.searchField : i18n.searchColumn);
             if (v === 'column') renderByColumn(); else applyShow(!!query);
         }
@@ -629,6 +664,10 @@
             applyShow(show !== 'default');
         });
         $('#mp-view button').on('click', function () { setView($(this).attr('data-view')); });
+        $('#mp-show-col button').on('click', function () {
+            setShowCol($(this).attr('data-show-col'));
+            renderByColumn();
+        });
         $('#mp-q').on('input', function () {
             query = $.trim($(this).val()).toLowerCase();
             if (view === 'column') renderByColumn(); else applyShow(!!query);
@@ -663,9 +702,21 @@
         $(document).on('click', '[data-goto-id]', function () {
             document.getElementById('mp-id').scrollIntoView({behavior: 'smooth'});
         });
-        $(document).on('click', '[data-goto-view]', function () {
-            setView($(this).attr('data-goto-view'));
-            document.getElementById('mp-fields').scrollIntoView({behavior: 'smooth'});
+        // the unmapped columns, from the heading's count (no value) or a column's name (its index)
+        $(document).on('click', '[data-goto-unmapped]', function () {
+            var ci = $(this).attr('data-goto-unmapped');
+            query = '';
+            $('#mp-q').val('');
+            setShowCol('unmapped');
+            setView('column');
+            if (!ci) {
+                document.getElementById('mp-fields').scrollIntoView({behavior: 'smooth'});
+                return;
+            }
+            var $select = $('#mp-bycolumn select[data-map-column="' + ci + '"]'), $row = $select.closest('tr');
+            $row.addClass('flash')[0].scrollIntoView({block: 'center', behavior: 'smooth'});
+            var $s2 = $select.next('.select2').find('.select2-selection');
+            ($s2.length ? $s2 : $select)[0].focus({preventScroll: true});
         });
         $(document).on('click', '[data-goto-show]', function () {
             if (view !== 'field') setView('field');
@@ -694,6 +745,9 @@
         $('[data-group-link]').on('click', function () {
             if (view !== 'field') setView('field');
             setOpen($('#mp-group-' + $(this).attr('data-group-link')), true);
+        });
+        $('#mp-toc-unmapped a').on('click', function () {
+            if (view !== 'field') setView('field');
         });
 
         // ---------- a Material icon from the sprite, the same markup as the <@icon> macro ----------

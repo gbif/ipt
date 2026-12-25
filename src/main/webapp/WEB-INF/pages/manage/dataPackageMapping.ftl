@@ -199,7 +199,7 @@
                     </div>
                     <#-- "<table> table mapping": a table name alone (e.g. Event) is too short for the heading; its schema is the pill below, the resource is in the breadcrumb -->
                     <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.mapping.title.table"><@s.param>${tableTitle}</@s.param></@s.text></h1>
-                    <#-- the schema and the source; "Columns not used" (js/mapping.js) opens the by-column view -->
+                    <#-- the schema and the source; "Unmapped columns" (js/mapping.js) opens the by-column view -->
                     <div class="ov-meta mp-source-line">
                         <#-- short schema name: the title's abbreviation in brackets, DwC-DP by identifier, else the title.
                              Not shortTitle: DwC-DP's is "dwc-dp" -->
@@ -215,7 +215,7 @@
                             <#if !mapping.source.readable><span class="ov-missing"><@s.text name="manage.source.notReadable"/></span><#t>
                             <#elseif mapping.source.isSqlSource()>${columns?size} <@s.text name="manage.overview.source.columns"/><#t>
                             <#else><#attempt>${mapping.source.rows?string.number} <@s.text name="manage.overview.source.rows"/> · <#recover></#attempt>${columns?size} <@s.text name="manage.overview.source.columns"/></#if><#t>
-                            <span id="mp-unused" hidden> · <button type="button" class="ov-link-btn mu" data-goto-view="column"></button></span><#t>
+                            <span id="mp-unused" hidden> · <button type="button" class="ov-link-btn" data-goto-unmapped></button></span><#t>
                         </span>
                     </div>
                     <#-- what still needs fixing (js/mapping.js), red / orange; empty and hidden otherwise. A newer schema in
@@ -318,6 +318,7 @@
                                 <li><a href="#anchor-mp-rows" class="sidebar-navigation-link"><span class="ov-dot<#if rowMode == "ROW"> off</#if>"></span><@s.text name="manage.mapping.rows.title"/></a></li>
                                 <li><a href="#anchor-mp-filter" class="sidebar-navigation-link"><span class="ov-dot off" id="mp-dot-filter"></span><@s.text name="manage.mapping.filter.title"/></a></li>
                                 <li><a href="#anchor-mp-fields" class="sidebar-navigation-link"><span class="ov-dot" id="mp-dot-fields"></span><span><@s.text name="manage.mapping.fields.title"/></span><span class="mp-count" data-group-count="0"></span></a></li>
+                                <li id="mp-toc-unmapped" hidden><a href="#anchor-mp-unmapped" class="sidebar-navigation-link"><span class="ov-dot off"></span><span><@s.text name="manage.mapping.no.mapped.title"/></span><span class="mp-count"></span></a></li>
                                 <#if (mid)??><li><a href="#anchor-mp-result" class="sidebar-navigation-link"><span class="ov-dot <#if !(resultProblems??)>off<#elseif resultProblems gt 0>bad<#else>ok</#if>"></span><@s.text name="manage.mapping.result.title"/></a></li></#if>
                             </#if>
                         </ul>
@@ -466,6 +467,10 @@
                                     <button type="button" data-show="unmapped"><@s.text name="manage.mapping.show.unmapped"/><span class="mp-count"></span></button>
                                     <button type="button" data-show="all"><@s.text name="manage.mapping.show.all"/><span class="mp-count"></span></button>
                                 </div>
+                                <div class="mp-seg" id="mp-show-col" role="group" hidden>
+                                    <button type="button" data-show-col="all" class="on"><@s.text name="manage.mapping.show.all"/><span class="mp-count"></span></button>
+                                    <button type="button" data-show-col="unmapped"><@s.text name="manage.mapping.show.unmapped"/><span class="mp-count"></span></button>
+                                </div>
                                 <input type="search" id="mp-q" class="form-control form-control-sm" form="mp-ui" placeholder="<@s.text name='manage.mapping.fields.search.table'/>" aria-label="<@s.text name='manage.mapping.fields.search.table'/>">
                             </div>
 
@@ -490,6 +495,13 @@
                                     <tbody></tbody>
                                 </table>
                             </div>
+                        </section>
+
+                        <#-- UNMAPPED COLUMNS: by name, each a way to its row in the by-column view (js/mapping.js); hidden when there are none -->
+                        <span class="mp-anchor" id="anchor-mp-unmapped"></span>
+                        <section id="mp-unmapped" class="mp-section" hidden>
+                            <div class="mp-sec-head"><h2><@s.text name="manage.mapping.no.mapped.title"/></h2></div>
+                            <div class="mp-unmapped-list"></div>
                         </section>
 
                         <#-- RESULT: the rows the saved mapping makes from the first source rows -->
