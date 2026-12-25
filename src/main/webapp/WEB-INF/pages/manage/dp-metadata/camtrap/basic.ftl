@@ -220,8 +220,8 @@
                                 </#list>
                             </div>
                             <p id="contributor-none" class="dp-none" hidden><@s.text name="manage.datapackagemetadata.camtrap.noContributor"/></p>
-                            <div class="add-area">
-                                <a id="plus-contributor" href=""><@icon name="add"/> <span>${addContributorLink}</span></a>
+                            <div class="add-buttons">
+                                <button type="button" id="plus-contributor" class="btn btn-sm btn-outline-gbif-primary"><@icon name="add"/> <span>${addContributorLink}</span></button>
                             </div>
                         </div>
 
@@ -262,8 +262,8 @@
                                 </#list>
                             </div>
                             <p id="source-none" class="dp-none" hidden><@s.text name="manage.datapackagemetadata.camtrap.noSource"/></p>
-                            <div class="add-area">
-                                <a id="plus-source" href=""><@icon name="add"/> <span>${addSourceLink}</span></a>
+                            <div class="add-buttons">
+                                <button type="button" id="plus-source" class="btn btn-sm btn-outline-gbif-primary"><@icon name="add"/> <span>${addSourceLink}</span></button>
                             </div>
                         </div>
                     </div>

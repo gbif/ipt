@@ -416,17 +416,16 @@
                                 </div>
                                 <div class="party-empty" data-empty hidden></div>
 
-                                <div class="add-area">
-                                    <button type="button" data-act="add">
+                                <div class="add-buttons">
+                                    <button type="button" class="btn btn-sm btn-outline-gbif-primary" data-act="add">
                                         <@icon name="add"/>
                                         <span data-add-label><@s.text name="eml.party.add"/></span>
                                     </button>
                                     <span class="dropdown">
-                                        <button type="button" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false">
-                                            <@icon name="content_copy"/>
-                                            <span><@s.text name="eml.party.copyFrom"/></span>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <@s.text name="eml.party.copyFrom"/>
                                         </button>
-                                        <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>
+                                        <div class="dropdown-menu party-menu" data-copy-menu></div>
                                     </span>
                                 </div>
 

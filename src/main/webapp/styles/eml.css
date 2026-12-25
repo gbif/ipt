@@ -93,9 +93,6 @@
 .geo-area .removeGeoAreaLink:hover { color: #c43e3e !important; background: rgba(196, 62, 62, .08); }
 
 /* add an area: an empty dashed slot under the cards */
-a.geo-add { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; padding: 9px; border: 1px dashed #c3c9cf; border-radius: var(--ipt-radius-card); background: #fff; color: rgb(var(--color-gbif-primary)); font-size: var(--ipt-fs-dense); font-weight: 500; text-decoration: none; transition: border-color .1s ease, background .1s ease; }
-a.geo-add:hover, a.geo-add:focus-visible { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .05); color: rgb(var(--color-gbif-primary)); text-decoration: none; }
-a.geo-add .material-icon { width: 18px; height: 18px; }
 
 /* Coverage page, taxonomic part: inferred names per rank, groups as folding cards */
 #tax-infer-bar[hidden], #tax-fixed[hidden], #tax-manual[hidden], .tax-list[hidden], .tax-actions[hidden] { display: none !important; }
@@ -238,17 +235,11 @@ a.tax-show-all { font-size: var(--ipt-fs-label) !important; color: rgb(var(--col
 .ec-inline .ms-step-head { margin-bottom: 0; }
 .ec-inline-field { flex: 1 1 auto; min-width: 0; margin-right: 4px; }
 
-/* "Add X" area at the end of a list of cards: dashed box where the next card goes, optional Copy from part on the right */
-.add-area { display: flex; align-items: stretch; margin-top: 10px; border: 1px dashed #c3c9cf; border-radius: var(--ipt-radius-card); background: #fff; transition: border-color .1s ease; }
-.add-area:hover, .add-area:focus-within { border-color: rgb(var(--color-gbif-primary)); }
-.add-area button, .add-area > a { border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 14px; color: rgb(var(--color-gbif-primary)); font-size: var(--ipt-fs-dense); font-weight: 500; cursor: pointer; transition: background .1s ease; }
-.add-area button:hover, .add-area button:focus-visible, .add-area > a:hover, .add-area > a:focus-visible { color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .05); }
-.add-area button, .add-area button:hover, .add-area button:hover span, .add-area button:focus span, .add-area > a, .add-area > a:hover { text-decoration: none; }
-.add-area > button[data-act=add], .add-area > a { flex: 1 1 auto; border-radius: var(--ipt-radius-card); }
-.add-area > .dropdown { display: flex; border-left: 1px dashed #c3c9cf; }
-.add-area > .dropdown > button { border-radius: 0 var(--ipt-radius-card) var(--ipt-radius-card) 0; height: 100%; }
-.add-area > button[data-act=add]:has(+ .dropdown) { border-radius: var(--ipt-radius-card) 0 0 var(--ipt-radius-card); }
-.add-area svg { width: 18px; height: 18px; fill: currentColor; }
+/* add buttons at the end of a list of cards; Add is green, Copy from grey */
+.add-buttons { display: flex; flex-wrap: wrap; gap: var(--ipt-space-2); margin-top: var(--ipt-space-3); }
+.add-buttons:has(> [hidden]:only-child) { display: none; }
+.add-buttons .btn { display: inline-flex; align-items: center; gap: 6px; }
+.add-buttons .btn svg { width: 18px; height: 18px; fill: currentColor; }
 
 /* Camtrap DP metadata pages (manage/dp-metadata/camtrap): list items as cards, one-line items as rows */
 .dp-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 8px; }

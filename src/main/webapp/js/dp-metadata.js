@@ -8,7 +8,7 @@
  * })
  *
  * The page has #<key>-items (the cards, class item), #baseItem-<key> (hidden template outside the form),
- * #plus-<key> (the add link), optionally #<key>-none (shown without cards). A remove link in a card has the
+ * #plus-<key> (the add button), optionally #<key>-none (shown without cards). A remove link in a card has the
  * class remove-item. A [data-card-title] element shows the value of the card's field matched by its
  * data-title-from selector, or its data-empty text.
  *

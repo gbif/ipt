@@ -125,7 +125,7 @@
     </#macro>
 
     <#--
-      Add and Copy from under a list of people: the dashed add area for the page's personnel, small links inside a
+      Add and Copy from under a list of people: buttons for the page's personnel, small links inside a
       related project card. The copy menu is filled by project.js when it opens.
     -->
     <#macro peopleAddBar nested=false>
@@ -144,11 +144,11 @@
             </span>
         </div>
         <#else>
-        <div class="add-area">
-            <button type="button" data-act="add"><@icon "add"/><span><@s.text name="eml.project.personnel.add"/></span></button>
+        <div class="add-buttons">
+            <button type="button" class="btn btn-sm btn-outline-gbif-primary" data-act="add"><@icon "add"/><span><@s.text name="eml.project.personnel.add"/></span></button>
             <span class="dropdown">
-                <button type="button" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false"><@icon "content_copy"/><span><@s.text name="eml.party.copyFrom"/></span></button>
-                <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false"><@s.text name="eml.party.copyFrom"/></button>
+                <div class="dropdown-menu party-menu" data-copy-menu></div>
             </span>
         </div>
         </#if>
@@ -356,8 +356,8 @@
                                     </#list>
                                 </div>
                                 <div class="party-empty" data-empty hidden><@s.text name="eml.project.award.empty"/></div>
-                                <div class="add-area">
-                                    <button type="button" data-act="add"><@icon "add"/><span><@s.text name="eml.project.award.add"/></span></button>
+                                <div class="add-buttons">
+                                    <button type="button" class="btn btn-sm btn-outline-gbif-primary" data-act="add"><@icon "add"/><span><@s.text name="eml.project.award.add"/></span></button>
                                 </div>
                             </div>
                         </div>
@@ -371,8 +371,8 @@
                                     </#list>
                                 </div>
                                 <div class="party-empty" data-empty hidden><@s.text name="eml.project.relatedProject.empty"/></div>
-                                <div class="add-area">
-                                    <button type="button" data-act="add"><@icon "add"/><span><@s.text name="eml.project.relatedProject.add"/></span></button>
+                                <div class="add-buttons">
+                                    <button type="button" class="btn btn-sm btn-outline-gbif-primary" data-act="add"><@icon "add"/><span><@s.text name="eml.project.relatedProject.add"/></span></button>
                                 </div>
                             </div>
                         </div>

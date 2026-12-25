@@ -42,7 +42,7 @@ table.dataTable.us-table td.dt-right, table.dataTable.us-table th.dt-right { tex
 /* read-only fields (account email) look read-only */
 .us-page .form-control[readonly] { background-color: var(--ipt-paper); color: var(--ipt-text-muted); }
 
-/* user import (admin/users_import.ftl); the drop area is .dlg-drop from dialogs.css, Add user is .add-area (eml.css) */
+/* user import (admin/users_import.ftl); the drop area is .dlg-drop from dialogs.css, Add user is in .add-buttons (eml.css) */
 .imp-drop { padding: 32px 20px 28px; background: #fff; }
 .imp-template .material-icon { font-size: 1rem; }
 .imp-table td { vertical-align: middle; }

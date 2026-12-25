@@ -1198,9 +1198,11 @@
                                     </#list>
                                 </div>
                                 <p id="geo-none" class="geo-hint mt-0" hidden><@s.text name="manage.metadata.geocoverage.noArea"/></p>
-                                <a id="plus-geo" href="" class="geo-add">
-                                    <@icon name="add"/> <span><@s.text name="manage.metadata.geocoverage.addArea"/></span>
-                                </a>
+                                <div class="add-buttons">
+                                    <button type="button" id="plus-geo" class="btn btn-sm btn-outline-gbif-primary">
+                                        <@icon name="add"/> <span><@s.text name="manage.metadata.geocoverage.addArea"/></span>
+                                    </button>
+                                </div>
                                 <template id="baseItem-geo"><@geoArea index="__i__"/></template>
 
                                 <#-- "From my data" and "Whole world": one area, the box is given, the description is the user's -->
@@ -1406,9 +1408,11 @@
                                 </#list>
                             </div>
                             <p id="tax-none" class="geo-hint mt-0" hidden><@s.text name="manage.metadata.taxcoverage.noGroup"/></p>
-                            <a id="plus-taxgroup" href="" class="geo-add">
-                                <@icon name="add"/> <span><@s.text name="manage.metadata.taxcoverage.addGroup"/></span>
-                            </a>
+                            <div class="add-buttons">
+                                <button type="button" id="plus-taxgroup" class="btn btn-sm btn-outline-gbif-primary">
+                                    <@icon name="add"/> <span><@s.text name="manage.metadata.taxcoverage.addGroup"/></span>
+                                </button>
+                            </div>
                         </div>
                         <template id="baseItem-taxgroup"><@taxGroup index="__g__"/></template>
                         <template id="baseItem-taxrow"><@taxRow g="__g__" t="__t__"/></template>
@@ -1528,9 +1532,11 @@
                                 </#list>
                             </div>
                             <p id="temp-none" class="geo-hint mt-0" hidden><@s.text name="manage.metadata.tempcoverage.noPeriod"/></p>
-                            <a id="plus-tempperiod" href="" class="geo-add">
-                                <@icon name="add"/> <span><@s.text name="manage.metadata.tempcoverage.addPeriod"/></span>
-                            </a>
+                            <div class="add-buttons">
+                                <button type="button" id="plus-tempperiod" class="btn btn-sm btn-outline-gbif-primary">
+                                    <@icon name="add"/> <span><@s.text name="manage.metadata.tempcoverage.addPeriod"/></span>
+                                </button>
+                            </div>
                         </div>
                         <template id="baseItem-tempperiod"><@tempPeriod index="__p__"/></template>
                     </div>

@@ -89,9 +89,11 @@
                                 <ul class="list-unstyled text-gbif-danger small mb-0 mt-1"><#list stepsErrors as message><li>${message}</li></#list></ul>
                             </#if>
                             <p id="ms-none" class="geo-hint mt-0" hidden><@s.text name="manage.metadata.methods.noStep"/></p>
-                            <a id="ms-add" href="" class="geo-add">
-                                <@icon name="add"/> <span><@s.text name="manage.metadata.methods.addStep"/></span>
-                            </a>
+                            <div class="add-buttons">
+                                <button type="button" id="ms-add" class="btn btn-sm btn-outline-gbif-primary">
+                                    <@icon name="add"/> <span><@s.text name="manage.metadata.methods.addStep"/></span>
+                                </button>
+                            </div>
                             <template id="ms-step-template"><@stepCard/></template>
                         </div>
 

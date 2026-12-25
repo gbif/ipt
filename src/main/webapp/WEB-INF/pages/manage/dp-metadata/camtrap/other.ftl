@@ -129,8 +129,8 @@
                                     <@relatedIdentifierCard index=item_index item=item/>
                                 </#list>
                             </div>
-                            <div class="add-area">
-                                <a id="plus-relatedIdentifier" href=""><@icon name="add"/> <span>${addRelatedIdentifierLink}</span></a>
+                            <div class="add-buttons">
+                                <button type="button" id="plus-relatedIdentifier" class="btn btn-sm btn-outline-gbif-primary"><@icon name="add"/> <span>${addRelatedIdentifierLink}</span></button>
                             </div>
                         </div>
 
@@ -141,8 +141,8 @@
                                     <@referenceLine index=item_index value=item!""/>
                                 </#list>
                             </div>
-                            <div class="add-area">
-                                <a id="plus-reference" href=""><@icon name="add"/> <span>${addReferenceLink}</span></a>
+                            <div class="add-buttons">
+                                <button type="button" id="plus-reference" class="btn btn-sm btn-outline-gbif-primary"><@icon name="add"/> <span>${addReferenceLink}</span></button>
                             </div>
                         </div>
                     </div>

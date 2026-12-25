@@ -20,8 +20,8 @@
         <#if listErrors?has_content>
             <ul class="list-unstyled text-gbif-danger small mb-0 mt-1"><#list listErrors as message><li>${message}</li></#list></ul>
         </#if>
-        <div class="add-area">
-            <button type="button" data-act="add"><@icon "add"/><span><@s.text name=addKey/></span></button>
+        <div class="add-buttons">
+            <button type="button" class="btn btn-sm btn-outline-gbif-primary" data-act="add"><@icon "add"/><span><@s.text name=addKey/></span></button>
         </div>
         <template data-template><#nested "template"></template>
     </div>

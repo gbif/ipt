@@ -406,8 +406,8 @@
                             <td class="imp-acts"><@removeButton/></td>
                         </tr>
                     </template>
-                    <div class="add-area">
-                        <button type="button" id="addRow" data-act="add"><@icon name="add"/> <@s.text name="admin.users.import.button.addRow"/></button>
+                    <div class="add-buttons">
+                        <button type="button" id="addRow" class="btn btn-sm btn-outline-gbif-primary"><@icon name="add"/> <@s.text name="admin.users.import.button.addRow"/></button>
                     </div>
                 </section>
 
