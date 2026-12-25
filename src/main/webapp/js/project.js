@@ -127,12 +127,7 @@
 
     function refreshAll() {
         root.querySelectorAll('[data-list]').forEach(list => {
-            const all = items(list);
-            all.forEach((item, index) => {
-                item.querySelector('[data-act="up"]').disabled = index === 0;
-                item.querySelector('[data-act="down"]').disabled = index === all.length - 1;
-            });
-            list.querySelector(':scope > [data-empty]').hidden = all.length > 0;
+            list.querySelector(':scope > [data-empty]').hidden = items(list).length > 0;
         });
         root.querySelectorAll('[data-item]').forEach(refreshCard);
     }
@@ -141,7 +136,7 @@
         const kind = item.dataset.kind;
         const name = displayName(item);
         const nameEl = own(item, '[data-summary-name]')[0];
-        nameEl.textContent = name || text['new' + kind.charAt(0).toUpperCase() + kind.slice(1)];
+        nameEl.textContent = name || kindText('new', item);
         nameEl.classList.toggle('party-name-empty', !name);
 
         let problem = '';
@@ -208,6 +203,52 @@
     function setOpen(item, open) {
         item.classList.toggle('open', open);
         own(item, '.party-summary')[0].setAttribute('aria-expanded', open);
+    }
+
+    // the text of a card's kind, e.g. newPerson
+    function kindText(prefix, item) {
+        const kind = item.dataset.kind;
+        return text[prefix + kind.charAt(0).toUpperCase() + kind.slice(1)];
+    }
+
+    function menuButtonOf(item) {
+        return own(item, '[data-act="card-menu"]')[0];
+    }
+
+    // asks first, unless nothing has been filled in, also not in the people of a related project
+    function confirmRemove(item) {
+        const filled = Array.from(item.querySelectorAll('input, select, textarea')).some(el => el.value.trim());
+        if (!filled) {
+            removeCard(item);
+            return;
+        }
+        const name = displayName(item);
+        IPT.confirm({
+            title: name ? text.removeTitle.replace('{0}', () => esc(name)) : kindText('remove', item),
+            text: esc(text.removeText),
+            confirm: text.remove
+        }).then(result => {
+            if (result) {
+                removeCard(item);
+            } else {
+                menuButtonOf(item).focus();
+            }
+        });
+    }
+
+    function removeCard(item) {
+        const name = displayName(item);
+        const list = listOf(item);
+        const all = items(list);
+        const at = all.indexOf(item);
+        const neighbour = all[at + 1] || all[at - 1];
+        item.remove();
+        reindex();
+        refreshAll();
+        changed();
+        toast(`${text.removed}: ${name || kindText('new', item)}`);
+        // the last Add button of a list is its own: those of nested cards come before it
+        (neighbour ? menuButtonOf(neighbour) : Array.from(list.querySelectorAll('[data-act="add"]')).pop()).focus();
     }
 
     function changed() {
@@ -325,6 +366,13 @@
             + (note ? `<small>${esc(note)}</small>` : '') + '</button>';
     }
 
+    function buildCardMenu(menu, item) {
+        const all = items(listOf(item));
+        const index = all.indexOf(item);
+        menu.classList.remove('party-menu');
+        menu.innerHTML = P.cardMenuHtml(text, {first: index === 0, last: index === all.length - 1, copy: item.dataset.kind === 'person'});
+    }
+
     // people of the contacts page and the other people on this page, then the other resources
     function buildCopyMenu(menu, forItem) {
         const people = contacts();
@@ -363,7 +411,9 @@
 
     function onDropdownShow(event) {
         const toggle = event.target;
-        if (toggle.dataset.act === 'copy-menu') {
+        if (toggle.dataset.act === 'card-menu') {
+            buildCardMenu(toggle.parentElement.querySelector('.dropdown-menu'), toggle.closest('[data-item]'));
+        } else if (toggle.dataset.act === 'copy-menu') {
             buildCopyMenu(toggle.parentElement.querySelector('.dropdown-menu'), toggle.closest('[data-item][data-kind="person"]'));
         }
     }
@@ -390,18 +440,21 @@
             case 'up':
             case 'down':
                 move(item, act === 'up' ? -1 : 1);
-                (target.disabled ? own(item, `[data-act="${act === 'up' ? 'down' : 'up'}"]`)[0] : target).focus();
+                menuButtonOf(item).focus();
                 break;
-            case 'remove': {
-                const name = displayName(item);
-                const kind = item.dataset.kind;
-                item.remove();
-                reindex();
-                refreshAll();
-                changed();
-                toast(`${text.removed}: ${name || text['new' + kind.charAt(0).toUpperCase() + kind.slice(1)]}`);
+            case 'card-copy': {
+                // the menu stays open and now lists the people to copy from
+                event.stopPropagation();
+                const menu = target.closest('.dropdown-menu');
+                menu.classList.add('party-menu');
+                buildCopyMenu(menu, item);
+                bootstrap.Dropdown.getInstance(menuButtonOf(item)).update();
+                menu.querySelector('.dropdown-item').focus();
                 break;
             }
+            case 'remove':
+                confirmRemove(item);
+                break;
             case 'add': {
                 const created = newCard(list);
                 setOpen(created, true);

@@ -633,14 +633,8 @@
     function buildCardMenu(menu, card) {
         const shown = visibleCards();
         const index = shown.indexOf(card);
-        const item = (act, label, disabled, danger) => `<button type="button" class="dropdown-item${danger ? ' dropdown-item-danger' : ''}`
-            + `${disabled ? ' disabled' : ''}" data-act="${act}"${disabled ? ' disabled' : ''}>${esc(label)}</button>`;
         menu.classList.remove('party-menu');
-        menu.innerHTML = item('up', text.moveUp, index === 0)
-            + item('down', text.moveDown, index === shown.length - 1)
-            + item('card-copy', text.copyFrom)
-            + '<div class="dropdown-divider"></div>'
-            + item('remove', text.remove, false, true);
+        menu.innerHTML = P.cardMenuHtml(text, {first: index === 0, last: index === shown.length - 1, copy: true});
     }
 
     function buildOtherRolesMenu(menu, card) {

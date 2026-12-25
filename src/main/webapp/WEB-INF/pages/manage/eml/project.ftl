@@ -99,8 +99,8 @@
     </#macro>
 
     <#--
-      The header of a card: grip (top-level lists only, html5sortable), name and summary line, up/down, extra buttons
-      (nested), remove and fold chevron. project.js fills the name, summary and chips.
+      The header of a card: grip (top-level lists only, html5sortable), name and summary line, menu and fold chevron.
+      project.js fills the name, summary, chips and menu.
     -->
     <#macro cardHeader grip=true>
         <div class="party-summary" data-act="toggle" tabindex="0" role="button" aria-expanded="false">
@@ -114,12 +114,13 @@
                 <span class="party-sub" data-summary-sub></span>
             </span>
             <span class="party-chips" data-summary-chips></span>
-            <span class="party-order">
-                <button type="button" class="party-icon-btn" data-act="up" aria-label="${t('eml.party.moveUp')}" title="${t('eml.party.moveUp')}"><@icon "keyboard_arrow_up"/></button>
-                <button type="button" class="party-icon-btn" data-act="down" aria-label="${t('eml.party.moveDown')}" title="${t('eml.party.moveDown')}"><@icon "keyboard_arrow_down"/></button>
+            <#-- move, copy (people) and remove; project.js fills the menu when it opens -->
+            <span class="dropdown">
+                <button type="button" class="party-icon-btn" data-act="card-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('manage.overview.moreActions')}" title="${t('manage.overview.moreActions')}">
+                    <@icon name="more_horiz"/>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end" data-card-menu></div>
             </span>
-            <#nested>
-            <button type="button" class="party-icon-btn party-icon-danger" data-act="remove" aria-label="${t('eml.party.remove')}" title="${t('eml.party.remove')}"><@icon "delete"/></button>
             <span class="party-icon-btn party-chev" aria-hidden="true"><@icon "keyboard_arrow_down"/></span>
         </div>
     </#macro>
@@ -163,12 +164,7 @@
         <#local hasErrors = !tpl && hasErrorsUnder(base)/>
         <#local role = (person.role)!""/>
         <div class="party-card<#if hasErrors> open has-errors</#if>" data-item data-kind="person">
-            <@cardHeader grip=!nested>
-                <span class="dropdown">
-                    <button type="button" class="party-icon-btn" data-act="copy-menu" data-bs-toggle="dropdown" aria-expanded="false" aria-label="${t('eml.party.copyFrom.title')}" title="${t('eml.party.copyFrom')}"><@icon "content_copy"/></button>
-                    <div class="dropdown-menu dropdown-menu-end party-menu" data-copy-menu></div>
-                </span>
-            </@cardHeader>
+            <@cardHeader grip=!nested/>
             <div class="party-body">
                 <div class="row g-2">
                     <@field base=base path="firstName" labelKey="eml.contact.firstName" value=(person.firstName)! tpl=tpl col="col-md-4"/>
@@ -323,9 +319,6 @@
                                     <@text name="eml.project.description" value=(eml.project.description)! help="i18n"/>
                                 </div>
                                 <div class="col-12">
-                                    <@text name="eml.project.funding" value=(eml.project.funding)! help="i18n" rows=3/>
-                                </div>
-                                <div class="col-12">
                                     <@text name="eml.project.studyAreaDescription.descriptorValue" value=(eml.project.studyAreaDescription.descriptorValue)! help="i18n" rows=3/>
                                 </div>
                                 <div class="col-12">
@@ -359,6 +352,10 @@
                                 <div class="add-buttons">
                                     <button type="button" class="btn btn-sm btn-outline-gbif-primary" data-act="add"><@icon "add"/><span><@s.text name="eml.project.award.add"/></span></button>
                                 </div>
+                            </div>
+                            <#-- free text, for funding that isn't an award -->
+                            <div class="mt-4">
+                                <@text name="eml.project.funding" i18nkey="eml.project.funding.other" value=(eml.project.funding)! help=t('eml.project.funding.help') rows=3/>
                             </div>
                         </div>
 
@@ -411,6 +408,15 @@
                              data-personnel="${t('rtf.project.personnel')}"
                              data-has-errors="${t('eml.party.hasErrors')}"
                              data-removed="${t('eml.party.removed')}"
+                             data-move-up="${t('eml.party.moveUp')}"
+                             data-move-down="${t('eml.party.moveDown')}"
+                             data-remove="${t('eml.party.remove')}"
+                             data-copy-from="${t('eml.party.copyFrom')}"
+                             data-remove-title="${action.getText('dialog.party.remove.title', ['{0}'])}"
+                             data-remove-person="${t('dialog.project.remove.person')}"
+                             data-remove-award="${t('dialog.project.remove.award')}"
+                             data-remove-project="${t('dialog.project.remove.project')}"
+                             data-remove-text="${t('dialog.party.remove.text')}"
                              data-moved="${t('eml.party.moved')}"
                              data-identifier-recognised="${t('eml.party.identifier.recognised')}"
                              data-identifier-orcid-format="${t('eml.party.identifier.orcidFormat')}"

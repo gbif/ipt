@@ -151,6 +151,17 @@ window.IptPeople = (function () {
         return name || agent.organisation || (agent.position || [])[0] || '';
     }
 
+    // the "..." menu of a card: move, copy (people only) and remove. options: first, last, copy
+    function cardMenuHtml(text, options) {
+        const item = (act, label, disabled, danger) => `<button type="button" class="dropdown-item${danger ? ' dropdown-item-danger' : ''}`
+            + `${disabled ? ' disabled' : ''}" data-act="${act}"${disabled ? ' disabled' : ''}>${esc(label)}</button>`;
+        return item('up', text.moveUp, options.first)
+            + item('down', text.moveDown, options.last)
+            + (options.copy ? item('card-copy', text.copyFrom) : '')
+            + '<div class="dropdown-divider"></div>'
+            + item('remove', text.remove, false, true);
+    }
+
     /*
      * The "Copy from another resource" picker: lists the people of the user's other resources and hands the chosen
      * one to onPick(person, target). options: url, text, usageText(usage) (how a person is used in a resource), onPick.
@@ -291,6 +302,7 @@ window.IptPeople = (function () {
         setIdentifier: setIdentifier,
         userIdsOf: userIdsOf,
         nameOfAgent: nameOfAgent,
+        cardMenuHtml: cardMenuHtml,
         picker: picker
     };
 })();
