@@ -39,9 +39,14 @@ import org.gbif.utils.file.FileUtils;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import javax.xml.parsers.ParserConfigurationException;
 
@@ -1068,6 +1073,28 @@ public class EmlValidatorTest extends IptBaseTest {
     for (int index = firstIndex; index < firstIndex + 2; index++) {
       assertTrue(fieldErrors.contains("eml.parties[" + index + "].associatedPartyRoles"));
       assertTrue(fieldErrors.contains("eml.parties[" + index + "].agent.lastName"));
+    }
+  }
+
+  /**
+   * Bulk and auto-publishing share one validator, which several threads can use at the same time (#3434).
+   */
+  @Test
+  public void testValidMetadataCheckedBySeveralThreads() throws Exception {
+    assertTrue(validator.isValid(resource, MetadataSection.BASIC_SECTION));
+
+    ExecutorService executor = Executors.newFixedThreadPool(4);
+    try {
+      Callable<Boolean> check = () -> validator.isValid(resource, MetadataSection.BASIC_SECTION);
+      int refused = 0;
+      for (Future<Boolean> valid : executor.invokeAll(Collections.nCopies(100, check))) {
+        if (!valid.get()) {
+          refused++;
+        }
+      }
+      assertEquals(0, refused);
+    } finally {
+      executor.shutdownNow();
     }
   }
 }

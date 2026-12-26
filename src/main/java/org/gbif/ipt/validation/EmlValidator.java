@@ -1469,7 +1469,10 @@ public class EmlValidator extends BaseValidator {
       Eml stubValidationEml = getStubEml();
       setter.accept(stubValidationEml, Optional.ofNullable(value).orElse(""));
       String emlString = IptEmlWriter.writeEmlAsString(stubValidationEml);
-      emlProfileValidator.validate(emlString);
+      // one check at a time: the profile validator isn't thread safe, and bulk and auto-publishing share this instance
+      synchronized (emlProfileValidator) {
+        emlProfileValidator.validate(emlString);
+      }
     } catch (InvalidEmlException e) {
       ec.addActionError(
           i18n.getText(
