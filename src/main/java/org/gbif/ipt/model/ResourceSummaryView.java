@@ -65,6 +65,8 @@ public class ResourceSummaryView {
   private String reservedDoi;
   // update frequency identifier (e.g. monthly) when the resource is auto-published
   private String updateFrequency;
+  // metadata, mappings or sources saved in the IPT after the last publication
+  private boolean changedSincePublication;
 
   public String getTitleOrShortname() {
     return title != null ? title : shortname;

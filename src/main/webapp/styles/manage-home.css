@@ -104,6 +104,7 @@ table.dataTable.mh-table { --dt-column-ordering_alpha: 0; --dt-row_alpha-stripe:
 .mh-attention-danger { color: var(--ipt-danger); }
 .mh-attention-warning { color: var(--ipt-warning); }
 .mh-attention-info { color: var(--ipt-text-muted); }
+.mh-changed { font-size: var(--ipt-fs-label); color: var(--ipt-text-muted); }
 
 /* the pager as on the home page (portal-home.css): numbered boxes, the current one filled green, Previous and Next as text */
 #rtable_wrapper > .dt-layout-row:last-child { margin-top: var(--ipt-space-5); }

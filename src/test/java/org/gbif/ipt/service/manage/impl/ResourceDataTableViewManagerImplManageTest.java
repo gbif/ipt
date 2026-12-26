@@ -71,6 +71,7 @@ class ResourceDataTableViewManagerImplManageTest {
   private static final int COL_NAME = 0;
   private static final int COL_STATUS = 1;
   private static final int COL_ORGANISATION = 2;
+  private static final int COL_LAST = 5;
   private static final int COL_NEXT = 6;
 
   @Mock
@@ -295,14 +296,27 @@ class ResourceDataTableViewManagerImplManageTest {
   }
 
   @Test
-  void editsSinceLastPublicationAreNotFlagged() {
-    // the IPT can't see changes in URL and SQL source data, so the list doesn't claim to know what changed
-    Resource r = resource("r", me, orgA);
-    r.setLastPublished(minutesAgo(10));
-    r.setMetadataModified(minutesAgo(1));
-    r.setMappingsModified(minutesAgo(1));
-    r.setSourcesModified(minutesAgo(1));
-    assertFalse(statusCell(r).contains("mh-attention"));
+  void changesSinceLastPublicationAreShownUnderItsDate() {
+    resource("unchanged", me, orgA);
+    resource("metadata", me, orgA).setMetadataModified(minutesAgo(1));
+    resource("mappings", me, orgA).setMappingsModified(minutesAgo(1));
+    resource("sources", me, orgA).setSourcesModified(minutesAgo(1));
+    // publishing saves the resource, so its own date says nothing
+    resource("saved", me, orgA).setModified(minutesAgo(1));
+    Resource before = resource("before", me, orgA);
+    before.setMetadataModified(minutesAgo(20));
+    resources.forEach(r -> r.setLastPublished(minutesAgo(10)));
+
+    DatatableResult result = manager.list(me, request());
+    List<String> changed = new ArrayList<>();
+    for (int i = 0; i < result.getData().size(); i++) {
+      List<String> row = result.getData().get(i);
+      if (row.get(COL_LAST).contains(">changed since<")) {
+        changed.add(names(result).get(i));
+      }
+      assertFalse(row.get(COL_STATUS).contains("mh-attention"), row.get(COL_STATUS));
+    }
+    assertEquals(List.of("mappings", "metadata", "sources"), changed);
   }
 
   @Test
@@ -333,6 +347,9 @@ class ResourceDataTableViewManagerImplManageTest {
     deleted.setLastPublished(minutesAgo(10));
     deleted.setMetadataModified(new Date());
     assertFalse(statusCell(deleted).contains("mh-attention"));
+    for (List<String> row : manager.list(me, request()).getData()) {
+      assertFalse(row.get(COL_LAST).contains("changed since"), row.get(COL_LAST));
+    }
   }
 
   @Test

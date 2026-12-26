@@ -61,6 +61,7 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class ResourceDataTableViewManagerImpl extends BaseManager implements ResourceDataTableViewManager {
 
@@ -525,6 +526,17 @@ public class ResourceDataTableViewManagerImpl extends BaseManager implements Res
     return "";
   }
 
+  /**
+   * "changed since" under the date of the last publication. Changes in the data of URL and SQL sources can't be seen, so
+   * a resource without the line may still have some.
+   */
+  private String toChangedSince(ResourceSummaryView resource, Locale locale) {
+    if (!resource.isChangedSincePublication() || resource.getStatus() == PublicationStatus.DELETED) {
+      return "";
+    }
+    return "<div class=\"mh-changed\">" + escapeHtml(text(locale, "manage.home.changedSince", "changed since")) + "</div>";
+  }
+
   private String attentionLine(String level, String icon, String text) {
     return "<div class=\"mh-attention mh-attention-" + level + "\">" + icon + "<span>" + text + "</span></div>";
   }
@@ -704,7 +716,7 @@ public class ResourceDataTableViewManagerImpl extends BaseManager implements Res
         : "<span class=\"mh-muted\">" + escapeHtml(text(locale, "manage.home.notPublishedYet", "not published yet")) + "</span>";
     // a plain number here: the records are a link on the public pages, not on the manager's list
     result.add(notPublishedYet != null ? notPublishedYet : NumberFormat.getInstance(locale).format(resource.getRecordsPublished()));
-    result.add(notPublishedYet != null ? notPublishedYet : toUiDate(resource.getLastPublished()));
+    result.add(notPublishedYet != null ? notPublishedYet : toUiDate(resource.getLastPublished()) + toChangedSince(resource, locale));
     result.add(toManageNextPublished(resource, locale, frequencies));
     result.add(toUiDateTime(resource.getModified()));
 
@@ -934,6 +946,12 @@ public class ResourceDataTableViewManagerImpl extends BaseManager implements Res
     if (resource.getIdentifierStatus() == IdentifierStatus.PUBLIC_PENDING_PUBLICATION && resource.getDoi() != null) {
       result.setReservedDoi(resource.getDoi().toString());
     }
+
+    // not "modified": publishing saves the resource too
+    Date lastPublished = resource.getLastPublished();
+    result.setChangedSincePublication(lastPublished != null
+        && Stream.of(resource.getMetadataModified(), resource.getMappingsModified(), resource.getSourcesModified())
+            .anyMatch(date -> date != null && date.after(lastPublished)));
     return result;
   }
 
