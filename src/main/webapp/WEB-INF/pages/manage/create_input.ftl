@@ -27,8 +27,6 @@
     .path-option:hover { background: var(--ipt-paper); }
     .path-option.selected { border-color: rgb(var(--color-gbif-primary)); background: rgba(var(--color-gbif-primary), .06); }
     .path-option .form-check-input { margin-top: 3px; }
-    .path-option .cr-path-ic { width: 22px; height: 22px; flex: none; color: var(--ipt-text-muted); }
-    .path-option.selected .cr-path-ic { color: rgb(var(--color-gbif-primary)); }
     .path-option .path-label { font-weight: 500; color: var(--ipt-text); margin-bottom: 2px; }
     .path-option .path-desc { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); }
 
@@ -586,7 +584,6 @@
                             <div class="path-label"><@s.text name="manage.resource.create.option.blank"/></div>
                             <div class="path-desc"><@s.text name="manage.resource.create.option.blank.help"/></div>
                         </div>
-                        <@icon name="add" class="cr-path-ic"/>
                     </label>
 
                     <label class="path-option" data-path="archive">
@@ -595,7 +592,6 @@
                             <div class="path-label"><@s.text name="manage.resource.create.option.archive"/></div>
                             <div class="path-desc"><@s.text name="manage.resource.create.option.archive.help"/></div>
                         </div>
-                        <@icon name="upload" class="cr-path-ic"/>
                     </label>
                 </div>
 

@@ -1,7 +1,7 @@
 /* Bulk publishing page (admin/bulk_publication.ftl, admin/bulk_report.ftl). Builds on overview.css (.ov-head, .ov-table),
    publishing.css (.pub-log-list, .pub-meta). */
 
-.bp-h2 { font-size: var(--ipt-fs-body); font-weight: 600; color: var(--ipt-text); margin: 1.25rem 0 0.5rem; }
+.bp-h2 { font-family: var(--ipt-font-sans), sans-serif; font-size: var(--ipt-fs-subsection); font-weight: 500; line-height: 1.3; color: var(--ipt-text); margin: 1.25rem 0 0.5rem; }
 .bp-h2 small { font-weight: 400; color: var(--ipt-text-muted); font-size: var(--ipt-fs-meta); margin-left: 6px; }
 .bp-h6 { font-size: var(--ipt-fs-label); text-transform: uppercase; letter-spacing: .04em; color: var(--ipt-text-muted); margin: 10px 0 2px; }
 .bp-sub { display: block; color: var(--ipt-text-muted); font-size: var(--ipt-fs-label); }
