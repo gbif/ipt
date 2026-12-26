@@ -196,10 +196,11 @@ a.tax-show-all { font-size: var(--ipt-fs-label) !important; color: rgb(var(--col
 .bm-logo-remove { display: flex; padding: 0; margin-top: 8px; color: var(--ipt-text-muted) !important; text-decoration: none; align-items: center; gap: 4px; font-size: var(--ipt-fs-dense); }
 .bm-logo-remove:hover { color: rgb(var(--color-gbif-danger)) !important; }
 /* optional parts of the Basic metadata page: an empty one is folded to its heading, a one-line description and Add */
-.bm-opt-group { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--ipt-border-subtle); padding-bottom: 6px; }
-.bm-opt-group-title { font-weight: 600; color: var(--ipt-text); }
-.bm-opt-group-note { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); }
-.bm-opt .textinline h5 { padding-bottom: 0.25rem !important; }
+.bm-opt-note { font-size: var(--ipt-fs-dense); color: var(--ipt-text-muted); margin-bottom: 10px; }
+.bm-opt-list { border: 1px solid var(--ipt-border-subtle); border-radius: var(--ipt-radius-card); }
+.bm-opt { padding: 12px 16px; }
+.bm-opt + .bm-opt { border-top: 1px solid var(--ipt-border-subtle); }
+.bm-opt .textinline h5 { padding: 0 0 2px !important; font-size: 1rem; font-weight: 500 !important; }
 .bm-opt-add { padding: 0; margin-top: 6px; font-size: var(--ipt-fs-dense); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
 .bm-opt:not(.folded) .bm-opt-add, .bm-opt.folded .bm-opt-body { display: none; }
 .bm-opt.folded .bm-opt-desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

@@ -361,7 +361,7 @@
                          Add link. A filled one is always open -->
                     <#macro optionalPart id heading description value>
                         <#local partFilled = value?replace("<[^>]*>", "", "r")?replace("&nbsp;", " ")?trim?has_content/>
-                        <div class="my-3 px-3 py-2 bm-opt<#if !partFilled> folded</#if>" id="${id}" data-toc="${action.getText(heading)}">
+                        <div class="bm-opt<#if !partFilled> folded</#if>" id="${id}" data-toc="${action.getText(heading)}">
                             <@textinline name=heading help="i18n"/>
                             <p class="bm-opt-desc text-smaller fst-italic mb-0"><@s.text name=description/></p>
                             <button type="button" class="btn btn-link metadata-action-link custom-link bm-opt-add"><@icon name="add" class="link-icon-primary"/> <span><@s.text name="manage.metadata.basic.optional.add"/></span></button>
@@ -371,26 +371,28 @@
                         </div>
                     </#macro>
 
-                    <div class="bm-opt-group mx-3 mt-5">
-                        <span class="bm-opt-group-title"><@s.text name="manage.metadata.basic.optional"/></span>
-                        <span class="bm-opt-group-note"><@s.text name="manage.metadata.basic.optional.note"/></span>
+                    <#-- one frame around the four parts shows what the note is about -->
+                    <div class="my-3 p-3">
+                        <@textinline name="manage.metadata.basic.optional"/>
+                        <p class="bm-opt-note"><@s.text name="manage.metadata.basic.optional.note"/></p>
+                        <div class="bm-opt-list">
+                            <@optionalPart id="s-purpose" heading="eml.purpose" description="eml.purpose.description" value=eml.purpose!"">
+                                <@docBookEditor name="eml.purpose" id="purpose" value=eml.purpose! label=action.getText("eml.purpose")/>
+                            </@optionalPart>
+
+                            <@optionalPart id="s-introduction" heading="manage.metadata.introduction" description="manage.metadata.introduction.description" value=eml.introduction!"">
+                                <@docBookEditor name="eml.introduction" id="introduction" value=eml.introduction! label=action.getText("manage.metadata.introduction")/>
+                            </@optionalPart>
+
+                            <@optionalPart id="s-getting-started" heading="manage.metadata.gettingStarted" description="manage.metadata.gettingStarted.description" value=eml.gettingStarted!"">
+                                <@docBookEditor name="eml.gettingStarted" id="gettingStarted" value=eml.gettingStarted! label=action.getText("manage.metadata.gettingStarted")/>
+                            </@optionalPart>
+
+                            <@optionalPart id="s-additional-info" heading="eml.additionalInfo" description="manage.metadata.basic.additionalInfo.description" value=eml.additionalInfo!"">
+                                <textarea id="eml.additionalInfo" name="eml.additionalInfo" class="form-control" rows="5" aria-label="${action.getText('eml.additionalInfo')}">${eml.additionalInfo!}</textarea>
+                            </@optionalPart>
+                        </div>
                     </div>
-
-                    <@optionalPart id="s-purpose" heading="eml.purpose" description="eml.purpose.description" value=eml.purpose!"">
-                        <@docBookEditor name="eml.purpose" id="purpose" value=eml.purpose! label=action.getText("eml.purpose")/>
-                    </@optionalPart>
-
-                    <@optionalPart id="s-introduction" heading="manage.metadata.introduction" description="manage.metadata.introduction.description" value=eml.introduction!"">
-                        <@docBookEditor name="eml.introduction" id="introduction" value=eml.introduction! label=action.getText("manage.metadata.introduction")/>
-                    </@optionalPart>
-
-                    <@optionalPart id="s-getting-started" heading="manage.metadata.gettingStarted" description="manage.metadata.gettingStarted.description" value=eml.gettingStarted!"">
-                        <@docBookEditor name="eml.gettingStarted" id="gettingStarted" value=eml.gettingStarted! label=action.getText("manage.metadata.gettingStarted")/>
-                    </@optionalPart>
-
-                    <@optionalPart id="s-additional-info" heading="eml.additionalInfo" description="manage.metadata.basic.additionalInfo.description" value=eml.additionalInfo!"">
-                        <textarea id="eml.additionalInfo" name="eml.additionalInfo" class="form-control" rows="5" aria-label="${action.getText('eml.additionalInfo')}">${eml.additionalInfo!}</textarea>
-                    </@optionalPart>
 
                     <#-- Keywords (were a page of their own, #3319). The sets of the GBIF dataset type and subtype vocabularies are
                          made from the Dataset type part on every save (ResourceManagerImpl.updateKeywordsWithDatasetTypeAndSubtype),
