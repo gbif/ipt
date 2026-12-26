@@ -1,7 +1,7 @@
 <#ftl output_format="HTML">
 <#-- heading of the EML metadata pages: left-aligned, as on the overview and mapping pages (styles/overview.css .ov-head-left).
-     Breadcrumb Manage / <resource title> / Metadata, the page name as the title, Save and Back (to the resource overview) bottom right.
-     Needs currentMetadataPage (the title is manage.metadata.<page>.title) and the icon macro: each page includes
+     Breadcrumb Manage / <resource title> / Metadata, the page name as the title with a line on what the page is about, Save and Back (to the resource overview) bottom right.
+     Needs currentMetadataPage (the texts are manage.metadata.<page>.title and .subtitle) and the icon macro: each page includes
      macros/icon.ftl near the top, before inc/action_alerts.ftl, so the alerts get Material icons too -->
 
 <div class="container-fluid bg-body">
@@ -18,6 +18,7 @@
                     </nav>
                 </div>
                 <h1 class="pb-2 mb-0 pt-2 ipt-page-title"><@s.text name="manage.metadata.${currentMetadataPage}.title"/></h1>
+                <div class="ov-meta"><span><@s.text name="manage.metadata.${currentMetadataPage}.subtitle"/></span></div>
             </div>
             <div class="ov-acts">
                 <#-- id top-save: coverage.ftl checks the coordinates before submitting -->

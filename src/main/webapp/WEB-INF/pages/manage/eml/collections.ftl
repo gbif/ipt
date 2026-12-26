@@ -121,7 +121,6 @@
                     <div class="bd-content">
                         <div class="my-md-3 p-3" id="s-collections" data-toc="${action.getText('eml.collection.plural')}">
                             <@textinline name="eml.collection.plural"/>
-                            <p class="party-intro"><@s.text name="eml.collection.plural.help"/></p>
 
                             <@cardList base="eml.collections" titleKey="manage.metadata.collections.collection"
                                        addKey="manage.metadata.collections.addCollection" emptyKey="manage.metadata.collections.noCollection"; part>

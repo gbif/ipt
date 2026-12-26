@@ -304,7 +304,6 @@
                          data-people-url="${baseURL}/manager-api/suggest-people?r=${resource.shortname?url}">
                         <div class="my-md-3 p-3" id="s-project" data-toc="${t('manage.metadata.section.project')}">
                             <@textinline name="manage.metadata.section.project"/>
-                            <p class="party-intro"><@s.text name='manage.metadata.project.intro'/></p>
                             <div class="row g-3">
                                 <div class="col-lg-8">
                                     <@input name="eml.project.title" value=(eml.project.title)!/>

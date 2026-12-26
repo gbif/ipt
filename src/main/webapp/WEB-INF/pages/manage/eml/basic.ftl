@@ -144,7 +144,6 @@
 
                 <div class="bd-content">
 
-                    <p class="px-3 pt-3 mb-0"><@s.text name="manage.metadata.basic.required.message" /></p>
 
                     <div class="my-md-3 p-3" id="s-languages" data-toc="${action.getText('manage.metadata.section.languages')}">
                         <@textinline name="manage.metadata.section.languages"/>
