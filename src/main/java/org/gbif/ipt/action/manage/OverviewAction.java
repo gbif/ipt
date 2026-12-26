@@ -27,6 +27,7 @@ import org.gbif.dwc.terms.Term;
 import org.gbif.dwc.terms.TermFactory;
 import org.gbif.ipt.config.AppConfig;
 import org.gbif.ipt.config.Constants;
+import org.gbif.ipt.config.SupportedDataPackageType;
 import org.gbif.ipt.model.DataPackageField;
 import org.gbif.ipt.model.DataPackageMapping;
 import org.gbif.ipt.model.DataPackageSchema;
@@ -1674,6 +1675,14 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       return INPUT;
     }
 
+    // prevent registration of a type GBIF doesn't support in production yet
+    if (isTypeNotRegistrableInProduction()) {
+      String msg = getText("manage.overview.prevented.resource.registration.testModeOnly");
+      addActionError(msg);
+      LOG.error(msg);
+      return INPUT;
+    }
+
     // prevent registration if last published version was not public (at the time of publishing)
     if (!resource.isLastPublishedVersionPublic()) {
       String msg = getText("manage.overview.failed.resource.registration.notPublic");
@@ -1905,6 +1914,15 @@ public class OverviewAction extends ManagerBaseAction implements ReportHandler, 
       }
     }
     return null;
+  }
+
+  /**
+   * @return true if the IPT is in production mode and GBIF doesn't support the resource's type (DwC-DP) in production yet
+   */
+  public boolean isTypeNotRegistrableInProduction() {
+    return cfg.getRegistryType() == AppConfig.REGISTRY_TYPE.PRODUCTION
+        && resource.isDwcDp()
+        && !SupportedDataPackageType.DWC_DP.isProductionType();
   }
 
   /**

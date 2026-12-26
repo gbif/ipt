@@ -88,6 +88,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -395,6 +396,61 @@ public class OverviewActionTest extends IptBaseTest {
     action.setResource(r);
     assertEquals("input", action.registerResource());
     assertEquals(1, action.getActionErrors().size());
+  }
+
+  /**
+   * GBIF doesn't support DwC-DP in production yet: a request sent directly is refused too (#3431).
+   */
+  @Test
+  public void testRegisterDwcDpRefusedInProduction() throws Exception {
+    when(action.getCfg().getRegistryType()).thenReturn(AppConfig.REGISTRY_TYPE.PRODUCTION);
+    action.setResource(registrableDwcDpResource());
+    action.setDwcDpDatasetType("OCCURRENCE");
+    loginAsPublisher();
+
+    assertTrue(action.isTypeNotRegistrableInProduction());
+    assertEquals("input", action.registerResource());
+    assertEquals(1, action.getActionErrors().size());
+    verify(publicationManager, never()).register(any(), any(), any(), any(), any());
+  }
+
+  @Test
+  public void testRegisterDwcDpInTestMode() throws Exception {
+    when(action.getCfg().getRegistryType()).thenReturn(AppConfig.REGISTRY_TYPE.DEVELOPMENT);
+    Resource r = registrableDwcDpResource();
+    action.setResource(r);
+    action.setDwcDpDatasetType("OCCURRENCE");
+    loginAsPublisher();
+
+    assertFalse(action.isTypeNotRegistrableInProduction());
+    action.registerResource();
+    verify(publicationManager).register(eq(r), any(), any(), any(), any());
+  }
+
+  @Test
+  public void testOtherTypesCanBeRegisteredInProduction() {
+    when(action.getCfg().getRegistryType()).thenReturn(AppConfig.REGISTRY_TYPE.PRODUCTION);
+    action.setResource(new Resource());
+    assertFalse(action.isTypeNotRegistrableInProduction());
+
+    for (String type : List.of(Constants.CAMTRAP_DP, Constants.COL_DP)) {
+      Resource r = new Resource();
+      r.setCoreType(type);
+      r.setDataPackageIdentifier(type);
+      action.setResource(r);
+      assertFalse(action.isTypeNotRegistrableInProduction(), type);
+    }
+  }
+
+  private static Resource registrableDwcDpResource() {
+    Resource r = new Resource();
+    r.setShortname("res1");
+    r.setCoreType(Constants.DWC_DP);
+    r.setDataPackageIdentifier(Constants.DWC_DP);
+    r.setStatus(PublicationStatus.PUBLIC);
+    r.setOrganisation(new Organisation());
+    r.addVersionHistory(new VersionHistory(new BigDecimal("1.0"), new Date(), PublicationStatus.PUBLIC));
+    return r;
   }
 
   /**

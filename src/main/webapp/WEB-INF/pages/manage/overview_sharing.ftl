@@ -16,6 +16,8 @@
 <#-- only listed for the data package types GBIF doesn't take yet -->
 <#if !registrationTypeSupported>
     <@registerCheck ok=false label="manage.overview.sharing.req.type" noKey="manage.resource.status.registration.forbiddenTypes"/>
+<#elseif action.isTypeNotRegistrableInProduction()>
+    <@registerCheck ok=false label="manage.overview.sharing.req.type" noKey="manage.overview.prevented.resource.registration.testModeOnly"/>
 </#if>
 <@registerCheck ok=!missingValidPublishingOrganisation label="manage.overview.sharing.req.organisation" noKey="manage.overview.sharing.check.organisation.no"
     href="publication-settings.do?r=${resource.shortname}" linkKey="manage.overview.publication.settings"/>
