@@ -23,7 +23,7 @@
     "jquery": "3.7.1",
     "jszip": "3.10.1",
     "leaflet": "1.9.4",
-    "prosemirror-commands": "1.7.2",
+    "prosemirror-commands": "1.7.3",
     "prosemirror-history": "1.5.1",
     "prosemirror-inputrules": "1.5.1",
     "prosemirror-keymap": "1.2.3",
