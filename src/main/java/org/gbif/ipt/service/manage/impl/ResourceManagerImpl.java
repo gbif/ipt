@@ -937,8 +937,7 @@ public class ResourceManagerImpl extends BaseManager implements ResourceManager 
    */
   @Override
   public void syncEmlWithResource(Resource resource, boolean preserveKeywords) {
-    // set EML version
-    resource.getEml().setEmlVersion(resource.getEmlVersion());
+    resource.syncEmlVersion();
     // we need some GUID: use the registry key if resource is registered, otherwise use the resource URL
     if (resource.getKey() != null) {
       resource.getEml().setGuid(resource.getKey().toString());

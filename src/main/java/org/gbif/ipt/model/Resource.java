@@ -1238,7 +1238,25 @@ public class Resource implements Serializable, Comparable<Resource> {
       setReplacedEmlVersion(new BigDecimal(emlVersion.toPlainString()));
     }
     emlVersion = v;
-    eml.setEmlVersion(v);
+    if (v != null) {
+      syncEmlVersion();
+    }
+  }
+
+  /** Copy the resource version to EML without changing the data package version. */
+  public void syncEmlVersion() {
+    BigDecimal version = getEmlVersion();
+    if (emlVersion != null && isDwcDp()) {
+      // Eml.setEmlVersion expects major.minor and resets integer versions to 1.0.
+      if (version.scale() <= 0) {
+        version = version.setScale(1);
+      }
+      // Both metadata files use this setter. Keep the previous EML version on repeated calls.
+      if (version.equals(eml.getEmlVersion())) {
+        return;
+      }
+    }
+    eml.setEmlVersion(version);
   }
 
   public void setDataPackageMetadataVersion(BigDecimal v) {

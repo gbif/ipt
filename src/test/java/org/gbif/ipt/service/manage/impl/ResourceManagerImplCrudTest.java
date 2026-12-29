@@ -54,6 +54,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -415,6 +417,26 @@ public class ResourceManagerImplCrudTest {
     assertEquals("http://localhost:7001/ipt/resource?r=bees", resource.getEml().getGuid());
     String eml = Files.readString(new File(resourcesDir, SHORTNAME + "/eml.xml").toPath());
     assertTrue(eml.contains("Bees"), eml);
+  }
+
+  @ParameterizedTest
+  @CsvSource({"2.0, 3, 3.0", "3.0, 4, 4.0", "9.0, 10, 10.0", "1.9, 1.10, 1.10"})
+  public void testSaveDwcDpEmlVersion(String previous, String packageVersion, String emlVersion) throws Exception {
+    Resource resource = resource(SHORTNAME);
+    resource.setDataPackageIdentifier(Constants.DATA_PACKAGE_DWC_DP_IDENTIFIER);
+    resource.setTitle("Bees");
+    resource.getEml().setEmlVersion(new BigDecimal(previous));
+    resource.setMetadataVersion(new BigDecimal(packageVersion));
+    Files.createDirectories(new File(resourcesDir, SHORTNAME).toPath());
+
+    manager.saveEml(resource);
+
+    assertEquals(packageVersion, resource.getDataPackageMetadata().getVersion());
+    assertEquals(packageVersion, resource.getMetadataVersion().toPlainString());
+    assertEquals(packageVersion, resource.getEmlVersion().toPlainString());
+    String eml = Files.readString(new File(resourcesDir, SHORTNAME + "/eml.xml").toPath());
+    assertTrue(eml.contains("packageId=\"http://localhost:7001/ipt/resource?r=bees/v" + emlVersion + "\""), eml);
+    assertEquals(previous, resource.getEml().getPreviousEmlVersion().toPlainString());
   }
 
   @Test
